@@ -46,6 +46,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationNotice
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationNoticeHolder
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationSnackbarEffect
+import dev.marzahn.tabs.ui.common.formatFullDate
+import dev.marzahn.tabs.ui.common.segmentedItemShape
+import dev.marzahn.tabs.ui.common.stableKey
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_add_medication
 import dev.marzahn.tabs.ui.resources.home_error
@@ -187,7 +190,7 @@ private fun TodayTopBar(
     },
     subtitle = {
       Text(
-        text = formatTodayDate(today),
+        text = formatFullDate(today),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -428,7 +431,7 @@ private fun LazyListScope.doseGroupItems(
     }
     itemsIndexed(
       items = group.doses,
-      key = { _, item -> "dose:${group.key}:${item.dose.ref.scheduleId}:${item.dose.ref.scheduledAt}" },
+      key = { _, item -> "dose:${group.key}:${item.dose.ref.stableKey}" },
     ) { index, item ->
       if (index > 0) {
         Spacer(modifier = Modifier.height(TabsTheme.spacing.hairline))

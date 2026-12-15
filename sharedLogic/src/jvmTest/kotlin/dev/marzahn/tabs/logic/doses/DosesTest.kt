@@ -333,6 +333,50 @@ class DosesTest {
     assertNull(dayStatuses[1].intake)
   }
 
+  @Test
+  fun statusesAtReturnsBothAnsweredAndUnansweredDosesAtTargetMinuteOnly() = withHarness(
+    now = Instant.parse("2026-05-01T06:00:00Z"),
+  ) {
+    val first = medications.add(
+      Medication(name = "Examplin", strength = "10 mg", form = MedicationForm.Tablet, unit = "tablet"),
+    )
+    val second = medications.add(
+      Medication(name = "Sampline", strength = "5 mg", form = MedicationForm.Liquid, unit = "ml"),
+    )
+    schedules.add(
+      medicationId = first.id,
+      times = listOf(
+        ScheduleTime(LocalTime(8, 0), Amount.parse("1")),
+        ScheduleTime(LocalTime(20, 0), Amount.parse("1")),
+      ),
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 5, 1),
+    )
+    schedules.add(
+      medicationId = second.id,
+      times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("2.5"))),
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 5, 1),
+    )
+    val targetInstant = Instant.parse("2026-05-01T08:00:00Z")
+    val firstRef = doses.dueAt(targetInstant, utc).first { it.medication.id == first.id }.ref
+    intakes.record(
+      Intake.Taken(
+        medicationId = first.id,
+        dose = firstRef,
+        takenAt = Instant.parse("2026-05-01T08:02:00Z"),
+        amount = Amount.parse("0.5"),
+      ),
+    )
+
+    val statuses = doses.statusesAt(Instant.parse("2026-05-01T08:00:45Z"), utc)
+    assertEquals(2, statuses.size)
+    assertEquals(first.id, statuses[0].dose.medication.id)
+    assertTrue(statuses[0].intake is Intake.Taken)
+    assertEquals(second.id, statuses[1].dose.medication.id)
+    assertNull(statuses[1].intake)
+  }
+
   private class TestHarness(
     val clock: FakeClock,
     val scheduler: FakeReminderScheduler,

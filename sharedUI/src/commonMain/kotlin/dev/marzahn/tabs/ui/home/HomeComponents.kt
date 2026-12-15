@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,6 +31,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import dev.marzahn.tabs.ui.common.displayLabel
+import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_dose_cd_coming
 import dev.marzahn.tabs.ui.resources.home_dose_cd_due
@@ -56,19 +57,6 @@ import org.jetbrains.compose.resources.stringResource
 private const val DASH_LENGTH_PX = 8f
 private const val DASH_GAP_PX = 6f
 private const val TABULAR_FIGURES = "tnum"
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-internal fun segmentedItemShape(index: Int, count: Int): Shape {
-  val outer = MaterialTheme.shapes.largeIncreased
-  val inner = MaterialTheme.shapes.extraSmall
-  return when {
-    count <= 1 -> outer
-    index == 0 -> outer.copy(bottomStart = inner.bottomStart, bottomEnd = inner.bottomEnd)
-    index == count - 1 -> outer.copy(topStart = inner.topStart, topEnd = inner.topEnd)
-    else -> inner
-  }
-}
 
 @Composable
 internal fun DoseGroupHeader(

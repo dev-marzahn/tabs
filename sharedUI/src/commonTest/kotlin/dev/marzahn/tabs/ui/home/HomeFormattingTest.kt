@@ -3,6 +3,9 @@ package dev.marzahn.tabs.ui.home
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.ui.common.displayLabel
+import dev.marzahn.tabs.ui.common.formatClockTime
+import dev.marzahn.tabs.ui.common.formatFullDate
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -74,8 +77,8 @@ class HomeFormattingTest {
 
   @Test
   fun formatsTodayHeaderDateInUkStyle() {
-    assertEquals("Tuesday 15 December", formatTodayDate(LocalDate(2026, 12, 15)))
-    assertEquals("Monday 4 January", formatTodayDate(LocalDate(2027, 1, 4)))
+    assertEquals("Tuesday 15 December", formatFullDate(LocalDate(2026, 12, 15)))
+    assertEquals("Monday 4 January", formatFullDate(LocalDate(2027, 1, 4)))
   }
 
   @Test

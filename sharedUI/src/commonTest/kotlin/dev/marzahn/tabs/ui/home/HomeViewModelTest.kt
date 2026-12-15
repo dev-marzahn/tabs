@@ -370,6 +370,57 @@ class HomeViewModelTest {
   }
 
   @Test
+  fun midnightDoseDueAt2350ResolvesAcrossMidnightWhenHomeIsAt0005() = withHarness(
+    initialNow = LocalDateTime(2026, 12, 15, 0, 5).toInstant(utc),
+  ) {
+    val placebrin = medications.add(
+      Medication(name = "Placebrin", strength = "1 mg", form = MedicationForm.Tablet, unit = "tablet"),
+    )
+    clock.now = LocalDateTime(2026, 12, 14, 0, 0).toInstant(utc)
+    schedules.add(
+      medicationId = placebrin.id,
+      times = listOf(ScheduleTime(LocalTime(23, 50), Amount.parse("1"))),
+      dayPattern = DayPattern.Daily,
+      startDate = yesterday,
+    )
+    clock.now = LocalDateTime(2026, 12, 15, 0, 5).toInstant(utc)
+    val yesterdayDueAt = LocalDateTime(yesterday, LocalTime(23, 50))
+
+    val viewModel = createViewModel(
+      activeReminders = ActiveReminders { setOf(yesterdayDueAt) },
+    )
+    val item = (awaitContent(viewModel).body as HomeBody.Schedule).groups.first().doses.first()
+
+    viewModel.doseSheet.open(item)
+    val opened = awaitContent(viewModel).doseSheet!!
+    assertTrue(opened.canPickYesterday)
+    assertEquals(today, opened.selectedDate)
+    assertEquals(LocalTime(0, 5), opened.selectedTakenAt)
+    assertTrue(opened.isNow)
+    assertFalse(opened.isLaterThanNow)
+
+    viewModel.doseSheet.selectTakenTime(LocalTime(23, 55))
+    val futureOnToday = awaitContent(viewModel).doseSheet!!
+    assertEquals(today, futureOnToday.selectedDate)
+    assertTrue(futureOnToday.isLaterThanNow)
+
+    viewModel.doseSheet.confirmTake()
+    testScope.runCurrent()
+    assertTrue(intakes.getForScheduledRange(yesterday).isEmpty())
+
+    viewModel.doseSheet.selectTakenDate(yesterday)
+    val validYesterday = awaitContent(viewModel).doseSheet!!
+    assertEquals(yesterday, validYesterday.selectedDate)
+    assertEquals(LocalTime(23, 55), validYesterday.selectedTakenAt)
+    assertFalse(validYesterday.isLaterThanNow)
+
+    viewModel.doseSheet.confirmTake()
+    testScope.runCurrent()
+    val recorded = assertIs<Intake.Taken>(intakes.getForScheduledRange(yesterday).single())
+    assertEquals(LocalDateTime(yesterday, LocalTime(23, 55)).toInstant(utc), recorded.takenAt)
+  }
+
+  @Test
   fun doseSheetSupportsSkipAndClearAnswer() = withHarness {
     val demoxil = medications.add(
       Medication(name = "Demoxil", strength = "250 mg", form = MedicationForm.Capsule, unit = "capsule"),

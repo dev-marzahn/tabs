@@ -1,10 +1,10 @@
 package dev.marzahn.tabs.ui.home
 
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
-import dev.marzahn.tabs.logic.model.Dose
 import dev.marzahn.tabs.logic.model.DoseRef
 import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.repository.IntakeRepository
+import dev.marzahn.tabs.ui.common.resolveTakenDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -87,23 +87,19 @@ class DoseSheetController(
   fun confirmTake() {
     val current = _openSheet.value ?: return
     val timeZone = timeZoneProvider.current()
-    val nowLocal = clock.now().toLocalDateTime(timeZone)
-    val today = nowLocal.date
-    val yesterday = today.minus(1, DateTimeUnit.DAY)
-    val nowDateTime = LocalDateTime(today, LocalTime(nowLocal.hour, nowLocal.minute))
-    val selectedDateTime = resolveSelectedDateTime(
-      open = current,
-      dose = current.fallbackItem.dose,
-      nowDateTime = nowDateTime,
-      yesterday = yesterday,
+    val dose = current.fallbackItem.dose
+    val resolved = resolveTakenDateTime(
+      now = clock.now(),
       timeZone = timeZone,
+      selectedDate = current.selectedDate,
+      selectedTime = current.selectedTime,
+      fallbackYesterdayTime = dose.fireAt.toLocalDateTime(timeZone).time,
     )
-    if (selectedDateTime > nowDateTime) {
+    if (resolved.isLaterThanNow) {
       _openSheet.value = current.copy(revision = current.revision + 1)
       return
     }
-    val takenAt = selectedDateTime.toInstant(timeZone)
-    val dose = current.fallbackItem.dose
+    val takenAt = resolved.toInstant(timeZone)
     _openSheet.value = null
     runIntakeWrite {
       intakeRepository.record(
@@ -160,20 +156,19 @@ class DoseSheetController(
       ?: open.fallbackItem
     val today = nowLocal.date
     val yesterday = today.minus(1, DateTimeUnit.DAY)
-    val nowDateTime = LocalDateTime(today, LocalTime(nowLocal.hour, nowLocal.minute))
-    val selectedDateTime = resolveSelectedDateTime(
-      open = open,
-      dose = liveItem.dose,
-      nowDateTime = nowDateTime,
-      yesterday = yesterday,
+    val resolved = resolveTakenDateTime(
+      now = nowLocal.toInstant(timeZone),
       timeZone = timeZone,
+      selectedDate = open.selectedDate,
+      selectedTime = open.selectedTime,
+      fallbackYesterdayTime = liveItem.dose.fireAt.toLocalDateTime(timeZone).time,
     )
     return DoseSheetState(
       item = liveItem,
-      selectedDate = selectedDateTime.date,
-      selectedTakenAt = selectedDateTime.time,
-      isNow = selectedDateTime == nowDateTime,
-      isLaterThanNow = selectedDateTime > nowDateTime,
+      selectedDate = resolved.dateTime.date,
+      selectedTakenAt = resolved.dateTime.time,
+      isNow = resolved.isNow,
+      isLaterThanNow = resolved.isLaterThanNow,
       canPickYesterday = liveItem.isYesterday,
       yesterdayDate = yesterday,
       todayDate = today,
@@ -195,21 +190,4 @@ class DoseSheetController(
       }
     }
   }
-}
-
-private fun resolveSelectedDateTime(
-  open: OpenDoseSheet,
-  dose: Dose,
-  nowDateTime: LocalDateTime,
-  yesterday: LocalDate,
-  timeZone: TimeZone,
-): LocalDateTime {
-  val selectedDate = open.selectedDate ?: nowDateTime.date
-  val selectedTime = open.selectedTime ?: if (selectedDate == yesterday) {
-    val dueTime = dose.fireAt.toLocalDateTime(timeZone).time
-    LocalTime(dueTime.hour, dueTime.minute)
-  } else {
-    nowDateTime.time
-  }
-  return LocalDateTime(selectedDate, selectedTime)
 }

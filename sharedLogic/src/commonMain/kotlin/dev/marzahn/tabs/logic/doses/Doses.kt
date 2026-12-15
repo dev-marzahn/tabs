@@ -38,7 +38,15 @@ class Doses(
   suspend fun dueAt(
     instant: Instant,
     timeZone: TimeZone = timeZoneProvider.current(),
-  ): List<Dose> {
+  ): List<Dose> =
+    statusesAt(instant = instant, timeZone = timeZone)
+      .filter { it.intake == null }
+      .map { it.dose }
+
+  suspend fun statusesAt(
+    instant: Instant,
+    timeZone: TimeZone = timeZoneProvider.current(),
+  ): List<DoseStatus> {
     val targetMinute = truncateToMinute(instant)
     val localDate = targetMinute.toLocalDateTime(timeZone).date
     val candidateDates = listOf(
@@ -49,8 +57,9 @@ class Doses(
     val schedules = loadSchedules()
     val intakesByRef = loadIntakes(candidateDates.first(), candidateDates.last())
     return dosesOn(schedules, candidateDates, timeZone)
-      .filter { dose -> dose.fireAt == targetMinute && intakesByRef[dose.ref] == null }
+      .filter { dose -> dose.fireAt == targetMinute }
       .sortedWith(doseOrder)
+      .map { dose -> DoseStatus(dose = dose, intake = intakesByRef[dose.ref]) }
   }
 
   suspend fun forDate(
@@ -156,62 +165,62 @@ class Doses(
         toExclusive = toInclusive?.plus(1, DateTimeUnit.DAY),
       )
       .associateByDoseRef()
+}
 
-  private fun List<Intake>.associateByDoseRef(): Map<DoseRef, Intake> =
-    mapNotNull { intake -> intake.dose?.let { it to intake } }.toMap()
+private fun List<Intake>.associateByDoseRef(): Map<DoseRef, Intake> =
+  mapNotNull { intake -> intake.dose?.let { it to intake } }.toMap()
 
-  private fun dosesOn(
-    schedules: List<Pair<Medication, Schedule>>,
-    dates: List<LocalDate>,
-    timeZone: TimeZone,
-  ): List<Dose> =
-    schedules.flatMap { (medication, schedule) ->
-      dates.flatMap { date -> dosesOnScheduledDate(medication, schedule, date, timeZone) }
-    }
-
-  private fun earliestUnansweredDoses(
-    medication: Medication,
-    schedule: Schedule,
-    from: Instant,
-    searchStart: LocalDate,
-    timeZone: TimeZone,
-    intakesByRef: Map<DoseRef, Intake>,
-  ): List<Dose> {
-    var date = schedule.firstMatchingDateOnOrAfter(searchStart)
-    var result: List<Dose> = emptyList()
-    while (date != null && result.isEmpty()) {
-      val unanswered = dosesOnScheduledDate(medication, schedule, date, timeZone)
-        .filter { dose -> dose.fireAt >= from && intakesByRef[dose.ref] == null }
-      if (unanswered.isNotEmpty()) {
-        val minFireAt = unanswered.minOf { it.fireAt }
-        result = unanswered.filter { it.fireAt == minFireAt }
-      } else {
-        date = schedule.nextMatchingDateAfter(date)
-      }
-    }
-    return result
+private fun dosesOn(
+  schedules: List<Pair<Medication, Schedule>>,
+  dates: List<LocalDate>,
+  timeZone: TimeZone,
+): List<Dose> =
+  schedules.flatMap { (medication, schedule) ->
+    dates.flatMap { date -> dosesOnScheduledDate(medication, schedule, date, timeZone) }
   }
 
-  private fun dosesOnScheduledDate(
-    medication: Medication,
-    schedule: Schedule,
-    date: LocalDate,
-    timeZone: TimeZone,
-  ): List<Dose> {
-    if (!schedule.matchesDate(date)) return emptyList()
-    return schedule.times.mapNotNull { scheduleTime ->
-      val scheduledAt = LocalDateTime(date, scheduleTime.time)
-      val fireAt = resolveFireInstant(scheduledAt, timeZone)
-      if (fireAt < schedule.effectiveFrom) {
-        return@mapNotNull null
-      }
-      Dose(
-        medication = medication,
-        scheduleId = schedule.id,
-        scheduledAt = scheduledAt,
-        fireAt = fireAt,
-        amount = scheduleTime.amount,
-      )
+private fun earliestUnansweredDoses(
+  medication: Medication,
+  schedule: Schedule,
+  from: Instant,
+  searchStart: LocalDate,
+  timeZone: TimeZone,
+  intakesByRef: Map<DoseRef, Intake>,
+): List<Dose> {
+  var date = schedule.firstMatchingDateOnOrAfter(searchStart)
+  var result: List<Dose> = emptyList()
+  while (date != null && result.isEmpty()) {
+    val unanswered = dosesOnScheduledDate(medication, schedule, date, timeZone)
+      .filter { dose -> dose.fireAt >= from && intakesByRef[dose.ref] == null }
+    if (unanswered.isNotEmpty()) {
+      val minFireAt = unanswered.minOf { it.fireAt }
+      result = unanswered.filter { it.fireAt == minFireAt }
+    } else {
+      date = schedule.nextMatchingDateAfter(date)
     }
+  }
+  return result
+}
+
+private fun dosesOnScheduledDate(
+  medication: Medication,
+  schedule: Schedule,
+  date: LocalDate,
+  timeZone: TimeZone,
+): List<Dose> {
+  if (!schedule.matchesDate(date)) return emptyList()
+  return schedule.times.mapNotNull { scheduleTime ->
+    val scheduledAt = LocalDateTime(date, scheduleTime.time)
+    val fireAt = resolveFireInstant(scheduledAt, timeZone)
+    if (fireAt < schedule.effectiveFrom) {
+      return@mapNotNull null
+    }
+    Dose(
+      medication = medication,
+      scheduleId = schedule.id,
+      scheduledAt = scheduledAt,
+      fireAt = fireAt,
+      amount = scheduleTime.amount,
+    )
   }
 }

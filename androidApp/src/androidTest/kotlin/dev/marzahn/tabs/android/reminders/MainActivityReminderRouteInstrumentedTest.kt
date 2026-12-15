@@ -2,6 +2,7 @@ package dev.marzahn.tabs.android.reminders
 
 import android.content.Context
 import android.content.Intent
+import android.os.ParcelFileDescriptor
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -9,13 +10,36 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.marzahn.tabs.android.MainActivity
 import kotlinx.datetime.LocalDateTime
+import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.TimeoutException
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityReminderRouteInstrumentedTest {
+
+  private var previousTimeFormat: String? = null
+
+  @Before
+  fun setUp() {
+    previousTimeFormat = runShellCommand("settings get system time_12_24").trim().takeIf {
+      it == "12" || it == "24"
+    }
+    runShellCommand("settings put system time_12_24 24")
+  }
+
+  @After
+  fun tearDown() {
+    val previous = previousTimeFormat
+    if (previous != null) {
+      runShellCommand("settings put system time_12_24 $previous")
+    } else {
+      runShellCommand("settings delete system time_12_24")
+    }
+  }
+
   @Test
   fun coldLaunchWithDueAtExtraOpensDoseAnswerScreen() {
     val context = ApplicationProvider.getApplicationContext<Context>()
@@ -25,7 +49,7 @@ class MainActivityReminderRouteInstrumentedTest {
     }
 
     ActivityScenario.launch<MainActivity>(intent).use {
-      assertTrue(awaitVisibleText("Dose at 08:00"))
+      assertTrue(awaitVisibleText("Due at 08:00"))
     }
   }
 
@@ -44,12 +68,19 @@ class MainActivityReminderRouteInstrumentedTest {
     ActivityScenario.launch<MainActivity>(launchIntent).use {
       InstrumentationRegistry.getInstrumentation().waitForIdleSync()
       assertTrue(
-        awaitVisibleText("Dose at 09:30") {
+        awaitVisibleText("Due at 09:30") {
           context.startActivity(tapIntent)
         },
       )
     }
   }
+
+  private fun runShellCommand(command: String): String =
+    InstrumentationRegistry.getInstrumentation().uiAutomation
+      .executeShellCommand(command)
+      .let { descriptor ->
+        ParcelFileDescriptor.AutoCloseInputStream(descriptor).bufferedReader().use { it.readText() }
+      }
 
   private fun awaitVisibleText(
     text: String,

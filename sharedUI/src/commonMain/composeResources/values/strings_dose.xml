@@ -1,3 +1,34 @@
 <resources>
-    <string name="dose_answer_title">Dose at %1$s</string>
+    <string name="dose_answer_back">Back</string>
+    <string name="dose_answer_title">Due at %1$s</string>
+    <string name="dose_answer_taken_at_label">Taken at</string>
+    <string name="dose_answer_taken_at_now">%1$s (now)</string>
+    <string name="dose_answer_time_picker_title">Taken at</string>
+    <string name="dose_answer_time_picker_future_error">This can't be later than now.</string>
+    <string name="dose_answer_confirm">OK</string>
+    <string name="dose_answer_cancel">Cancel</string>
+    <string name="dose_answer_save">Save</string>
+    <string name="dose_answer_skip">Skip</string>
+    <string name="dose_answer_take">Take</string>
+    <string name="dose_answer_take_all">Take all</string>
+    <string name="dose_answer_status_taken">Taken %1$s</string>
+    <string name="dose_answer_status_skipped">Skipped</string>
+    <string name="dose_answer_row_cd_taken">%1$s, %2$s, taken at %3$s</string>
+    <string name="dose_answer_row_cd_skipped">%1$s, %2$s, skipped</string>
+    <string name="dose_answer_row_cd_due">%1$s, %2$s, due</string>
+    <string name="dose_answer_amount_dialog_title">Amount</string>
+    <string name="dose_answer_amount_label">Amount</string>
+    <string name="dose_answer_amount_error">Enter an amount more than 0.</string>
+    <plurals name="dose_answer_remaining">
+        <item quantity="one">%1$d dose left to answer</item>
+        <item quantity="other">%1$d doses left to answer</item>
+    </plurals>
+    <string name="dose_answer_all_done_title">All answered</string>
+    <string name="dose_answer_all_done_body">Every dose due at %1$s has an answer. You can change one from Today.</string>
+    <string name="dose_answer_go_to_today">Go to Today</string>
+    <string name="dose_answer_empty_title">No doses due</string>
+    <string name="dose_answer_empty_body">There are no doses scheduled for %1$s.</string>
+    <string name="dose_answer_error_title">Couldn't read doses</string>
+    <string name="dose_answer_error_body">Tabs couldn't read your medications. Close Tabs and open it again.</string>
+    <string name="dose_answer_save_error">Couldn't save that change. Try again.</string>
 </resources>

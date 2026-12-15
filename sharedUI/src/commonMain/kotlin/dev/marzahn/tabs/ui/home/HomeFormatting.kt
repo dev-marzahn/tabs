@@ -2,7 +2,7 @@ package dev.marzahn.tabs.ui.home
 
 import androidx.compose.runtime.Composable
 import dev.marzahn.tabs.logic.model.Amount
-import dev.marzahn.tabs.logic.model.Medication
+import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_amount_with_unit
 import dev.marzahn.tabs.ui.resources.home_next_day_time
@@ -20,7 +20,6 @@ import dev.marzahn.tabs.ui.resources.home_unit_suppository
 import dev.marzahn.tabs.ui.resources.home_unit_tablet
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.format
 import kotlinx.datetime.format.DayOfWeekNames
@@ -46,28 +45,6 @@ private val VulgarFractions = mapOf(
   Amount.parse("1.5") to "1½",
   Amount.parse("1.75") to "1¾",
 )
-
-private val Clock24Format = LocalTime.Format {
-  hour()
-  char(':')
-  minute()
-}
-
-private val Clock12Format = LocalTime.Format {
-  amPmHour(Padding.NONE)
-  char(':')
-  minute()
-  char(' ')
-  amPmMarker("am", "pm")
-}
-
-private val TodayDateFormat = LocalDate.Format {
-  dayOfWeek(DayOfWeekNames.ENGLISH_FULL)
-  char(' ')
-  day(Padding.NONE)
-  char(' ')
-  monthName(MonthNames.ENGLISH_FULL)
-}
 
 private val WeekdayFormat = LocalDate.Format {
   dayOfWeek(DayOfWeekNames.ENGLISH_FULL)
@@ -133,9 +110,6 @@ internal sealed interface NextDoseWhen {
   data class Date(val dateText: String, val timeText: String) : NextDoseWhen
 }
 
-fun Medication.displayLabel(): String =
-  if (strength.isNullOrBlank()) name else "$name $strength"
-
 internal fun formatAmountParts(amount: Amount, unit: String): FormattedAmountParts {
   val trimmedUnit = unit.trim()
   val lowerUnit = trimmedUnit.lowercase()
@@ -167,11 +141,6 @@ internal fun formatAmountWithUnit(amount: Amount, unit: String): String {
     stringResource(Res.string.home_amount_with_unit, parts.quantityText, parts.unitText)
   }
 }
-
-fun formatClockTime(time: LocalTime, is24Hour: Boolean): String =
-  if (is24Hour) time.format(Clock24Format) else time.format(Clock12Format)
-
-fun formatTodayDate(date: LocalDate): String = date.format(TodayDateFormat)
 
 internal fun classifyNextDoseWhen(
   dueAt: LocalDateTime,
