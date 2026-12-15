@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.android
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -8,15 +9,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import dev.marzahn.tabs.android.permissions.NotificationPermissionRelay
+import dev.marzahn.tabs.android.reminders.ReminderIntents
 import dev.marzahn.tabs.ui.App
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
-import dev.marzahn.tabs.ui.navigation.FirstRun
-import dev.marzahn.tabs.ui.navigation.Home
+import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
   private val firstRunStorage: FirstRunStorage by inject()
   private val notificationRelay: NotificationPermissionRelay by inject()
+  private val navigator: TabsNavigator by inject()
 
   private val notificationPermissionLauncher = registerForActivityResult(
     ActivityResultContracts.RequestPermission(),
@@ -34,9 +36,19 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     notificationRelay.bindTo(lifecycle, launchNotificationPermission)
-    val initialRoute = if (firstRunStorage.isCompleted()) Home else FirstRun
+    val initialRoute = ReminderIntents.resolveInitialRoute(
+      dueAtIso = intent?.getStringExtra(ReminderIntents.EXTRA_DUE_AT_ISO),
+      firstRunCompleted = firstRunStorage.isCompleted(),
+    )
     setContent {
       App(initialRoute = initialRoute)
     }
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    val doseAnswer = ReminderIntents.parseDoseAnswerRoute(intent) ?: return
+    navigator.navigate(doseAnswer)
   }
 }
