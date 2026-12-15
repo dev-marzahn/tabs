@@ -15,6 +15,21 @@ import kotlinx.datetime.LocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+internal object TestReminderStrings : ReminderStrings {
+  override fun medicationsDue(count: Int): String =
+    if (count == 1) "1 medication due" else "$count medications due"
+
+  override fun dueTime(formattedTime: String): String = "Due $formattedTime"
+
+  override fun dueTimeSnoozed(formattedTime: String): String = "Due $formattedTime \u00b7 snoozed"
+
+  override val actionTakeAll: String = "Take all"
+  override val actionTake: String = "Take"
+  override val actionSnooze: String = "Snooze"
+  override val actionSkipAll: String = "Skip all"
+  override val actionSkip: String = "Skip"
+}
+
 internal class FakeClock(var current: Instant) : Clock {
   override fun now(): Instant = current
 }
@@ -55,18 +70,30 @@ internal data class ShownNotification(
   val alert: Boolean,
 )
 
-internal class FakeReminderNotifier : ReminderNotifier {
+internal class FakeReminderNotifier(
+  private val formatter: ReminderTextFormatter,
+  var use24Hour: Boolean = true,
+) : ReminderNotifier {
   val shown = mutableListOf<ShownNotification>()
   val cancelled = mutableListOf<LocalDateTime>()
+  private val activeInShade = mutableMapOf<LocalDateTime, ReminderNotificationContent>()
 
   override fun ensureChannel() = Unit
 
   override fun show(group: ReminderGroup, snoozed: Boolean, alert: Boolean) {
+    val content = formatter.format(group, snoozed, is24Hour = use24Hour)
+    if (!alert && activeInShade[group.dueAt] == content) return
     shown.add(ShownNotification(group, snoozed, alert))
+    activeInShade[group.dueAt] = content
   }
 
   override fun cancel(dueAt: LocalDateTime) {
     cancelled.add(dueAt)
+    activeInShade.remove(dueAt)
+  }
+
+  fun clearShade() {
+    activeInShade.clear()
   }
 }
 
