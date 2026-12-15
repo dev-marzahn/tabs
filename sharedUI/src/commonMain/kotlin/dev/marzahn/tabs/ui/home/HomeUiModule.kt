@@ -1,7 +1,9 @@
 package dev.marzahn.tabs.ui.home
 
 import dev.marzahn.tabs.ui.navigation.AddMedication
+import dev.marzahn.tabs.ui.navigation.History
 import dev.marzahn.tabs.ui.navigation.Home
+import dev.marzahn.tabs.ui.navigation.Medications
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import org.koin.compose.koinInject
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -34,6 +36,8 @@ val homeUiModule = module {
     val navigator = koinInject<TabsNavigator>()
     HomeScreen(
       onAddMedication = { navigator.navigate(AddMedication) },
+      onOpenHistory = { navigator.navigate(History) },
+      onOpenMedications = { navigator.navigate(Medications) },
     )
   }
 }

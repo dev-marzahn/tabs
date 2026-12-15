@@ -5,6 +5,9 @@ import androidx.navigation3.runtime.NavKey
 class TabsNavigator {
   private var backStack: MutableList<NavKey>? = null
 
+  val currentRoute: TabsRoute?
+    get() = backStack?.lastOrNull() as? TabsRoute
+
   fun attach(backStack: MutableList<NavKey>) {
     this.backStack = backStack
   }

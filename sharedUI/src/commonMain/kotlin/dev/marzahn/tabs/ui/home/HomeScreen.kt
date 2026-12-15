@@ -19,17 +19,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -49,7 +46,6 @@ import dev.marzahn.tabs.ui.addmedication.SavedMedicationNotice
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationNoticeHolder
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationSnackbarCallbacks
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationSnackbarEffect
-import dev.marzahn.tabs.ui.common.formatFullDate
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.common.stableKey
 import dev.marzahn.tabs.ui.resources.Res
@@ -58,7 +54,6 @@ import dev.marzahn.tabs.ui.resources.home_error
 import dev.marzahn.tabs.ui.resources.home_no_doses_today
 import dev.marzahn.tabs.ui.resources.home_save_error
 import dev.marzahn.tabs.ui.resources.home_section_next
-import dev.marzahn.tabs.ui.resources.home_title
 import dev.marzahn.tabs.ui.resources.ic_home_add
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
@@ -71,6 +66,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun HomeScreen(
   onAddMedication: () -> Unit,
+  onOpenHistory: () -> Unit,
+  onOpenMedications: () -> Unit,
   modifier: Modifier = Modifier,
   viewModel: HomeViewModel = koinViewModel(),
   savedNoticeHolder: SavedMedicationNoticeHolder = koinInject(),
@@ -102,6 +99,8 @@ fun HomeScreen(
     uiState = uiState,
     is24Hour = is24Hour,
     onAddMedication = onAddMedication,
+    onOpenHistory = onOpenHistory,
+    onOpenMedications = onOpenMedications,
     onTurnOnNotifications = viewModel::onTurnOnNotifications,
     onAllowExactAlarms = viewModel::onAllowExactAlarms,
     doseSheet = viewModel.doseSheet,
@@ -112,12 +111,14 @@ fun HomeScreen(
 }
 
 @Suppress("LongParameterList")
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeScreenContent(
   uiState: HomeUiState,
   is24Hour: Boolean,
   onAddMedication: () -> Unit,
+  onOpenHistory: () -> Unit,
+  onOpenMedications: () -> Unit,
   onTurnOnNotifications: () -> Unit,
   onAllowExactAlarms: () -> Unit,
   doseSheet: DoseSheetController,
@@ -161,7 +162,7 @@ internal fun HomeScreenContent(
     contentWindowInsets = WindowInsets.safeDrawing,
     topBar = {
       if (uiState is HomeUiState.Content) {
-        TodayTopBar(today = uiState.today, scrollBehavior = scrollBehavior)
+        TodayTopBar(uiState.today, scrollBehavior, onOpenHistory, onOpenMedications)
       }
     },
     snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -183,36 +184,6 @@ internal fun HomeScreenContent(
         .padding(innerPadding),
     )
   }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun TodayTopBar(
-  today: LocalDate,
-  scrollBehavior: TopAppBarScrollBehavior,
-) {
-  LargeFlexibleTopAppBar(
-    title = {
-      Text(
-        text = stringResource(Res.string.home_title),
-        style = MaterialTheme.typography.headlineLargeEmphasized,
-      )
-    },
-    subtitle = {
-      Text(
-        text = formatFullDate(today),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-    },
-    scrollBehavior = scrollBehavior,
-    colors = TopAppBarDefaults.topAppBarColors(
-      containerColor = MaterialTheme.colorScheme.surface,
-      scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-      titleContentColor = MaterialTheme.colorScheme.onSurface,
-      subtitleContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    ),
-  )
 }
 
 @Composable

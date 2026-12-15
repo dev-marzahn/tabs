@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.ui.addmedication
 
 import dev.marzahn.tabs.ui.navigation.AddMedication
+import dev.marzahn.tabs.ui.navigation.EditMedication
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import org.koin.compose.koinInject
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -19,5 +20,8 @@ val addMedicationUiModule = module {
       onClose = navigator::pop,
       onSaveComplete = navigator::pop,
     )
+  }
+  navigation<EditMedication> {
+    EditMedicationPlaceholderScreen()
   }
 }

@@ -21,6 +21,12 @@ class TabsRouteTest {
       AddMedication,
       DoseAnswer(dueAt = LocalDateTime(2026, 12, 15, 8, 30)),
       FirstRun,
+      Medications,
+      EditMedication(medicationId = 42L),
+      LogIntake(),
+      LogIntake(medicationId = 42L),
+      EditIntake(intakeId = 7L),
+      History,
     )
 
     for (route in routes) {

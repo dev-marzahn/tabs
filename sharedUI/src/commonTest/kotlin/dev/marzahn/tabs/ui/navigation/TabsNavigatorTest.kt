@@ -42,4 +42,61 @@ class TabsNavigatorTest {
     assertEquals(listOf<NavKey>(FirstRun), oldStack)
     assertEquals(listOf<NavKey>(Home), newStack)
   }
+
+  @Test
+  fun medicationsOpensFromHomeAndPopsBack() {
+    assertRouteOpensAndPopsBack(startStack = listOf(Home), destination = Medications)
+  }
+
+  @Test
+  fun editMedicationOpensFromMedicationsAndPopsBack() {
+    assertRouteOpensAndPopsBack(
+      startStack = listOf(Home, Medications),
+      destination = EditMedication(medicationId = 42L),
+    )
+  }
+
+  @Test
+  fun addMedicationOpensFromMedicationsAndPopsBack() {
+    assertRouteOpensAndPopsBack(startStack = listOf(Home, Medications), destination = AddMedication)
+  }
+
+  @Test
+  fun logIntakeWithMedicationOpensFromHomeAndPopsBack() {
+    assertRouteOpensAndPopsBack(
+      startStack = listOf(Home),
+      destination = LogIntake(medicationId = 42L),
+    )
+  }
+
+  @Test
+  fun logIntakeWithoutMedicationOpensFromHomeAndPopsBack() {
+    assertRouteOpensAndPopsBack(startStack = listOf(Home), destination = LogIntake())
+  }
+
+  @Test
+  fun editIntakeOpensFromHomeAndPopsBack() {
+    assertRouteOpensAndPopsBack(startStack = listOf(Home), destination = EditIntake(intakeId = 7L))
+  }
+
+  @Test
+  fun historyOpensFromHomeAndPopsBack() {
+    assertRouteOpensAndPopsBack(startStack = listOf(Home), destination = History)
+  }
+
+  private fun assertRouteOpensAndPopsBack(
+    startStack: List<TabsRoute>,
+    destination: TabsRoute,
+  ) {
+    val backStack = startStack.toMutableList<NavKey>()
+    val navigator = TabsNavigator().apply { attach(backStack) }
+
+    navigator.navigate(destination)
+    assertEquals<List<NavKey>>(startStack + destination, backStack, "navigate($destination) back stack")
+    assertEquals(destination, navigator.currentRoute, "navigate($destination) currentRoute")
+
+    navigator.pop()
+    assertEquals<List<NavKey>>(startStack, backStack, "pop($destination) back stack")
+    assertEquals(startStack.last(), navigator.currentRoute, "pop($destination) currentRoute")
+  }
 }

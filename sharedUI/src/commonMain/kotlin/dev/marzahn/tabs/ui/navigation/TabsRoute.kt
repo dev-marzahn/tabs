@@ -23,6 +23,21 @@ data class DoseAnswer(val dueAt: LocalDateTime) : TabsRoute
 @Serializable
 data object FirstRun : TabsRoute
 
+@Serializable
+data object Medications : TabsRoute
+
+@Serializable
+data class EditMedication(val medicationId: Long) : TabsRoute
+
+@Serializable
+data class LogIntake(val medicationId: Long? = null) : TabsRoute
+
+@Serializable
+data class EditIntake(val intakeId: Long) : TabsRoute
+
+@Serializable
+data object History : TabsRoute
+
 val tabsBackStackConfiguration: SavedStateConfiguration = SavedStateConfiguration {
   serializersModule = SerializersModule {
     polymorphic(NavKey::class) {
@@ -30,6 +45,11 @@ val tabsBackStackConfiguration: SavedStateConfiguration = SavedStateConfiguratio
       subclass(AddMedication::class)
       subclass(DoseAnswer::class)
       subclass(FirstRun::class)
+      subclass(Medications::class)
+      subclass(EditMedication::class)
+      subclass(LogIntake::class)
+      subclass(EditIntake::class)
+      subclass(History::class)
     }
   }
 }

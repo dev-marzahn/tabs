@@ -64,6 +64,8 @@ class EmptyTodayInstrumentedTest {
           TabsTheme {
             HomeScreen(
               onAddMedication = {},
+              onOpenHistory = {},
+              onOpenMedications = {},
               viewModel = viewModel,
               savedNoticeHolder = SavedMedicationNoticeHolder(),
               modifier = Modifier.semantics { testTagsAsResourceId = true },
@@ -94,6 +96,8 @@ class EmptyTodayInstrumentedTest {
           TabsTheme {
             HomeScreen(
               onAddMedication = {},
+              onOpenHistory = {},
+              onOpenMedications = {},
               viewModel = viewModel,
               savedNoticeHolder = SavedMedicationNoticeHolder(),
               modifier = Modifier.semantics { testTagsAsResourceId = true },
