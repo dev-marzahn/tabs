@@ -1,0 +1,20 @@
+config:
+  warningsAsErrors: true
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+complexity:
+  TooManyFunctions:
+    ignoreAnnotated: ['Dao', 'Database']
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+      - '**/commonTest/**'
+      - '**/androidHostTest/**'
+      - '**/androidDeviceTest/**'
+
+Compose:
+  Material2:
+    active: true
