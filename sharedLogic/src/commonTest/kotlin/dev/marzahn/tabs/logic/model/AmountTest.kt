@@ -116,4 +116,23 @@ class AmountTest {
       assertFailsWith<IllegalArgumentException> { Amount.parse(sample) }
     }
   }
+
+  @Test
+  fun ofAndOfOrNullBuildExactAmountFromIntegersAndRejectInvalidValues() {
+    assertEquals(Amount.parse("0.25"), Amount.of(25L, 2))
+    assertEquals(Amount.parse("0.5"), Amount.of(5L, 1))
+    assertEquals(Amount.parse("1.75"), Amount.of(175L, 2))
+    assertEquals(Amount.parse("2"), Amount.of(2L, 0))
+    assertEquals(Amount.parse("1.75"), Amount.ofOrNull(175L, 2))
+    assertNull(Amount.ofOrNull(0L, 0))
+    assertNull(Amount.ofOrNull(-5L, 1))
+    assertNull(Amount.ofOrNull(1L, -1))
+    assertNull(Amount.ofOrNull(1L, 16))
+    assertNull(Amount.ofOrNull(1_000_000_000_000_000L, 0))
+    assertFailsWith<IllegalArgumentException> { Amount.of(0L, 0) }
+    assertFailsWith<IllegalArgumentException> { Amount.of(-5L, 1) }
+    assertFailsWith<IllegalArgumentException> { Amount.of(1L, -1) }
+    assertFailsWith<IllegalArgumentException> { Amount.of(1L, 16) }
+    assertFailsWith<IllegalArgumentException> { Amount.of(1_000_000_000_000_000L, 0) }
+  }
 }

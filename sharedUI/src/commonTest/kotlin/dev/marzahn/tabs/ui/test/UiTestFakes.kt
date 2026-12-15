@@ -1,24 +1,52 @@
-package dev.marzahn.tabs.ui.home
+package dev.marzahn.tabs.ui.test
 
 import dev.marzahn.tabs.logic.database.DoseRefColumns
 import dev.marzahn.tabs.logic.database.IntakeDao
 import dev.marzahn.tabs.logic.database.IntakeEntity
 import dev.marzahn.tabs.logic.database.MedicationDao
 import dev.marzahn.tabs.logic.database.MedicationEntity
+import dev.marzahn.tabs.logic.database.MedicationScheduleIds
 import dev.marzahn.tabs.logic.database.ScheduleDao
 import dev.marzahn.tabs.logic.database.ScheduleEntity
 import dev.marzahn.tabs.logic.database.ScheduleTimeEntity
 import dev.marzahn.tabs.logic.database.ScheduleWithTimes
+import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+internal class FakeClock(var now: Instant) : Clock {
+  override fun now(): Instant = now
+}
+
+internal class FakeReminderScheduler : ReminderScheduler {
+  override val exactAlarmsAllowed: Boolean = true
+  var rescheduleCalls: Int = 0
+  var rescheduleFailure: Exception? = null
+
+  override suspend fun reschedule() {
+    rescheduleCalls++
+    rescheduleFailure?.let { throw it }
+  }
+}
 
 internal class InMemoryMedicationDao : MedicationDao {
   private var nextId = 1L
   private val rows = MutableStateFlow<List<MedicationEntity>>(emptyList())
   var failObserve: Boolean = false
+  var insertFailure: Exception? = null
+
+  internal fun snapshot(): Pair<Long, List<MedicationEntity>> = nextId to rows.value
+
+  internal fun restore(snapshot: Pair<Long, List<MedicationEntity>>) {
+    nextId = snapshot.first
+    rows.value = snapshot.second
+  }
 
   override suspend fun insert(entity: MedicationEntity): Long {
+    insertFailure?.let { throw it }
     val id = nextId++
     val saved = entity.copy(id = id)
     rows.value = (rows.value + saved).sortedWith(compareBy<MedicationEntity> { it.name.lowercase() }.thenBy { it.id })
@@ -33,11 +61,18 @@ internal class InMemoryMedicationDao : MedicationDao {
     if (failObserve) flow { error("read failure") } else rows
 }
 
-internal class InMemoryScheduleDao : ScheduleDao {
+internal class InMemoryScheduleDao(
+  private val medicationDao: InMemoryMedicationDao = InMemoryMedicationDao(),
+) : ScheduleDao {
   private var nextId = 1L
   private val rows = MutableStateFlow<List<ScheduleWithTimes>>(emptyList())
+  var scheduleInsertFailure: Exception? = null
+  var onBeforeTransaction: (suspend () -> Unit)? = null
+
+  override suspend fun insertMedication(entity: MedicationEntity): Long = medicationDao.insert(entity)
 
   override suspend fun insertSchedule(entity: ScheduleEntity): Long {
+    scheduleInsertFailure?.let { throw it }
     val id = nextId++
     rows.value = rows.value + ScheduleWithTimes(entity.copy(id = id), emptyList())
     return id
@@ -48,6 +83,26 @@ internal class InMemoryScheduleDao : ScheduleDao {
     rows.value = rows.value.map { entry ->
       val added = bySchedule[entry.schedule.id].orEmpty()
       if (added.isEmpty()) entry else entry.copy(times = entry.times + added)
+    }
+  }
+
+  @Suppress("TooGenericExceptionCaught")
+  override suspend fun insertMedicationWithSchedule(
+    medication: MedicationEntity,
+    schedule: ScheduleEntity,
+    times: List<ScheduleTimeEntity>,
+  ): MedicationScheduleIds {
+    onBeforeTransaction?.invoke()
+    val medSnapshot = medicationDao.snapshot()
+    val schedNextId = nextId
+    val schedRows = rows.value
+    return try {
+      super.insertMedicationWithSchedule(medication, schedule, times)
+    } catch (e: Throwable) {
+      medicationDao.restore(medSnapshot)
+      nextId = schedNextId
+      rows.value = schedRows
+      throw e
     }
   }
 

@@ -1,5 +1,7 @@
 package dev.marzahn.tabs.logic.repository
 
+import dev.marzahn.tabs.logic.database.ScheduleTimeEntity
+import dev.marzahn.tabs.logic.database.toEntity
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
@@ -8,7 +10,9 @@ import dev.marzahn.tabs.logic.model.DoseRef
 import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.logic.model.Schedule
 import dev.marzahn.tabs.logic.model.ScheduleTime
+import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import dev.marzahn.tabs.logic.test.FakeClock
 import dev.marzahn.tabs.logic.test.FakeReminderScheduler
 import dev.marzahn.tabs.logic.test.createInMemoryTabsDatabase
@@ -20,6 +24,7 @@ import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -316,6 +321,82 @@ class RepositoryAndSchedulerTest {
 
     val fromDay1Unbounded = intakes.getForScheduledRange(fromInclusive = LocalDate(2026, 5, 1))
     assertEquals(setOf(day1Start, day1End, day2Start), fromDay1Unbounded.map { it.dose }.toSet())
+  }
+
+  @Test
+  fun addMedicationWithScheduleSavesAtomicallyAndReschedulesOnce() = withDatabase {
+    val saved = schedules.addMedicationWithSchedule(
+      medication = Medication(name = "Examplin", strength = "10 mg", form = MedicationForm.Tablet, unit = "tablet"),
+      times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("1"))),
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 5, 1),
+    )
+
+    assertTrue(saved.reminderScheduled)
+    assertEquals(1, scheduler.rescheduleCount)
+    assertEquals(listOf(saved.medication), medications.getAll())
+    assertEquals(listOf(saved.schedule), schedules.getForMedication(saved.medication.id))
+  }
+
+  @Test
+  fun insertMedicationWithScheduleRollsBackMedicationWhenTimesInsertFails() = runBlocking {
+    val db = createInMemoryTabsDatabase()
+    try {
+      val medication = Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet")
+      val schedule = Schedule(
+        medicationId = 0,
+        times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("1"))),
+        dayPattern = DayPattern.Daily,
+        startDate = LocalDate(2026, 5, 1),
+        effectiveFrom = Instant.parse("2026-05-01T06:00:00Z"),
+      )
+      val duplicateTimes = listOf(
+        ScheduleTimeEntity(scheduleId = 0, hour = 8, minute = 0, amount = "1"),
+        ScheduleTimeEntity(scheduleId = 0, hour = 8, minute = 0, amount = "2"),
+      )
+
+      assertFailsWith<Exception> {
+        db.scheduleDao().insertMedicationWithSchedule(
+          medication = medication.toEntity(),
+          schedule = schedule.toEntity(),
+          times = duplicateTimes,
+        )
+      }
+
+      assertTrue(db.medicationDao().getAll().isEmpty())
+      assertTrue(db.scheduleDao().getAll().isEmpty())
+    } finally {
+      db.close()
+    }
+  }
+
+  @Test
+  fun addMedicationWithScheduleKeepsCommitAndFlagsReminderFailureWhenRescheduleThrows() = runBlocking {
+    val db = createInMemoryTabsDatabase()
+    try {
+      val clock = FakeClock(Instant.parse("2026-05-01T06:00:00Z"))
+      val failingScheduler = object : ReminderScheduler {
+        override val exactAlarmsAllowed: Boolean = true
+        override suspend fun reschedule() {
+          error("AlarmManager unavailable")
+        }
+      }
+      val medications = MedicationRepository(db.medicationDao())
+      val schedules = ScheduleRepository(db.scheduleDao(), failingScheduler, clock)
+
+      val saved = schedules.addMedicationWithSchedule(
+        medication = Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"),
+        times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("1"))),
+        dayPattern = DayPattern.Daily,
+        startDate = LocalDate(2026, 5, 1),
+      )
+
+      assertFalse(saved.reminderScheduled)
+      assertEquals(listOf(saved.medication), medications.getAll())
+      assertEquals(listOf(saved.schedule), schedules.getForMedication(saved.medication.id))
+    } finally {
+      db.close()
+    }
   }
 
   private class TestFixture(

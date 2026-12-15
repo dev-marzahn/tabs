@@ -33,10 +33,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -45,6 +43,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.marzahn.tabs.ui.addmedication.SavedMedicationNotice
+import dev.marzahn.tabs.ui.addmedication.SavedMedicationNoticeHolder
+import dev.marzahn.tabs.ui.addmedication.SavedMedicationSnackbarEffect
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_add_medication
 import dev.marzahn.tabs.ui.resources.home_error
@@ -54,9 +55,11 @@ import dev.marzahn.tabs.ui.resources.home_section_next
 import dev.marzahn.tabs.ui.resources.home_title
 import dev.marzahn.tabs.ui.resources.ic_home_add
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -64,15 +67,15 @@ fun HomeScreen(
   onAddMedication: () -> Unit,
   modifier: Modifier = Modifier,
   viewModel: HomeViewModel = koinViewModel(),
+  savedNoticeHolder: SavedMedicationNoticeHolder = koinInject(),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val savedNotice by savedNoticeHolder.notice.collectAsStateWithLifecycle()
   val lifecycleOwner = LocalLifecycleOwner.current
-  var resumeCount by remember { mutableIntStateOf(0) }
 
   DisposableEffect(lifecycleOwner, viewModel) {
     val observer = LifecycleEventObserver { _, event ->
       if (event == Lifecycle.Event.ON_RESUME) {
-        resumeCount++
         viewModel.onForeground()
       }
     }
@@ -80,7 +83,7 @@ fun HomeScreen(
     onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
   }
 
-  val is24Hour = isSystem24HourFormat(refreshKey = resumeCount)
+  val is24Hour = rememberIs24HourFormat()
 
   HomeScreenContent(
     uiState = uiState,
@@ -89,6 +92,8 @@ fun HomeScreen(
     onTurnOnNotifications = viewModel::onTurnOnNotifications,
     onAllowExactAlarms = viewModel::onAllowExactAlarms,
     doseSheet = viewModel.doseSheet,
+    savedNotice = savedNotice,
+    onConsumeSavedNotice = savedNoticeHolder::consume,
     modifier = modifier,
   )
 }
@@ -103,6 +108,8 @@ internal fun HomeScreenContent(
   onTurnOnNotifications: () -> Unit,
   onAllowExactAlarms: () -> Unit,
   doseSheet: DoseSheetController,
+  savedNotice: SavedMedicationNotice?,
+  onConsumeSavedNotice: (Long) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val listState = rememberLazyListState()
@@ -111,6 +118,7 @@ internal fun HomeScreenContent(
   val saveErrorText = stringResource(Res.string.home_save_error)
   val currentDoseSheet by rememberUpdatedState(doseSheet)
   val writeErrorId = (uiState as? HomeUiState.Content)?.writeErrorId
+  val today = (uiState as? HomeUiState.Content)?.today
   val isFabExpanded by remember(listState) {
     derivedStateOf {
       listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
@@ -123,6 +131,14 @@ internal fun HomeScreenContent(
       currentDoseSheet.dismissWriteError(writeErrorId)
     }
   }
+
+  SavedMedicationSnackbarEffect(
+    savedNotice = savedNotice,
+    today = today,
+    is24Hour = is24Hour,
+    snackbarHostState = snackbarHostState,
+    onConsume = onConsumeSavedNotice,
+  )
 
   Scaffold(
     modifier = modifier

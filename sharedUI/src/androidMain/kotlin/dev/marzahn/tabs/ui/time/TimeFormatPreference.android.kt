@@ -1,4 +1,4 @@
-package dev.marzahn.tabs.ui.home
+package dev.marzahn.tabs.ui.time
 
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable

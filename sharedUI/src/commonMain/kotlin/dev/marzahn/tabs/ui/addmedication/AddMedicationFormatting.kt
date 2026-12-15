@@ -1,0 +1,250 @@
+package dev.marzahn.tabs.ui.addmedication
+
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.add_medication_am
+import dev.marzahn.tabs.ui.resources.add_medication_date_day_month_format
+import dev.marzahn.tabs.ui.resources.add_medication_date_field_format
+import dev.marzahn.tabs.ui.resources.add_medication_month_apr
+import dev.marzahn.tabs.ui.resources.add_medication_month_aug
+import dev.marzahn.tabs.ui.resources.add_medication_month_dec
+import dev.marzahn.tabs.ui.resources.add_medication_month_feb
+import dev.marzahn.tabs.ui.resources.add_medication_month_jan
+import dev.marzahn.tabs.ui.resources.add_medication_month_jul
+import dev.marzahn.tabs.ui.resources.add_medication_month_jun
+import dev.marzahn.tabs.ui.resources.add_medication_month_mar
+import dev.marzahn.tabs.ui.resources.add_medication_month_may
+import dev.marzahn.tabs.ui.resources.add_medication_month_nov
+import dev.marzahn.tabs.ui.resources.add_medication_month_oct
+import dev.marzahn.tabs.ui.resources.add_medication_month_sep
+import dev.marzahn.tabs.ui.resources.add_medication_month_short_apr
+import dev.marzahn.tabs.ui.resources.add_medication_month_short_aug
+import dev.marzahn.tabs.ui.resources.add_medication_month_short_dec
+import dev.marzahn.tabs.ui.resources.add_medication_month_short_feb
+import dev.marzahn.tabs.ui.resources.add_medication_month_short_jan
+import dev.marzahn.tabs.ui.resources.add_medication_month_short_jul
+import dev.marzahn.tabs.ui.resources.add_medication_month_short_jun
+import dev.marzahn.tabs.ui.resources.add_medication_month_short_mar
+import dev.marzahn.tabs.ui.resources.add_medication_month_short_may
+import dev.marzahn.tabs.ui.resources.add_medication_month_short_nov
+import dev.marzahn.tabs.ui.resources.add_medication_month_short_oct
+import dev.marzahn.tabs.ui.resources.add_medication_month_short_sep
+import dev.marzahn.tabs.ui.resources.add_medication_pm
+import dev.marzahn.tabs.ui.resources.add_medication_saved_date
+import dev.marzahn.tabs.ui.resources.add_medication_saved_no_next
+import dev.marzahn.tabs.ui.resources.add_medication_saved_reminder_failed
+import dev.marzahn.tabs.ui.resources.add_medication_saved_today
+import dev.marzahn.tabs.ui.resources.add_medication_saved_tomorrow
+import dev.marzahn.tabs.ui.resources.add_medication_saved_weekday
+import dev.marzahn.tabs.ui.resources.add_medication_time_12h_format
+import dev.marzahn.tabs.ui.resources.add_medication_time_24h_format
+import dev.marzahn.tabs.ui.resources.add_medication_weekday_fri
+import dev.marzahn.tabs.ui.resources.add_medication_weekday_mon
+import dev.marzahn.tabs.ui.resources.add_medication_weekday_sat
+import dev.marzahn.tabs.ui.resources.add_medication_weekday_sun
+import dev.marzahn.tabs.ui.resources.add_medication_weekday_thu
+import dev.marzahn.tabs.ui.resources.add_medication_weekday_tue
+import dev.marzahn.tabs.ui.resources.add_medication_weekday_wed
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.Month
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.plus
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+private const val DAYS_IN_WEEK = 7
+private const val HOURS_IN_HALF_DAY = 12
+private const val TWO_DIGITS = 2
+
+internal data class ClockTimeParts(
+  val hour: String,
+  val minute: String,
+  val isPm: Boolean,
+)
+
+internal fun clockTimeParts(time: LocalTime, is24Hour: Boolean): ClockTimeParts {
+  val minute = time.minute.toString().padStart(TWO_DIGITS, '0')
+  return if (is24Hour) {
+    ClockTimeParts(
+      hour = time.hour.toString().padStart(TWO_DIGITS, '0'),
+      minute = minute,
+      isPm = time.hour >= HOURS_IN_HALF_DAY,
+    )
+  } else {
+    val hour12 = when (val remainder = time.hour % HOURS_IN_HALF_DAY) {
+      0 -> HOURS_IN_HALF_DAY
+      else -> remainder
+    }
+    ClockTimeParts(
+      hour = hour12.toString(),
+      minute = minute,
+      isPm = time.hour >= HOURS_IN_HALF_DAY,
+    )
+  }
+}
+
+@Composable
+internal fun formatFieldDate(date: LocalDate): String = stringResource(
+  Res.string.add_medication_date_field_format,
+  date.day,
+  stringResource(shortMonthRes(date.month)),
+  date.year,
+)
+
+@Composable
+internal fun formatScheduleTime(time: LocalTime, is24Hour: Boolean): String {
+  val parts = clockTimeParts(time, is24Hour)
+  return if (is24Hour) {
+    stringResource(Res.string.add_medication_time_24h_format, parts.hour, parts.minute)
+  } else {
+    val marker = stringResource(if (parts.isPm) Res.string.add_medication_pm else Res.string.add_medication_am)
+    stringResource(Res.string.add_medication_time_12h_format, parts.hour.toInt(), parts.minute, marker)
+  }
+}
+
+@Composable
+internal fun formatSavedSnackbarMessage(
+  notice: SavedMedicationNotice,
+  today: LocalDate,
+  is24Hour: Boolean,
+): String = when {
+  !notice.reminderScheduled ->
+    stringResource(Res.string.add_medication_saved_reminder_failed, notice.medicationName)
+  notice.nextDoseAt == null ->
+    stringResource(Res.string.add_medication_saved_no_next, notice.medicationName)
+  else -> formatSavedNextDoseMessage(notice.medicationName, notice.nextDoseAt, today, is24Hour)
+}
+
+@Composable
+private fun formatSavedNextDoseMessage(
+  medicationName: String,
+  nextDoseAt: LocalDateTime,
+  today: LocalDate,
+  is24Hour: Boolean,
+): String {
+  val formattedTime = formatScheduleTime(nextDoseAt.time, is24Hour)
+  val nextDate = nextDoseAt.date
+  val tomorrow = today.plus(1, DateTimeUnit.DAY)
+  return when {
+    nextDate == today -> stringResource(
+      Res.string.add_medication_saved_today,
+      medicationName,
+      formattedTime,
+    )
+    nextDate == tomorrow -> stringResource(
+      Res.string.add_medication_saved_tomorrow,
+      medicationName,
+      formattedTime,
+    )
+    today.daysUntil(nextDate) in 2 until DAYS_IN_WEEK -> stringResource(
+      Res.string.add_medication_saved_weekday,
+      medicationName,
+      stringResource(fullWeekdayRes(nextDate.dayOfWeek)),
+      formattedTime,
+    )
+    else -> {
+      val formattedDate = stringResource(
+        Res.string.add_medication_date_day_month_format,
+        nextDate.day,
+        stringResource(fullMonthRes(nextDate.month)),
+      )
+      stringResource(
+        Res.string.add_medication_saved_date,
+        medicationName,
+        formattedDate,
+        formattedTime,
+      )
+    }
+  }
+}
+
+private data class PendingSavedSnackbar(
+  val id: Long,
+  val message: String,
+  val duration: SnackbarDuration,
+)
+
+@Composable
+internal fun SavedMedicationSnackbarEffect(
+  savedNotice: SavedMedicationNotice?,
+  today: LocalDate?,
+  is24Hour: Boolean,
+  snackbarHostState: SnackbarHostState,
+  onConsume: (Long) -> Unit,
+) {
+  val currentOnConsume by rememberUpdatedState(onConsume)
+  val pending = if (savedNotice != null && today != null) {
+    PendingSavedSnackbar(
+      id = savedNotice.id,
+      message = formatSavedSnackbarMessage(savedNotice, today, is24Hour),
+      duration = if (savedNotice.reminderScheduled) SnackbarDuration.Short else SnackbarDuration.Long,
+    )
+  } else {
+    null
+  }
+  var displayed by remember { mutableStateOf<PendingSavedSnackbar?>(null) }
+
+  LaunchedEffect(pending?.id) {
+    val next = pending ?: return@LaunchedEffect
+    currentOnConsume(next.id)
+    displayed = next
+  }
+
+  LaunchedEffect(displayed?.id) {
+    val current = displayed ?: return@LaunchedEffect
+    snackbarHostState.showSnackbar(message = current.message, duration = current.duration)
+    displayed = null
+  }
+}
+
+private fun shortMonthRes(month: Month): StringResource = when (month) {
+  Month.JANUARY -> Res.string.add_medication_month_short_jan
+  Month.FEBRUARY -> Res.string.add_medication_month_short_feb
+  Month.MARCH -> Res.string.add_medication_month_short_mar
+  Month.APRIL -> Res.string.add_medication_month_short_apr
+  Month.MAY -> Res.string.add_medication_month_short_may
+  Month.JUNE -> Res.string.add_medication_month_short_jun
+  Month.JULY -> Res.string.add_medication_month_short_jul
+  Month.AUGUST -> Res.string.add_medication_month_short_aug
+  Month.SEPTEMBER -> Res.string.add_medication_month_short_sep
+  Month.OCTOBER -> Res.string.add_medication_month_short_oct
+  Month.NOVEMBER -> Res.string.add_medication_month_short_nov
+  Month.DECEMBER -> Res.string.add_medication_month_short_dec
+}
+
+private fun fullMonthRes(month: Month): StringResource = when (month) {
+  Month.JANUARY -> Res.string.add_medication_month_jan
+  Month.FEBRUARY -> Res.string.add_medication_month_feb
+  Month.MARCH -> Res.string.add_medication_month_mar
+  Month.APRIL -> Res.string.add_medication_month_apr
+  Month.MAY -> Res.string.add_medication_month_may
+  Month.JUNE -> Res.string.add_medication_month_jun
+  Month.JULY -> Res.string.add_medication_month_jul
+  Month.AUGUST -> Res.string.add_medication_month_aug
+  Month.SEPTEMBER -> Res.string.add_medication_month_sep
+  Month.OCTOBER -> Res.string.add_medication_month_oct
+  Month.NOVEMBER -> Res.string.add_medication_month_nov
+  Month.DECEMBER -> Res.string.add_medication_month_dec
+}
+
+private fun fullWeekdayRes(day: DayOfWeek): StringResource = when (day) {
+  DayOfWeek.MONDAY -> Res.string.add_medication_weekday_mon
+  DayOfWeek.TUESDAY -> Res.string.add_medication_weekday_tue
+  DayOfWeek.WEDNESDAY -> Res.string.add_medication_weekday_wed
+  DayOfWeek.THURSDAY -> Res.string.add_medication_weekday_thu
+  DayOfWeek.FRIDAY -> Res.string.add_medication_weekday_fri
+  DayOfWeek.SATURDAY -> Res.string.add_medication_weekday_sat
+  DayOfWeek.SUNDAY -> Res.string.add_medication_weekday_sun
+}

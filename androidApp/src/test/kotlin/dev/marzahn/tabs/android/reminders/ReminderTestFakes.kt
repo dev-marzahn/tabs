@@ -96,6 +96,9 @@ internal class FakeScheduleDao : ScheduleDao {
   private val times = mutableListOf<ScheduleTimeEntity>()
   private val state = MutableStateFlow<List<ScheduleWithTimes>>(emptyList())
 
+  override suspend fun insertMedication(entity: MedicationEntity): Long =
+    error("Unexpected insertMedication in FakeScheduleDao")
+
   override suspend fun insertSchedule(entity: ScheduleEntity): Long {
     val id = nextId++
     schedules.add(entity.copy(id = id))

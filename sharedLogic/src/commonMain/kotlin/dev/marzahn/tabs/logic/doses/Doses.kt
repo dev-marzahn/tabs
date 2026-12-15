@@ -87,6 +87,26 @@ class Doses(
     )
   }
 
+  suspend fun nextDoseFor(
+    medicationId: Long,
+    from: Instant = clock.now(),
+    timeZone: TimeZone = timeZoneProvider.current(),
+  ): Dose? {
+    val medication = medicationRepository.getById(medicationId) ?: return null
+    val schedules = scheduleRepository.getForMedication(medicationId)
+    val searchStart = from.toLocalDateTime(timeZone).date.minus(1, DateTimeUnit.DAY)
+    return if (schedules.isEmpty()) {
+      null
+    } else {
+      val intakesByRef = loadIntakes(searchStart)
+      schedules
+        .flatMap { schedule ->
+          earliestUnansweredDoses(medication, schedule, from, searchStart, timeZone, intakesByRef)
+        }
+        .minWithOrNull(doseOrder)
+    }
+  }
+
   suspend fun nextDosePerMedicationAfter(
     date: LocalDate,
     from: Instant = clock.now(),

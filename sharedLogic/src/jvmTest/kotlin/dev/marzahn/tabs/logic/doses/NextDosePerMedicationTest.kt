@@ -19,6 +19,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Instant
 
 class NextDosePerMedicationTest {
@@ -104,6 +105,53 @@ class NextDosePerMedicationTest {
 
     assertEquals(1, next.size)
     assertEquals(LocalDateTime(2026, 5, 2, 20, 0), next.single().scheduledAt)
+  }
+
+  @Test
+  fun nextDoseForReturnsEarliestUpcomingDoseTodayOrLaterForThatMedicationOnly() = withHarness(
+    now = Instant.parse("2026-05-01T10:00:00Z"),
+  ) {
+    val target = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
+    val other = medications.add(Medication(name = "OtherMed", form = MedicationForm.Tablet, unit = "tablet"))
+    schedules.add(
+      medicationId = other.id,
+      times = listOf(ScheduleTime(LocalTime(11, 0), Amount.parse("1"))),
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 5, 1),
+    )
+    schedules.add(
+      medicationId = target.id,
+      times = listOf(
+        ScheduleTime(LocalTime(8, 0), Amount.parse("1")),
+        ScheduleTime(LocalTime(21, 0), Amount.parse("0.5")),
+      ),
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 5, 1),
+    )
+
+    val todayEvening = doses.nextDoseFor(target.id, Instant.parse("2026-05-01T10:00:00Z"), utc)
+    assertEquals(LocalDateTime(2026, 5, 1, 21, 0), todayEvening?.scheduledAt)
+    assertEquals(target.id, todayEvening?.medication?.id)
+
+    val tomorrowMorning = doses.nextDoseFor(target.id, Instant.parse("2026-05-01T22:00:00Z"), utc)
+    assertEquals(LocalDateTime(2026, 5, 2, 8, 0), tomorrowMorning?.scheduledAt)
+  }
+
+  @Test
+  fun nextDoseForReturnsNullWhenMedicationMissingOrEnded() = withHarness(
+    now = Instant.parse("2026-05-02T10:00:00Z"),
+  ) {
+    assertNull(doses.nextDoseFor(999L, Instant.parse("2026-05-02T10:00:00Z"), utc))
+
+    val ended = medications.add(Medication(name = "EndedMed", form = MedicationForm.Tablet, unit = "tablet"))
+    schedules.add(
+      medicationId = ended.id,
+      times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("1"))),
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 5, 1),
+      endDate = LocalDate(2026, 5, 1),
+    )
+    assertNull(doses.nextDoseFor(ended.id, Instant.parse("2026-05-02T10:00:00Z"), utc))
   }
 
   private class Harness(

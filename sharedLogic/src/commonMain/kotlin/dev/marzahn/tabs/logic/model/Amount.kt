@@ -42,6 +42,7 @@ class Amount private constructor(
 
   companion object {
     private const val MAX_DECIMAL_DIGITS = 15
+    private const val MAX_UNSCALED_VALUE = 999_999_999_999_999L
     private val POWERS_OF_TEN = LongArray(MAX_DECIMAL_DIGITS + 1).apply {
       this[0] = 1L
       for (i in 1..MAX_DECIMAL_DIGITS) {
@@ -49,6 +50,16 @@ class Amount private constructor(
       }
     }
     private val decimalPattern = Regex("^\\d+(?:\\.\\d+)?$")
+
+    fun of(unscaledValue: Long, scale: Int): Amount =
+      requireNotNull(ofOrNull(unscaledValue, scale)) { "Invalid amount" }
+
+    fun ofOrNull(unscaledValue: Long, scale: Int): Amount? =
+      if (unscaledValue in 1L..MAX_UNSCALED_VALUE && scale in 0..MAX_DECIMAL_DIGITS) {
+        Amount(unscaledValue, scale)
+      } else {
+        null
+      }
 
     fun parse(text: String): Amount =
       requireNotNull(parseOrNull(text)) { "Invalid amount" }

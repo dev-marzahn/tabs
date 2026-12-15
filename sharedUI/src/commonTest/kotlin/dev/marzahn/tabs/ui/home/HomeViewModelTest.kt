@@ -13,12 +13,16 @@ import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.reminders.ActiveReminders
-import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissionState
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
+import dev.marzahn.tabs.ui.test.FakeClock
+import dev.marzahn.tabs.ui.test.FakeReminderScheduler
+import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
+import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
+import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -44,7 +48,6 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -490,10 +493,10 @@ class HomeViewModelTest {
     block: suspend TestHarness.() -> Unit,
   ) = runTest(testDispatcher) {
     val medicationDao = InMemoryMedicationDao()
-    val scheduleDao = InMemoryScheduleDao()
+    val scheduleDao = InMemoryScheduleDao(medicationDao)
     val intakeDao = InMemoryIntakeDao()
-    val clock = MutableClock(initialNow)
-    val scheduler = NoOpReminderScheduler()
+    val clock = FakeClock(initialNow)
+    val scheduler = FakeReminderScheduler()
     val medications = MedicationRepository(medicationDao)
     val schedules = ScheduleRepository(scheduleDao, scheduler, clock)
     val intakes = IntakeRepository(intakeDao, scheduler)
@@ -612,7 +615,7 @@ class HomeViewModelTest {
     val viewModelStore: ViewModelStore,
     val medicationDao: InMemoryMedicationDao,
     val intakeDao: InMemoryIntakeDao,
-    val clock: MutableClock,
+    val clock: FakeClock,
     val timeZone: TimeZone,
     val medications: MedicationRepository,
     val schedules: ScheduleRepository,
@@ -654,15 +657,6 @@ class HomeViewModelTest {
       exactAlarmsRequired = false,
       exactAlarmsGranted = true,
     )
-  }
-
-  private class MutableClock(var now: Instant) : Clock {
-    override fun now(): Instant = now
-  }
-
-  private class NoOpReminderScheduler : ReminderScheduler {
-    override val exactAlarmsAllowed: Boolean = true
-    override suspend fun reschedule() = Unit
   }
 
   private class FakeReminderPermissions(

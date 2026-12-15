@@ -6,13 +6,32 @@ import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
+data class MedicationScheduleIds(
+  val medicationId: Long,
+  val scheduleId: Long,
+)
+
 @Dao
 interface ScheduleDao {
+  @Insert
+  suspend fun insertMedication(entity: MedicationEntity): Long
+
   @Insert
   suspend fun insertSchedule(entity: ScheduleEntity): Long
 
   @Insert
   suspend fun insertTimes(entities: List<ScheduleTimeEntity>)
+
+  @Transaction
+  suspend fun insertMedicationWithSchedule(
+    medication: MedicationEntity,
+    schedule: ScheduleEntity,
+    times: List<ScheduleTimeEntity>,
+  ): MedicationScheduleIds {
+    val medicationId = insertMedication(medication)
+    val scheduleId = insertWithTimes(schedule.copy(medicationId = medicationId), times)
+    return MedicationScheduleIds(medicationId = medicationId, scheduleId = scheduleId)
+  }
 
   @Query("UPDATE intakes SET schedule_id = NULL, scheduled_at = NULL WHERE schedule_id = :scheduleId")
   suspend fun detachIntakesForSchedule(scheduleId: Long)
@@ -29,10 +48,10 @@ interface ScheduleDao {
   @Transaction
   suspend fun insertWithTimes(
     entity: ScheduleEntity,
-    times: (Long) -> List<ScheduleTimeEntity>,
+    times: List<ScheduleTimeEntity>,
   ): Long {
     val scheduleId = insertSchedule(entity)
-    insertTimes(times(scheduleId))
+    insertTimes(times.map { it.copy(scheduleId = scheduleId) })
     return scheduleId
   }
 

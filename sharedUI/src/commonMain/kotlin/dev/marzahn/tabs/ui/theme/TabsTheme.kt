@@ -14,14 +14,17 @@ import androidx.compose.ui.graphics.Color
 @Immutable
 class TabsColors(
   val rowContainer: Color,
+  val toggleContainer: Color,
 )
 
 private val LightTabsColors = TabsColors(
   rowContainer = TabsLightColorScheme.surfaceContainerLow,
+  toggleContainer = TabsLightColorScheme.surfaceContainerHighest,
 )
 
 private val DarkTabsColors = TabsColors(
   rowContainer = TabsDarkColorScheme.surfaceContainer,
+  toggleContainer = TabsDarkColorScheme.surfaceContainerHigh,
 )
 
 @Suppress("CompositionLocalAllowlist")
