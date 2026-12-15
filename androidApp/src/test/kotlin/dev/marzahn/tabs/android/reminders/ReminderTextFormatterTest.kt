@@ -6,11 +6,9 @@ import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ReminderGroup
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.time.Instant
 
 class ReminderTextFormatterTest {
@@ -41,7 +39,7 @@ class ReminderTextFormatterTest {
   )
 
   @Test
-  fun formatsSingleDoseAndHidesMedicationOnLockScreen() {
+  fun formatsSingleDoseWithoutNamingMedication() {
     val group = ReminderGroup(
       dueAt = dueAt,
       fireAt = fireAt,
@@ -58,10 +56,6 @@ class ReminderTextFormatterTest {
 
     val content = formatter.format(group, snoozed = false)
 
-    assertEquals("Examplin 10 mg is due", content.title)
-    assertEquals("1 tablet \u00b7 08:00", content.collapsedText)
-    assertEquals(emptyList(), content.expandedLines)
-    assertNull(content.subText)
     assertEquals("1 medication due", content.publicTitle)
     assertEquals("Due 08:00", content.publicText)
     assertFalse(content.publicTitle.contains("Examplin"))
@@ -72,7 +66,7 @@ class ReminderTextFormatterTest {
   }
 
   @Test
-  fun formatsMultipleDosesWithInboxLinesAndLockScreenPrivacy() {
+  fun formatsMultipleDosesWithoutNamingMedications() {
     val group = ReminderGroup(
       dueAt = dueAt,
       fireAt = fireAt,
@@ -96,16 +90,6 @@ class ReminderTextFormatterTest {
 
     val content = formatter.format(group, snoozed = false)
 
-    assertEquals("2 medications due", content.title)
-    assertEquals("Examplin 10 mg, Sampline 5 mg/5 ml", content.collapsedText)
-    assertEquals(
-      listOf(
-        "Examplin 10 mg \u00b7 1 tablet",
-        "Sampline 5 mg/5 ml \u00b7 2.5 ml",
-      ),
-      content.expandedLines,
-    )
-    assertEquals("Due 08:00", content.subText)
     assertEquals("2 medications due", content.publicTitle)
     assertEquals("Due 08:00", content.publicText)
     assertFalse(content.publicTitle.contains("Examplin"))
@@ -116,7 +100,7 @@ class ReminderTextFormatterTest {
   }
 
   @Test
-  fun formatsSnoozedSubtextForSingleAndMultipleDoses() {
+  fun formatsSnoozedDueTextWithoutNamingMedication() {
     val singleGroup = ReminderGroup(
       dueAt = dueAt,
       fireAt = fireAt,
@@ -133,23 +117,15 @@ class ReminderTextFormatterTest {
 
     val content = formatter.format(singleGroup, snoozed = true)
 
-    assertEquals("Examplin is due", content.title)
-    assertEquals("\u00bd tablet \u00b7 08:00", content.collapsedText)
-    assertEquals("Due 08:00 \u00b7 snoozed", content.subText)
+    assertEquals("1 medication due", content.publicTitle)
     assertEquals("Due 08:00 \u00b7 snoozed", content.publicText)
+    assertFalse(content.publicTitle.contains("Examplin"))
+    assertFalse(content.publicText.contains("Examplin"))
   }
 
   private object TestReminderStrings : ReminderStrings {
     override fun medicationsDue(count: Int): String =
       if (count == 1) "1 medication due" else "$count medications due"
-
-    override fun oneDoseTitle(medicationLabel: String): String = "$medicationLabel is due"
-
-    override fun oneDoseText(amountText: String, formattedTime: String): String =
-      "$amountText \u00b7 $formattedTime"
-
-    override fun doseLine(medicationLabel: String, amountText: String): String =
-      "$medicationLabel \u00b7 $amountText"
 
     override fun dueTime(formattedTime: String): String = "Due $formattedTime"
 

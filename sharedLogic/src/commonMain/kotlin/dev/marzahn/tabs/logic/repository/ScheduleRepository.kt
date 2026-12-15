@@ -11,7 +11,7 @@ import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.Schedule
 import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
-import kotlinx.coroutines.CancellationException
+import dev.marzahn.tabs.logic.reminders.tryReschedule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
@@ -53,7 +53,7 @@ class ScheduleRepository(
       schedule = payload.entity,
       times = payload.timeEntities,
     )
-    val reminderScheduled = rescheduleAfterCommit()
+    val reminderScheduled = reminderScheduler.tryReschedule()
     return SavedMedicationWithSchedule(
       medication = medication.copy(id = ids.medicationId),
       schedule = payload.schedule.copy(id = ids.scheduleId, medicationId = ids.medicationId),
@@ -101,17 +101,6 @@ class ScheduleRepository(
       timeEntities = schedule.toTimeEntities(scheduleId = 0),
     )
   }
-
-  @Suppress("TooGenericExceptionCaught")
-  private suspend fun rescheduleAfterCommit(): Boolean =
-    try {
-      reminderScheduler.reschedule()
-      true
-    } catch (e: CancellationException) {
-      throw e
-    } catch (_: Exception) {
-      false
-    }
 
   suspend fun delete(id: Long) {
     scheduleDao.deleteSchedule(id)

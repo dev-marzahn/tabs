@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_empty_body
@@ -136,10 +137,11 @@ internal fun NoticeCard(
   }
 }
 
+const val EMPTY_TODAY_PILL_BADGE_TAG = "empty_today_pill_badge"
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun EmptyTodayContent(
-  showBadge: Boolean,
   modifier: Modifier = Modifier,
 ) {
   val spacing = TabsTheme.spacing
@@ -150,23 +152,22 @@ internal fun EmptyTodayContent(
       .padding(horizontal = spacing.extraExtraLarge),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    if (showBadge) {
-      Box(
-        modifier = Modifier
-          .size(sizes.heroBadge)
-          .clip(MaterialShapes.Pill.toShape())
-          .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-        contentAlignment = Alignment.Center,
-      ) {
-        Icon(
-          painter = painterResource(Res.drawable.ic_medication),
-          contentDescription = null,
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.size(sizes.heroIcon),
-        )
-      }
-      Spacer(modifier = Modifier.height(spacing.extraExtraLarge))
+    Box(
+      modifier = Modifier
+        .testTag(EMPTY_TODAY_PILL_BADGE_TAG)
+        .size(sizes.heroBadge)
+        .clip(MaterialShapes.Pill.toShape())
+        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        painter = painterResource(Res.drawable.ic_medication),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(sizes.heroIcon),
+      )
     }
+    Spacer(modifier = Modifier.height(spacing.extraExtraLarge))
     Text(
       text = stringResource(Res.string.home_empty_title),
       style = MaterialTheme.typography.titleLarge,

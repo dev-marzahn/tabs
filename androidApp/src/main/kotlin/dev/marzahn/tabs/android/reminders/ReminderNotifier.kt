@@ -42,8 +42,8 @@ class AndroidReminderNotifier(
   override fun show(group: ReminderGroup, snoozed: Boolean, alert: Boolean) {
     ensureChannel()
     if (!canPostNotifications()) return
-    val privateNotification = buildNotification(group, snoozed, alert)
-    notificationManager.notify(ReminderIntents.notificationId(group.dueAt), privateNotification)
+    val notification = buildNotification(group, snoozed, alert)
+    notificationManager.notify(ReminderIntents.notificationId(group.dueAt), notification)
   }
 
   internal fun buildNotification(
@@ -52,13 +52,11 @@ class AndroidReminderNotifier(
     alert: Boolean,
   ): Notification {
     val content = formatter.format(group, snoozed)
-    val publicNotification = buildPublicNotification(group.dueAt, content, alert)
-    return buildPrivateNotification(
-      dueAt = group.dueAt,
-      content = content,
-      publicNotification = publicNotification,
-      alert = alert,
-    )
+    return baseBuilder(group.dueAt, content, alert)
+      .setContentTitle(content.publicTitle)
+      .setContentText(content.publicText)
+      .setVisibility(Notification.VISIBILITY_PUBLIC)
+      .build()
   }
 
   override fun cancel(dueAt: LocalDateTime) {
@@ -69,42 +67,6 @@ class AndroidReminderNotifier(
     Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
       context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
       PackageManager.PERMISSION_GRANTED
-
-  private fun buildPublicNotification(
-    dueAt: LocalDateTime,
-    content: ReminderNotificationContent,
-    alert: Boolean,
-  ): Notification =
-    baseBuilder(dueAt, content, alert)
-      .setContentTitle(content.publicTitle)
-      .setContentText(content.publicText)
-      .setVisibility(Notification.VISIBILITY_PUBLIC)
-      .build()
-
-  private fun buildPrivateNotification(
-    dueAt: LocalDateTime,
-    content: ReminderNotificationContent,
-    publicNotification: Notification,
-    alert: Boolean,
-  ): Notification {
-    val builder = baseBuilder(dueAt, content, alert)
-      .setContentTitle(content.title)
-      .setContentText(content.collapsedText)
-      .setVisibility(Notification.VISIBILITY_PRIVATE)
-      .setPublicVersion(publicNotification)
-
-    if (content.subText != null) {
-      builder.setSubText(content.subText)
-    }
-
-    if (content.expandedLines.isNotEmpty()) {
-      val style = Notification.InboxStyle()
-      content.expandedLines.forEach(style::addLine)
-      builder.setStyle(style)
-    }
-
-    return builder.build()
-  }
 
   private fun baseBuilder(
     dueAt: LocalDateTime,

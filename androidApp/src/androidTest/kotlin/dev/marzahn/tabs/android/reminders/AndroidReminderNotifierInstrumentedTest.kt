@@ -21,7 +21,7 @@ import kotlin.time.Instant
 @RunWith(AndroidJUnit4::class)
 class AndroidReminderNotifierInstrumentedTest {
   @Test
-  fun buildsAndPostsNotificationWithDeleteIntentPublicVersionAndThreeActions() {
+  fun multiDoseNotificationNeverNamesMedicationsAndKeepsIntentsAndActions() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val notifier = AndroidReminderNotifier(
       context,
@@ -44,28 +44,74 @@ class AndroidReminderNotifierInstrumentedTest {
 
     assertNotNull(notification.contentIntent)
     assertNotNull(notification.deleteIntent)
-    assertEquals(Notification.VISIBILITY_PRIVATE, notification.visibility)
+    assertEquals(Notification.VISIBILITY_PUBLIC, notification.visibility)
 
     val actions = notification.actions.orEmpty()
     assertEquals(listOf("Take all", "Snooze", "Skip all"), actions.map { it.title.toString() })
     assertTrue(actions.all { it.actionIntent != null })
 
-    val publicVersion = notification.publicVersion
-    assertNotNull(publicVersion)
-    val publicNotification = requireNotNull(publicVersion)
-    assertEquals(Notification.VISIBILITY_PUBLIC, publicNotification.visibility)
-    val publicTitle = publicNotification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
-    val publicText = publicNotification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
-    assertFalse(publicTitle.contains("Examplin"))
-    assertFalse(publicTitle.contains("Sampline"))
-    assertFalse(publicText.contains("Examplin"))
-    assertFalse(publicText.contains("Sampline"))
+    val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+    val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+    val subText = notification.extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty()
+    val textLines = notification.extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+      ?.joinToString("\n")
+      .orEmpty()
+    assertEquals("2 medications due", title)
+    assertTrue(text.startsWith("Due "))
+    for (field in listOf(title, text, subText, textLines)) {
+      assertFalse(field.contains("Examplin"))
+      assertFalse(field.contains("Sampline"))
+      assertFalse(field.contains("10 mg"))
+      assertFalse(field.contains("5 mg"))
+    }
 
     try {
       notifier.show(group, snoozed = false, alert = true)
     } finally {
       notifier.cancel(dueAt)
     }
+  }
+
+  @Test
+  fun singleDoseNotificationNeverNamesMedicationAndKeepsActions() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val notifier = AndroidReminderNotifier(
+      context,
+      ReminderTextFormatter(
+        AndroidReminderStrings(context),
+        AndroidReminderTimeFormatter(context),
+      ),
+    )
+    val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
+    val singleGroup = ReminderGroup(
+      dueAt = dueAt,
+      fireAt = Instant.parse("2026-12-15T08:00:00Z"),
+      doses = listOf(
+        sampleDose(id = 1L, name = "Examplin", strength = "10 mg", dueAt = dueAt),
+      ),
+    )
+
+    val notification = notifier.buildNotification(
+      group = singleGroup,
+      snoozed = false,
+      alert = true,
+    )
+
+    assertEquals(Notification.VISIBILITY_PUBLIC, notification.visibility)
+    val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+    val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+    assertEquals("1 medication due", title)
+    assertTrue(text.startsWith("Due "))
+    assertFalse(title.contains("Examplin"))
+    assertFalse(text.contains("Examplin"))
+    assertFalse(title.contains("10 mg"))
+    assertFalse(text.contains("10 mg"))
+    assertEquals(
+      listOf("Take", "Snooze", "Skip"),
+      notification.actions.orEmpty().map { it.title.toString() },
+    )
+    assertNotNull(notification.contentIntent)
+    assertNotNull(notification.deleteIntent)
   }
 
   private fun sampleDose(

@@ -69,7 +69,8 @@
     <string name="add_medication_picker_ok">OK</string>
     <string name="add_medication_time_picker_title">Select time</string>
     <string name="add_medication_save_error">Couldn't save your medication. Try again.</string>
-    <string name="add_medication_saved_reminder_failed">%1$s added, but its reminder couldn't be set. Reopen the app to try again.</string>
+    <string name="add_medication_saved_reminder_failed">%1$s added, but Tabs couldn't set its reminder. Its doses still appear here.</string>
+    <string name="add_medication_saved_retry">Try again</string>
     <string name="add_medication_saved_no_next">%1$s added.</string>
     <string name="add_medication_saved_today">%1$s added. Its next dose is today at %2$s.</string>
     <string name="add_medication_saved_tomorrow">%1$s added. Its next dose is tomorrow at %2$s.</string>

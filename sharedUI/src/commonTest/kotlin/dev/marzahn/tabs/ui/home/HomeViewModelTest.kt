@@ -13,6 +13,7 @@ import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.reminders.ActiveReminders
+import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
@@ -661,6 +662,27 @@ class HomeViewModelTest {
     )
   }
 
+  @Test
+  fun retryReminderSchedulingReturnsTrueOnSuccessAndFalseOnFailure() = withHarness {
+    var shouldFail = true
+    var rescheduleCalls = 0
+    val scheduler = object : ReminderScheduler {
+      override val exactAlarmsAllowed: Boolean = true
+      override suspend fun reschedule() {
+        rescheduleCalls += 1
+        if (shouldFail) error("alarm service unavailable")
+      }
+    }
+    val viewModel = createViewModel(reminderScheduler = scheduler)
+
+    assertFalse(viewModel.retryReminderScheduling())
+    assertEquals(1, rescheduleCalls)
+
+    shouldFail = false
+    assertTrue(viewModel.retryReminderScheduling())
+    assertEquals(2, rescheduleCalls)
+  }
+
   private class TestHarness(
     val testScope: TestScope,
     val viewModelStore: ViewModelStore,
@@ -676,6 +698,7 @@ class HomeViewModelTest {
     fun createViewModel(
       permissions: ReminderPermissions = FakeReminderPermissions(grantedState()),
       activeReminders: ActiveReminders = ActiveReminders { emptySet() },
+      reminderScheduler: ReminderScheduler = FakeReminderScheduler(),
     ): HomeViewModel {
       val factory = viewModelFactory {
         initializer {
@@ -691,6 +714,7 @@ class HomeViewModelTest {
             clock = clock,
             timeZoneProvider = TimeZoneProvider { timeZone },
             reminderPermissions = permissions,
+            reminderScheduler = reminderScheduler,
           )
         }
       }

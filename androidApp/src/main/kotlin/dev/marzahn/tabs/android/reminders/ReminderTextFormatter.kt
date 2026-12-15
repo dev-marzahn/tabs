@@ -3,10 +3,7 @@ package dev.marzahn.tabs.android.reminders
 import android.content.Context
 import android.text.format.DateFormat
 import dev.marzahn.tabs.android.R
-import dev.marzahn.tabs.logic.model.Dose
-import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.ReminderGroup
-import dev.marzahn.tabs.logic.model.formatAmountWithUnit
 import kotlinx.datetime.LocalTime
 import java.util.Calendar
 
@@ -30,9 +27,6 @@ class AndroidReminderTimeFormatter(
 
 interface ReminderStrings {
   fun medicationsDue(count: Int): String
-  fun oneDoseTitle(medicationLabel: String): String
-  fun oneDoseText(amountText: String, formattedTime: String): String
-  fun doseLine(medicationLabel: String, amountText: String): String
   fun dueTime(formattedTime: String): String
   fun dueTimeSnoozed(formattedTime: String): String
   val actionTakeAll: String
@@ -47,15 +41,6 @@ class AndroidReminderStrings(
 ) : ReminderStrings {
   override fun medicationsDue(count: Int): String =
     context.resources.getQuantityString(R.plurals.reminder_medications_due, count, count)
-
-  override fun oneDoseTitle(medicationLabel: String): String =
-    context.getString(R.string.reminder_one_dose_title, medicationLabel)
-
-  override fun oneDoseText(amountText: String, formattedTime: String): String =
-    context.getString(R.string.reminder_one_dose_text, amountText, formattedTime)
-
-  override fun doseLine(medicationLabel: String, amountText: String): String =
-    context.getString(R.string.reminder_dose_line, medicationLabel, amountText)
 
   override fun dueTime(formattedTime: String): String =
     context.getString(R.string.reminder_due_time, formattedTime)
@@ -80,10 +65,6 @@ class AndroidReminderStrings(
 }
 
 data class ReminderNotificationContent(
-  val title: String,
-  val collapsedText: String,
-  val expandedLines: List<String>,
-  val subText: String?,
   val publicTitle: String,
   val publicText: String,
   val takeActionLabel: String,
@@ -102,63 +83,13 @@ class ReminderTextFormatter(
     } else {
       strings.dueTime(formattedTime)
     }
-    val publicTitle = strings.medicationsDue(group.doses.size)
-    return if (group.doses.size == 1) {
-      formatSingleDose(group.doses.single(), formattedTime, dueText, snoozed, publicTitle)
-    } else {
-      formatMultipleDoses(group.doses, dueText, publicTitle)
-    }
-  }
-
-  private fun formatSingleDose(
-    dose: Dose,
-    formattedTime: String,
-    dueText: String,
-    snoozed: Boolean,
-    publicTitle: String,
-  ): ReminderNotificationContent {
-    val medicationLabel = formatMedicationLabel(dose.medication)
-    val amountText = formatAmountWithUnit(dose.amount, dose.medication.unit)
+    val singleDose = group.doses.size == 1
     return ReminderNotificationContent(
-      title = strings.oneDoseTitle(medicationLabel),
-      collapsedText = strings.oneDoseText(amountText, formattedTime),
-      expandedLines = emptyList(),
-      subText = if (snoozed) dueText else null,
-      publicTitle = publicTitle,
+      publicTitle = strings.medicationsDue(group.doses.size),
       publicText = dueText,
-      takeActionLabel = strings.actionTake,
+      takeActionLabel = if (singleDose) strings.actionTake else strings.actionTakeAll,
       snoozeActionLabel = strings.actionSnooze,
-      skipActionLabel = strings.actionSkip,
+      skipActionLabel = if (singleDose) strings.actionSkip else strings.actionSkipAll,
     )
-  }
-
-  private fun formatMultipleDoses(
-    doses: List<Dose>,
-    dueText: String,
-    publicTitle: String,
-  ): ReminderNotificationContent {
-    val collapsedText = doses.joinToString(", ") { formatMedicationLabel(it.medication) }
-    val expandedLines = doses.map { dose ->
-      strings.doseLine(
-        formatMedicationLabel(dose.medication),
-        formatAmountWithUnit(dose.amount, dose.medication.unit),
-      )
-    }
-    return ReminderNotificationContent(
-      title = publicTitle,
-      collapsedText = collapsedText,
-      expandedLines = expandedLines,
-      subText = dueText,
-      publicTitle = publicTitle,
-      publicText = dueText,
-      takeActionLabel = strings.actionTakeAll,
-      snoozeActionLabel = strings.actionSnooze,
-      skipActionLabel = strings.actionSkipAll,
-    )
-  }
-
-  fun formatMedicationLabel(medication: Medication): String {
-    val strength = medication.strength?.trim().orEmpty()
-    return if (strength.isEmpty()) medication.name else "${medication.name} $strength"
   }
 }

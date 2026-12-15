@@ -2,13 +2,11 @@ package dev.marzahn.tabs.ui.addmedication
 
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_am
 import dev.marzahn.tabs.ui.resources.add_medication_date_day_month_format
@@ -41,6 +39,7 @@ import dev.marzahn.tabs.ui.resources.add_medication_pm
 import dev.marzahn.tabs.ui.resources.add_medication_saved_date
 import dev.marzahn.tabs.ui.resources.add_medication_saved_no_next
 import dev.marzahn.tabs.ui.resources.add_medication_saved_reminder_failed
+import dev.marzahn.tabs.ui.resources.add_medication_saved_retry
 import dev.marzahn.tabs.ui.resources.add_medication_saved_today
 import dev.marzahn.tabs.ui.resources.add_medication_saved_tomorrow
 import dev.marzahn.tabs.ui.resources.add_medication_saved_weekday
@@ -115,16 +114,15 @@ internal fun formatScheduleTime(time: LocalTime, is24Hour: Boolean): String {
 }
 
 @Composable
-internal fun formatSavedSnackbarMessage(
-  notice: SavedMedicationNotice,
+internal fun formatSavedMedicationMessage(
+  medicationName: String,
+  nextDoseAt: LocalDateTime?,
   today: LocalDate,
   is24Hour: Boolean,
-): String = when {
-  !notice.reminderScheduled ->
-    stringResource(Res.string.add_medication_saved_reminder_failed, notice.medicationName)
-  notice.nextDoseAt == null ->
-    stringResource(Res.string.add_medication_saved_no_next, notice.medicationName)
-  else -> formatSavedNextDoseMessage(notice.medicationName, notice.nextDoseAt, today, is24Hour)
+): String = if (nextDoseAt == null) {
+  stringResource(Res.string.add_medication_saved_no_next, medicationName)
+} else {
+  formatSavedNextDoseMessage(medicationName, nextDoseAt, today, is24Hour)
 }
 
 @Composable
@@ -170,42 +168,113 @@ private fun formatSavedNextDoseMessage(
   }
 }
 
-private data class PendingSavedSnackbar(
-  val id: Long,
+internal data class SavedSnackbarCopy(
+  val savedMessage: String,
+  val failedMessage: String,
+  val retryLabel: String,
+)
+
+internal data class SavedSnackbarPrompt(
   val message: String,
+  val actionLabel: String?,
+  val withDismissAction: Boolean,
   val duration: SnackbarDuration,
 )
 
+internal data class SavedSnackbarCallbacks(
+  val onRetryReminder: suspend () -> Boolean,
+  val onRetrySucceeded: () -> Unit,
+  val onAnswered: () -> Unit,
+)
+
+internal data class SavedMedicationSnackbarCallbacks(
+  val onRetryReminder: suspend () -> Boolean,
+  val onRetrySucceeded: (Long) -> Unit,
+  val onAnswered: (Long) -> Unit,
+)
+
+internal suspend fun runSavedMedicationSnackbar(
+  reminderScheduledInitially: Boolean,
+  copy: SavedSnackbarCopy,
+  show: suspend (SavedSnackbarPrompt) -> SnackbarResult,
+  callbacks: SavedSnackbarCallbacks,
+) {
+  var reminderScheduled = reminderScheduledInitially
+  while (true) {
+    val prompt = if (reminderScheduled) {
+      SavedSnackbarPrompt(
+        message = copy.savedMessage,
+        actionLabel = null,
+        withDismissAction = false,
+        duration = SnackbarDuration.Short,
+      )
+    } else {
+      SavedSnackbarPrompt(
+        message = copy.failedMessage,
+        actionLabel = copy.retryLabel,
+        withDismissAction = true,
+        duration = SnackbarDuration.Indefinite,
+      )
+    }
+    val result = show(prompt)
+    if (!reminderScheduled && result == SnackbarResult.ActionPerformed) {
+      reminderScheduled = callbacks.onRetryReminder()
+      if (reminderScheduled) {
+        callbacks.onRetrySucceeded()
+      }
+    } else {
+      callbacks.onAnswered()
+      break
+    }
+  }
+}
+
 @Composable
 internal fun SavedMedicationSnackbarEffect(
-  savedNotice: SavedMedicationNotice?,
+  notice: SavedMedicationNotice?,
   today: LocalDate?,
   is24Hour: Boolean,
   snackbarHostState: SnackbarHostState,
-  onConsume: (Long) -> Unit,
+  callbacks: SavedMedicationSnackbarCallbacks,
 ) {
-  val currentOnConsume by rememberUpdatedState(onConsume)
-  val pending = if (savedNotice != null && today != null) {
-    PendingSavedSnackbar(
-      id = savedNotice.id,
-      message = formatSavedSnackbarMessage(savedNotice, today, is24Hour),
-      duration = if (savedNotice.reminderScheduled) SnackbarDuration.Short else SnackbarDuration.Long,
+  val currentCallbacks by rememberUpdatedState(callbacks)
+  val copy = if (notice != null && today != null) {
+    SavedSnackbarCopy(
+      savedMessage = formatSavedMedicationMessage(
+        medicationName = notice.medicationName,
+        nextDoseAt = notice.nextDoseAt,
+        today = today,
+        is24Hour = is24Hour,
+      ),
+      failedMessage = stringResource(
+        Res.string.add_medication_saved_reminder_failed,
+        notice.medicationName,
+      ),
+      retryLabel = stringResource(Res.string.add_medication_saved_retry),
     )
   } else {
     null
   }
-  var displayed by remember { mutableStateOf<PendingSavedSnackbar?>(null) }
 
-  LaunchedEffect(pending?.id) {
-    val next = pending ?: return@LaunchedEffect
-    currentOnConsume(next.id)
-    displayed = next
-  }
-
-  LaunchedEffect(displayed?.id) {
-    val current = displayed ?: return@LaunchedEffect
-    snackbarHostState.showSnackbar(message = current.message, duration = current.duration)
-    displayed = null
+  LaunchedEffect(notice?.id, copy != null) {
+    if (notice == null || copy == null) return@LaunchedEffect
+    runSavedMedicationSnackbar(
+      reminderScheduledInitially = notice.reminderScheduled,
+      copy = copy,
+      show = { prompt ->
+        snackbarHostState.showSnackbar(
+          message = prompt.message,
+          actionLabel = prompt.actionLabel,
+          withDismissAction = prompt.withDismissAction,
+          duration = prompt.duration,
+        )
+      },
+      callbacks = SavedSnackbarCallbacks(
+        onRetryReminder = { currentCallbacks.onRetryReminder() },
+        onRetrySucceeded = { currentCallbacks.onRetrySucceeded(notice.id) },
+        onAnswered = { currentCallbacks.onAnswered(notice.id) },
+      ),
+    )
   }
 }
 

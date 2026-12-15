@@ -1,8 +1,12 @@
 package dev.marzahn.tabs.ui.addmedication
 
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.MedicationForm
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -189,5 +193,140 @@ class AddMedicationValidationAndFormattingTest {
     )
     assertEquals(today, validated.startDate)
     assertEquals(LocalDate(2027, 1, 15), validated.endDate)
+  }
+
+  @Test
+  fun savedSnackbarShowsIndefiniteWithRetryAndCloseThenSavedOnSuccessfulRetry() = runTest {
+    val copy = SavedSnackbarCopy(
+      savedMessage = "Examplin added. Its next dose is tomorrow at 08:00.",
+      failedMessage = "Examplin added, but Tabs couldn't set its reminder. Its doses still appear here.",
+      retryLabel = "Try again",
+    )
+    val shown = mutableListOf<SavedSnackbarPrompt>()
+    var retries = 0
+    var retrySucceededCount = 0
+    var answeredCount = 0
+    var retrySucceededBeforeSecondShow = false
+
+    runSavedMedicationSnackbar(
+      reminderScheduledInitially = false,
+      copy = copy,
+      show = { prompt ->
+        shown.add(prompt)
+        if (shown.size == 1) {
+          assertEquals(0, answeredCount)
+          SnackbarResult.ActionPerformed
+        } else {
+          retrySucceededBeforeSecondShow = retrySucceededCount == 1
+          SnackbarResult.Dismissed
+        }
+      },
+      callbacks = SavedSnackbarCallbacks(
+        onRetryReminder = {
+          retries += 1
+          true
+        },
+        onRetrySucceeded = { retrySucceededCount += 1 },
+        onAnswered = { answeredCount += 1 },
+      ),
+    )
+
+    assertEquals(1, retries)
+    assertTrue(retrySucceededBeforeSecondShow)
+    assertEquals(1, retrySucceededCount)
+    assertEquals(1, answeredCount)
+    assertEquals(
+      listOf(
+        SavedSnackbarPrompt(
+          message = copy.failedMessage,
+          actionLabel = copy.retryLabel,
+          withDismissAction = true,
+          duration = SnackbarDuration.Indefinite,
+        ),
+        SavedSnackbarPrompt(
+          message = copy.savedMessage,
+          actionLabel = null,
+          withDismissAction = false,
+          duration = SnackbarDuration.Short,
+        ),
+      ),
+      shown,
+    )
+  }
+
+  @Test
+  fun savedSnackbarRepeatsFailurePromptWhenRetryFailsUntilDismissed() = runTest {
+    val copy = SavedSnackbarCopy(
+      savedMessage = "Examplin added. Its next dose is tomorrow at 08:00.",
+      failedMessage = "Examplin added, but Tabs couldn't set its reminder. Its doses still appear here.",
+      retryLabel = "Try again",
+    )
+    val shown = mutableListOf<SavedSnackbarPrompt>()
+    var retries = 0
+    var retrySucceededCount = 0
+    var answeredCount = 0
+
+    runSavedMedicationSnackbar(
+      reminderScheduledInitially = false,
+      copy = copy,
+      show = { prompt ->
+        shown.add(prompt)
+        if (shown.size == 1) SnackbarResult.ActionPerformed else SnackbarResult.Dismissed
+      },
+      callbacks = SavedSnackbarCallbacks(
+        onRetryReminder = {
+          retries += 1
+          false
+        },
+        onRetrySucceeded = { retrySucceededCount += 1 },
+        onAnswered = { answeredCount += 1 },
+      ),
+    )
+
+    assertEquals(1, retries)
+    assertEquals(0, retrySucceededCount)
+    assertEquals(1, answeredCount)
+    assertEquals(2, shown.size)
+    assertTrue(
+      shown.all {
+        it == SavedSnackbarPrompt(
+          message = copy.failedMessage,
+          actionLabel = copy.retryLabel,
+          withDismissAction = true,
+          duration = SnackbarDuration.Indefinite,
+        )
+      },
+    )
+  }
+
+  @Test
+  fun savedSnackbarKeepsNoticeUnconsumedWhenCancelledBeforeAnswer() = runTest {
+    val copy = SavedSnackbarCopy(
+      savedMessage = "Examplin added. Its next dose is tomorrow at 08:00.",
+      failedMessage = "Examplin added, but Tabs couldn't set its reminder. Its doses still appear here.",
+      retryLabel = "Try again",
+    )
+    var retrySucceededCount = 0
+    var answeredCount = 0
+
+    var cancelled = false
+    try {
+      runSavedMedicationSnackbar(
+        reminderScheduledInitially = false,
+        copy = copy,
+        show = { throw CancellationException("recreated") },
+        callbacks = SavedSnackbarCallbacks(
+          onRetryReminder = { true },
+          onRetrySucceeded = { retrySucceededCount += 1 },
+          onAnswered = { answeredCount += 1 },
+        ),
+      )
+    } catch (_: CancellationException) {
+      cancelled = true
+    }
+
+    assertTrue(cancelled)
+    assertEquals(0, retrySucceededCount)
+    assertEquals(0, answeredCount)
   }
 }

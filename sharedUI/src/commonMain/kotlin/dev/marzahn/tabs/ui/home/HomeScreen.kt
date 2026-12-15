@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -45,6 +47,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationNotice
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationNoticeHolder
+import dev.marzahn.tabs.ui.addmedication.SavedMedicationSnackbarCallbacks
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationSnackbarEffect
 import dev.marzahn.tabs.ui.common.formatFullDate
 import dev.marzahn.tabs.ui.common.segmentedItemShape
@@ -74,6 +77,13 @@ fun HomeScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val savedNotice by savedNoticeHolder.notice.collectAsStateWithLifecycle()
+  val savedNoticeCallbacks = remember(savedNoticeHolder, viewModel) {
+    SavedMedicationSnackbarCallbacks(
+      onRetryReminder = viewModel::retryReminderScheduling,
+      onRetrySucceeded = savedNoticeHolder::markReminderScheduled,
+      onAnswered = savedNoticeHolder::consume,
+    )
+  }
   val lifecycleOwner = LocalLifecycleOwner.current
 
   DisposableEffect(lifecycleOwner, viewModel) {
@@ -96,7 +106,7 @@ fun HomeScreen(
     onAllowExactAlarms = viewModel::onAllowExactAlarms,
     doseSheet = viewModel.doseSheet,
     savedNotice = savedNotice,
-    onConsumeSavedNotice = savedNoticeHolder::consume,
+    savedNoticeCallbacks = savedNoticeCallbacks,
     modifier = modifier,
   )
 }
@@ -112,7 +122,7 @@ internal fun HomeScreenContent(
   onAllowExactAlarms: () -> Unit,
   doseSheet: DoseSheetController,
   savedNotice: SavedMedicationNotice?,
-  onConsumeSavedNotice: (Long) -> Unit,
+  savedNoticeCallbacks: SavedMedicationSnackbarCallbacks,
   modifier: Modifier = Modifier,
 ) {
   val listState = rememberLazyListState()
@@ -136,11 +146,11 @@ internal fun HomeScreenContent(
   }
 
   SavedMedicationSnackbarEffect(
-    savedNotice = savedNotice,
+    notice = savedNotice,
     today = today,
     is24Hour = is24Hour,
     snackbarHostState = snackbarHostState,
-    onConsume = onConsumeSavedNotice,
+    callbacks = savedNoticeCallbacks,
   )
 
   Scaffold(
@@ -335,10 +345,12 @@ private fun EmptyLayout(
 ) {
   val spacing = TabsTheme.spacing
   val sizes = TabsTheme.sizes
-  Column(
-    modifier = modifier.padding(horizontal = spacing.screenMargin),
-  ) {
-    if (notices.anyVisible) {
+  if (notices.anyVisible) {
+    Column(
+      modifier = modifier
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = spacing.screenMargin),
+    ) {
       Spacer(modifier = Modifier.height(spacing.large))
       NoticesColumn(
         notices = notices,
@@ -346,17 +358,17 @@ private fun EmptyLayout(
         onAllowExactAlarms = onAllowExactAlarms,
       )
       Spacer(modifier = Modifier.height(sizes.emptyNoticesGap))
-      EmptyTodayContent(showBadge = false)
-    } else {
-      Box(
-        modifier = Modifier
-          .fillMaxWidth()
-          .weight(1f)
-          .padding(bottom = sizes.fabBottomClearance),
-        contentAlignment = Alignment.Center,
-      ) {
-        EmptyTodayContent(showBadge = true)
-      }
+      EmptyTodayContent()
+      Spacer(modifier = Modifier.height(sizes.fabBottomClearance))
+    }
+  } else {
+    Box(
+      modifier = modifier
+        .padding(horizontal = spacing.screenMargin)
+        .padding(bottom = sizes.fabBottomClearance),
+      contentAlignment = Alignment.Center,
+    ) {
+      EmptyTodayContent()
     }
   }
 }

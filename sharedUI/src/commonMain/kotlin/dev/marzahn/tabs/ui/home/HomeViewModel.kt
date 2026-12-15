@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Medication
+import dev.marzahn.tabs.logic.reminders.ReminderScheduler
+import dev.marzahn.tabs.logic.reminders.tryReschedule
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
 import kotlinx.coroutines.delay
@@ -28,6 +30,7 @@ class HomeViewModel(
   private val clock: Clock,
   private val timeZoneProvider: TimeZoneProvider,
   private val reminderPermissions: ReminderPermissions,
+  private val reminderScheduler: ReminderScheduler,
 ) : ViewModel() {
 
   private val refreshSignal = MutableStateFlow(0)
@@ -85,6 +88,8 @@ class HomeViewModel(
   fun onAllowExactAlarms() {
     reminderPermissions.openExactAlarmSettings()
   }
+
+  suspend fun retryReminderScheduling(): Boolean = reminderScheduler.tryReschedule()
 
   private fun minuteTickerFlow(): Flow<Unit> = flow {
     emit(Unit)

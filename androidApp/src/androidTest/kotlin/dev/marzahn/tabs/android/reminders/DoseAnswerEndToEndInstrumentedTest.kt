@@ -58,7 +58,11 @@ class DoseAnswerEndToEndInstrumentedTest {
       .filter { it.scheduleId in scheduleIds }
     assertEquals(3, dueDoses.size)
 
-    notifier.show(ReminderGroup(dueAt = dueAt, fireAt = fireAt, doses = dueDoses), snoozed = false, alert = true)
+    notifier.show(
+      ReminderGroup(dueAt = dueAt, fireAt = fireAt, doses = dueDoses),
+      snoozed = false,
+      alert = true,
+    )
     stateStore.writeAll(
       listOf(
         ActiveReminder(

@@ -27,6 +27,7 @@ val homeUiModule = module {
       clock = get(),
       timeZoneProvider = get(),
       reminderPermissions = get(),
+      reminderScheduler = get(),
     )
   }
   navigation<Home> {

@@ -54,4 +54,17 @@ class SavedMedicationNoticeHolderTest {
 
     assertEquals(second, holder.notice.value)
   }
+
+  @Test
+  fun markReminderScheduledUpdatesMatchingNoticeAndIgnoresStaleId() {
+    val holder = SavedMedicationNoticeHolder()
+    holder.post(medicationName = "Examplin", nextDoseAt = null, reminderScheduled = false)
+    val first = assertNotNull(holder.notice.value)
+
+    holder.markReminderScheduled(first.id + 1)
+    assertFalse(assertNotNull(holder.notice.value).reminderScheduled)
+
+    holder.markReminderScheduled(first.id)
+    assertTrue(assertNotNull(holder.notice.value).reminderScheduled)
+  }
 }

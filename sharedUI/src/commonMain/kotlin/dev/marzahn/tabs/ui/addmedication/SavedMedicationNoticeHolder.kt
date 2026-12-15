@@ -32,6 +32,12 @@ class SavedMedicationNoticeHolder {
     )
   }
 
+  fun markReminderScheduled(id: Long) {
+    _notice.update { current ->
+      if (current?.id == id) current.copy(reminderScheduled = true) else current
+    }
+  }
+
   fun consume(id: Long) {
     _notice.update { current -> if (current?.id == id) null else current }
   }
