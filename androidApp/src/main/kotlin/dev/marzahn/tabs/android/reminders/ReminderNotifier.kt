@@ -40,10 +40,19 @@ class AndroidReminderNotifier(
   }
 
   override fun show(group: ReminderGroup, snoozed: Boolean, alert: Boolean) {
-    ensureChannel()
     if (!canPostNotifications()) return
+    ensureChannel()
+    if (!alert && isShowing(group, snoozed)) return
     val notification = buildNotification(group, snoozed, alert)
     notificationManager.notify(ReminderIntents.notificationId(group.dueAt), notification)
+  }
+
+  internal fun isShowing(group: ReminderGroup, snoozed: Boolean): Boolean {
+    if (!canPostNotifications()) return false
+    val notificationId = ReminderIntents.notificationId(group.dueAt)
+    val active = notificationManager.activeNotifications.firstOrNull { it.id == notificationId }
+    return active != null &&
+      extractNotificationContent(active.notification) == formatter.format(group, snoozed)
   }
 
   internal fun buildNotification(
@@ -111,5 +120,24 @@ class AndroidReminderNotifier(
   companion object {
     const val CHANNEL_ID = "reminders"
     const val REMINDER_ACCENT_COLOR = 0xFF4E57A9.toInt()
+  }
+}
+
+private const val EXPECTED_ACTION_COUNT = 3
+
+private fun extractNotificationContent(notification: Notification): ReminderNotificationContent? {
+  val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+  val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+  val actions = notification.actions.orEmpty().mapNotNull { it.title?.toString() }
+  return if (title != null && text != null && actions.size == EXPECTED_ACTION_COUNT) {
+    ReminderNotificationContent(
+      publicTitle = title,
+      publicText = text,
+      takeActionLabel = actions[0],
+      snoozeActionLabel = actions[1],
+      skipActionLabel = actions[2],
+    )
+  } else {
+    null
   }
 }

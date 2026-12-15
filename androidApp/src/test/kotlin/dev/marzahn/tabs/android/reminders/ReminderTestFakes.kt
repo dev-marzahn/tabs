@@ -12,8 +12,40 @@ import dev.marzahn.tabs.logic.model.ReminderGroup
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlin.time.Clock
 import kotlin.time.Instant
+
+internal object TestReminderStrings : ReminderStrings {
+  override fun medicationsDue(count: Int): String =
+    if (count == 1) "1 medication due" else "$count medications due"
+
+  override fun dueTime(formattedTime: String): String = "Due $formattedTime"
+
+  override fun dueTimeSnoozed(formattedTime: String): String = "Due $formattedTime \u00b7 snoozed"
+
+  override val actionTakeAll: String = "Take all"
+  override val actionTake: String = "Take"
+  override val actionSnooze: String = "Snooze"
+  override val actionSkipAll: String = "Skip all"
+  override val actionSkip: String = "Skip"
+}
+
+internal class FakeReminderTimeFormatter(
+  var use24Hour: Boolean = true,
+) : ReminderTimeFormatter {
+  override fun format(time: LocalTime): String = if (use24Hour) {
+    "${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}"
+  } else {
+    val hour12 = when {
+      time.hour == 0 -> 12
+      time.hour > 12 -> time.hour - 12
+      else -> time.hour
+    }
+    val period = if (time.hour < 12) "AM" else "PM"
+    "$hour12:${time.minute.toString().padStart(2, '0')} $period"
+  }
+}
 
 internal class FakeClock(var current: Instant) : Clock {
   override fun now(): Instant = current
@@ -55,18 +87,29 @@ internal data class ShownNotification(
   val alert: Boolean,
 )
 
-internal class FakeReminderNotifier : ReminderNotifier {
+internal class FakeReminderNotifier(
+  private val formatter: ReminderTextFormatter,
+) : ReminderNotifier {
   val shown = mutableListOf<ShownNotification>()
   val cancelled = mutableListOf<LocalDateTime>()
+  private val activeInShade = mutableMapOf<LocalDateTime, ReminderNotificationContent>()
 
   override fun ensureChannel() = Unit
 
   override fun show(group: ReminderGroup, snoozed: Boolean, alert: Boolean) {
+    val content = formatter.format(group, snoozed)
+    if (!alert && activeInShade[group.dueAt] == content) return
     shown.add(ShownNotification(group, snoozed, alert))
+    activeInShade[group.dueAt] = content
   }
 
   override fun cancel(dueAt: LocalDateTime) {
     cancelled.add(dueAt)
+    activeInShade.remove(dueAt)
+  }
+
+  fun clearShade() {
+    activeInShade.clear()
   }
 }
 

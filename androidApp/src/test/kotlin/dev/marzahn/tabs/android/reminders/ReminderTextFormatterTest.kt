@@ -122,19 +122,4 @@ class ReminderTextFormatterTest {
     assertFalse(content.publicTitle.contains("Examplin"))
     assertFalse(content.publicText.contains("Examplin"))
   }
-
-  private object TestReminderStrings : ReminderStrings {
-    override fun medicationsDue(count: Int): String =
-      if (count == 1) "1 medication due" else "$count medications due"
-
-    override fun dueTime(formattedTime: String): String = "Due $formattedTime"
-
-    override fun dueTimeSnoozed(formattedTime: String): String = "Due $formattedTime \u00b7 snoozed"
-
-    override val actionTakeAll: String = "Take all"
-    override val actionTake: String = "Take"
-    override val actionSnooze: String = "Snooze"
-    override val actionSkipAll: String = "Skip all"
-    override val actionSkip: String = "Skip"
-  }
 }
