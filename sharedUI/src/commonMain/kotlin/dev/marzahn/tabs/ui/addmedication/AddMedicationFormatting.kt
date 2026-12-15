@@ -7,8 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
-import dev.marzahn.tabs.ui.resources.add_medication_am
 import dev.marzahn.tabs.ui.resources.add_medication_date_day_month_format
 import dev.marzahn.tabs.ui.resources.add_medication_date_field_format
 import dev.marzahn.tabs.ui.resources.add_medication_month_apr
@@ -35,7 +35,6 @@ import dev.marzahn.tabs.ui.resources.add_medication_month_short_may
 import dev.marzahn.tabs.ui.resources.add_medication_month_short_nov
 import dev.marzahn.tabs.ui.resources.add_medication_month_short_oct
 import dev.marzahn.tabs.ui.resources.add_medication_month_short_sep
-import dev.marzahn.tabs.ui.resources.add_medication_pm
 import dev.marzahn.tabs.ui.resources.add_medication_saved_date
 import dev.marzahn.tabs.ui.resources.add_medication_saved_no_next
 import dev.marzahn.tabs.ui.resources.add_medication_saved_reminder_failed
@@ -43,8 +42,6 @@ import dev.marzahn.tabs.ui.resources.add_medication_saved_retry
 import dev.marzahn.tabs.ui.resources.add_medication_saved_today
 import dev.marzahn.tabs.ui.resources.add_medication_saved_tomorrow
 import dev.marzahn.tabs.ui.resources.add_medication_saved_weekday
-import dev.marzahn.tabs.ui.resources.add_medication_time_12h_format
-import dev.marzahn.tabs.ui.resources.add_medication_time_24h_format
 import dev.marzahn.tabs.ui.resources.add_medication_weekday_fri
 import dev.marzahn.tabs.ui.resources.add_medication_weekday_mon
 import dev.marzahn.tabs.ui.resources.add_medication_weekday_sat
@@ -56,7 +53,6 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
@@ -64,35 +60,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val DAYS_IN_WEEK = 7
-private const val HOURS_IN_HALF_DAY = 12
-private const val TWO_DIGITS = 2
-
-internal data class ClockTimeParts(
-  val hour: String,
-  val minute: String,
-  val isPm: Boolean,
-)
-
-internal fun clockTimeParts(time: LocalTime, is24Hour: Boolean): ClockTimeParts {
-  val minute = time.minute.toString().padStart(TWO_DIGITS, '0')
-  return if (is24Hour) {
-    ClockTimeParts(
-      hour = time.hour.toString().padStart(TWO_DIGITS, '0'),
-      minute = minute,
-      isPm = time.hour >= HOURS_IN_HALF_DAY,
-    )
-  } else {
-    val hour12 = when (val remainder = time.hour % HOURS_IN_HALF_DAY) {
-      0 -> HOURS_IN_HALF_DAY
-      else -> remainder
-    }
-    ClockTimeParts(
-      hour = hour12.toString(),
-      minute = minute,
-      isPm = time.hour >= HOURS_IN_HALF_DAY,
-    )
-  }
-}
 
 @Composable
 internal fun formatFieldDate(date: LocalDate): String = stringResource(
@@ -101,17 +68,6 @@ internal fun formatFieldDate(date: LocalDate): String = stringResource(
   stringResource(shortMonthRes(date.month)),
   date.year,
 )
-
-@Composable
-internal fun formatScheduleTime(time: LocalTime, is24Hour: Boolean): String {
-  val parts = clockTimeParts(time, is24Hour)
-  return if (is24Hour) {
-    stringResource(Res.string.add_medication_time_24h_format, parts.hour, parts.minute)
-  } else {
-    val marker = stringResource(if (parts.isPm) Res.string.add_medication_pm else Res.string.add_medication_am)
-    stringResource(Res.string.add_medication_time_12h_format, parts.hour.toInt(), parts.minute, marker)
-  }
-}
 
 @Composable
 internal fun formatSavedMedicationMessage(
@@ -132,7 +88,7 @@ private fun formatSavedNextDoseMessage(
   today: LocalDate,
   is24Hour: Boolean,
 ): String {
-  val formattedTime = formatScheduleTime(nextDoseAt.time, is24Hour)
+  val formattedTime = formatClockTime(nextDoseAt.time, is24Hour)
   val nextDate = nextDoseAt.date
   val tomorrow = today.plus(1, DateTimeUnit.DAY)
   return when {
