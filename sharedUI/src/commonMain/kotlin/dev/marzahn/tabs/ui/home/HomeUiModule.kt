@@ -1,0 +1,39 @@
+package dev.marzahn.tabs.ui.home
+
+import dev.marzahn.tabs.ui.navigation.AddMedication
+import dev.marzahn.tabs.ui.navigation.Home
+import dev.marzahn.tabs.ui.navigation.TabsNavigator
+import org.koin.compose.koinInject
+import org.koin.core.annotation.KoinExperimentalAPI
+import org.koin.core.module.dsl.viewModel
+import org.koin.dsl.module
+import org.koin.dsl.navigation3.navigation
+
+@OptIn(KoinExperimentalAPI::class)
+val homeUiModule = module {
+  factory {
+    HomeScheduleLoader(
+      medicationRepository = get(),
+      scheduleRepository = get(),
+      intakeRepository = get(),
+      doses = get(),
+      activeReminders = get(),
+    )
+  }
+  viewModel {
+    HomeViewModel(
+      scheduleLoader = get(),
+      intakeRepository = get(),
+      clock = get(),
+      timeZoneProvider = get(),
+      reminderPermissions = get(),
+      reminderScheduler = get(),
+    )
+  }
+  navigation<Home> {
+    val navigator = koinInject<TabsNavigator>()
+    HomeScreen(
+      onAddMedication = { navigator.navigate(AddMedication) },
+    )
+  }
+}

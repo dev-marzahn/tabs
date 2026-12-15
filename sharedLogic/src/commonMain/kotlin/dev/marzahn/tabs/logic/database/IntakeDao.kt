@@ -1,0 +1,67 @@
+package dev.marzahn.tabs.logic.database
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface IntakeDao {
+  @Insert(onConflict = OnConflictStrategy.ABORT)
+  suspend fun insert(entity: IntakeEntity): Long
+
+  @Update
+  suspend fun update(entity: IntakeEntity)
+
+  @Transaction
+  suspend fun upsertForDose(entity: IntakeEntity, dose: DoseRefColumns): Long {
+    val existing = getForDose(dose.scheduleId, dose.scheduledAt)
+    val toSave = entity.copy(id = existing?.id ?: 0, dose = dose)
+    return if (existing != null) {
+      update(toSave)
+      existing.id
+    } else {
+      insert(toSave)
+    }
+  }
+
+  @Transaction
+  suspend fun upsertAllForDose(entries: List<Pair<IntakeEntity, DoseRefColumns>>): List<Long> =
+    entries.map { (entity, dose) -> upsertForDose(entity, dose) }
+
+  @Query("DELETE FROM intakes WHERE id = :id")
+  suspend fun deleteById(id: Long)
+
+  @Query("DELETE FROM intakes WHERE schedule_id = :scheduleId AND scheduled_at = :scheduledAt")
+  suspend fun deleteForDose(scheduleId: Long, scheduledAt: String)
+
+  @Query("SELECT * FROM intakes WHERE id = :id")
+  suspend fun getById(id: Long): IntakeEntity?
+
+  @Query("SELECT * FROM intakes WHERE schedule_id = :scheduleId AND scheduled_at = :scheduledAt LIMIT 1")
+  suspend fun getForDose(scheduleId: Long, scheduledAt: String): IntakeEntity?
+
+  @Query(
+    """
+    SELECT * FROM intakes
+    WHERE scheduled_at >= :fromDate
+      AND (:toDateExclusive IS NULL OR scheduled_at < :toDateExclusive)
+    """,
+  )
+  suspend fun getForScheduledRange(
+    fromDate: String,
+    toDateExclusive: String? = null,
+  ): List<IntakeEntity>
+
+  @Query("SELECT * FROM intakes WHERE medication_id = :medicationId ORDER BY recorded_at_epoch_millis DESC")
+  suspend fun getForMedication(medicationId: Long): List<IntakeEntity>
+
+  @Query("SELECT * FROM intakes ORDER BY recorded_at_epoch_millis DESC")
+  suspend fun getAll(): List<IntakeEntity>
+
+  @Query("SELECT * FROM intakes ORDER BY recorded_at_epoch_millis DESC")
+  fun observeAll(): Flow<List<IntakeEntity>>
+}

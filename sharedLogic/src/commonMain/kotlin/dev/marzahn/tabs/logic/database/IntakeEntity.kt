@@ -1,0 +1,105 @@
+package dev.marzahn.tabs.logic.database
+
+import androidx.room.ColumnInfo
+import androidx.room.Embedded
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import dev.marzahn.tabs.logic.model.Amount
+import dev.marzahn.tabs.logic.model.DoseRef
+import dev.marzahn.tabs.logic.model.Intake
+import kotlinx.datetime.LocalDateTime
+import kotlin.time.Instant
+
+enum class IntakeKind {
+  Taken,
+  Skipped,
+}
+
+data class DoseRefColumns(
+  @ColumnInfo(name = "schedule_id")
+  val scheduleId: Long,
+  @ColumnInfo(name = "scheduled_at")
+  val scheduledAt: String,
+)
+
+internal fun DoseRef.toColumns(): DoseRefColumns =
+  DoseRefColumns(scheduleId = scheduleId, scheduledAt = scheduledAt.toString())
+
+@Entity(
+  tableName = "intakes",
+  foreignKeys = [
+    ForeignKey(
+      entity = MedicationEntity::class,
+      parentColumns = ["id"],
+      childColumns = ["medication_id"],
+      onDelete = ForeignKey.RESTRICT,
+    ),
+    ForeignKey(
+      entity = ScheduleEntity::class,
+      parentColumns = ["id"],
+      childColumns = ["schedule_id"],
+      onDelete = ForeignKey.SET_NULL,
+    ),
+  ],
+  indices = [
+    Index(value = ["medication_id"]),
+    Index(value = ["schedule_id"]),
+    Index(value = ["scheduled_at"]),
+    Index(value = ["schedule_id", "scheduled_at"], unique = true),
+  ],
+)
+data class IntakeEntity(
+  @PrimaryKey(autoGenerate = true)
+  val id: Long = 0,
+  @ColumnInfo(name = "medication_id")
+  val medicationId: Long,
+  @Embedded
+  val dose: DoseRefColumns?,
+  val kind: IntakeKind,
+  @ColumnInfo(name = "recorded_at_epoch_millis")
+  val recordedAtEpochMillis: Long,
+  val amount: String?,
+)
+
+internal fun IntakeEntity.toDomain(): Intake {
+  val domainDose = dose?.let {
+    DoseRef(scheduleId = it.scheduleId, scheduledAt = LocalDateTime.parse(it.scheduledAt))
+  }
+  return when (kind) {
+    IntakeKind.Taken -> Intake.Taken(
+      id = id,
+      medicationId = medicationId,
+      dose = domainDose,
+      takenAt = Instant.fromEpochMilliseconds(recordedAtEpochMillis),
+      amount = Amount.parse(requireNotNull(amount) { "Missing amount for Taken intake $id" }),
+    )
+    IntakeKind.Skipped -> Intake.Skipped(
+      id = id,
+      medicationId = medicationId,
+      dose = domainDose,
+      skippedAt = Instant.fromEpochMilliseconds(recordedAtEpochMillis),
+    )
+  }
+}
+
+internal fun Intake.toEntity(): IntakeEntity =
+  when (this) {
+    is Intake.Taken -> IntakeEntity(
+      id = id,
+      medicationId = medicationId,
+      dose = dose?.toColumns(),
+      kind = IntakeKind.Taken,
+      recordedAtEpochMillis = takenAt.toEpochMilliseconds(),
+      amount = amount.toDecimalString(),
+    )
+    is Intake.Skipped -> IntakeEntity(
+      id = id,
+      medicationId = medicationId,
+      dose = dose?.toColumns(),
+      kind = IntakeKind.Skipped,
+      recordedAtEpochMillis = skippedAt.toEpochMilliseconds(),
+      amount = null,
+    )
+  }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminder_channel_name">Reminders</string>
+    <string name="reminder_channel_description">A reminder when a dose is due</string>
+    <plurals name="reminder_medications_due">
+        <item quantity="one">%d medication due</item>
+        <item quantity="other">%d medications due</item>
+    </plurals>
+    <string name="reminder_due_time">Due %1$s</string>
+    <string name="reminder_due_time_snoozed">Due %1$s \u00b7 snoozed</string>
+    <string name="reminder_action_take_all">Take all</string>
+    <string name="reminder_action_take">Take</string>
+    <string name="reminder_action_snooze">Snooze</string>
+    <string name="reminder_action_skip_all">Skip all</string>
+    <string name="reminder_action_skip">Skip</string>
+</resources>

@@ -1,0 +1,92 @@
+<resources>
+    <string name="home_title">Today</string>
+    <string name="home_add_medication">Add medication</string>
+    <string name="home_empty_title">Nothing scheduled yet</string>
+    <string name="home_empty_body">Add your first medication with its times, and Tabs will remind you when each dose is due.</string>
+    <string name="home_no_doses_today">No doses today.</string>
+    <string name="home_error">Tabs couldn't read your medications. Close Tabs and open it again.</string>
+    <string name="home_save_error">Couldn't save that change. Try again.</string>
+    <string name="home_notice_notifications_title">Notifications are off</string>
+    <string name="home_notice_notifications_body">Reminders can't show. Your doses still appear here.</string>
+    <string name="home_notice_notifications_action">Turn on</string>
+    <string name="home_notice_alarms_title">“Alarms &amp; reminders” is off</string>
+    <string name="home_notice_alarms_body">Reminders may come a few minutes late.</string>
+    <string name="home_notice_alarms_action">Allow</string>
+    <string name="home_group_yesterday">Yesterday %1$s</string>
+    <string name="home_group_due_pill">Due</string>
+    <string name="home_section_next">Next</string>
+    <string name="home_status_taken">Taken %1$s</string>
+    <string name="home_status_skipped">Skipped</string>
+    <string name="home_next_subtitle">%1$s · %2$s</string>
+    <string name="home_next_tomorrow">Tomorrow %1$s</string>
+    <string name="home_next_day_time">%1$s %2$s</string>
+    <string name="home_amount_with_unit">%1$s %2$s</string>
+    <string name="home_sheet_due_today">%1$s · due %2$s</string>
+    <string name="home_sheet_due_yesterday">%1$s · due yesterday %2$s</string>
+    <string name="home_sheet_taken_date_yesterday">Yesterday</string>
+    <string name="home_sheet_taken_date_today">Today</string>
+    <string name="home_sheet_taken_at_label">Taken at</string>
+    <string name="home_sheet_taken_at_now">%1$s (now)</string>
+    <string name="home_sheet_taken_at_help">You can set an earlier time.</string>
+    <string name="home_sheet_taken_at_later_error">This can't be later than now.</string>
+    <string name="home_sheet_skip">Skip</string>
+    <string name="home_sheet_take">Take</string>
+    <string name="home_sheet_status_taken">Taken at %1$s</string>
+    <string name="home_sheet_status_skipped">Skipped</string>
+    <string name="home_sheet_change_to_skipped">Change to skipped</string>
+    <string name="home_sheet_change_to_taken">Change to taken</string>
+    <string name="home_sheet_clear_answer">Clear answer</string>
+    <string name="home_sheet_time_picker_title">Taken at</string>
+    <string name="home_sheet_time_picker_confirm">OK</string>
+    <string name="home_sheet_time_picker_cancel">Cancel</string>
+    <string name="home_dose_cd_taken">%1$s, %2$s, taken at %3$s</string>
+    <string name="home_dose_cd_skipped">%1$s, %2$s, skipped</string>
+    <string name="home_dose_cd_due">%1$s, %2$s, due</string>
+    <string name="home_dose_cd_coming">%1$s, %2$s, coming</string>
+    <string name="home_next_cd">%1$s, %2$s, next %3$s</string>
+
+    <plurals name="home_unit_tablet">
+        <item quantity="one">%1$s tablet</item>
+        <item quantity="other">%1$s tablets</item>
+    </plurals>
+    <plurals name="home_unit_capsule">
+        <item quantity="one">%1$s capsule</item>
+        <item quantity="other">%1$s capsules</item>
+    </plurals>
+    <plurals name="home_unit_patch">
+        <item quantity="one">%1$s patch</item>
+        <item quantity="other">%1$s patches</item>
+    </plurals>
+    <plurals name="home_unit_drop">
+        <item quantity="one">%1$s drop</item>
+        <item quantity="other">%1$s drops</item>
+    </plurals>
+    <plurals name="home_unit_puff">
+        <item quantity="one">%1$s puff</item>
+        <item quantity="other">%1$s puffs</item>
+    </plurals>
+    <plurals name="home_unit_spray">
+        <item quantity="one">%1$s spray</item>
+        <item quantity="other">%1$s sprays</item>
+    </plurals>
+    <plurals name="home_unit_injection">
+        <item quantity="one">%1$s injection</item>
+        <item quantity="other">%1$s injections</item>
+    </plurals>
+    <plurals name="home_unit_sachet">
+        <item quantity="one">%1$s sachet</item>
+        <item quantity="other">%1$s sachets</item>
+    </plurals>
+    <plurals name="home_unit_suppository">
+        <item quantity="one">%1$s suppository</item>
+        <item quantity="other">%1$s suppositories</item>
+    </plurals>
+    <plurals name="home_unit_lozenge">
+        <item quantity="one">%1$s lozenge</item>
+        <item quantity="other">%1$s lozenges</item>
+    </plurals>
+    <plurals name="home_unit_dose">
+        <item quantity="one">%1$s dose</item>
+        <item quantity="other">%1$s doses</item>
+    </plurals>
+</resources>
