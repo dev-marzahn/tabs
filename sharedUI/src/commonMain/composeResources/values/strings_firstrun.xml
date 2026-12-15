@@ -1,3 +1,21 @@
 <resources>
-    <string name="first_run_title">Welcome to Tabs</string>
+    <string name="first_run_welcome_title">Tabs</string>
+    <string name="first_run_welcome_tagline">Your medication, on your phone only.</string>
+    <string name="first_run_welcome_body_reminders">Tabs reminds you when a dose is due and keeps a log of what you took.</string>
+    <string name="first_run_welcome_body_privacy">No account, no ads, no internet. Nothing leaves this phone.</string>
+    <string name="first_run_welcome_disclaimer">Tabs is not a medical device. Ask your doctor or pharmacist about your medication.</string>
+    <string name="first_run_get_started">Get started</string>
+    <string name="first_run_notifications_title">Allow notifications</string>
+    <string name="first_run_notifications_body">Tabs shows a reminder when a dose is due. Without notifications, reminders can't show.</string>
+    <string name="first_run_notifications_allow">Allow notifications</string>
+    <string name="first_run_notifications_denied_title">Notifications are off</string>
+    <string name="first_run_notifications_denied_body">No reminder will show, but your doses still appear in Tabs. You can turn notifications on later from Today.</string>
+    <string name="first_run_alarms_title">Allow “Alarms &amp; reminders”</string>
+    <string name="first_run_alarms_body">This lets each reminder arrive at its minute, even when the phone is idle. Without it, reminders may come a few minutes late.</string>
+    <string name="first_run_alarms_steps">Settings opens. Turn on “Allow setting alarms and reminders”, then come back.</string>
+    <string name="first_run_alarms_denied_title">“Alarms &amp; reminders” is off</string>
+    <string name="first_run_alarms_denied_body">Reminders may come a few minutes late. You can allow it later from Today.</string>
+    <string name="first_run_not_now">Not now</string>
+    <string name="first_run_continue">Continue</string>
+    <string name="first_run_open_settings">Open settings</string>
 </resources>

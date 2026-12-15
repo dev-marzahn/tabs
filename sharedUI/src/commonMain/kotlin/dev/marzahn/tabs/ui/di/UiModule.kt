@@ -4,9 +4,12 @@ import dev.marzahn.tabs.ui.addmedication.addMedicationUiModule
 import dev.marzahn.tabs.ui.dose.doseAnswerUiModule
 import dev.marzahn.tabs.ui.firstrun.firstRunUiModule
 import dev.marzahn.tabs.ui.home.homeUiModule
+import dev.marzahn.tabs.ui.navigation.TabsNavigator
+import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 val uiModule = module {
+  singleOf(::TabsNavigator)
   includes(
     homeUiModule,
     addMedicationUiModule,

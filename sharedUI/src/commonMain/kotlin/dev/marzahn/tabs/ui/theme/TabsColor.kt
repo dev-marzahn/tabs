@@ -1,0 +1,122 @@
+package dev.marzahn.tabs.ui.theme
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
+
+private val PrimaryFixed = Color(0xFFDFE0FF)
+private val PrimaryFixedDim = Color(0xFFBDC2FF)
+private val OnPrimaryFixed = Color(0xFF010865)
+private val OnPrimaryFixedVariant = Color(0xFF363E90)
+private val SecondaryFixed = Color(0xFFB9F0C5)
+private val SecondaryFixedDim = Color(0xFF9DD3AA)
+private val OnSecondaryFixed = Color(0xFF00210E)
+private val OnSecondaryFixedVariant = Color(0xFF1E5031)
+private val TertiaryFixed = Color(0xFFFFDCBE)
+private val TertiaryFixedDim = Color(0xFFFFB871)
+private val OnTertiaryFixed = Color(0xFF2D1600)
+private val OnTertiaryFixedVariant = Color(0xFF6A3C00)
+private val ScrimColor = Color(0xFF000000)
+
+val TabsLightColorScheme: ColorScheme = lightColorScheme(
+  primary = Color(0xFF4E57A9),
+  onPrimary = Color(0xFFFFFFFF),
+  primaryContainer = Color(0xFFDFE0FF),
+  onPrimaryContainer = Color(0xFF363E90),
+  inversePrimary = Color(0xFFBDC2FF),
+  secondary = Color(0xFF376847),
+  onSecondary = Color(0xFFFFFFFF),
+  secondaryContainer = Color(0xFFB9F0C5),
+  onSecondaryContainer = Color(0xFF1E5031),
+  tertiary = Color(0xFF8B5000),
+  onTertiary = Color(0xFFFFFFFF),
+  tertiaryContainer = Color(0xFFFFDCBE),
+  onTertiaryContainer = Color(0xFF6A3C00),
+  background = Color(0xFFFCF8FD),
+  onBackground = Color(0xFF1B1B1F),
+  surface = Color(0xFFFCF8FD),
+  onSurface = Color(0xFF1B1B1F),
+  surfaceVariant = Color(0xFFE3E1EC),
+  onSurfaceVariant = Color(0xFF46464F),
+  surfaceTint = Color(0xFF4E57A9),
+  inverseSurface = Color(0xFF303034),
+  inverseOnSurface = Color(0xFFF3F0F4),
+  error = Color(0xFFBA1A1A),
+  onError = Color(0xFFFFFFFF),
+  errorContainer = Color(0xFFFFDAD6),
+  onErrorContainer = Color(0xFF93000A),
+  outline = Color(0xFF777680),
+  outlineVariant = Color(0xFFC7C5D0),
+  scrim = ScrimColor,
+  surfaceBright = Color(0xFFFCF8FD),
+  surfaceDim = Color(0xFFDCD9DE),
+  surfaceContainerLowest = Color(0xFFFFFFFF),
+  surfaceContainerLow = Color(0xFFF6F2F7),
+  surfaceContainer = Color(0xFFF0EDF1),
+  surfaceContainerHigh = Color(0xFFEAE7EC),
+  surfaceContainerHighest = Color(0xFFE4E1E6),
+  primaryFixed = PrimaryFixed,
+  primaryFixedDim = PrimaryFixedDim,
+  onPrimaryFixed = OnPrimaryFixed,
+  onPrimaryFixedVariant = OnPrimaryFixedVariant,
+  secondaryFixed = SecondaryFixed,
+  secondaryFixedDim = SecondaryFixedDim,
+  onSecondaryFixed = OnSecondaryFixed,
+  onSecondaryFixedVariant = OnSecondaryFixedVariant,
+  tertiaryFixed = TertiaryFixed,
+  tertiaryFixedDim = TertiaryFixedDim,
+  onTertiaryFixed = OnTertiaryFixed,
+  onTertiaryFixedVariant = OnTertiaryFixedVariant,
+)
+
+val TabsDarkColorScheme: ColorScheme = darkColorScheme(
+  primary = Color(0xFFBDC2FF),
+  onPrimary = Color(0xFF1D2678),
+  primaryContainer = Color(0xFF363E90),
+  onPrimaryContainer = Color(0xFFDFE0FF),
+  inversePrimary = Color(0xFF4E57A9),
+  secondary = Color(0xFF9DD3AA),
+  onSecondary = Color(0xFF00391C),
+  secondaryContainer = Color(0xFF1E5031),
+  onSecondaryContainer = Color(0xFFB9F0C5),
+  tertiary = Color(0xFFFFB871),
+  onTertiary = Color(0xFF4A2800),
+  tertiaryContainer = Color(0xFF6A3C00),
+  onTertiaryContainer = Color(0xFFFFDCBE),
+  background = Color(0xFF131316),
+  onBackground = Color(0xFFE4E1E6),
+  surface = Color(0xFF131316),
+  onSurface = Color(0xFFE4E1E6),
+  surfaceVariant = Color(0xFF46464F),
+  onSurfaceVariant = Color(0xFFC7C5D0),
+  surfaceTint = Color(0xFFBDC2FF),
+  inverseSurface = Color(0xFFE4E1E6),
+  inverseOnSurface = Color(0xFF303034),
+  error = Color(0xFFFFB4AB),
+  onError = Color(0xFF690005),
+  errorContainer = Color(0xFF93000A),
+  onErrorContainer = Color(0xFFFFDAD6),
+  outline = Color(0xFF91909A),
+  outlineVariant = Color(0xFF46464F),
+  scrim = ScrimColor,
+  surfaceBright = Color(0xFF39393C),
+  surfaceDim = Color(0xFF131316),
+  surfaceContainerLowest = Color(0xFF0E0E11),
+  surfaceContainerLow = Color(0xFF1B1B1F),
+  surfaceContainer = Color(0xFF1F1F23),
+  surfaceContainerHigh = Color(0xFF2A2A2D),
+  surfaceContainerHighest = Color(0xFF353438),
+  primaryFixed = PrimaryFixed,
+  primaryFixedDim = PrimaryFixedDim,
+  onPrimaryFixed = OnPrimaryFixed,
+  onPrimaryFixedVariant = OnPrimaryFixedVariant,
+  secondaryFixed = SecondaryFixed,
+  secondaryFixedDim = SecondaryFixedDim,
+  onSecondaryFixed = OnSecondaryFixed,
+  onSecondaryFixedVariant = OnSecondaryFixedVariant,
+  tertiaryFixed = TertiaryFixed,
+  tertiaryFixedDim = TertiaryFixedDim,
+  onTertiaryFixed = OnTertiaryFixed,
+  onTertiaryFixedVariant = OnTertiaryFixedVariant,
+)
