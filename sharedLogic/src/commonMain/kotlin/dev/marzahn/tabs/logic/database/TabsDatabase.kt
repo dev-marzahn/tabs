@@ -1,0 +1,38 @@
+package dev.marzahn.tabs.logic.database
+
+import androidx.room.ConstructedBy
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import androidx.room.RoomDatabaseConstructor
+import androidx.room.TypeConverters
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import kotlinx.coroutines.Dispatchers
+
+@Database(
+  entities = [
+    MedicationEntity::class,
+    ScheduleEntity::class,
+    ScheduleTimeEntity::class,
+    IntakeEntity::class,
+  ],
+  version = 1,
+  exportSchema = true,
+)
+@TypeConverters(TabsTypeConverters::class)
+@ConstructedBy(TabsDatabaseConstructor::class)
+abstract class TabsDatabase : RoomDatabase() {
+  abstract fun medicationDao(): MedicationDao
+  abstract fun scheduleDao(): ScheduleDao
+  abstract fun intakeDao(): IntakeDao
+}
+
+@Suppress("KotlinNoActualForExpect")
+expect object TabsDatabaseConstructor : RoomDatabaseConstructor<TabsDatabase> {
+  override fun initialize(): TabsDatabase
+}
+
+fun buildTabsDatabase(builder: RoomDatabase.Builder<TabsDatabase>): TabsDatabase =
+  builder
+    .setDriver(BundledSQLiteDriver())
+    .setQueryCoroutineContext(Dispatchers.IO)
+    .build()
