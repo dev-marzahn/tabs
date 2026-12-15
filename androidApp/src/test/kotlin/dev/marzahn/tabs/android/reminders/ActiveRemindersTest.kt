@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.android.reminders
 
+import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals

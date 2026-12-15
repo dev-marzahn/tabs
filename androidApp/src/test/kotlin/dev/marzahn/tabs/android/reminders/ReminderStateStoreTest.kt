@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.android.reminders
 
+import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -87,6 +88,28 @@ class ReminderStateStoreTest {
     assertTrue(loaded.isEmpty())
     assertEquals(1, corruptCount)
     assertNull(storage.raw)
+  }
+
+  @Test
+  fun legacyActiveReminderWithoutShownDoseCountDeserializesCleanly() {
+    val storage = InMemoryReminderStateStorage(
+      raw = """[{"dueAt":"2026-12-15T08:00","phase":{"type":"silent"},"isSnoozed":false}]""",
+    )
+    val store = SharedPreferencesReminderStateStore(storage = storage, onCorruptState = {})
+
+    val loaded = store.readAll()
+
+    assertEquals(
+      listOf(
+        ActiveReminder(
+          dueAt = LocalDateTime(2026, 12, 15, 8, 0),
+          phase = ReminderPhase.Silent,
+          isSnoozed = false,
+          shownDoseCount = 0,
+        ),
+      ),
+      loaded,
+    )
   }
 
   @Test

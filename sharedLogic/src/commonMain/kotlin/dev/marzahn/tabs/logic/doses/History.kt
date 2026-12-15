@@ -71,10 +71,18 @@ class History(
       .filter { it <= today }
       .minOrNull()
     val intakesByRef = allIntakes.associateByDoseRef()
-    val earliestDoseDate = source
-      .loadSchedules()
+    val allSchedules = source.loadSchedules()
+    val archiveCutoffs = archiveCutoffsByMedication(allSchedules)
+    val earliestDoseDate = allSchedules
       .mapNotNull { (medication, schedule) ->
-        earliestVisibleDoseDate(medication, schedule, today, timeZone, intakesByRef)
+        earliestVisibleDoseDate(
+          medication,
+          schedule,
+          today,
+          timeZone,
+          intakesByRef,
+          archiveCutoffs[medication.id].orEmpty(),
+        )
       }
       .minOrNull()
     return listOfNotNull(earliestIntakeDate, earliestDoseDate).minOrNull()

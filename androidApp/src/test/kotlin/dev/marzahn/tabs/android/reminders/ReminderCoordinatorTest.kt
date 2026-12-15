@@ -9,6 +9,7 @@ import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
+import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
@@ -67,6 +68,14 @@ class ReminderCoordinatorTest {
     assertEquals(4, harness.notifier.shown.size)
     assertTrue(harness.notifier.shown.last().alert)
     assertIs<ReminderPhase.Silent>(harness.stateStore.reminders.single().phase)
+    assertEquals(
+      Instant.parse("2026-12-16T00:00:00Z").toEpochMilliseconds(),
+      harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
+    )
+
+    harness.fireAlarmAt("2026-12-16T00:00:00Z")
+    assertEquals(listOf(LocalDateTime(2026, 12, 15, 8, 0)), harness.notifier.cancelled)
+    assertTrue(harness.stateStore.reminders.isEmpty())
     assertEquals(
       Instant.parse("2026-12-16T08:00:00Z").toEpochMilliseconds(),
       harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
@@ -163,6 +172,14 @@ class ReminderCoordinatorTest {
 
     harness.fireAlarmAt("2026-12-15T08:48:00Z")
     assertEquals(
+      Instant.parse("2026-12-16T00:00:00Z").toEpochMilliseconds(),
+      harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
+    )
+
+    harness.fireAlarmAt("2026-12-16T00:00:00Z")
+    assertEquals(listOf(dueAt, dueAt), harness.notifier.cancelled)
+    assertTrue(harness.stateStore.reminders.isEmpty())
+    assertEquals(
       Instant.parse("2026-12-16T08:00:00Z").toEpochMilliseconds(),
       harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
     )
@@ -240,7 +257,7 @@ class ReminderCoordinatorTest {
     assertTrue(harness.notifier.shown.single().alert)
     assertIs<ReminderPhase.Silent>(harness.stateStore.reminders.single().phase)
     assertEquals(
-      Instant.parse("2026-12-16T08:00:00Z").toEpochMilliseconds(),
+      Instant.parse("2026-12-16T00:00:00Z").toEpochMilliseconds(),
       harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
     )
   }

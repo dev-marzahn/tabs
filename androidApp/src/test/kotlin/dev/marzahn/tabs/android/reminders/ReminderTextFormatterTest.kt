@@ -6,18 +6,14 @@ import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ReminderGroup
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.time.Instant
 
 class ReminderTextFormatterTest {
-  private val formatter = ReminderTextFormatter(
-    strings = TestReminderStrings,
-    timeFormatter = ReminderTimeFormatter { time ->
-      "${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}"
-    },
-  )
+  private val formatter = ReminderTextFormatter(strings = TestReminderStrings)
 
   private val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
   private val fireAt = Instant.parse("2026-12-15T08:00:00Z")
@@ -41,22 +37,9 @@ class ReminderTextFormatterTest {
 
   @Test
   fun formatsSingleDoseWithoutNamingMedication() {
-    val group = ReminderGroup(
-      dueAt = dueAt,
-      fireAt = fireAt,
-      doses = listOf(
-        Dose(
-          medication = examplin,
-          scheduleId = 1,
-          scheduledAt = dueAt,
-          fireAt = fireAt,
-          amount = Amount.parse("1"),
-          missedAt = missedAt,
-        ),
-      ),
-    )
+    val group = singleDoseGroupAt(LocalTime(8, 0))
 
-    val content = formatter.format(group, snoozed = false)
+    val content = formatter.format(group, snoozed = false, is24Hour = true)
 
     assertEquals("1 medication due", content.publicTitle)
     assertEquals("Due 08:00", content.publicText)
@@ -92,7 +75,7 @@ class ReminderTextFormatterTest {
       ),
     )
 
-    val content = formatter.format(group, snoozed = false)
+    val content = formatter.format(group, snoozed = false, is24Hour = true)
 
     assertEquals("2 medications due", content.publicTitle)
     assertEquals("Due 08:00", content.publicText)
@@ -105,28 +88,82 @@ class ReminderTextFormatterTest {
 
   @Test
   fun formatsSnoozedDueTextWithoutNamingMedication() {
-    val singleGroup = ReminderGroup(
-      dueAt = dueAt,
-      fireAt = fireAt,
-      doses = listOf(
-        Dose(
-          medication = examplin.copy(strength = null),
-          scheduleId = 1,
-          scheduledAt = dueAt,
-          fireAt = fireAt,
-          amount = Amount.parse("0.5"),
-          missedAt = missedAt,
-        ),
-      ),
+    val singleGroup = singleDoseGroupAt(
+      time = LocalTime(8, 0),
+      medication = examplin.copy(strength = null),
+      amount = Amount.parse("0.5"),
     )
 
-    val content = formatter.format(singleGroup, snoozed = true)
+    val content = formatter.format(singleGroup, snoozed = true, is24Hour = true)
 
     assertEquals("1 medication due", content.publicTitle)
     assertEquals("Due 08:00 \u00b7 snoozed", content.publicText)
     assertFalse(content.publicTitle.contains("Examplin"))
     assertFalse(content.publicText.contains("Examplin"))
   }
+
+  @Test
+  fun formatsDueTimesAsScreensSetsIn12And24HourModes() {
+    val cases = listOf(
+      DueTimeCase(LocalTime(0, 15), is24Hour = false, snoozed = false, expected = "Due 12:15\u00A0am"),
+      DueTimeCase(LocalTime(8, 0), is24Hour = false, snoozed = false, expected = "Due 8:00\u00A0am"),
+      DueTimeCase(LocalTime(12, 0), is24Hour = false, snoozed = false, expected = "Due 12:00\u00A0pm"),
+      DueTimeCase(LocalTime(18, 30), is24Hour = false, snoozed = false, expected = "Due 6:30\u00A0pm"),
+      DueTimeCase(
+        LocalTime(18, 0),
+        is24Hour = false,
+        snoozed = true,
+        expected = "Due 6:00\u00A0pm \u00b7 snoozed",
+      ),
+      DueTimeCase(LocalTime(0, 15), is24Hour = true, snoozed = false, expected = "Due 00:15"),
+      DueTimeCase(LocalTime(8, 0), is24Hour = true, snoozed = false, expected = "Due 08:00"),
+      DueTimeCase(LocalTime(18, 30), is24Hour = true, snoozed = false, expected = "Due 18:30"),
+      DueTimeCase(
+        LocalTime(18, 30),
+        is24Hour = true,
+        snoozed = true,
+        expected = "Due 18:30 \u00b7 snoozed",
+      ),
+    )
+
+    for (case in cases) {
+      val content = formatter.format(
+        group = singleDoseGroupAt(case.time),
+        snoozed = case.snoozed,
+        is24Hour = case.is24Hour,
+      )
+      assertEquals(case.expected, content.publicText)
+    }
+  }
+
+  private fun singleDoseGroupAt(
+    time: LocalTime,
+    medication: Medication = examplin,
+    amount: Amount = Amount.parse("1"),
+  ): ReminderGroup {
+    val scheduledAt = LocalDateTime(2026, 12, 15, time.hour, time.minute)
+    return ReminderGroup(
+      dueAt = scheduledAt,
+      fireAt = fireAt,
+      doses = listOf(
+        Dose(
+          medication = medication,
+          scheduleId = 1,
+          scheduledAt = scheduledAt,
+          fireAt = fireAt,
+          amount = amount,
+          missedAt = missedAt,
+        ),
+      ),
+    )
+  }
+
+  private data class DueTimeCase(
+    val time: LocalTime,
+    val is24Hour: Boolean,
+    val snoozed: Boolean,
+    val expected: String,
+  )
 
   private object TestReminderStrings : ReminderStrings {
     override fun medicationsDue(count: Int): String =

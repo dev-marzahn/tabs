@@ -76,10 +76,6 @@
     <string name="add_medication_saved_tomorrow">%1$s added. Its next dose is tomorrow at %2$s.</string>
     <string name="add_medication_saved_weekday">%1$s added. Its next dose is on %2$s at %3$s.</string>
     <string name="add_medication_saved_date">%1$s added. Its next dose is on %2$s at %3$s.</string>
-    <string name="add_medication_am">am</string>
-    <string name="add_medication_pm">pm</string>
-    <string name="add_medication_time_12h_format">%1$d:%2$s %3$s</string>
-    <string name="add_medication_time_24h_format">%1$s:%2$s</string>
     <string name="add_medication_date_field_format">%1$d %2$s %3$d</string>
     <string name="add_medication_date_day_month_format">%1$d %2$s</string>
     <string name="add_medication_month_short_jan">Jan</string>

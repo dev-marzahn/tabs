@@ -19,7 +19,7 @@ private val Clock12Format = LocalTime.Format {
   amPmHour(Padding.NONE)
   char(':')
   minute()
-  char(' ')
+  char('\u00A0')
   amPmMarker("am", "pm")
 }
 

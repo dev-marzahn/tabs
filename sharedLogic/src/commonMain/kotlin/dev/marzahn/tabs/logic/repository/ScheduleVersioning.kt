@@ -96,11 +96,10 @@ class ScheduleVersioning(
     medicationId: Long,
     archivedAt: Instant,
   ): Boolean {
-    val hadActive = scheduleDao.getActiveForMedication(medicationId) != null
-    if (hadActive) {
-      scheduleDao.closeActiveForArchive(medicationId, archivedAt.toEpochMilliseconds())
-    }
-    return hadActive
+    val active = scheduleDao.getActiveForMedication(medicationId)?.toDomain() ?: return false
+    val effectiveUntil = maxOf(archivedAt, active.effectiveFrom)
+    scheduleDao.closeActiveForArchive(medicationId, effectiveUntil.toEpochMilliseconds())
+    return true
   }
 
   internal suspend fun restoreArchived(

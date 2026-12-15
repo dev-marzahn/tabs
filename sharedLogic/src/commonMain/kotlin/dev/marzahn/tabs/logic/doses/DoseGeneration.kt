@@ -52,15 +52,40 @@ internal fun computeMissedAt(
     }
   }
 
+internal fun archiveCutoffsByMedication(
+  schedules: List<Pair<Medication, Schedule>>,
+): Map<Long, List<Instant>> = buildMap {
+  val byMedication = schedules.groupBy(
+    keySelector = { (medication, _) -> medication },
+    valueTransform = { (_, schedule) -> schedule },
+  )
+  for ((medication, medicationSchedules) in byMedication) {
+    val cutoffs = buildList {
+      medication.archivedAt?.let(::add)
+      medicationSchedules.forEach { schedule ->
+        val closed = schedule.closed
+        if (closed is ScheduleClosed.ByArchive) {
+          add(closed.at)
+        }
+      }
+    }
+    if (cutoffs.isNotEmpty()) {
+      put(medication.id, cutoffs)
+    }
+  }
+}
+
 internal fun dosesOn(
   schedules: List<Pair<Medication, Schedule>>,
   dates: List<LocalDate>,
   timeZone: TimeZone,
   intakesByRef: Map<DoseRef, Intake>,
 ): List<Dose> {
+  val archiveCutoffs = archiveCutoffsByMedication(schedules)
   val generated = schedules.flatMap { (medication, schedule) ->
+    val medicationArchiveCutoffs = archiveCutoffs[medication.id].orEmpty()
     dates.flatMap { date ->
-      dosesOnScheduledDate(medication, schedule, date, timeZone, intakesByRef)
+      dosesOnScheduledDate(medication, schedule, date, timeZone, intakesByRef, medicationArchiveCutoffs)
     }
   }
   val answeredSlots = generated
@@ -84,8 +109,14 @@ internal fun earliestUnansweredDoses(
   var date = schedule.firstMatchingDateOnOrAfter(searchStart)
   var result: List<Dose> = emptyList()
   while (date != null && result.isEmpty()) {
-    val unanswered = dosesOnScheduledDate(medication, schedule, date, timeZone, intakesByRef)
-      .filter { dose -> dose.fireAt >= from && intakesByRef[dose.ref] == null }
+    val unanswered = dosesOnScheduledDate(
+      medication = medication,
+      schedule = schedule,
+      date = date,
+      timeZone = timeZone,
+      intakesByRef = intakesByRef,
+      archiveCutoffs = emptyList(),
+    ).filter { dose -> dose.fireAt >= from && intakesByRef[dose.ref] == null }
     if (unanswered.isNotEmpty()) {
       val minFireAt = unanswered.minOf { it.fireAt }
       result = unanswered.filter { it.fireAt == minFireAt }
@@ -102,6 +133,7 @@ internal fun earliestVisibleDoseDate(
   today: LocalDate,
   timeZone: TimeZone,
   intakesByRef: Map<DoseRef, Intake>,
+  archiveCutoffs: List<Instant>,
 ): LocalDate? {
   val searchStart = maxOf(
     schedule.startDate,
@@ -110,7 +142,7 @@ internal fun earliestVisibleDoseDate(
   val endBound = schedule.closed?.at?.toLocalDateTime(timeZone)?.date?.let { minOf(it, today) } ?: today
   var date = schedule.firstMatchingDateOnOrAfter(searchStart)
   while (date != null && date <= endBound) {
-    val visible = dosesOnScheduledDate(medication, schedule, date, timeZone, intakesByRef)
+    val visible = dosesOnScheduledDate(medication, schedule, date, timeZone, intakesByRef, archiveCutoffs)
       .map { it.fireAt.toLocalDateTime(timeZone).date }
       .filter { it <= today }
       .minOrNull()
@@ -126,6 +158,7 @@ internal fun dosesOnScheduledDate(
   date: LocalDate,
   timeZone: TimeZone,
   intakesByRef: Map<DoseRef, Intake>,
+  archiveCutoffs: List<Instant>,
 ): List<Dose> {
   if (!schedule.matchesDate(date)) return emptyList()
   val sortedTimes = schedule.times.sortedBy { it.time }
@@ -135,7 +168,7 @@ internal fun dosesOnScheduledDate(
     val missedAt = computeMissedAt(schedule, date, sortedTimes, index, timeZone)
     val ref = DoseRef(scheduleId = schedule.id, scheduledAt = scheduledAt)
     val hasIntake = intakesByRef[ref] != null
-    val visible = hasIntake || isUnansweredDoseVisible(schedule, fireAt, missedAt)
+    val visible = hasIntake || isUnansweredDoseVisible(schedule, fireAt, missedAt, archiveCutoffs)
     if (!visible) return@mapIndexedNotNull null
     Dose(
       medication = medication,
@@ -152,11 +185,13 @@ private fun isUnansweredDoseVisible(
   schedule: Schedule,
   fireAt: Instant,
   missedAt: Instant,
+  archiveCutoffs: List<Instant>,
 ): Boolean {
-  if (fireAt < schedule.effectiveFrom) return false
-  return when (val closed = schedule.closed) {
+  val visibleInVersion = fireAt >= schedule.effectiveFrom && when (val closed = schedule.closed) {
     null -> true
     is ScheduleClosed.ByEdit -> fireAt < closed.at
     is ScheduleClosed.ByArchive -> fireAt < closed.at && missedAt <= closed.at
   }
+  return visibleInVersion &&
+    archiveCutoffs.none { archivedAt -> fireAt <= archivedAt && archivedAt < missedAt }
 }

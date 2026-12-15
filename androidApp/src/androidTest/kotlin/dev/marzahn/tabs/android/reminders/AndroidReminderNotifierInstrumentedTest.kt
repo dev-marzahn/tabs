@@ -2,6 +2,7 @@ package dev.marzahn.tabs.android.reminders
 
 import android.app.Notification
 import android.content.Context
+import android.text.format.DateFormat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.marzahn.tabs.logic.model.Amount
@@ -25,10 +26,7 @@ class AndroidReminderNotifierInstrumentedTest {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val notifier = AndroidReminderNotifier(
       context,
-      ReminderTextFormatter(
-        AndroidReminderStrings(context),
-        AndroidReminderTimeFormatter(context),
-      ),
+      ReminderTextFormatter(AndroidReminderStrings(context)),
     )
     val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
     val group = ReminderGroup(
@@ -57,7 +55,7 @@ class AndroidReminderNotifierInstrumentedTest {
       ?.joinToString("\n")
       .orEmpty()
     assertEquals("2 medications due", title)
-    assertTrue(text.startsWith("Due "))
+    assertEquals(expectedEightAmDueText(context), text)
     for (field in listOf(title, text, subText, textLines)) {
       assertFalse(field.contains("Examplin"))
       assertFalse(field.contains("Sampline"))
@@ -77,10 +75,7 @@ class AndroidReminderNotifierInstrumentedTest {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val notifier = AndroidReminderNotifier(
       context,
-      ReminderTextFormatter(
-        AndroidReminderStrings(context),
-        AndroidReminderTimeFormatter(context),
-      ),
+      ReminderTextFormatter(AndroidReminderStrings(context)),
     )
     val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
     val singleGroup = ReminderGroup(
@@ -101,7 +96,7 @@ class AndroidReminderNotifierInstrumentedTest {
     val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
     val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
     assertEquals("1 medication due", title)
-    assertTrue(text.startsWith("Due "))
+    assertEquals(expectedEightAmDueText(context), text)
     assertFalse(title.contains("Examplin"))
     assertFalse(text.contains("Examplin"))
     assertFalse(title.contains("10 mg"))
@@ -113,6 +108,9 @@ class AndroidReminderNotifierInstrumentedTest {
     assertNotNull(notification.contentIntent)
     assertNotNull(notification.deleteIntent)
   }
+
+  private fun expectedEightAmDueText(context: Context): String =
+    if (DateFormat.is24HourFormat(context)) "Due 08:00" else "Due 8:00\u00A0am"
 
   private fun sampleDose(
     id: Long,

@@ -65,14 +65,18 @@ class HomeFormattingTest {
 
   @Test
   fun formatsClockTimesIn24And12HourModes() {
-    assertEquals("00:05", formatClockTime(LocalTime(0, 5), is24Hour = true))
+    assertEquals("00:00", formatClockTime(LocalTime(0, 0), is24Hour = true))
+    assertEquals("00:15", formatClockTime(LocalTime(0, 15), is24Hour = true))
     assertEquals("08:00", formatClockTime(LocalTime(8, 0), is24Hour = true))
-    assertEquals("13:05", formatClockTime(LocalTime(13, 5), is24Hour = true))
+    assertEquals("18:30", formatClockTime(LocalTime(18, 30), is24Hour = true))
+    assertEquals("23:59", formatClockTime(LocalTime(23, 59), is24Hour = true))
 
-    assertEquals("12:05 am", formatClockTime(LocalTime(0, 5), is24Hour = false))
-    assertEquals("8:00 am", formatClockTime(LocalTime(8, 0), is24Hour = false))
-    assertEquals("12:00 pm", formatClockTime(LocalTime(12, 0), is24Hour = false))
-    assertEquals("1:05 pm", formatClockTime(LocalTime(13, 5), is24Hour = false))
+    assertEquals("12:00\u00A0am", formatClockTime(LocalTime(0, 0), is24Hour = false))
+    assertEquals("12:15\u00A0am", formatClockTime(LocalTime(0, 15), is24Hour = false))
+    assertEquals("8:00\u00A0am", formatClockTime(LocalTime(8, 0), is24Hour = false))
+    assertEquals("12:00\u00A0pm", formatClockTime(LocalTime(12, 0), is24Hour = false))
+    assertEquals("6:30\u00A0pm", formatClockTime(LocalTime(18, 30), is24Hour = false))
+    assertEquals("11:59\u00A0pm", formatClockTime(LocalTime(23, 59), is24Hour = false))
   }
 
   @Test
@@ -90,7 +94,7 @@ class HomeFormattingTest {
       classifyNextDoseWhen(LocalDateTime(2026, 12, 16, 8, 0), today, is24Hour = true),
     )
     assertEquals(
-      NextDoseWhen.Tomorrow("8:00 am"),
+      NextDoseWhen.Tomorrow("8:00\u00A0am"),
       classifyNextDoseWhen(LocalDateTime(2026, 12, 16, 8, 0), today, is24Hour = false),
     )
     assertEquals(
@@ -98,7 +102,7 @@ class HomeFormattingTest {
       classifyNextDoseWhen(LocalDateTime(2026, 12, 17, 8, 0), today, is24Hour = true),
     )
     assertEquals(
-      NextDoseWhen.Date("Mon 4 Jan", "8:00 pm"),
+      NextDoseWhen.Date("Mon 4 Jan", "8:00\u00A0pm"),
       classifyNextDoseWhen(LocalDateTime(2027, 1, 4, 20, 0), today, is24Hour = false),
     )
   }

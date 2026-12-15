@@ -22,16 +22,6 @@ class AddMedicationValidationAndFormattingTest {
   private val today = LocalDate(2026, 12, 15)
 
   @Test
-  fun formatsClockTimePartsIn12And24HourModes() {
-    assertEquals(ClockTimeParts("08", "00", isPm = false), clockTimeParts(LocalTime(8, 0), is24Hour = true))
-    assertEquals(ClockTimeParts("21", "05", isPm = true), clockTimeParts(LocalTime(21, 5), is24Hour = true))
-    assertEquals(ClockTimeParts("8", "00", isPm = false), clockTimeParts(LocalTime(8, 0), is24Hour = false))
-    assertEquals(ClockTimeParts("9", "05", isPm = true), clockTimeParts(LocalTime(21, 5), is24Hour = false))
-    assertEquals(ClockTimeParts("12", "00", isPm = false), clockTimeParts(LocalTime(0, 0), is24Hour = false))
-    assertEquals(ClockTimeParts("12", "30", isPm = true), clockTimeParts(LocalTime(12, 30), is24Hour = false))
-  }
-
-  @Test
   fun parsesFractionalAmountsExactlyForTabletsAndCapsules() {
     assertEquals(
       Amount.parse("0.25"),

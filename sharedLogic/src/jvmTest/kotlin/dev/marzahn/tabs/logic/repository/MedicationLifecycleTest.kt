@@ -9,6 +9,7 @@ import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.DoseState
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.logic.model.ScheduleClosed
 import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.test.FakeClock
 import dev.marzahn.tabs.logic.test.FakeReminderScheduler
@@ -132,6 +133,99 @@ class MedicationLifecycleTest {
     assertNull(doses.nextReminder(from = clock.current, timeZone = utc))
     assertTrue(doses.forDate(LocalDate(2026, 3, 20), utc).isEmpty())
     assertTrue(doses.forDate(LocalDate(2026, 3, 21), utc).isEmpty())
+  }
+
+  @Test
+  fun archivingAfterScheduleEditWhileDoseIsDueDropsUnansweredDoseAndKeepsPastMissed() = withFixture(
+    now = Instant.parse("2026-03-19T06:00:00Z"),
+  ) {
+    val med = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
+    val original = schedules.add(
+      medicationId = med.id,
+      times = listOf(
+        ScheduleTime(LocalTime(8, 0), Amount.parse("1")),
+        ScheduleTime(LocalTime(20, 0), Amount.parse("1")),
+      ),
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 3, 19),
+    )
+
+    clock.current = Instant.parse("2026-03-20T08:05:00Z")
+    schedules.edit(
+      scheduleId = original.id,
+      times = listOf(ScheduleTime(LocalTime(18, 0), Amount.parse("0.5"))),
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 3, 19),
+    )
+
+    clock.current = Instant.parse("2026-03-20T08:07:00Z")
+    medications.archive(med.id)
+
+    assertTrue(doses.forDate(LocalDate(2026, 3, 20), utc).isEmpty())
+    assertNull(doses.nextReminder(from = clock.current, timeZone = utc))
+
+    val march19 = doses.forDate(LocalDate(2026, 3, 19), utc)
+    assertEquals(listOf(LocalTime(8, 0), LocalTime(20, 0)), march19.map { it.dose.scheduledAt.time })
+    assertTrue(march19.all { it.stateAt(clock.current) == DoseState.Missed })
+
+    clock.current = Instant.parse("2026-03-20T10:00:00Z")
+    medications.restore(med.id)
+
+    val march20AfterRestore = history.dayLog(LocalDate(2026, 3, 20), utc).doses
+    assertEquals(listOf(LocalTime(18, 0)), march20AfterRestore.map { it.dose.scheduledAt.time })
+
+    val march19BeforeIntake = history.dayLog(LocalDate(2026, 3, 19), utc).doses
+    assertEquals(listOf(LocalTime(8, 0), LocalTime(20, 0)), march19BeforeIntake.map { it.dose.scheduledAt.time })
+    assertTrue(march19BeforeIntake.all { it.stateAt(clock.current) == DoseState.Missed })
+
+    val march19EightAm = march19BeforeIntake.first()
+    intakes.recordTakenForDose(
+      dose = march19EightAm.dose.ref,
+      medicationId = med.id,
+      amount = Amount.parse("1"),
+      takenAt = clock.current,
+    )
+
+    val march19AfterIntake = history.dayLog(LocalDate(2026, 3, 19), utc).doses
+    assertEquals(2, march19AfterIntake.size)
+    assertTrue(march19AfterIntake[0].stateAt(clock.current) is DoseState.Taken)
+    assertEquals(DoseState.Missed, march19AfterIntake[1].stateAt(clock.current))
+    assertEquals(
+      listOf(LocalTime(18, 0)),
+      history.dayLog(LocalDate(2026, 3, 20), utc).doses.map { it.dose.scheduledAt.time },
+    )
+  }
+
+  @Test
+  fun archivingInSameMinuteAsScheduleEditClampsVersionAndProducesNoDosesFromThatMoment() = withFixture(
+    now = Instant.parse("2026-03-20T07:50:10Z"),
+  ) {
+    val med = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
+    val original = schedules.add(
+      medicationId = med.id,
+      times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("1"))),
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 3, 20),
+    )
+
+    schedules.edit(
+      scheduleId = original.id,
+      times = listOf(ScheduleTime(LocalTime(9, 30), Amount.parse("1"))),
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 3, 20),
+    )
+
+    clock.current = Instant.parse("2026-03-20T07:50:20Z")
+    medications.archive(med.id)
+
+    val stored = schedules.getForMedication(med.id)
+    assertEquals(2, stored.size)
+    assertEquals(ScheduleClosed.ByEdit(Instant.parse("2026-03-20T07:51:00Z")), stored[0].closed)
+    assertEquals(Instant.parse("2026-03-20T07:51:00Z"), stored[1].effectiveFrom)
+    assertEquals(ScheduleClosed.ByArchive(Instant.parse("2026-03-20T07:51:00Z")), stored[1].closed)
+    assertTrue(doses.forDate(LocalDate(2026, 3, 20), utc).isEmpty())
+    assertTrue(doses.forDate(LocalDate(2026, 3, 21), utc).isEmpty())
+    assertNull(doses.nextReminder(from = clock.current, timeZone = utc))
   }
 
   @Test
