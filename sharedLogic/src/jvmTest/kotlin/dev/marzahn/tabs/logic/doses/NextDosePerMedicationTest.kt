@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.logic.doses
 
+import dev.marzahn.tabs.logic.database.RoomTransactionRunner
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.Intake
@@ -9,6 +10,7 @@ import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
+import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.logic.test.FakeClock
 import dev.marzahn.tabs.logic.test.FakeReminderScheduler
 import dev.marzahn.tabs.logic.test.createInMemoryTabsDatabase
@@ -35,10 +37,21 @@ class NextDosePerMedicationTest {
     try {
       val clock = FakeClock(now)
       val scheduler = FakeReminderScheduler()
-      val medications = MedicationRepository(db.medicationDao())
-      val schedules = ScheduleRepository(db.scheduleDao(), scheduler, clock)
-      val intakes = IntakeRepository(db.intakeDao(), scheduler)
-      val doses = Doses(medications, schedules, intakes, clock, TimeZoneProvider { timeZone })
+      val timeZoneProvider = TimeZoneProvider { timeZone }
+      val tx = RoomTransactionRunner(db)
+      val versioning = ScheduleVersioning(db.scheduleDao())
+      val schedules = ScheduleRepository(
+        db.scheduleDao(),
+        versioning,
+        db.medicationDao(),
+        tx,
+        scheduler,
+        clock,
+        timeZoneProvider,
+      )
+      val medications = MedicationRepository(db.medicationDao(), versioning, db.intakeDao(), tx, scheduler, clock)
+      val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
+      val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
       Harness(medications, schedules, intakes, doses).block()
     } finally {
       db.close()
@@ -89,11 +102,10 @@ class NextDosePerMedicationTest {
     val tomorrowMorningRef = doses.dueAt(Instant.parse("2026-05-02T08:00:00Z"), utc).single().ref
     assertEquals(morning.id, tomorrowMorningRef.scheduleId)
     intakes.record(
-      Intake.Taken(
+      Intake.Skipped(
         medicationId = med.id,
         dose = tomorrowMorningRef,
-        takenAt = Instant.parse("2026-05-01T10:00:00Z"),
-        amount = Amount.parse("1"),
+        skippedAt = Instant.parse("2026-05-01T10:00:00Z"),
       ),
     )
 

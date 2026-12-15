@@ -8,9 +8,11 @@ import dev.marzahn.tabs.logic.database.ScheduleDao
 import dev.marzahn.tabs.logic.database.ScheduleEntity
 import dev.marzahn.tabs.logic.database.ScheduleTimeEntity
 import dev.marzahn.tabs.logic.database.ScheduleWithTimes
+import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ReminderGroup
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -82,11 +84,44 @@ internal class FakeMedicationDao : MedicationDao {
     return id
   }
 
+  override suspend fun updateDetails(
+    id: Long,
+    name: String,
+    strength: String?,
+    form: MedicationForm,
+    unit: String,
+  ) {
+    val index = items.indexOfFirst { it.id == id }
+    if (index >= 0) {
+      items[index] = items[index].copy(name = name, strength = strength, form = form, unit = unit)
+      state.value = items.toList()
+    }
+  }
+
+  override suspend fun updateArchivedAt(id: Long, archivedAtEpochMillis: Long?) {
+    val index = items.indexOfFirst { it.id == id }
+    if (index >= 0) {
+      items[index] = items[index].copy(archivedAtEpochMillis = archivedAtEpochMillis)
+      state.value = items.toList()
+    }
+  }
+
+  override suspend fun deleteById(id: Long) {
+    items.removeAll { it.id == id }
+    state.value = items.toList()
+  }
+
   override suspend fun getById(id: Long): MedicationEntity? = items.firstOrNull { it.id == id }
 
   override suspend fun getAll(): List<MedicationEntity> = items.toList()
 
   override fun observeAll(): Flow<List<MedicationEntity>> = state
+
+  override fun observeActive(): Flow<List<MedicationEntity>> =
+    state.map { list -> list.filter { it.archivedAtEpochMillis == null } }
+
+  override fun observeArchived(): Flow<List<MedicationEntity>> =
+    state.map { list -> list.filter { it.archivedAtEpochMillis != null } }
 }
 
 internal class FakeScheduleDao : ScheduleDao {
@@ -95,9 +130,6 @@ internal class FakeScheduleDao : ScheduleDao {
   private val schedules = mutableListOf<ScheduleEntity>()
   private val times = mutableListOf<ScheduleTimeEntity>()
   private val state = MutableStateFlow<List<ScheduleWithTimes>>(emptyList())
-
-  override suspend fun insertMedication(entity: MedicationEntity): Long =
-    error("Unexpected insertMedication in FakeScheduleDao")
 
   override suspend fun insertSchedule(entity: ScheduleEntity): Long {
     val id = nextId++
@@ -111,13 +143,45 @@ internal class FakeScheduleDao : ScheduleDao {
     refresh()
   }
 
-  override suspend fun detachIntakesForSchedule(scheduleId: Long) = Unit
+  override suspend fun closeScheduleForEdit(scheduleId: Long, effectiveUntilEpochMillis: Long) {
+    val index = schedules.indexOfFirst { it.id == scheduleId }
+    if (index >= 0) {
+      schedules[index] = schedules[index].copy(
+        effectiveUntilEpochMillis = effectiveUntilEpochMillis,
+        closedByArchive = false,
+      )
+      refresh()
+    }
+  }
 
-  override suspend fun deleteScheduleRow(id: Long) {
-    schedules.removeAll { it.id == id }
-    times.removeAll { it.scheduleId == id }
+  override suspend fun closeActiveForArchive(medicationId: Long, effectiveUntilEpochMillis: Long) {
+    schedules.forEachIndexed { index, entity ->
+      if (entity.medicationId == medicationId && entity.effectiveUntilEpochMillis == null) {
+        schedules[index] = entity.copy(
+          effectiveUntilEpochMillis = effectiveUntilEpochMillis,
+          closedByArchive = true,
+        )
+      }
+    }
     refresh()
   }
+
+  override suspend fun deleteForMedication(medicationId: Long) {
+    val ids = schedules.filter { it.medicationId == medicationId }.mapTo(mutableSetOf()) { it.id }
+    schedules.removeAll { it.medicationId == medicationId }
+    times.removeAll { it.scheduleId in ids }
+    refresh()
+  }
+
+  override suspend fun getActiveForMedication(medicationId: Long): ScheduleWithTimes? =
+    schedules.lastOrNull {
+      it.medicationId == medicationId && it.effectiveUntilEpochMillis == null
+    }?.let { withTimes(it) }
+
+  override suspend fun getLastArchivedForMedication(medicationId: Long): ScheduleWithTimes? =
+    schedules.lastOrNull {
+      it.medicationId == medicationId && it.closedByArchive
+    }?.let { withTimes(it) }
 
   override suspend fun getById(id: Long): ScheduleWithTimes? =
     schedules.firstOrNull { it.id == id }?.let { withTimes(it) }
@@ -181,6 +245,19 @@ internal class FakeIntakeDao : IntakeDao {
       scheduledAt != null &&
         scheduledAt >= fromDate &&
         (toDateExclusive == null || scheduledAt < toDateExclusive)
+    }
+
+  override suspend fun countForMedication(medicationId: Long): Int =
+    items.count { it.medicationId == medicationId }
+
+  override suspend fun getUnscheduledInRange(
+    fromEpochMillis: Long,
+    toEpochMillisExclusive: Long,
+  ): List<IntakeEntity> =
+    items.filter {
+      it.dose == null &&
+        it.recordedAtEpochMillis >= fromEpochMillis &&
+        it.recordedAtEpochMillis < toEpochMillisExclusive
     }
 
   override suspend fun getForMedication(medicationId: Long): List<IntakeEntity> =

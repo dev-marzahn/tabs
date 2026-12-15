@@ -18,13 +18,16 @@ import dev.marzahn.tabs.logic.database.ScheduleDao
 import dev.marzahn.tabs.logic.database.ScheduleEntity
 import dev.marzahn.tabs.logic.database.ScheduleTimeEntity
 import dev.marzahn.tabs.logic.database.ScheduleWithTimes
+import dev.marzahn.tabs.logic.database.TransactionRunner
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
+import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.reminders.ActiveReminders
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
+import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationNoticeHolder
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissionState
@@ -148,9 +151,21 @@ class EmptyTodayInstrumentedTest {
       override val exactAlarmsAllowed: Boolean = exactAlarmsGranted
       override suspend fun reschedule() = Unit
     }
-    val medications = MedicationRepository(EmptyMedicationDao)
-    val schedules = ScheduleRepository(EmptyScheduleDao, scheduler, clock)
-    val intakes = IntakeRepository(EmptyIntakeDao, scheduler)
+    val tx = object : TransactionRunner {
+      override suspend fun <T> runInTransaction(block: suspend () -> T): T = block()
+    }
+    val versioning = ScheduleVersioning(EmptyScheduleDao)
+    val schedules = ScheduleRepository(
+      EmptyScheduleDao,
+      versioning,
+      EmptyMedicationDao,
+      tx,
+      scheduler,
+      clock,
+      timeZoneProvider,
+    )
+    val medications = MedicationRepository(EmptyMedicationDao, versioning, EmptyIntakeDao, tx, scheduler, clock)
+    val intakes = IntakeRepository(EmptyIntakeDao, EmptyScheduleDao, scheduler, clock, timeZoneProvider)
     val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
     val permissions = object : ReminderPermissions {
       override fun currentState(): ReminderPermissionState = ReminderPermissionState(
@@ -183,17 +198,30 @@ class EmptyTodayInstrumentedTest {
 
   private object EmptyMedicationDao : MedicationDao {
     override suspend fun insert(entity: MedicationEntity): Long = 1L
+    override suspend fun updateDetails(
+      id: Long,
+      name: String,
+      strength: String?,
+      form: MedicationForm,
+      unit: String,
+    ) = Unit
+    override suspend fun updateArchivedAt(id: Long, archivedAtEpochMillis: Long?) = Unit
+    override suspend fun deleteById(id: Long) = Unit
     override suspend fun getById(id: Long): MedicationEntity? = null
     override suspend fun getAll(): List<MedicationEntity> = emptyList()
     override fun observeAll(): Flow<List<MedicationEntity>> = flowOf(emptyList())
+    override fun observeActive(): Flow<List<MedicationEntity>> = flowOf(emptyList())
+    override fun observeArchived(): Flow<List<MedicationEntity>> = flowOf(emptyList())
   }
 
   private object EmptyScheduleDao : ScheduleDao {
-    override suspend fun insertMedication(entity: MedicationEntity): Long = 1L
     override suspend fun insertSchedule(entity: ScheduleEntity): Long = 1L
     override suspend fun insertTimes(entities: List<ScheduleTimeEntity>) = Unit
-    override suspend fun detachIntakesForSchedule(scheduleId: Long) = Unit
-    override suspend fun deleteScheduleRow(id: Long) = Unit
+    override suspend fun closeScheduleForEdit(scheduleId: Long, effectiveUntilEpochMillis: Long) = Unit
+    override suspend fun closeActiveForArchive(medicationId: Long, effectiveUntilEpochMillis: Long) = Unit
+    override suspend fun deleteForMedication(medicationId: Long) = Unit
+    override suspend fun getActiveForMedication(medicationId: Long): ScheduleWithTimes? = null
+    override suspend fun getLastArchivedForMedication(medicationId: Long): ScheduleWithTimes? = null
     override suspend fun getById(id: Long): ScheduleWithTimes? = null
     override suspend fun getForMedication(medicationId: Long): List<ScheduleWithTimes> = emptyList()
     override suspend fun getAll(): List<ScheduleWithTimes> = emptyList()
@@ -209,6 +237,11 @@ class EmptyTodayInstrumentedTest {
     override suspend fun getForDose(scheduleId: Long, scheduledAt: String): IntakeEntity? = null
     override suspend fun getForScheduledRange(fromDate: String, toDateExclusive: String?): List<IntakeEntity> =
       emptyList()
+    override suspend fun countForMedication(medicationId: Long): Int = 0
+    override suspend fun getUnscheduledInRange(
+      fromEpochMillis: Long,
+      toEpochMillisExclusive: Long,
+    ): List<IntakeEntity> = emptyList()
     override suspend fun getForMedication(medicationId: Long): List<IntakeEntity> = emptyList()
     override suspend fun getAll(): List<IntakeEntity> = emptyList()
     override fun observeAll(): Flow<List<IntakeEntity>> = flowOf(emptyList())

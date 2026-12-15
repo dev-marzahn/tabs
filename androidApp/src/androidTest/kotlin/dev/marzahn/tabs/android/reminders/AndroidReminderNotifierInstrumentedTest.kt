@@ -131,5 +131,6 @@ class AndroidReminderNotifierInstrumentedTest {
     scheduledAt = dueAt,
     fireAt = Instant.parse("2026-12-15T08:00:00Z"),
     amount = Amount.parse("1"),
+    missedAt = Instant.parse("2026-12-16T00:00:00Z"),
   )
 }

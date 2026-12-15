@@ -30,6 +30,7 @@ kotlin {
     jvmTest.dependencies {
       implementation(libs.kotlin.test)
       implementation(libs.kotlin.test.junit5)
+      implementation(libs.kotlinx.serialization.json)
       implementation(project.dependencies.platform(libs.junit.bom))
       runtimeOnly(libs.junit.platform.launcher)
     }

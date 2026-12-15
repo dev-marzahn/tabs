@@ -32,6 +32,14 @@ data class ScheduleTime(
   }
 }
 
+sealed interface ScheduleClosed {
+  val at: Instant
+
+  data class ByEdit(override val at: Instant) : ScheduleClosed
+
+  data class ByArchive(override val at: Instant) : ScheduleClosed
+}
+
 data class Schedule(
   val id: Long = 0,
   val medicationId: Long,
@@ -40,7 +48,12 @@ data class Schedule(
   val startDate: LocalDate,
   val endDate: LocalDate? = null,
   val effectiveFrom: Instant,
+  val closed: ScheduleClosed? = null,
+  val patternAnchorDate: LocalDate? = null,
 ) {
+  val isActive: Boolean
+    get() = closed == null
+
   init {
     require(times.isNotEmpty()) { "Schedule must have at least one time" }
     require(times.map { it.time }.distinct().size == times.size) {
@@ -48,6 +61,9 @@ data class Schedule(
     }
     require(endDate == null || endDate >= startDate) {
       "End date must not precede start date"
+    }
+    require(closed == null || closed.at >= effectiveFrom) {
+      "Effective end must not precede effective start"
     }
   }
 }

@@ -18,9 +18,11 @@ import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
+import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
 import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
 import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
+import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -502,17 +504,36 @@ class DoseAnswerViewModelTest {
     val clock: FakeClock,
     private val timeZone: TimeZone,
   ) {
-    val medicationDao = CountingMedicationDao(InMemoryMedicationDao())
+    private val rawMedicationDao = InMemoryMedicationDao()
+    val medicationDao = CountingMedicationDao(rawMedicationDao)
     val scheduleDao = InMemoryScheduleDao()
     val intakeDao = InMemoryIntakeDao()
     val gatedIntakeDao = GatedIntakeDao(intakeDao)
+    private val tx = InMemoryTransactionRunner(rawMedicationDao, scheduleDao)
+    private val timeZoneProvider = TimeZoneProvider { timeZone }
     private val scheduler = object : ReminderScheduler {
       override suspend fun reschedule() = Unit
       override val exactAlarmsAllowed: Boolean = true
     }
-    val medicationRepository = MedicationRepository(medicationDao)
-    val scheduleRepository = ScheduleRepository(scheduleDao, scheduler, FakeClock(Instant.fromEpochMilliseconds(0L)))
-    val intakeRepository = IntakeRepository(gatedIntakeDao, scheduler)
+    private val versioning = ScheduleVersioning(scheduleDao)
+    val scheduleRepository = ScheduleRepository(
+      scheduleDao,
+      versioning,
+      medicationDao,
+      tx,
+      scheduler,
+      FakeClock(Instant.fromEpochMilliseconds(0L)),
+      timeZoneProvider,
+    )
+    val medicationRepository = MedicationRepository(
+      medicationDao,
+      versioning,
+      gatedIntakeDao,
+      tx,
+      scheduler,
+      clock,
+    )
+    val intakeRepository = IntakeRepository(gatedIntakeDao, scheduleDao, scheduler, clock, timeZoneProvider)
     val doses = Doses(
       medicationRepository = medicationRepository,
       scheduleRepository = scheduleRepository,

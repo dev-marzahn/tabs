@@ -1,5 +1,7 @@
 package dev.marzahn.tabs.logic.model
 
+import kotlin.time.Instant
+
 enum class MedicationForm(
   val defaultUnit: String?,
   val pluralUnit: String? = defaultUnit,
@@ -23,7 +25,12 @@ data class Medication(
   val strength: String? = null,
   val form: MedicationForm,
   val unit: String,
+  val isAsNeeded: Boolean = false,
+  val archivedAt: Instant? = null,
 ) {
+  val isArchived: Boolean
+    get() = archivedAt != null
+
   init {
     require(name.isNotBlank()) { "Medication name must not be blank" }
     require(unit.isNotBlank()) { "Medication unit must not be blank" }

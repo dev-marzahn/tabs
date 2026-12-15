@@ -3,12 +3,34 @@ package dev.marzahn.tabs.logic.database
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import dev.marzahn.tabs.logic.model.MedicationForm
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface MedicationDao {
   @Insert
   suspend fun insert(entity: MedicationEntity): Long
+
+  @Query(
+    """
+    UPDATE medications
+    SET name = :name, strength = :strength, form = :form, unit = :unit
+    WHERE id = :id
+    """,
+  )
+  suspend fun updateDetails(
+    id: Long,
+    name: String,
+    strength: String?,
+    form: MedicationForm,
+    unit: String,
+  )
+
+  @Query("UPDATE medications SET archived_at_epoch_millis = :archivedAtEpochMillis WHERE id = :id")
+  suspend fun updateArchivedAt(id: Long, archivedAtEpochMillis: Long?)
+
+  @Query("DELETE FROM medications WHERE id = :id")
+  suspend fun deleteById(id: Long)
 
   @Query("SELECT * FROM medications WHERE id = :id")
   suspend fun getById(id: Long): MedicationEntity?
@@ -18,4 +40,16 @@ interface MedicationDao {
 
   @Query("SELECT * FROM medications ORDER BY name COLLATE NOCASE ASC, id ASC")
   fun observeAll(): Flow<List<MedicationEntity>>
+
+  @Query("SELECT * FROM medications WHERE archived_at_epoch_millis IS NULL ORDER BY name COLLATE NOCASE ASC, id ASC")
+  fun observeActive(): Flow<List<MedicationEntity>>
+
+  @Query(
+    """
+    SELECT * FROM medications
+    WHERE archived_at_epoch_millis IS NOT NULL
+    ORDER BY archived_at_epoch_millis DESC, name COLLATE NOCASE ASC, id ASC
+    """,
+  )
+  fun observeArchived(): Flow<List<MedicationEntity>>
 }

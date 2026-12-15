@@ -8,11 +8,13 @@ import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
+import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.ui.test.FakeClock
 import dev.marzahn.tabs.ui.test.FakeReminderScheduler
 import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
 import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
 import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
+import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -421,14 +423,31 @@ class AddMedicationViewModelTest {
 
   private fun createHarness(): TestHarness {
     val medicationDao = InMemoryMedicationDao()
-    val scheduleDao = InMemoryScheduleDao(medicationDao)
+    val scheduleDao = InMemoryScheduleDao()
     val intakeDao = InMemoryIntakeDao()
+    val tx = InMemoryTransactionRunner(medicationDao, scheduleDao)
     val reminderScheduler = FakeReminderScheduler()
     val clock = FakeClock(fixedNow)
     val timeZoneProvider = TimeZoneProvider { londonZone }
-    val medicationRepository = MedicationRepository(medicationDao)
-    val scheduleRepository = ScheduleRepository(scheduleDao, reminderScheduler, clock)
-    val intakeRepository = IntakeRepository(intakeDao, reminderScheduler)
+    val versioning = ScheduleVersioning(scheduleDao)
+    val scheduleRepository = ScheduleRepository(
+      scheduleDao,
+      versioning,
+      medicationDao,
+      tx,
+      reminderScheduler,
+      clock,
+      timeZoneProvider,
+    )
+    val medicationRepository = MedicationRepository(
+      medicationDao,
+      versioning,
+      intakeDao,
+      tx,
+      reminderScheduler,
+      clock,
+    )
+    val intakeRepository = IntakeRepository(intakeDao, scheduleDao, reminderScheduler, clock, timeZoneProvider)
     val doses = Doses(
       medicationRepository = medicationRepository,
       scheduleRepository = scheduleRepository,

@@ -1,25 +1,84 @@
 package dev.marzahn.tabs.logic.repository
 
 import dev.marzahn.tabs.logic.database.IntakeDao
+import dev.marzahn.tabs.logic.database.ScheduleDao
 import dev.marzahn.tabs.logic.database.toColumns
 import dev.marzahn.tabs.logic.database.toDomain
 import dev.marzahn.tabs.logic.database.toEntity
+import dev.marzahn.tabs.logic.doses.TimeZoneProvider
+import dev.marzahn.tabs.logic.doses.startOfDay
+import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DoseRef
 import dev.marzahn.tabs.logic.model.Intake
+import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 class IntakeRepository(
   private val intakeDao: IntakeDao,
+  private val scheduleDao: ScheduleDao,
   private val reminderScheduler: ReminderScheduler,
+  private val clock: Clock,
+  private val timeZoneProvider: TimeZoneProvider,
 ) {
-  suspend fun record(intake: Intake): Intake {
+  suspend fun record(
+    intake: Intake,
+    timeZone: TimeZone = timeZoneProvider.current(),
+  ): Intake {
     val dose = requireNotNull(intake.dose) { "Intake must reference a Dose" }
+    validateDoseIntake(intake, dose, timeZone)
     val id = intakeDao.upsertForDose(intake.toEntity(), dose.toColumns())
     reminderScheduler.reschedule()
     return intake.withId(id)
+  }
+
+  suspend fun recordTakenForDose(
+    dose: DoseRef,
+    medicationId: Long,
+    amount: Amount,
+    takenAt: Instant = clock.now(),
+    timeZone: TimeZone = timeZoneProvider.current(),
+  ): Intake.Taken {
+    val intake = Intake.Taken(
+      medicationId = medicationId,
+      dose = dose,
+      takenAt = takenAt,
+      amount = amount,
+    )
+    val scheduleTime = validateDoseIntake(intake, dose, timeZone)
+    require(scheduleTime.amount == amount) {
+      "Intake amount must match the Dose's scheduled amount"
+    }
+    val id = intakeDao.upsertForDose(intake.toEntity(), dose.toColumns())
+    reminderScheduler.reschedule()
+    return intake.copy(id = id)
+  }
+
+  private suspend fun validateDoseIntake(
+    intake: Intake,
+    dose: DoseRef,
+    timeZone: TimeZone,
+  ): ScheduleTime {
+    if (intake is Intake.Taken) {
+      val now = clock.now()
+      require(intake.takenAt <= now) { "Intake time must not be later than now" }
+      val doseDayStart = startOfDay(dose.scheduledAt.date, timeZone)
+      require(intake.takenAt >= doseDayStart) { "Intake time must not be before the Dose's day" }
+    }
+    val schedule = requireNotNull(scheduleDao.getById(dose.scheduleId)?.toDomain()) {
+      "Schedule ${dose.scheduleId} not found"
+    }
+    require(schedule.medicationId == intake.medicationId) {
+      "Dose does not belong to medication ${intake.medicationId}"
+    }
+    return requireNotNull(schedule.times.firstOrNull { it.time == dose.scheduledAt.time }) {
+      "Dose time does not belong to schedule ${dose.scheduleId}"
+    }
   }
 
   suspend fun recordAll(intakes: List<Intake>): List<Intake> {
@@ -42,9 +101,11 @@ class IntakeRepository(
   }
 
   suspend fun deleteById(id: Long) {
-    intakeDao.getById(id) ?: return
+    val existing = intakeDao.getById(id) ?: return
     intakeDao.deleteById(id)
-    reminderScheduler.reschedule()
+    if (existing.dose != null) {
+      reminderScheduler.reschedule()
+    }
   }
 
   suspend fun getForDose(dose: DoseRef): Intake? =
@@ -65,10 +126,10 @@ class IntakeRepository(
 
   fun observeAll(): Flow<List<Intake>> =
     intakeDao.observeAll().map { list -> list.map { it.toDomain() } }
-
-  private fun Intake.withId(id: Long): Intake =
-    when (this) {
-      is Intake.Taken -> copy(id = id)
-      is Intake.Skipped -> copy(id = id)
-    }
 }
+
+private fun Intake.withId(id: Long): Intake =
+  when (this) {
+    is Intake.Taken -> copy(id = id)
+    is Intake.Skipped -> copy(id = id)
+  }

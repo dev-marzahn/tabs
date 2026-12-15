@@ -17,6 +17,7 @@ import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
+import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissionState
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
 import dev.marzahn.tabs.ui.test.FakeClock
@@ -24,6 +25,7 @@ import dev.marzahn.tabs.ui.test.FakeReminderScheduler
 import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
 import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
 import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
+import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -211,6 +213,7 @@ class HomeViewModelTest {
       startDate = LocalDate(2026, 3, 28),
     )
     val todayDose = doses.forDate(LocalDate(2026, 3, 28), london).single().dose
+    clock.now = Instant.parse("2026-03-28T10:00:00Z")
     intakes.record(
       Intake.Taken(
         medicationId = med.id,
@@ -219,7 +222,6 @@ class HomeViewModelTest {
         amount = todayDose.amount,
       ),
     )
-    clock.now = Instant.parse("2026-03-28T10:00:00Z")
 
     val viewModel = createViewModel()
     val content = awaitContent(viewModel)
@@ -545,14 +547,17 @@ class HomeViewModelTest {
     block: suspend TestHarness.() -> Unit,
   ) = runTest(testDispatcher) {
     val medicationDao = InMemoryMedicationDao()
-    val scheduleDao = InMemoryScheduleDao(medicationDao)
+    val scheduleDao = InMemoryScheduleDao()
     val intakeDao = InMemoryIntakeDao()
+    val tx = InMemoryTransactionRunner(medicationDao, scheduleDao)
     val clock = FakeClock(initialNow)
+    val timeZoneProvider = TimeZoneProvider { timeZone }
     val scheduler = FakeReminderScheduler()
-    val medications = MedicationRepository(medicationDao)
-    val schedules = ScheduleRepository(scheduleDao, scheduler, clock)
-    val intakes = IntakeRepository(intakeDao, scheduler)
-    val doses = Doses(medications, schedules, intakes, clock, TimeZoneProvider { timeZone })
+    val versioning = ScheduleVersioning(scheduleDao)
+    val schedules = ScheduleRepository(scheduleDao, versioning, medicationDao, tx, scheduler, clock, timeZoneProvider)
+    val medications = MedicationRepository(medicationDao, versioning, intakeDao, tx, scheduler, clock)
+    val intakes = IntakeRepository(intakeDao, scheduleDao, scheduler, clock, timeZoneProvider)
+    val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
     val viewModelStore = ViewModelStore()
     try {
       TestHarness(
@@ -617,8 +622,8 @@ class HomeViewModelTest {
       times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("1"))),
       pattern = DayPattern.Weekdays(setOf(DayOfWeek.THURSDAY)),
     )
-    recordMorningIntakes(examplin.id, sampline.id)
     clock.now = defaultNow
+    recordMorningIntakes(examplin.id, sampline.id)
   }
 
   private suspend fun TestHarness.addScheduledMed(

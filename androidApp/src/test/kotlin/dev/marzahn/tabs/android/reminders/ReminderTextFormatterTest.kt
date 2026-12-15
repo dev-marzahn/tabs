@@ -21,6 +21,7 @@ class ReminderTextFormatterTest {
 
   private val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
   private val fireAt = Instant.parse("2026-12-15T08:00:00Z")
+  private val missedAt = Instant.parse("2026-12-16T00:00:00Z")
 
   private val examplin = Medication(
     id = 1,
@@ -50,6 +51,7 @@ class ReminderTextFormatterTest {
           scheduledAt = dueAt,
           fireAt = fireAt,
           amount = Amount.parse("1"),
+          missedAt = missedAt,
         ),
       ),
     )
@@ -77,6 +79,7 @@ class ReminderTextFormatterTest {
           scheduledAt = dueAt,
           fireAt = fireAt,
           amount = Amount.parse("1"),
+          missedAt = missedAt,
         ),
         Dose(
           medication = sampline,
@@ -84,6 +87,7 @@ class ReminderTextFormatterTest {
           scheduledAt = dueAt,
           fireAt = fireAt,
           amount = Amount.parse("2.5"),
+          missedAt = missedAt,
         ),
       ),
     )
@@ -111,6 +115,7 @@ class ReminderTextFormatterTest {
           scheduledAt = dueAt,
           fireAt = fireAt,
           amount = Amount.parse("0.5"),
+          missedAt = missedAt,
         ),
       ),
     )

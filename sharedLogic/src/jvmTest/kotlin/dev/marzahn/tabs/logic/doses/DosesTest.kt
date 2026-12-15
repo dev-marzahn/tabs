@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.logic.doses
 
+import dev.marzahn.tabs.logic.database.RoomTransactionRunner
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.Intake
@@ -9,6 +10,7 @@ import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
+import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.logic.test.FakeClock
 import dev.marzahn.tabs.logic.test.FakeReminderScheduler
 import dev.marzahn.tabs.logic.test.createInMemoryTabsDatabase
@@ -41,11 +43,22 @@ class DosesTest {
     try {
       val clock = FakeClock(now)
       val scheduler = FakeReminderScheduler()
-      val medications = MedicationRepository(db.medicationDao())
-      val schedules = ScheduleRepository(db.scheduleDao(), scheduler, clock)
-      val intakes = IntakeRepository(db.intakeDao(), scheduler)
       var currentZone = timeZone
-      val doses = Doses(medications, schedules, intakes, clock, TimeZoneProvider { currentZone })
+      val timeZoneProvider = TimeZoneProvider { currentZone }
+      val tx = RoomTransactionRunner(db)
+      val versioning = ScheduleVersioning(db.scheduleDao())
+      val schedules = ScheduleRepository(
+        db.scheduleDao(),
+        versioning,
+        db.medicationDao(),
+        tx,
+        scheduler,
+        clock,
+        timeZoneProvider,
+      )
+      val medications = MedicationRepository(db.medicationDao(), versioning, db.intakeDao(), tx, scheduler, clock)
+      val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
+      val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
       TestHarness(
         clock = clock,
         scheduler = scheduler,
@@ -182,6 +195,7 @@ class DosesTest {
     assertEquals(listOf("Alpha", "Beta"), reminder.doses.map { it.medication.name })
 
     val firstDose = reminder.doses.first { it.scheduleId == firstSchedule.id }
+    clock.current = Instant.parse("2026-05-01T07:55:00Z")
     intakes.record(
       Intake.Taken(
         medicationId = first.id,
@@ -222,6 +236,7 @@ class DosesTest {
 
     val gapDose = reminder.doses[0]
     val boundaryDose = reminder.doses[1]
+    clock.current = threeAmEdt
 
     intakes.record(
       Intake.Taken(
@@ -360,6 +375,7 @@ class DosesTest {
     )
     val targetInstant = Instant.parse("2026-05-01T08:00:00Z")
     val firstRef = doses.dueAt(targetInstant, utc).first { it.medication.id == first.id }.ref
+    clock.current = Instant.parse("2026-05-01T08:02:00Z")
     intakes.record(
       Intake.Taken(
         medicationId = first.id,

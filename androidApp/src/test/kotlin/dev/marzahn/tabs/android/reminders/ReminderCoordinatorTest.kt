@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.android.reminders
 
+import dev.marzahn.tabs.logic.database.TransactionRunner
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
@@ -11,6 +12,7 @@ import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
+import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -321,9 +323,28 @@ class ReminderCoordinatorTest {
         alarmGateway = alarmGateway,
         notifier = notifier,
       )
-      val medicationRepository = MedicationRepository(medicationDao)
-      val scheduleRepository = ScheduleRepository(scheduleDao, coordinator, clock)
-      intakeRepository = IntakeRepository(intakeDao, coordinator)
+      val tx = object : TransactionRunner {
+        override suspend fun <T> runInTransaction(block: suspend () -> T): T = block()
+      }
+      val versioning = ScheduleVersioning(scheduleDao)
+      val scheduleRepository = ScheduleRepository(
+        scheduleDao,
+        versioning,
+        medicationDao,
+        tx,
+        coordinator,
+        clock,
+        zoneProvider,
+      )
+      val medicationRepository = MedicationRepository(
+        medicationDao,
+        versioning,
+        intakeDao,
+        tx,
+        coordinator,
+        clock,
+      )
+      intakeRepository = IntakeRepository(intakeDao, scheduleDao, coordinator, clock, zoneProvider)
       doses = Doses(medicationRepository, scheduleRepository, intakeRepository, clock, zoneProvider)
 
       return TestHarness(

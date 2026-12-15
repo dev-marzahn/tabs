@@ -5,15 +5,17 @@ import dev.marzahn.tabs.logic.database.IntakeDao
 import dev.marzahn.tabs.logic.database.IntakeEntity
 import dev.marzahn.tabs.logic.database.MedicationDao
 import dev.marzahn.tabs.logic.database.MedicationEntity
-import dev.marzahn.tabs.logic.database.MedicationScheduleIds
 import dev.marzahn.tabs.logic.database.ScheduleDao
 import dev.marzahn.tabs.logic.database.ScheduleEntity
 import dev.marzahn.tabs.logic.database.ScheduleTimeEntity
 import dev.marzahn.tabs.logic.database.ScheduleWithTimes
+import dev.marzahn.tabs.logic.database.TransactionRunner
+import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -29,6 +31,25 @@ internal class FakeReminderScheduler : ReminderScheduler {
   override suspend fun reschedule() {
     rescheduleCalls++
     rescheduleFailure?.let { throw it }
+  }
+}
+
+internal class InMemoryTransactionRunner(
+  private val medicationDao: InMemoryMedicationDao,
+  private val scheduleDao: InMemoryScheduleDao,
+) : TransactionRunner {
+  @Suppress("TooGenericExceptionCaught")
+  override suspend fun <T> runInTransaction(block: suspend () -> T): T {
+    scheduleDao.onBeforeTransaction?.invoke()
+    val medSnapshot = medicationDao.snapshot()
+    val schedSnapshot = scheduleDao.snapshot()
+    return try {
+      block()
+    } catch (e: Throwable) {
+      medicationDao.restore(medSnapshot)
+      scheduleDao.restore(schedSnapshot)
+      throw e
+    }
   }
 }
 
@@ -53,23 +74,61 @@ internal class InMemoryMedicationDao : MedicationDao {
     return id
   }
 
+  override suspend fun updateDetails(
+    id: Long,
+    name: String,
+    strength: String?,
+    form: MedicationForm,
+    unit: String,
+  ) {
+    rows.value = rows.value
+      .map { if (it.id == id) it.copy(name = name, strength = strength, form = form, unit = unit) else it }
+      .sortedWith(compareBy<MedicationEntity> { it.name.lowercase() }.thenBy { it.id })
+  }
+
+  override suspend fun updateArchivedAt(id: Long, archivedAtEpochMillis: Long?) {
+    rows.value = rows.value.map {
+      if (it.id == id) it.copy(archivedAtEpochMillis = archivedAtEpochMillis) else it
+    }
+  }
+
+  override suspend fun deleteById(id: Long) {
+    rows.value = rows.value.filterNot { it.id == id }
+  }
+
   override suspend fun getById(id: Long): MedicationEntity? = rows.value.firstOrNull { it.id == id }
 
   override suspend fun getAll(): List<MedicationEntity> = rows.value
 
   override fun observeAll(): Flow<List<MedicationEntity>> =
     if (failObserve) flow { error("read failure") } else rows
+
+  override fun observeActive(): Flow<List<MedicationEntity>> =
+    observeAll().map { list -> list.filter { it.archivedAtEpochMillis == null } }
+
+  override fun observeArchived(): Flow<List<MedicationEntity>> =
+    observeAll().map { list ->
+      list.filter { it.archivedAtEpochMillis != null }
+        .sortedWith(
+          compareByDescending<MedicationEntity> { it.archivedAtEpochMillis }
+            .thenBy { it.name.lowercase() }
+            .thenBy { it.id },
+        )
+    }
 }
 
-internal class InMemoryScheduleDao(
-  private val medicationDao: InMemoryMedicationDao = InMemoryMedicationDao(),
-) : ScheduleDao {
+internal class InMemoryScheduleDao : ScheduleDao {
   private var nextId = 1L
   private val rows = MutableStateFlow<List<ScheduleWithTimes>>(emptyList())
   var scheduleInsertFailure: Exception? = null
   var onBeforeTransaction: (suspend () -> Unit)? = null
 
-  override suspend fun insertMedication(entity: MedicationEntity): Long = medicationDao.insert(entity)
+  internal fun snapshot(): Pair<Long, List<ScheduleWithTimes>> = nextId to rows.value
+
+  internal fun restore(snapshot: Pair<Long, List<ScheduleWithTimes>>) {
+    nextId = snapshot.first
+    rows.value = snapshot.second
+  }
 
   override suspend fun insertSchedule(entity: ScheduleEntity): Long {
     scheduleInsertFailure?.let { throw it }
@@ -86,31 +145,49 @@ internal class InMemoryScheduleDao(
     }
   }
 
-  @Suppress("TooGenericExceptionCaught")
-  override suspend fun insertMedicationWithSchedule(
-    medication: MedicationEntity,
-    schedule: ScheduleEntity,
-    times: List<ScheduleTimeEntity>,
-  ): MedicationScheduleIds {
-    onBeforeTransaction?.invoke()
-    val medSnapshot = medicationDao.snapshot()
-    val schedNextId = nextId
-    val schedRows = rows.value
-    return try {
-      super.insertMedicationWithSchedule(medication, schedule, times)
-    } catch (e: Throwable) {
-      medicationDao.restore(medSnapshot)
-      nextId = schedNextId
-      rows.value = schedRows
-      throw e
+  override suspend fun closeScheduleForEdit(scheduleId: Long, effectiveUntilEpochMillis: Long) {
+    rows.value = rows.value.map { entry ->
+      if (entry.schedule.id == scheduleId) {
+        entry.copy(
+          schedule = entry.schedule.copy(
+            effectiveUntilEpochMillis = effectiveUntilEpochMillis,
+            closedByArchive = false,
+          ),
+        )
+      } else {
+        entry
+      }
     }
   }
 
-  override suspend fun detachIntakesForSchedule(scheduleId: Long) = Unit
-
-  override suspend fun deleteScheduleRow(id: Long) {
-    rows.value = rows.value.filterNot { it.schedule.id == id }
+  override suspend fun closeActiveForArchive(medicationId: Long, effectiveUntilEpochMillis: Long) {
+    rows.value = rows.value.map { entry ->
+      if (entry.schedule.medicationId == medicationId && entry.schedule.effectiveUntilEpochMillis == null) {
+        entry.copy(
+          schedule = entry.schedule.copy(
+            effectiveUntilEpochMillis = effectiveUntilEpochMillis,
+            closedByArchive = true,
+          ),
+        )
+      } else {
+        entry
+      }
+    }
   }
+
+  override suspend fun deleteForMedication(medicationId: Long) {
+    rows.value = rows.value.filterNot { it.schedule.medicationId == medicationId }
+  }
+
+  override suspend fun getActiveForMedication(medicationId: Long): ScheduleWithTimes? =
+    rows.value.lastOrNull {
+      it.schedule.medicationId == medicationId && it.schedule.effectiveUntilEpochMillis == null
+    }
+
+  override suspend fun getLastArchivedForMedication(medicationId: Long): ScheduleWithTimes? =
+    rows.value.lastOrNull {
+      it.schedule.medicationId == medicationId && it.schedule.closedByArchive
+    }
 
   override suspend fun getById(id: Long): ScheduleWithTimes? = rows.value.firstOrNull { it.schedule.id == id }
 
@@ -164,6 +241,21 @@ internal class InMemoryIntakeDao : IntakeDao {
       val scheduledAt = entity.dose?.scheduledAt ?: return@filter false
       scheduledAt >= fromDate && (toDateExclusive == null || scheduledAt < toDateExclusive)
     }
+
+  override suspend fun countForMedication(medicationId: Long): Int =
+    rows.value.count { it.medicationId == medicationId }
+
+  override suspend fun getUnscheduledInRange(
+    fromEpochMillis: Long,
+    toEpochMillisExclusive: Long,
+  ): List<IntakeEntity> =
+    rows.value
+      .filter {
+        it.dose == null &&
+          it.recordedAtEpochMillis >= fromEpochMillis &&
+          it.recordedAtEpochMillis < toEpochMillisExclusive
+      }
+      .sortedWith(compareBy<IntakeEntity> { it.recordedAtEpochMillis }.thenBy { it.id })
 
   override suspend fun getForMedication(medicationId: Long): List<IntakeEntity> =
     rows.value.filter { it.medicationId == medicationId }.sortedByDescending { it.recordedAtEpochMillis }

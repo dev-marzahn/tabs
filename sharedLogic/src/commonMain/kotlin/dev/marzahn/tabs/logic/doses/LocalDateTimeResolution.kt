@@ -1,6 +1,8 @@
 package dev.marzahn.tabs.logic.doses
 
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -8,6 +10,11 @@ import kotlin.time.Instant
 
 private const val SECONDS_PER_MINUTE = 60L
 private const val MINUTES_PER_DAY = 24L * 60L
+
+internal fun startOfDay(
+  date: LocalDate,
+  timeZone: TimeZone,
+): Instant = resolveFireInstant(LocalDateTime(date, LocalTime(0, 0)), timeZone)
 
 internal fun resolveFireInstant(
   scheduledAt: LocalDateTime,

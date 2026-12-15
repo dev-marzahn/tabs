@@ -53,7 +53,7 @@ An Intake saying the user chose not to take a Dose.
 _Avoid_: Missed, dismissed
 
 **Missed**:
-A Dose the user never answered, once the next Dose of the same Medication is due or, for a once-a-day Schedule, the day ends.
+A Dose the user never answered: at the end of its day for a once-a-day Schedule, or when the Schedule's next Dose is due for several times a day (at the latest at the end of the next day when the day pattern leaves it without Doses).
 _Avoid_: Skipped, overdue, forgotten
 
 **Unscheduled Intake**:
