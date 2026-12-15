@@ -10,9 +10,8 @@ val remindersModule = module {
   single<ReminderStateStore> { SharedPreferencesReminderStateStore(get()) }
   single<ActiveReminders> { get<ReminderStateStore>() }
   single<ReminderAlarmGateway> { AndroidAlarmGateway(get()) }
-  single<ReminderTimeFormatter> { AndroidReminderTimeFormatter(get()) }
   single<ReminderStrings> { AndroidReminderStrings(get()) }
-  single { ReminderTextFormatter(get(), get()) }
+  single { ReminderTextFormatter(get()) }
   single<ReminderNotifier> { AndroidReminderNotifier(get(), get()) }
   single {
     ReminderCoordinator(

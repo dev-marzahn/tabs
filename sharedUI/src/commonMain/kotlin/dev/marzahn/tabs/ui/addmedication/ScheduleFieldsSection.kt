@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_add_time
 import dev.marzahn.tabs.ui.resources.add_medication_amount_label
@@ -192,7 +193,7 @@ private fun TimeCardHeaderRow(
         .heightIn(min = sizes.minTouchTarget)
         .focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.Time(entry.id))),
     ) {
-      val timeText = entry.time?.let { formatScheduleTime(it, is24Hour) }
+      val timeText = entry.time?.let { formatClockTime(it, is24Hour) }
         ?: stringResource(Res.string.add_medication_set_time)
       Text(
         text = timeText,

@@ -1,29 +1,9 @@
 package dev.marzahn.tabs.android.reminders
 
 import android.content.Context
-import android.text.format.DateFormat
 import dev.marzahn.tabs.android.R
 import dev.marzahn.tabs.logic.model.ReminderGroup
-import kotlinx.datetime.LocalTime
-import java.util.Calendar
-
-fun interface ReminderTimeFormatter {
-  fun format(time: LocalTime): String
-}
-
-class AndroidReminderTimeFormatter(
-  private val context: Context,
-) : ReminderTimeFormatter {
-  override fun format(time: LocalTime): String {
-    val calendar = Calendar.getInstance().apply {
-      set(Calendar.HOUR_OF_DAY, time.hour)
-      set(Calendar.MINUTE, time.minute)
-      set(Calendar.SECOND, 0)
-      set(Calendar.MILLISECOND, 0)
-    }
-    return DateFormat.getTimeFormat(context).format(calendar.time)
-  }
-}
+import dev.marzahn.tabs.ui.common.formatClockTime
 
 interface ReminderStrings {
   fun medicationsDue(count: Int): String
@@ -74,10 +54,13 @@ data class ReminderNotificationContent(
 
 class ReminderTextFormatter(
   private val strings: ReminderStrings,
-  private val timeFormatter: ReminderTimeFormatter,
 ) {
-  fun format(group: ReminderGroup, snoozed: Boolean): ReminderNotificationContent {
-    val formattedTime = timeFormatter.format(group.dueAt.time)
+  fun format(
+    group: ReminderGroup,
+    snoozed: Boolean,
+    is24Hour: Boolean,
+  ): ReminderNotificationContent {
+    val formattedTime = formatClockTime(group.dueAt.time, is24Hour = is24Hour)
     val dueText = if (snoozed) {
       strings.dueTimeSnoozed(formattedTime)
     } else {
