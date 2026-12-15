@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import dev.marzahn.tabs.android.R
 import dev.marzahn.tabs.logic.model.ReminderGroup
+import dev.marzahn.tabs.ui.time.readSystem24HourFormat
 import kotlinx.datetime.LocalDateTime
 
 interface ReminderNotifier {
@@ -20,6 +21,7 @@ interface ReminderNotifier {
 class AndroidReminderNotifier(
   private val context: Context,
   private val formatter: ReminderTextFormatter,
+  private val is24HourFormat: () -> Boolean = { readSystem24HourFormat(context) },
 ) : ReminderNotifier {
   private val notificationManager: NotificationManager =
     requireNotNull(context.getSystemService(NotificationManager::class.java)) {
@@ -52,7 +54,11 @@ class AndroidReminderNotifier(
     val notificationId = ReminderIntents.notificationId(group.dueAt)
     val active = notificationManager.activeNotifications.firstOrNull { it.id == notificationId }
     return active != null &&
-      extractNotificationContent(active.notification) == formatter.format(group, snoozed)
+      extractNotificationContent(active.notification) == formatter.format(
+        group = group,
+        snoozed = snoozed,
+        is24Hour = is24HourFormat(),
+      )
   }
 
   internal fun buildNotification(
@@ -60,7 +66,11 @@ class AndroidReminderNotifier(
     snoozed: Boolean,
     alert: Boolean,
   ): Notification {
-    val content = formatter.format(group, snoozed)
+    val content = formatter.format(
+      group = group,
+      snoozed = snoozed,
+      is24Hour = is24HourFormat(),
+    )
     return baseBuilder(group.dueAt, content, alert)
       .setContentTitle(content.publicTitle)
       .setContentText(content.publicText)

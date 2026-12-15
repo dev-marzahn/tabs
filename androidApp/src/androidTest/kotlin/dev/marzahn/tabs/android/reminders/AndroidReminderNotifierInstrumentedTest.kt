@@ -3,6 +3,7 @@ package dev.marzahn.tabs.android.reminders
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.text.format.DateFormat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -13,7 +14,6 @@ import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ReminderGroup
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -30,10 +30,7 @@ class AndroidReminderNotifierInstrumentedTest {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val notifier = AndroidReminderNotifier(
       context,
-      ReminderTextFormatter(
-        AndroidReminderStrings(context),
-        AndroidReminderTimeFormatter(context),
-      ),
+      ReminderTextFormatter(AndroidReminderStrings(context)),
     )
     val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
     val group = ReminderGroup(
@@ -62,7 +59,7 @@ class AndroidReminderNotifierInstrumentedTest {
       ?.joinToString("\n")
       .orEmpty()
     assertEquals("2 medications due", title)
-    assertTrue(text.startsWith("Due "))
+    assertEquals(expectedEightAmDueText(context), text)
     for (field in listOf(title, text, subText, textLines)) {
       assertFalse(field.contains("Examplin"))
       assertFalse(field.contains("Sampline"))
@@ -82,10 +79,7 @@ class AndroidReminderNotifierInstrumentedTest {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val notifier = AndroidReminderNotifier(
       context,
-      ReminderTextFormatter(
-        AndroidReminderStrings(context),
-        AndroidReminderTimeFormatter(context),
-      ),
+      ReminderTextFormatter(AndroidReminderStrings(context)),
     )
     val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
     val singleGroup = ReminderGroup(
@@ -106,7 +100,7 @@ class AndroidReminderNotifierInstrumentedTest {
     val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
     val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
     assertEquals("1 medication due", title)
-    assertTrue(text.startsWith("Due "))
+    assertEquals(expectedEightAmDueText(context), text)
     assertFalse(title.contains("Examplin"))
     assertFalse(text.contains("Examplin"))
     assertFalse(title.contains("10 mg"))
@@ -126,16 +120,10 @@ class AndroidReminderNotifierInstrumentedTest {
       context.getSystemService(NotificationManager::class.java),
     )
     var use24Hour = false
-    val timeFormatter = ReminderTimeFormatter { time: LocalTime ->
-      if (use24Hour) {
-        "${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}"
-      } else {
-        "${time.hour}:${time.minute.toString().padStart(2, '0')} AM"
-      }
-    }
     val notifier = AndroidReminderNotifier(
-      context,
-      ReminderTextFormatter(AndroidReminderStrings(context), timeFormatter),
+      context = context,
+      formatter = ReminderTextFormatter(AndroidReminderStrings(context)),
+      is24HourFormat = { use24Hour },
     )
     val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
     val notificationId = ReminderIntents.notificationId(dueAt)
@@ -177,12 +165,10 @@ class AndroidReminderNotifierInstrumentedTest {
     val notificationManager = requireNotNull(
       context.getSystemService(NotificationManager::class.java),
     )
-    val timeFormatter = ReminderTimeFormatter { time: LocalTime ->
-      "${time.hour}:${time.minute.toString().padStart(2, '0')} AM"
-    }
     val notifier = AndroidReminderNotifier(
-      context,
-      ReminderTextFormatter(AndroidReminderStrings(context), timeFormatter),
+      context = context,
+      formatter = ReminderTextFormatter(AndroidReminderStrings(context)),
+      is24HourFormat = { false },
     )
     val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
     val notificationId = ReminderIntents.notificationId(dueAt)
@@ -197,7 +183,7 @@ class AndroidReminderNotifierInstrumentedTest {
       val missingActions = Notification.Builder(context, AndroidReminderNotifier.CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_notification_tabs)
         .setContentTitle("1 medication due")
-        .setContentText("Due 8:00 AM")
+        .setContentText("Due 8:00\u00A0am")
         .build()
       notificationManager.notify(notificationId, missingActions)
       assertTrue(
@@ -225,6 +211,9 @@ class AndroidReminderNotifierInstrumentedTest {
       condition()
     }
   }
+
+  private fun expectedEightAmDueText(context: Context): String =
+    if (DateFormat.is24HourFormat(context)) "Due 08:00" else "Due 8:00\u00A0am"
 
   private fun sampleDose(
     id: Long,

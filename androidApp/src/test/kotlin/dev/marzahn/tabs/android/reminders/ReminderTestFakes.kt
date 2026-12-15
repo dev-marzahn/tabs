@@ -12,7 +12,6 @@ import dev.marzahn.tabs.logic.model.ReminderGroup
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -29,22 +28,6 @@ internal object TestReminderStrings : ReminderStrings {
   override val actionSnooze: String = "Snooze"
   override val actionSkipAll: String = "Skip all"
   override val actionSkip: String = "Skip"
-}
-
-internal class FakeReminderTimeFormatter(
-  var use24Hour: Boolean = true,
-) : ReminderTimeFormatter {
-  override fun format(time: LocalTime): String = if (use24Hour) {
-    "${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}"
-  } else {
-    val hour12 = when {
-      time.hour == 0 -> 12
-      time.hour > 12 -> time.hour - 12
-      else -> time.hour
-    }
-    val period = if (time.hour < 12) "AM" else "PM"
-    "$hour12:${time.minute.toString().padStart(2, '0')} $period"
-  }
 }
 
 internal class FakeClock(var current: Instant) : Clock {
@@ -89,6 +72,7 @@ internal data class ShownNotification(
 
 internal class FakeReminderNotifier(
   private val formatter: ReminderTextFormatter,
+  var use24Hour: Boolean = true,
 ) : ReminderNotifier {
   val shown = mutableListOf<ShownNotification>()
   val cancelled = mutableListOf<LocalDateTime>()
@@ -97,7 +81,7 @@ internal class FakeReminderNotifier(
   override fun ensureChannel() = Unit
 
   override fun show(group: ReminderGroup, snoozed: Boolean, alert: Boolean) {
-    val content = formatter.format(group, snoozed)
+    val content = formatter.format(group, snoozed, is24Hour = use24Hour)
     if (!alert && activeInShade[group.dueAt] == content) return
     shown.add(ShownNotification(group, snoozed, alert))
     activeInShade[group.dueAt] = content

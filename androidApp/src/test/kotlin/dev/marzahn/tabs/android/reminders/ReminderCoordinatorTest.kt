@@ -479,13 +479,13 @@ class ReminderCoordinatorTest {
   @Test
   fun silentReminderUpdatesSilentlyWhenTimeFormatChanges() = runBlocking {
     val harness = createHarness(Instant.parse("2026-12-15T07:50:00Z"))
-    harness.timeFormatter.use24Hour = false
+    harness.notifier.use24Hour = false
     harness.addDailyMedication("Examplin", "10 mg", LocalTime(8, 0), "1")
 
     harness.fireUntilSilent("2026-12-15")
     assertEquals(4, harness.notifier.shown.size)
 
-    harness.timeFormatter.use24Hour = true
+    harness.notifier.use24Hour = true
     harness.coordinator.reschedule()
     assertEquals(5, harness.notifier.shown.size)
     assertFalse(harness.notifier.shown.last().alert)
@@ -520,10 +520,7 @@ class ReminderCoordinatorTest {
       val clock = FakeClock(initialNow)
       val stateStore = InMemoryReminderStateStore()
       val alarmGateway = FakeAlarmGateway()
-      val timeFormatter = FakeReminderTimeFormatter()
-      val notifier = FakeReminderNotifier(
-        ReminderTextFormatter(TestReminderStrings, timeFormatter),
-      )
+      val notifier = FakeReminderNotifier(ReminderTextFormatter(TestReminderStrings))
       val medicationDao = FakeMedicationDao()
       val scheduleDao = FakeScheduleDao()
       val intakeDao = FakeIntakeDao()
@@ -550,7 +547,6 @@ class ReminderCoordinatorTest {
         clock = clock,
         stateStore = stateStore,
         alarmGateway = alarmGateway,
-        timeFormatter = timeFormatter,
         notifier = notifier,
         medicationRepository = medicationRepository,
         scheduleRepository = scheduleRepository,
@@ -564,7 +560,6 @@ class ReminderCoordinatorTest {
     val clock: FakeClock,
     val stateStore: InMemoryReminderStateStore,
     val alarmGateway: FakeAlarmGateway,
-    val timeFormatter: FakeReminderTimeFormatter,
     val notifier: FakeReminderNotifier,
     val medicationRepository: MedicationRepository,
     val scheduleRepository: ScheduleRepository,
