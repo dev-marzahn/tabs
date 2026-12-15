@@ -6,9 +6,26 @@ import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 
+@Immutable
+class TabsColors(
+  val rowContainer: Color,
+)
+
+private val LightTabsColors = TabsColors(
+  rowContainer = TabsLightColorScheme.surfaceContainerLow,
+)
+
+private val DarkTabsColors = TabsColors(
+  rowContainer = TabsDarkColorScheme.surfaceContainer,
+)
+
+@Suppress("CompositionLocalAllowlist")
+private val LocalTabsColors = staticCompositionLocalOf { LightTabsColors }
 @Suppress("CompositionLocalAllowlist")
 private val LocalTabsSpacing = staticCompositionLocalOf { DefaultTabsSpacing }
 @Suppress("CompositionLocalAllowlist")
@@ -21,7 +38,9 @@ fun TabsTheme(
   content: @Composable () -> Unit,
 ) {
   val colorScheme = if (darkTheme) TabsDarkColorScheme else TabsLightColorScheme
+  val tabsColors = if (darkTheme) DarkTabsColors else LightTabsColors
   CompositionLocalProvider(
+    LocalTabsColors provides tabsColors,
     LocalTabsSpacing provides DefaultTabsSpacing,
     LocalTabsSizes provides DefaultTabsSizes,
   ) {
@@ -36,6 +55,11 @@ fun TabsTheme(
 }
 
 object TabsTheme {
+  val colors: TabsColors
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalTabsColors.current
+
   val spacing: TabsSpacing
     @Composable
     @ReadOnlyComposable

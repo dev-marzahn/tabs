@@ -13,6 +13,7 @@ import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
@@ -84,6 +85,37 @@ class Doses(
       fireAt = nextFireAt,
       doses = groupDoses,
     )
+  }
+
+  suspend fun nextDosePerMedicationAfter(
+    date: LocalDate,
+    from: Instant = clock.now(),
+    timeZone: TimeZone = timeZoneProvider.current(),
+  ): List<Dose> {
+    val nextDate = date.plus(1, DateTimeUnit.DAY)
+    val startOfNextDay = resolveFireInstant(LocalDateTime(nextDate, LocalTime(0, 0)), timeZone)
+    val effectiveFrom = maxOf(from, startOfNextDay)
+    val schedules = loadSchedules()
+    val intakesByRef = loadIntakes(date)
+    return schedules
+      .groupBy { (medication, _) -> medication.id }
+      .values
+      .mapNotNull { medSchedules ->
+        medSchedules
+          .flatMap { (medication, schedule) ->
+            earliestUnansweredDoses(
+              medication = medication,
+              schedule = schedule,
+              from = effectiveFrom,
+              searchStart = date,
+              timeZone = timeZone,
+              intakesByRef = intakesByRef,
+            )
+          }
+          .filter { dose -> dose.fireAt.toLocalDateTime(timeZone).date > date }
+          .minWithOrNull(doseOrder)
+      }
+      .sortedWith(doseOrder)
   }
 
   private suspend fun loadSchedules(): List<Pair<Medication, Schedule>> {

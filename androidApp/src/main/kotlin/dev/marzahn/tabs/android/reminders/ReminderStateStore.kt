@@ -3,6 +3,7 @@ package dev.marzahn.tabs.android.reminders
 import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
+import dev.marzahn.tabs.logic.reminders.ActiveReminders
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -74,9 +75,16 @@ data class ActiveReminder(
   val isSnoozed: Boolean = false,
 )
 
-interface ReminderStateStore {
+interface ReminderStateStore : ActiveReminders {
   fun readAll(): List<ActiveReminder>
   fun writeAll(reminders: List<ActiveReminder>)
+
+  override fun showingDueTimes(): Set<LocalDateTime> =
+    readAll()
+      .asSequence()
+      .filter { it.phase.isVisible }
+      .map { it.dueAt }
+      .toSet()
 }
 
 internal interface ReminderStateStorage {
