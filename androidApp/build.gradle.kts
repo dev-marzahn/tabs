@@ -9,6 +9,7 @@ android {
 
   defaultConfig {
     applicationId = "dev.marzahn.tabs"
+    testInstrumentationRunner = "dev.marzahn.tabs.android.TabsTestRunner"
     versionCode = appVersion.code
     versionName = appVersion.name
   }
