@@ -94,6 +94,8 @@ internal class FakeReminderNotifier(
     activeInShade.remove(dueAt)
   }
 
+  fun isShowing(dueAt: LocalDateTime): Boolean = dueAt in activeInShade
+
   fun clearShade() {
     activeInShade.clear()
   }

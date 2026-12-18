@@ -103,6 +103,7 @@ class ReminderCoordinator(
 
   suspend fun onDismissed(dueAt: LocalDateTime) {
     mutex.withLock {
+      notifier.cancel(dueAt)
       val now = clock.now()
       val zone = timeZoneProvider.current()
       val remaining = stateStore.readAll().filterNot { it.dueAt == dueAt }

@@ -92,7 +92,7 @@ class ReminderMissedAndLifecycleTest {
     )
 
     harness.fireAlarmAt("2026-12-16T00:00:00Z")
-    assertEquals(listOf(eightAm), harness.notifier.cancelled)
+    assertEquals(listOf(twelvePmPost.group.dueAt, eightAm), harness.notifier.cancelled)
     assertTrue(harness.stateStore.reminders.isEmpty())
   }
 
