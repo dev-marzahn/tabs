@@ -1,0 +1,13 @@
+<resources>
+    <string name="about_title">About</string>
+    <string name="about_app_name">Tabs</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_app_licence">App licence</string>
+    <string name="about_gpl">GNU General Public License, version 3 only</string>
+    <string name="about_catalogue">Catalogue</string>
+    <string name="about_source">Source: NHS Business Services Authority (NHSBSA), NHS dictionary of medicines and devices (dm+d).</string>
+    <string name="about_nhs_credit">Contains information from NHS England, licensed under the current version of the Open Government Licence.</string>
+    <string name="about_attribution">Contains public sector information licensed under the %1$s.</string>
+    <string name="about_ogl">Open Government Licence v3.0</string>
+    <string name="about_no_browser">No browser available to open the licence.</string>
+</resources>

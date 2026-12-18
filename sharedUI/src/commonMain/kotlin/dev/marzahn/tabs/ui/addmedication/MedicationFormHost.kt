@@ -53,6 +53,7 @@ internal fun MedicationFormHost(
         title = title,
         scrollBehavior = scrollBehavior,
         closeEnabled = form?.isSaving != true,
+        showBack = form?.mode == MedicationFormMode.Add,
         onClose = { onEvent(AddMedicationEvent.RequestClose) },
       )
     },

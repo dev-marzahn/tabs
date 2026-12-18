@@ -67,6 +67,20 @@ class MedicationFormReducerTest {
   }
 
   @Test
+  fun changingUnitWhileAddingClearsEvenHiddenAmounts() {
+    val state = AddMedicationUiState(
+      initialStartDate = today,
+      form = MedicationForm.Tablet,
+      unit = "tablet",
+      isAsNeeded = true,
+      times = listOf(TimeEntryUiState(id = 0, amountText = "1", fraction = AmountFraction.Half)),
+    )
+    val changed = reduceMedicationFormEvent(state, AddMedicationEvent.UnitChanged("piece"))
+    assertEquals("", changed.times.single().amountText)
+    assertNull(changed.times.single().fraction)
+  }
+
+  @Test
   fun changedUnitStillClearsEveryAmountBeforeAnyIntake() {
     val state = editState(MedicationForm.Tablet, unit = "tablet", amount = "1.5")
 

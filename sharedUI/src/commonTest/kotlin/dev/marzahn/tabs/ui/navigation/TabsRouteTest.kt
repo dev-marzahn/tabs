@@ -22,6 +22,7 @@ class TabsRouteTest {
       DoseAnswer(dueAt = LocalDateTime(2026, 12, 15, 8, 30)),
       FirstRun,
       Medications,
+      About,
       EditMedication(medicationId = 42L),
       LogIntake(),
       LogIntake(medicationId = 42L),

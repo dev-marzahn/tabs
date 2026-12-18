@@ -79,6 +79,10 @@ fun EditMedicationScreen(
     onEvent = viewModel::onEvent,
     modifier = modifier,
   )
+  if (readyForm != null) {
+    DiscardMedicationDialog(readyForm, viewModel::onEvent)
+    EditMedicationActionDialogs(readyForm, viewModel::onEvent)
+  }
 }
 
 @Composable

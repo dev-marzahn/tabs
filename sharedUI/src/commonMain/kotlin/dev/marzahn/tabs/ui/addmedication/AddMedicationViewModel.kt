@@ -2,6 +2,7 @@ package dev.marzahn.tabs.ui.addmedication
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Medication
@@ -20,6 +21,12 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
+@ConsistentCopyVisibility
+internal data class MedicationChoice private constructor(val name: String, val entry: CatalogueEntry?) {
+  constructor(entry: CatalogueEntry) : this(entry.name, entry)
+  constructor(query: String) : this(query.trim(), null)
+}
+
 class AddMedicationViewModel(
   private val medicationRepository: MedicationRepository,
   private val scheduleRepository: ScheduleRepository,
@@ -31,6 +38,24 @@ class AddMedicationViewModel(
 
   private var nextFocusRequestId = 1
   private var hasSaved = false
+  private var choice: MedicationChoice? = null
+  private val _showDetails = MutableStateFlow(false)
+  internal val showDetails = _showDetails.asStateFlow()
+
+  internal fun choose(selection: MedicationChoice) {
+    if (_showDetails.value) return
+    if (selection != choice) {
+      choice = selection
+      _uiState.value = AddMedicationUiState(
+        initialStartDate = clock.now().toLocalDateTime(timeZoneProvider.current()).date,
+        name = selection.name,
+        strength = selection.entry?.strength.orEmpty(),
+        form = selection.entry?.form,
+        unit = selection.entry?.form?.defaultUnit.orEmpty(),
+      )
+    }
+    _showDetails.value = true
+  }
 
   private val _uiState = MutableStateFlow(
     AddMedicationUiState(
@@ -56,7 +81,9 @@ class AddMedicationViewModel(
   private fun requestClose() {
     val current = _uiState.value
     if (current.isSaving) return
-    if (current.hasUnsavedChanges) {
+    if (_showDetails.value) {
+      _showDetails.value = false
+    } else if (current.hasUnsavedChanges) {
       _uiState.update { it.copy(showDiscardDialog = true) }
     } else {
       _effects.trySend(AddMedicationEffect.Dismissed)

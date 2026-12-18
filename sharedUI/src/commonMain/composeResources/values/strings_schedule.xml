@@ -1,0 +1,4 @@
+<resources>
+    <string name="schedule_time_heading">Time %1$d</string>
+    <string name="schedule_time_label">Time</string>
+</resources>

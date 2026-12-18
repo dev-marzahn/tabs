@@ -5,6 +5,18 @@ import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import dev.marzahn.tabs.ui.common.formatClockTime
+import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.schedule_time_label
+import dev.marzahn.tabs.ui.time.readSystem24HourFormat
+import org.jetbrains.compose.resources.getString
+import androidx.compose.ui.test.v2.runEmptyComposeUiTest
+import androidx.compose.ui.test.waitUntilExactlyOneExists
 import dev.marzahn.tabs.ui.medications.RestoreNotice
 import dev.marzahn.tabs.ui.medications.RestoreOutcome
 import dev.marzahn.tabs.ui.medications.formatRestoreMessage
@@ -130,6 +142,22 @@ class MedicationsScreenInstrumentedTest {
       val examplinRow = findClickableWithText("Examplin 10 mg")
       assertTrue(requireNotNull(examplinRow).performAction(AccessibilityNodeInfo.ACTION_CLICK))
       assertTrue(awaitCondition { navigator.currentRoute == EditMedication(seeded.examplin.id) })
+    }
+  }
+
+  @Test
+  @OptIn(ExperimentalTestApi::class)
+  fun scheduleTimeButtonsExposeTheSelectedTimeSeparatelyFromTheirLabel() = runEmptyComposeUiTest {
+    val koin = GlobalContext.get()
+    val navigator = koin.get<TabsNavigator>()
+    val seeded = seedMedications(koin.get(), koin.get())
+    ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+      scenario.onActivity { navigator.navigate(EditMedication(seeded.examplin.id)) }
+      val label = runBlocking { getString(Res.string.schedule_time_label) }
+      val is24Hour = readSystem24HourFormat(ApplicationProvider.getApplicationContext())
+      val morning = formatClockTime(LocalTime(8, 0), is24Hour)
+      val selectedTime = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, morning)
+      waitUntilExactlyOneExists(hasContentDescription(label) and hasClickAction() and selectedTime, 5_000L)
     }
   }
 

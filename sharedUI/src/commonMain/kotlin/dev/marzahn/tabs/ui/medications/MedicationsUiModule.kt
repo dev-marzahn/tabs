@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.ui.medications
 
+import dev.marzahn.tabs.ui.navigation.About
 import dev.marzahn.tabs.ui.navigation.AddMedication
 import dev.marzahn.tabs.ui.navigation.EditMedication
 import dev.marzahn.tabs.ui.navigation.Medications
@@ -17,6 +18,7 @@ val medicationsUiModule = module {
     val navigator = koinInject<TabsNavigator>()
     MedicationsScreen(
       onBack = navigator::pop,
+      onOpenAbout = { navigator.navigate(About) },
       onEditMedication = { medicationId -> navigator.navigate(EditMedication(medicationId)) },
       onAddMedication = { navigator.navigate(AddMedication) },
     )

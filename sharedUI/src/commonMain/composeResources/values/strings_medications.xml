@@ -1,6 +1,5 @@
 <resources>
     <string name="medications_title">Medications</string>
-    <string name="medications_back_content_description">Back</string>
     <string name="medications_archived_header">Archived</string>
     <string name="medications_as_needed">As needed</string>
     <string name="medications_archived_on">Archived %1$s</string>

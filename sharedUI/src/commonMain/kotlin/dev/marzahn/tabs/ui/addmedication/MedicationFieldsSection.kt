@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.MedicationForm
@@ -97,12 +98,12 @@ private fun MedicationNameField(
 ) {
   OutlinedTextField(
     value = state.name,
-    onValueChange = { onEvent(AddMedicationEvent.NameChanged(it)) },
+    onValueChange = { onEvent(AddMedicationEvent.NameChanged(it.replace('\n', ' '))) },
     label = { Text(stringResource(Res.string.add_medication_name_label)) },
-    singleLine = true,
+    maxLines = 3,
     isError = state.nameError,
     shape = MaterialTheme.shapes.extraSmall,
-    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
     trailingIcon = if (state.nameError) ({ FieldErrorIcon() }) else null,
     supportingText = if (state.nameError) {
       { Text(stringResource(Res.string.add_medication_error_name)) }
@@ -215,7 +216,7 @@ internal fun FieldErrorIcon() {
   )
 }
 
-private fun formLabelRes(form: MedicationForm): StringResource = when (form) {
+internal fun formLabelRes(form: MedicationForm): StringResource = when (form) {
   MedicationForm.Tablet -> Res.string.add_medication_form_tablet
   MedicationForm.Capsule -> Res.string.add_medication_form_capsule
   MedicationForm.Liquid -> Res.string.add_medication_form_liquid
