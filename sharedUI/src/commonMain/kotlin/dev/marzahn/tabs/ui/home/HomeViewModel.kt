@@ -7,22 +7,18 @@ import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import dev.marzahn.tabs.logic.reminders.tryReschedule
 import dev.marzahn.tabs.logic.repository.IntakeRepository
+import dev.marzahn.tabs.ui.common.minuteTickerFlow
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
-
-private const val MILLIS_PER_MINUTE = 60_000L
 
 class HomeViewModel(
   private val scheduleLoader: HomeScheduleLoader,
@@ -48,7 +44,7 @@ class HomeViewModel(
   init {
     combine(
       scheduleLoader.observeMedications(),
-      minuteTickerFlow(),
+      minuteTickerFlow(clock),
       refreshSignal,
       doseSheet.openSheet,
       doseSheet.writeErrorId,
@@ -90,17 +86,6 @@ class HomeViewModel(
   }
 
   suspend fun retryReminderScheduling(): Boolean = reminderScheduler.tryReschedule()
-
-  private fun minuteTickerFlow(): Flow<Unit> = flow {
-    emit(Unit)
-    while (true) {
-      val nowMillis = clock.now().toEpochMilliseconds()
-      val remainder = ((nowMillis % MILLIS_PER_MINUTE) + MILLIS_PER_MINUTE) % MILLIS_PER_MINUTE
-      val delayMillis = MILLIS_PER_MINUTE - remainder
-      delay(delayMillis)
-      emit(Unit)
-    }
-  }
 
   private suspend fun buildContentState(
     medications: List<Medication>,

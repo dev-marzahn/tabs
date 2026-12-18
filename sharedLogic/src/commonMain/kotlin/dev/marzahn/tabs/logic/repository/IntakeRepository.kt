@@ -31,10 +31,12 @@ class IntakeRepository(
     timeZone: TimeZone = timeZoneProvider.current(),
   ): Intake {
     val dose = requireNotNull(intake.dose) { "Intake must reference a Dose" }
-    validateDoseIntake(intake, dose, timeZone)
-    val id = intakeDao.upsertForDose(intake.toEntity(), dose.toColumns())
+    val now = clock.now()
+    val stamped = intake.withRecordedAt(now)
+    validateDoseIntake(stamped, dose, timeZone, now)
+    val id = intakeDao.upsertForDose(stamped.toEntity(), dose.toColumns())
     reminderScheduler.reschedule()
-    return intake.withId(id)
+    return stamped.withId(id)
   }
 
   suspend fun recordTakenForDose(
@@ -44,13 +46,15 @@ class IntakeRepository(
     takenAt: Instant = clock.now(),
     timeZone: TimeZone = timeZoneProvider.current(),
   ): Intake.Taken {
+    val now = clock.now()
     val intake = Intake.Taken(
       medicationId = medicationId,
       dose = dose,
       takenAt = takenAt,
       amount = amount,
+      recordedAt = now,
     )
-    val scheduleTime = validateDoseIntake(intake, dose, timeZone)
+    val scheduleTime = validateDoseIntake(intake, dose, timeZone, now)
     require(scheduleTime.amount == amount) {
       "Intake amount must match the Dose's scheduled amount"
     }
@@ -63,9 +67,9 @@ class IntakeRepository(
     intake: Intake,
     dose: DoseRef,
     timeZone: TimeZone,
+    now: Instant,
   ): ScheduleTime {
     if (intake is Intake.Taken) {
-      val now = clock.now()
       require(intake.takenAt <= now) { "Intake time must not be later than now" }
       val doseDayStart = startOfDay(dose.scheduledAt.date, timeZone)
       require(intake.takenAt >= doseDayStart) { "Intake time must not be before the Dose's day" }
@@ -83,7 +87,9 @@ class IntakeRepository(
 
   suspend fun recordAll(intakes: List<Intake>): List<Intake> {
     if (intakes.isEmpty()) return emptyList()
-    val entries = intakes.map { intake ->
+    val now = clock.now()
+    val stamped = intakes.map { it.withRecordedAt(now) }
+    val entries = stamped.map { intake ->
       val dose = requireNotNull(intake.dose) { "Intake must reference a Dose" }
       intake.toEntity() to dose.toColumns()
     }
@@ -92,7 +98,7 @@ class IntakeRepository(
     }
     val ids = intakeDao.upsertAllForDose(entries)
     reminderScheduler.reschedule()
-    return intakes.zip(ids) { intake, id -> intake.withId(id) }
+    return stamped.zip(ids) { intake, id -> intake.withId(id) }
   }
 
   suspend fun clearForDose(dose: DoseRef) {
@@ -132,4 +138,10 @@ private fun Intake.withId(id: Long): Intake =
   when (this) {
     is Intake.Taken -> copy(id = id)
     is Intake.Skipped -> copy(id = id)
+  }
+
+private fun Intake.withRecordedAt(recordedAt: Instant): Intake =
+  when (this) {
+    is Intake.Taken -> copy(recordedAt = recordedAt)
+    is Intake.Skipped -> this
   }

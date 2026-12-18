@@ -101,6 +101,9 @@ class ReminderCoordinatorTest {
     assertTrue(
       intakes.all { (it as Intake.Taken).takenAt == Instant.parse("2026-12-15T08:03:00Z") },
     )
+    assertTrue(
+      intakes.all { (it as Intake.Taken).recordedAt == Instant.parse("2026-12-15T08:03:45Z") },
+    )
     assertEquals(listOf(dueAt), harness.notifier.cancelled)
     assertTrue(harness.stateStore.reminders.isEmpty())
     assertEquals(
@@ -226,6 +229,7 @@ class ReminderCoordinatorTest {
         dose = firstDose.ref,
         takenAt = Instant.parse("2026-12-15T08:04:00Z"),
         amount = firstDose.amount,
+        recordedAt = Instant.parse("2026-12-15T08:04:00Z"),
       ),
     )
 

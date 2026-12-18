@@ -3,6 +3,7 @@ package dev.marzahn.tabs.ui.home
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.Dose
 import dev.marzahn.tabs.logic.model.Medication
+import dev.marzahn.tabs.ui.common.DoseDisplayState
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -16,16 +17,9 @@ data class HomeNotices(
     get() = notificationsOff || exactAlarmsOff
 }
 
-sealed interface HomeDoseState {
-  data object Coming : HomeDoseState
-  data object Due : HomeDoseState
-  data class Taken(val takenAt: LocalTime) : HomeDoseState
-  data object Skipped : HomeDoseState
-}
-
 data class HomeDoseItem(
   val dose: Dose,
-  val state: HomeDoseState,
+  val state: DoseDisplayState,
   val isYesterday: Boolean,
 )
 

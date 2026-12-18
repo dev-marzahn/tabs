@@ -102,6 +102,7 @@ class RepositoryAndSchedulerTest {
         dose = refA,
         takenAt = Instant.parse("2026-05-01T08:02:00Z"),
         amount = Amount.parse("0.50"),
+        recordedAt = clock.current,
       ),
     )
 
@@ -152,12 +153,14 @@ class RepositoryAndSchedulerTest {
           dose = DoseRef(schedA.id, eightAm),
           takenAt = Instant.parse("2026-05-01T08:00:00Z"),
           amount = Amount.parse("1"),
+          recordedAt = Instant.parse("2026-05-01T08:00:00Z"),
         ),
         Intake.Taken(
           medicationId = medB.id,
           dose = DoseRef(schedB.id, eightAm),
           takenAt = Instant.parse("2026-05-01T08:00:00Z"),
           amount = Amount.parse("2.5"),
+          recordedAt = Instant.parse("2026-05-01T08:00:00Z"),
         ),
       ),
     )
@@ -165,6 +168,54 @@ class RepositoryAndSchedulerTest {
     assertEquals(2, saved.size)
     assertEquals(beforeBatch + 1, scheduler.rescheduleCount)
     assertTrue(doses.dueAt(Instant.parse("2026-05-01T08:00:00Z"), TimeZone.UTC).isEmpty())
+  }
+
+  @Test
+  fun recordAndRecordAllStampRecordedAtFromClock() = withDatabase {
+    val medA = medications.add(Medication(name = "Med A", form = MedicationForm.Tablet, unit = "tablet"))
+    val medB = medications.add(Medication(name = "Med B", form = MedicationForm.Tablet, unit = "tablet"))
+    val schedA = schedules.add(
+      medicationId = medA.id,
+      times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("1"))),
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 5, 1),
+    )
+    val schedB = schedules.add(
+      medicationId = medB.id,
+      times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("1"))),
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 5, 1),
+    )
+    val eightAm = LocalDateTime(2026, 5, 1, 8, 0)
+    val earlierTakenAt = Instant.parse("2026-05-01T08:05:00Z")
+
+    clock.current = Instant.parse("2026-05-01T10:15:00Z")
+    val savedSingle = intakes.record(
+      Intake.Taken(
+        medicationId = medA.id,
+        dose = DoseRef(schedA.id, eightAm),
+        takenAt = earlierTakenAt,
+        amount = Amount.parse("1"),
+        recordedAt = earlierTakenAt,
+      ),
+    ) as Intake.Taken
+    assertEquals(clock.current, savedSingle.recordedAt)
+    assertEquals(clock.current, (intakes.getForDose(DoseRef(schedA.id, eightAm)) as Intake.Taken).recordedAt)
+
+    clock.current = Instant.parse("2026-05-01T10:20:00Z")
+    val savedBatch = intakes.recordAll(
+      listOf(
+        Intake.Taken(
+          medicationId = medB.id,
+          dose = DoseRef(schedB.id, eightAm),
+          takenAt = earlierTakenAt,
+          amount = Amount.parse("1"),
+          recordedAt = earlierTakenAt,
+        ),
+      ),
+    )
+    assertEquals(clock.current, (savedBatch.single() as Intake.Taken).recordedAt)
+    assertEquals(clock.current, (intakes.getForDose(DoseRef(schedB.id, eightAm)) as Intake.Taken).recordedAt)
   }
 
   @Test
@@ -189,6 +240,7 @@ class RepositoryAndSchedulerTest {
         dose = doseRef,
         takenAt = Instant.parse("2026-05-01T08:00:00Z"),
         amount = Amount.parse("1"),
+        recordedAt = clock.current,
       ),
     )
     assertEquals(2, scheduler.rescheduleCount)
@@ -220,6 +272,7 @@ class RepositoryAndSchedulerTest {
         dose = morningRef,
         takenAt = Instant.parse("2026-05-01T08:00:00Z"),
         amount = Amount.parse("1"),
+        recordedAt = clock.current,
       ),
     )
 
@@ -242,6 +295,7 @@ class RepositoryAndSchedulerTest {
           dose = null,
           takenAt = Instant.parse("2026-05-01T08:00:00Z"),
           amount = Amount.parse("1"),
+          recordedAt = Instant.parse("2026-05-01T08:00:00Z"),
         ),
       )
     }
@@ -267,6 +321,7 @@ class RepositoryAndSchedulerTest {
             dose = ref,
             takenAt = Instant.parse("2026-05-01T08:00:00Z"),
             amount = Amount.parse("1"),
+            recordedAt = Instant.parse("2026-05-01T08:00:00Z"),
           ),
           Intake.Skipped(
             medicationId = med.id,
@@ -303,18 +358,21 @@ class RepositoryAndSchedulerTest {
           dose = day1Start,
           takenAt = Instant.parse("2026-05-01T00:00:00Z"),
           amount = Amount.parse("1"),
+          recordedAt = Instant.parse("2026-05-01T00:00:00Z"),
         ),
         Intake.Taken(
           medicationId = med.id,
           dose = day1End,
           takenAt = Instant.parse("2026-05-01T23:59:00Z"),
           amount = Amount.parse("1"),
+          recordedAt = Instant.parse("2026-05-01T23:59:00Z"),
         ),
         Intake.Taken(
           medicationId = med.id,
           dose = day2Start,
           takenAt = Instant.parse("2026-05-02T00:00:00Z"),
           amount = Amount.parse("1"),
+          recordedAt = Instant.parse("2026-05-02T00:00:00Z"),
         ),
       ),
     )

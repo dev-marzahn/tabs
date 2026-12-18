@@ -30,7 +30,8 @@ class UnscheduledIntakeRepository(
     takenAt: Instant = clock.now(),
     timeZone: TimeZone = timeZoneProvider.current(),
   ): Intake.Taken = transactionRunner.runInTransaction {
-    validateUnscheduledTime(takenAt, clock.now(), timeZone)
+    val now = clock.now()
+    validateUnscheduledTime(takenAt, now, timeZone)
     val medication = requireNotNull(medicationDao.getById(medicationId)) {
       "Medication $medicationId not found"
     }
@@ -42,6 +43,7 @@ class UnscheduledIntakeRepository(
       dose = null,
       takenAt = takenAt,
       amount = amount,
+      recordedAt = now,
     )
     val id = intakeDao.insert(intake.toEntity())
     intake.copy(id = id)

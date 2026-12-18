@@ -57,13 +57,24 @@ data class DayLog(
 data class MedicationAdherence(
   val medication: Medication,
   val taken: Int,
-  val countable: Int,
+  val skipped: Int,
+  val missed: Int,
 ) {
+  val countable: Int
+    get() = taken + skipped + missed
+
   init {
     require(taken >= 0) { "Taken count must not be negative" }
-    require(countable >= taken) { "Countable count must be at least taken count" }
+    require(skipped >= 0) { "Skipped count must not be negative" }
+    require(missed >= 0) { "Missed count must not be negative" }
   }
 }
+
+data class MedicationAdherencePair(
+  val medication: Medication,
+  val shortWindow: MedicationAdherence,
+  val longWindow: MedicationAdherence,
+)
 
 data class ReminderGroup(
   val dueAt: LocalDateTime,

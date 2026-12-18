@@ -35,6 +35,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import dev.marzahn.tabs.ui.common.DoseDisplayState
+import dev.marzahn.tabs.ui.common.TABULAR_FIGURES
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
@@ -66,7 +68,6 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val SKIP_BUTTON_WEIGHT = 0.38f
 private const val TAKE_BUTTON_WEIGHT = 0.62f
-private const val TABULAR_FIGURES = "tnum"
 
 @Suppress("LongParameterList")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -158,7 +159,7 @@ private fun DoseSheetContent(
     Spacer(modifier = Modifier.height(spacing.extraLarge))
 
     when (val state = sheet.item.state) {
-      HomeDoseState.Due, HomeDoseState.Coming -> UnansweredSheetBody(
+      DoseDisplayState.Due, DoseDisplayState.Coming, DoseDisplayState.Missed -> UnansweredSheetBody(
         sheet = sheet,
         is24Hour = is24Hour,
         onSelectTakenDate = onSelectTakenDate,
@@ -166,13 +167,13 @@ private fun DoseSheetContent(
         onSkip = onSkip,
         onTake = onTake,
       )
-      is HomeDoseState.Taken -> TakenSheetBody(
-        takenAt = state.takenAt,
+      is DoseDisplayState.Taken -> TakenSheetBody(
+        takenAt = state.takenAt.time,
         is24Hour = is24Hour,
         onSkip = onSkip,
         onClearAnswer = onClearAnswer,
       )
-      HomeDoseState.Skipped -> SkippedSheetBody(
+      DoseDisplayState.Skipped -> SkippedSheetBody(
         sheet = sheet,
         is24Hour = is24Hour,
         onSelectTakenDate = onSelectTakenDate,

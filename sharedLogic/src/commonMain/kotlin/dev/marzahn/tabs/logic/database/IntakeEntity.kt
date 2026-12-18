@@ -60,6 +60,8 @@ data class IntakeEntity(
   val kind: IntakeKind,
   @ColumnInfo(name = "recorded_at_epoch_millis")
   val recordedAtEpochMillis: Long,
+  @ColumnInfo(name = "logged_at_epoch_millis")
+  val loggedAtEpochMillis: Long?,
   val amount: String?,
 )
 
@@ -68,13 +70,17 @@ internal fun IntakeEntity.toDomain(): Intake {
     DoseRef(scheduleId = it.scheduleId, scheduledAt = LocalDateTime.parse(it.scheduledAt))
   }
   return when (kind) {
-    IntakeKind.Taken -> Intake.Taken(
-      id = id,
-      medicationId = medicationId,
-      dose = domainDose,
-      takenAt = Instant.fromEpochMilliseconds(recordedAtEpochMillis),
-      amount = Amount.parse(requireNotNull(amount) { "Missing amount for Taken intake $id" }),
-    )
+    IntakeKind.Taken -> {
+      val takenAt = Instant.fromEpochMilliseconds(recordedAtEpochMillis)
+      Intake.Taken(
+        id = id,
+        medicationId = medicationId,
+        dose = domainDose,
+        takenAt = takenAt,
+        amount = Amount.parse(requireNotNull(amount) { "Missing amount for Taken intake $id" }),
+        recordedAt = loggedAtEpochMillis.toRecordedAtOrPreMigrationFallback(takenAt),
+      )
+    }
     IntakeKind.Skipped -> Intake.Skipped(
       id = id,
       medicationId = medicationId,
@@ -92,6 +98,7 @@ internal fun Intake.toEntity(): IntakeEntity =
       dose = dose?.toColumns(),
       kind = IntakeKind.Taken,
       recordedAtEpochMillis = takenAt.toEpochMilliseconds(),
+      loggedAtEpochMillis = recordedAt.toEpochMilliseconds(),
       amount = amount.toDecimalString(),
     )
     is Intake.Skipped -> IntakeEntity(
@@ -100,6 +107,10 @@ internal fun Intake.toEntity(): IntakeEntity =
       dose = dose?.toColumns(),
       kind = IntakeKind.Skipped,
       recordedAtEpochMillis = skippedAt.toEpochMilliseconds(),
+      loggedAtEpochMillis = skippedAt.toEpochMilliseconds(),
       amount = null,
     )
   }
+
+private fun Long?.toRecordedAtOrPreMigrationFallback(takenAt: Instant): Instant =
+  this?.let(Instant::fromEpochMilliseconds) ?: takenAt

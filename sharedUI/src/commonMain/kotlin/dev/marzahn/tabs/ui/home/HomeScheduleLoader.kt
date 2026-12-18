@@ -8,6 +8,7 @@ import dev.marzahn.tabs.logic.reminders.ActiveReminders
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
+import dev.marzahn.tabs.ui.common.DoseDisplayState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.DateTimeUnit
@@ -110,7 +111,7 @@ private fun buildDoseGroups(
         key = "${if (isYesterday) "yesterday" else "today"}:$fireAt",
         dueAt = dueAt,
         isYesterday = isYesterday,
-        hasDueDose = items.any { it.state == HomeDoseState.Due },
+        hasDueDose = items.any { it.state == DoseDisplayState.Due },
         doses = items,
       )
     }
@@ -119,9 +120,9 @@ private fun toDoseState(
   status: DoseStatus,
   now: Instant,
   timeZone: TimeZone,
-): HomeDoseState =
+): DoseDisplayState =
   when (val intake = status.intake) {
-    is Intake.Taken -> HomeDoseState.Taken(intake.takenAt.toLocalDateTime(timeZone).time)
-    is Intake.Skipped -> HomeDoseState.Skipped
-    null -> if (status.dose.fireAt <= now) HomeDoseState.Due else HomeDoseState.Coming
+    is Intake.Taken -> DoseDisplayState.Taken(intake.takenAt.toLocalDateTime(timeZone))
+    is Intake.Skipped -> DoseDisplayState.Skipped
+    null -> if (status.dose.fireAt <= now) DoseDisplayState.Due else DoseDisplayState.Coming
   }
