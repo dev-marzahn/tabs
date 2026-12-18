@@ -1,12 +1,16 @@
 package dev.marzahn.tabs.android.reminders
 
-import android.accessibilityservice.AccessibilityService
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
-import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
@@ -26,20 +30,23 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
-import java.util.concurrent.TimeoutException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class DoseAnswerEndToEndInstrumentedTest {
 
+  @get:Rule
+  val compose = createEmptyComposeRule()
+
   @Test
-  fun tappingReminderAndAnsweringAllDosesRecordsIntakesAndCancelsReminder() {
+  fun openingReminderAndAnsweringAllDosesRecordsIntakesAndCancelsReminder() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val koin = GlobalContext.get()
     val clock = koin.get<Clock>()
@@ -72,47 +79,38 @@ class DoseAnswerEndToEndInstrumentedTest {
         ),
       ),
     )
-    assertTrue(awaitCondition { notificationManager.activeNotifications.any { it.id == notificationId } })
     assertTrue(stateStore.readAll().any { it.dueAt == dueAt })
+    compose.waitUntil("the Reminder is in the shade", SYSTEM_UPDATE_TIMEOUT_MS) {
+      notificationManager.postedReminder(notificationId) != null
+    }
 
-    openReminderFromNotificationShade(notificationManager, notificationId)
-    assertTrue(awaitVisibleText("Examplin 10 mg"))
-    assertTrue(awaitVisibleText("3 doses left to answer"))
-    clickFirstMatchingButton("Take")
-    assertTrue(awaitVisibleText("2 doses left to answer"))
-    clickFirstMatchingButton("Skip")
-    assertTrue(awaitVisibleText("1 dose left to answer"))
-    clickFirstMatchingButton("Take")
-    assertTrue(awaitVisibleText("All answered"))
+    val reminder = requireNotNull(notificationManager.postedReminder(notificationId))
+    assertEquals("3 medications due", reminder.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+    reminder.contentIntent.send()
+    compose.waitUntilExactlyOneExists(hasText("3 doses left to answer"), SCREEN_UPDATE_TIMEOUT_MS)
+    compose.onNodeWithText("Examplin 10 mg", substring = true).assertExists()
+    answerFirst("Take")
+    compose.waitUntilExactlyOneExists(hasText("2 doses left to answer"), SCREEN_UPDATE_TIMEOUT_MS)
+    answerFirst("Skip")
+    compose.waitUntilExactlyOneExists(hasText("1 dose left to answer"), SCREEN_UPDATE_TIMEOUT_MS)
+    answerFirst("Take")
+    compose.waitUntilExactlyOneExists(hasText("All answered"), SCREEN_UPDATE_TIMEOUT_MS)
 
     val recorded = runBlocking { intakeRepository.getAll() }
       .filter { it.dose?.scheduleId in scheduleIds }
     assertEquals(3, recorded.size)
     assertEquals(2, recorded.count { it is Intake.Taken })
     assertEquals(1, recorded.count { it is Intake.Skipped })
-    assertTrue(awaitCondition { notificationManager.activeNotifications.none { it.id == notificationId } })
-    assertFalse(stateStore.readAll().any { it.dueAt == dueAt })
+    compose.waitUntil("the Reminder is gone from the shade and the store", SYSTEM_UPDATE_TIMEOUT_MS) {
+      notificationManager.postedReminder(notificationId) == null && stateStore.readAll().none { it.dueAt == dueAt }
+    }
   }
 
-  private fun openReminderFromNotificationShade(
-    notificationManager: NotificationManager,
-    notificationId: Int,
-  ) {
-    val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
-    uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
-    assertTrue(awaitVisibleText("medications due"))
-    val textNode = allWindowRoots().firstNotNullOfOrNull { root ->
-      findNodeContainingText(root, "medications due")
-    }
-    val clickable = generateSequence(textNode) { it.parent }.firstOrNull { it.isClickable }
-    if (clickable != null) {
-      clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-    } else {
-      val active = notificationManager.activeNotifications.first { it.id == notificationId }
-      active.notification.contentIntent.send()
-    }
-    InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+  private fun NotificationManager.postedReminder(notificationId: Int): Notification? =
+    activeNotifications.firstOrNull { it.id == notificationId }?.notification
+
+  private fun answerFirst(label: String) {
+    compose.onAllNodes(hasText(label) and hasClickAction())[0].performClick()
   }
 
   private fun seedThreeMedications(dueAt: LocalDateTime): Set<Long> = runBlocking {
@@ -135,76 +133,8 @@ class DoseAnswerEndToEndInstrumentedTest {
     }.toSet()
   }
 
-  private fun clickFirstMatchingButton(label: String) {
-    assertTrue(
-      "Expected button '$label' to be visible",
-      awaitCondition { allWindowRoots().any { root -> findClickableWithText(root, label) != null } },
-    )
-    val target = allWindowRoots().firstNotNullOfOrNull { root -> findClickableWithText(root, label) }
-    requireNotNull(target).performAction(AccessibilityNodeInfo.ACTION_CLICK)
-    InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-  }
-
-  private fun findNodeContainingText(
-    node: AccessibilityNodeInfo?,
-    substring: String,
-  ): AccessibilityNodeInfo? = when {
-    node == null -> null
-    node.text?.toString()?.contains(substring) == true -> node
-    else -> (0 until node.childCount).firstNotNullOfOrNull { index ->
-      findNodeContainingText(node.getChild(index), substring)
-    }
-  }
-
-  private fun findClickableWithText(
-    node: AccessibilityNodeInfo?,
-    label: String,
-  ): AccessibilityNodeInfo? = when {
-    node == null -> null
-    node.isClickable && containsExactText(node, label) -> node
-    else -> (0 until node.childCount).firstNotNullOfOrNull { index ->
-      findClickableWithText(node.getChild(index), label)
-    }
-  }
-
-  private fun containsExactText(
-    node: AccessibilityNodeInfo?,
-    target: String,
-  ): Boolean =
-    node != null && (
-      node.text?.toString() == target ||
-        (0 until node.childCount).any { index -> containsExactText(node.getChild(index), target) }
-      )
-
-  private fun awaitCondition(condition: () -> Boolean): Boolean {
-    val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    if (condition()) return true
-    return try {
-      uiAutomation.executeAndWaitForEvent({}, { condition() }, WINDOW_UPDATE_TIMEOUT_MS)
-      true
-    } catch (_: TimeoutException) {
-      condition()
-    }
-  }
-
-  private fun awaitVisibleText(text: String): Boolean =
-    awaitCondition { hasVisibleText(text) }
-
-  private fun hasVisibleText(text: String): Boolean =
-    allWindowRoots().any { root -> containsText(root, text) }
-
-  private fun allWindowRoots(): List<AccessibilityNodeInfo> {
-    val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    return (uiAutomation.windows.mapNotNull { it.root } + listOfNotNull(uiAutomation.rootInActiveWindow))
-  }
-
-  private fun containsText(node: AccessibilityNodeInfo?, target: String): Boolean =
-    node != null && (
-      node.text?.toString()?.contains(target) == true ||
-        (0 until node.childCount).any { index -> containsText(node.getChild(index), target) }
-      )
-
   private companion object {
-    const val WINDOW_UPDATE_TIMEOUT_MS = 5_000L
+    const val SYSTEM_UPDATE_TIMEOUT_MS = 5_000L
+    const val SCREEN_UPDATE_TIMEOUT_MS = 5_000L
   }
 }

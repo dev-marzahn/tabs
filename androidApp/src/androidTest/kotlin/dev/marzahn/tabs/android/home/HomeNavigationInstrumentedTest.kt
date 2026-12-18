@@ -1,11 +1,15 @@
 package dev.marzahn.tabs.android.home
 
 import android.content.Context
-import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
 import dev.marzahn.tabs.ui.navigation.History
@@ -21,16 +25,18 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
-import java.util.concurrent.TimeoutException
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class HomeNavigationInstrumentedTest {
+
+  @get:Rule
+  val compose = createEmptyComposeRule()
 
   private var previousFirstRunCompleted = false
 
@@ -76,62 +82,23 @@ class HomeNavigationInstrumentedTest {
     val navigator = GlobalContext.get().get<TabsNavigator>()
 
     ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-      assertTrue(
-        awaitCondition {
-          navigator.currentRoute == Home && findActionButton(contentDescription) != null
-        },
-      )
-      val button = findActionButton(contentDescription)
-      assertNotNull(button)
-      assertTrue(requireNotNull(button).performAction(AccessibilityNodeInfo.ACTION_CLICK))
-      assertTrue(
-        awaitCondition {
-          navigator.currentRoute == expectedRoute && findActionButton(contentDescription) == null
-        },
-      )
-      assertEquals(expectedRoute, navigator.currentRoute)
+      val action = hasContentDescription(contentDescription) and hasClickAction()
+      compose.waitUntilExactlyOneExists(action, TODAY_LOAD_TIMEOUT_MS)
+      compose.runOnIdle { assertEquals(Home, navigator.currentRoute) }
+
+      compose.onNode(action).performClick()
+      compose.onNodeWithContentDescription(contentDescription).assertDoesNotExist()
+      compose.runOnIdle { assertEquals(expectedRoute, navigator.currentRoute) }
 
       scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-      assertTrue(
-        awaitCondition {
-          navigator.currentRoute == Home && findActionButton(contentDescription) != null
-        },
-      )
-      assertEquals(Home, navigator.currentRoute)
-    }
-  }
-
-  private fun findActionButton(contentDescription: String): AccessibilityNodeInfo? {
-    val root = InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow
-    val labelled = findNodeWithContentDescription(root, contentDescription) ?: return null
-    return generateSequence(labelled) { it.parent }.firstOrNull { it.isClickable }
-  }
-
-  private fun findNodeWithContentDescription(
-    node: AccessibilityNodeInfo?,
-    contentDescription: String,
-  ): AccessibilityNodeInfo? = when {
-    node == null -> null
-    node.contentDescription?.toString() == contentDescription -> node
-    else -> (0 until node.childCount).firstNotNullOfOrNull { index ->
-      findNodeWithContentDescription(node.getChild(index), contentDescription)
-    }
-  }
-
-  private fun awaitCondition(condition: () -> Boolean): Boolean {
-    if (condition()) return true
-    val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    return try {
-      uiAutomation.executeAndWaitForEvent({}, { condition() }, WINDOW_UPDATE_TIMEOUT_MS)
-      true
-    } catch (_: TimeoutException) {
-      condition()
+      compose.onNode(action).assertExists()
+      compose.runOnIdle { assertEquals(Home, navigator.currentRoute) }
     }
   }
 
   private companion object {
     const val FIRST_RUN_PREFS_NAME = "tabs_first_run"
     const val FIRST_RUN_COMPLETED_KEY = "first_run_completed"
-    const val WINDOW_UPDATE_TIMEOUT_MS = 5_000L
+    const val TODAY_LOAD_TIMEOUT_MS = 5_000L
   }
 }

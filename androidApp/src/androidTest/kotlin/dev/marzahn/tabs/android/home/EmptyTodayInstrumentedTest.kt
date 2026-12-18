@@ -1,14 +1,14 @@
 package dev.marzahn.tabs.android.home
 
-import android.graphics.Rect
-import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.compose.setContent
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.logic.database.IntakeDao
 import dev.marzahn.tabs.logic.database.IntakeEntity
@@ -35,22 +35,26 @@ import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
 import dev.marzahn.tabs.ui.home.EMPTY_TODAY_PILL_BADGE_TAG
 import dev.marzahn.tabs.ui.home.HomeScheduleLoader
 import dev.marzahn.tabs.ui.home.HomeScreen
+import dev.marzahn.tabs.ui.home.HomeUiState
 import dev.marzahn.tabs.ui.home.HomeViewModel
 import dev.marzahn.tabs.ui.home.IntakeNavigation
 import dev.marzahn.tabs.ui.intake.IntakeNoticeHolder
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
-import java.util.concurrent.TimeoutException
 import kotlin.time.Clock
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class EmptyTodayInstrumentedTest {
+
+  @get:Rule
+  val compose = createEmptyComposeRule()
 
   @Test
   fun emptyTodayShowsPillIconWithoutNotices() {
@@ -60,29 +64,9 @@ class EmptyTodayInstrumentedTest {
       exactAlarmsGranted = true,
     )
 
-    ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-      scenario.onActivity { activity ->
-        activity.setContent {
-          TabsTheme {
-            HomeScreen(
-              onAddMedication = {},
-              onOpenHistory = {},
-              onOpenMedications = {},
-              intakeNavigation = IntakeNavigation(onLogIntake = {}, onEditIntake = {}),
-              viewModel = viewModel,
-              savedNoticeHolder = SavedMedicationNoticeHolder(),
-              intakeNoticeHolder = IntakeNoticeHolder(),
-              modifier = Modifier.semantics { testTagsAsResourceId = true },
-            )
-          }
-        }
-      }
-      assertTrue(awaitVisibleText("Nothing scheduled yet"))
-      val badge = awaitResourceId(EMPTY_TODAY_PILL_BADGE_TAG)
-      assertNotNull(badge)
-      val bounds = Rect()
-      requireNotNull(badge).getBoundsInScreen(bounds)
-      assertTrue(bounds.width() > 0 && bounds.height() > 0)
+    showHome(viewModel) {
+      compose.onNodeWithText("Nothing scheduled yet").assertIsDisplayed()
+      assertPillBadgeIsDisplayed()
     }
   }
 
@@ -94,31 +78,11 @@ class EmptyTodayInstrumentedTest {
       exactAlarmsGranted = false,
     )
 
-    ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-      scenario.onActivity { activity ->
-        activity.setContent {
-          TabsTheme {
-            HomeScreen(
-              onAddMedication = {},
-              onOpenHistory = {},
-              onOpenMedications = {},
-              intakeNavigation = IntakeNavigation(onLogIntake = {}, onEditIntake = {}),
-              viewModel = viewModel,
-              savedNoticeHolder = SavedMedicationNoticeHolder(),
-              intakeNoticeHolder = IntakeNoticeHolder(),
-              modifier = Modifier.semantics { testTagsAsResourceId = true },
-            )
-          }
-        }
-      }
-      assertTrue(awaitVisibleText("Notifications are off"))
-      assertTrue(awaitVisibleText("Alarms & reminders"))
-      assertTrue(awaitVisibleText("Nothing scheduled yet"))
-      val badge = awaitResourceId(EMPTY_TODAY_PILL_BADGE_TAG)
-      assertNotNull(badge)
-      val bounds = Rect()
-      requireNotNull(badge).getBoundsInScreen(bounds)
-      assertTrue(bounds.width() > 0 && bounds.height() > 0)
+    showHome(viewModel) {
+      compose.onNodeWithText("Notifications are off").assertIsDisplayed()
+      compose.onNodeWithText("Alarms & reminders", substring = true).assertIsDisplayed()
+      compose.onNodeWithText("Nothing scheduled yet").assertIsDisplayed()
+      assertPillBadgeIsDisplayed()
     }
   }
 
@@ -133,20 +97,50 @@ class EmptyTodayInstrumentedTest {
       reminderScheduled = false,
     )
     val noticeId = requireNotNull(holder.notice.value).id
+    val failedReminder = hasText("Examplin added, but Tabs couldn't set its reminder.", substring = true)
 
     try {
       ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-        assertTrue(awaitVisibleText("Examplin added, but Tabs couldn't set its reminder."))
-        assertTrue(awaitVisibleText("Try again"))
+        compose.waitUntilExactlyOneExists(failedReminder, TODAY_LOAD_TIMEOUT_MS)
+        compose.onNodeWithText("Try again").assertIsDisplayed()
 
         scenario.recreate()
 
-        assertTrue(awaitVisibleText("Examplin added, but Tabs couldn't set its reminder."))
-        assertTrue(awaitVisibleText("Try again"))
+        compose.waitUntilExactlyOneExists(failedReminder, TODAY_LOAD_TIMEOUT_MS)
+        compose.onNodeWithText("Try again").assertIsDisplayed()
       }
     } finally {
       holder.consume(noticeId)
     }
+  }
+
+  private fun showHome(viewModel: HomeViewModel, verify: () -> Unit) {
+    compose.waitUntil("Today finishes loading", TODAY_LOAD_TIMEOUT_MS) {
+      viewModel.uiState.value !is HomeUiState.Loading
+    }
+    ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+      scenario.onActivity { activity ->
+        activity.setContent {
+          TabsTheme {
+            HomeScreen(
+              onAddMedication = {},
+              onOpenHistory = {},
+              onOpenMedications = {},
+              intakeNavigation = IntakeNavigation(onLogIntake = {}, onEditIntake = {}),
+              viewModel = viewModel,
+              savedNoticeHolder = SavedMedicationNoticeHolder(),
+              intakeNoticeHolder = IntakeNoticeHolder(),
+            )
+          }
+        }
+      }
+      verify()
+    }
+  }
+
+  private fun assertPillBadgeIsDisplayed() {
+    val badge = compose.onNodeWithTag(EMPTY_TODAY_PILL_BADGE_TAG).assertIsDisplayed().fetchSemanticsNode()
+    assertTrue(badge.size.width > 0 && badge.size.height > 0)
   }
 
   private fun emptyHomeViewModel(
@@ -264,52 +258,7 @@ class EmptyTodayInstrumentedTest {
     override fun observeAll(): Flow<List<IntakeEntity>> = flowOf(emptyList())
   }
 
-  private fun awaitVisibleText(text: String): Boolean =
-    awaitCondition {
-      allWindowRoots().any { root -> findNode(root) { it.text?.toString()?.contains(text) == true } != null }
-    }
-
-  private fun awaitResourceId(resourceId: String): AccessibilityNodeInfo? {
-    awaitCondition { findByResourceId(resourceId) != null }
-    return findByResourceId(resourceId)
-  }
-
-  private fun findByResourceId(resourceId: String): AccessibilityNodeInfo? =
-    allWindowRoots().firstNotNullOfOrNull { root ->
-      findNode(root) { node ->
-        val id = node.viewIdResourceName ?: return@findNode false
-        id == resourceId || id.endsWith(":id/$resourceId")
-      }
-    }
-
-  private fun findNode(
-    node: AccessibilityNodeInfo?,
-    predicate: (AccessibilityNodeInfo) -> Boolean,
-  ): AccessibilityNodeInfo? = when {
-    node == null -> null
-    predicate(node) -> node
-    else -> (0 until node.childCount).firstNotNullOfOrNull { index ->
-      findNode(node.getChild(index), predicate)
-    }
-  }
-
-  private fun awaitCondition(condition: () -> Boolean): Boolean {
-    val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    if (condition()) return true
-    return try {
-      uiAutomation.executeAndWaitForEvent({}, { condition() }, WINDOW_UPDATE_TIMEOUT_MS)
-      true
-    } catch (_: TimeoutException) {
-      condition()
-    }
-  }
-
-  private fun allWindowRoots(): List<AccessibilityNodeInfo> {
-    val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    return uiAutomation.windows.mapNotNull { it.root } + listOfNotNull(uiAutomation.rootInActiveWindow)
-  }
-
   private companion object {
-    const val WINDOW_UPDATE_TIMEOUT_MS = 5_000L
+    const val TODAY_LOAD_TIMEOUT_MS = 5_000L
   }
 }
