@@ -36,6 +36,7 @@ dependencies {
 
   testImplementation(libs.koin.test)
 
+  androidTestImplementation(libs.androidx.compose.test)
   androidTestImplementation(libs.androidx.test.core)
   androidTestImplementation(libs.androidx.test.ext.junit)
   androidTestImplementation(libs.androidx.test.runner)

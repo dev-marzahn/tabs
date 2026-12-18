@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -27,6 +30,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,8 +47,13 @@ import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_sheet_change_to_skipped
 import dev.marzahn.tabs.ui.resources.home_sheet_change_to_taken
 import dev.marzahn.tabs.ui.resources.home_sheet_clear_answer
+import dev.marzahn.tabs.ui.resources.home_sheet_clear_makes_missed
+import dev.marzahn.tabs.ui.resources.home_sheet_due_missed
 import dev.marzahn.tabs.ui.resources.home_sheet_due_today
 import dev.marzahn.tabs.ui.resources.home_sheet_due_yesterday
+import dev.marzahn.tabs.ui.resources.home_sheet_mark_taken
+import dev.marzahn.tabs.ui.resources.home_sheet_missed_body
+import dev.marzahn.tabs.ui.resources.home_sheet_recorded_after_missed
 import dev.marzahn.tabs.ui.resources.home_sheet_skip
 import dev.marzahn.tabs.ui.resources.home_sheet_status_skipped
 import dev.marzahn.tabs.ui.resources.home_sheet_status_taken
@@ -87,6 +97,10 @@ internal fun DoseBottomSheet(
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
+    sheetState = rememberBottomSheetState(
+      initialValue = SheetValue.Hidden,
+      enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    ),
     shape = MaterialTheme.shapes.extraLarge.copy(
       bottomStart = ZeroCornerSize,
       bottomEnd = ZeroCornerSize,
@@ -130,36 +144,18 @@ private fun DoseSheetContent(
   onClearAnswer: () -> Unit,
 ) {
   val spacing = TabsTheme.spacing
-  val dose = sheet.item.dose
-  val amountText = formatAmountWithUnit(dose.amount, dose.medication.unit)
-  val dueTimeText = formatClockTime(dose.scheduledAt.time, is24Hour)
-  val subtitle = if (sheet.item.isYesterday) {
-    stringResource(Res.string.home_sheet_due_yesterday, amountText, dueTimeText)
-  } else {
-    stringResource(Res.string.home_sheet_due_today, amountText, dueTimeText)
-  }
-
   Column(
     modifier = Modifier
       .fillMaxWidth()
+      .verticalScroll(rememberScrollState())
       .navigationBarsPadding()
       .padding(start = spacing.extraExtraLarge, end = spacing.extraExtraLarge, bottom = spacing.extraExtraLarge),
   ) {
-    Text(
-      text = dose.medication.displayLabel(),
-      style = MaterialTheme.typography.headlineSmall,
-      color = MaterialTheme.colorScheme.onSurface,
-    )
-    Spacer(modifier = Modifier.height(spacing.extraSmall))
-    Text(
-      text = subtitle,
-      style = MaterialTheme.typography.bodyMedium.tabularFigures(),
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    DoseSheetHeader(item = sheet.item, is24Hour = is24Hour)
     Spacer(modifier = Modifier.height(spacing.extraLarge))
 
     when (val state = sheet.item.state) {
-      DoseDisplayState.Due, DoseDisplayState.Coming, DoseDisplayState.Missed -> UnansweredSheetBody(
+      DoseDisplayState.Due, DoseDisplayState.Coming -> UnansweredSheetBody(
         sheet = sheet,
         is24Hour = is24Hour,
         onSelectTakenDate = onSelectTakenDate,
@@ -167,12 +163,26 @@ private fun DoseSheetContent(
         onSkip = onSkip,
         onTake = onTake,
       )
-      is DoseDisplayState.Taken -> TakenSheetBody(
-        takenAt = state.takenAt.time,
+      DoseDisplayState.Missed -> MissedSheetBody(
+        sheet = sheet,
         is24Hour = is24Hour,
-        onSkip = onSkip,
-        onClearAnswer = onClearAnswer,
+        onOpenTimePicker = onOpenTimePicker,
+        onTake = onTake,
       )
+      is DoseDisplayState.Taken -> if (state.recordedAfterMissed) {
+        RecordedAfterMissedSheetBody(
+          takenAt = state.takenAt.time,
+          is24Hour = is24Hour,
+          onClearAnswer = onClearAnswer,
+        )
+      } else {
+        TakenSheetBody(
+          takenAt = state.takenAt.time,
+          is24Hour = is24Hour,
+          onSkip = onSkip,
+          onClearAnswer = onClearAnswer,
+        )
+      }
       DoseDisplayState.Skipped -> SkippedSheetBody(
         sheet = sheet,
         is24Hour = is24Hour,
@@ -182,6 +192,33 @@ private fun DoseSheetContent(
         onClearAnswer = onClearAnswer,
       )
     }
+  }
+}
+
+@Composable
+private fun DoseSheetHeader(item: HomeDoseItem, is24Hour: Boolean, modifier: Modifier = Modifier) {
+  val dose = item.dose
+  val subtitle = when {
+    item.isYesterday -> Res.string.home_sheet_due_yesterday
+    item.state == DoseDisplayState.Missed -> Res.string.home_sheet_due_missed
+    else -> Res.string.home_sheet_due_today
+  }
+  Column(modifier = modifier) {
+    Text(
+      text = dose.medication.displayLabel(),
+      style = MaterialTheme.typography.headlineSmall,
+      color = MaterialTheme.colorScheme.onSurface,
+    )
+    Spacer(modifier = Modifier.height(TabsTheme.spacing.extraSmall))
+    Text(
+      text = stringResource(
+        subtitle,
+        formatAmountWithUnit(dose.amount, dose.medication.unit),
+        formatClockTime(dose.scheduledAt.time, is24Hour),
+      ),
+      style = MaterialTheme.typography.bodyMedium.tabularFigures(),
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
   }
 }
 
@@ -210,7 +247,7 @@ private fun UnansweredSheetBody(
         shape = CircleShape,
         modifier = Modifier
           .weight(SKIP_BUTTON_WEIGHT)
-          .height(sizes.mainButtonHeight),
+          .heightIn(min = sizes.mainButtonHeight),
       ) {
         Text(text = stringResource(Res.string.home_sheet_skip))
       }
@@ -220,7 +257,7 @@ private fun UnansweredSheetBody(
         shape = CircleShape,
         modifier = Modifier
           .weight(TAKE_BUTTON_WEIGHT)
-          .height(sizes.mainButtonHeight),
+          .heightIn(min = sizes.mainButtonHeight),
       ) {
         Icon(
           painter = painterResource(Res.drawable.ic_home_check),
@@ -231,6 +268,78 @@ private fun UnansweredSheetBody(
         Text(text = stringResource(Res.string.home_sheet_take))
       }
     }
+  }
+}
+
+@Composable
+private fun MissedSheetBody(
+  sheet: DoseSheetState,
+  is24Hour: Boolean,
+  onOpenTimePicker: () -> Unit,
+  onTake: () -> Unit,
+) {
+  val spacing = TabsTheme.spacing
+  val sizes = TabsTheme.sizes
+  Column(modifier = Modifier.fillMaxWidth()) {
+    Text(
+      text = stringResource(Res.string.home_sheet_missed_body),
+      style = MaterialTheme.typography.bodyLarge,
+      color = MaterialTheme.colorScheme.onSurface,
+    )
+    Spacer(modifier = Modifier.height(spacing.large))
+    TakenAtField(sheet = sheet, is24Hour = is24Hour, onClick = onOpenTimePicker)
+    Spacer(modifier = Modifier.height(spacing.extraLarge))
+    Row(modifier = Modifier.fillMaxWidth()) {
+      Spacer(modifier = Modifier.weight(SKIP_BUTTON_WEIGHT))
+      Button(
+        onClick = onTake,
+        enabled = !sheet.isLaterThanNow,
+        shape = CircleShape,
+        modifier = Modifier
+          .weight(TAKE_BUTTON_WEIGHT)
+          .heightIn(min = sizes.mainButtonHeight),
+      ) {
+        Icon(
+          painter = painterResource(Res.drawable.ic_home_check),
+          contentDescription = null,
+          modifier = Modifier.size(sizes.buttonIcon),
+        )
+        Spacer(modifier = Modifier.width(spacing.small))
+        Text(text = stringResource(Res.string.home_sheet_mark_taken))
+      }
+    }
+  }
+}
+
+@Composable
+private fun RecordedAfterMissedSheetBody(
+  takenAt: LocalTime,
+  is24Hour: Boolean,
+  onClearAnswer: () -> Unit,
+) {
+  val spacing = TabsTheme.spacing
+  Column(modifier = Modifier.fillMaxWidth()) {
+    Text(
+      text = stringResource(Res.string.home_sheet_recorded_after_missed, formatClockTime(takenAt, is24Hour)),
+      style = MaterialTheme.typography.titleMedium.tabularFigures(),
+      color = MaterialTheme.colorScheme.secondary,
+    )
+    Spacer(modifier = Modifier.height(spacing.extraLarge))
+    OutlinedButton(
+      onClick = onClearAnswer,
+      shape = CircleShape,
+      modifier = Modifier
+        .fillMaxWidth()
+        .heightIn(min = TabsTheme.sizes.mainButtonHeight),
+    ) {
+      Text(text = stringResource(Res.string.home_sheet_clear_answer))
+    }
+    Spacer(modifier = Modifier.height(spacing.small))
+    Text(
+      text = stringResource(Res.string.home_sheet_clear_makes_missed),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
   }
 }
 
@@ -255,7 +364,7 @@ private fun TakenSheetBody(
       shape = CircleShape,
       modifier = Modifier
         .fillMaxWidth()
-        .height(buttonHeight),
+        .heightIn(min = buttonHeight),
     ) {
       Text(text = stringResource(Res.string.home_sheet_change_to_skipped))
     }
@@ -297,7 +406,7 @@ private fun SkippedSheetBody(
       shape = CircleShape,
       modifier = Modifier
         .fillMaxWidth()
-        .height(sizes.mainButtonHeight),
+        .heightIn(min = sizes.mainButtonHeight),
     ) {
       Icon(
         painter = painterResource(Res.drawable.ic_home_check),

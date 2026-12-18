@@ -2,6 +2,7 @@ package dev.marzahn.tabs.ui.home
 
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.Dose
+import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.ui.common.DoseDisplayState
 import kotlinx.datetime.LocalDate
@@ -23,13 +24,23 @@ data class HomeDoseItem(
   val isYesterday: Boolean,
 )
 
+data class HomeUnscheduledItem(
+  val intake: Intake.Taken,
+  val medication: Medication,
+  val takenAt: LocalDateTime,
+)
+
 data class HomeDoseGroup(
   val key: String,
   val dueAt: LocalDateTime,
   val isYesterday: Boolean,
   val hasDueDose: Boolean,
   val doses: List<HomeDoseItem>,
-)
+  val unscheduledIntakes: List<HomeUnscheduledItem> = emptyList(),
+) {
+  val rowCount: Int
+    get() = doses.size + unscheduledIntakes.size
+}
 
 data class NextMedicationDose(
   val medication: Medication,
@@ -51,8 +62,10 @@ data class DoseSheetState(
 
 sealed interface HomeBody {
   data object Empty : HomeBody
+  data object AllArchived : HomeBody
   data class Schedule(
     val groups: List<HomeDoseGroup>,
+    val asNeededMedications: List<Medication>,
     val nextMedications: List<NextMedicationDose>,
     val showNoDosesToday: Boolean,
   ) : HomeBody

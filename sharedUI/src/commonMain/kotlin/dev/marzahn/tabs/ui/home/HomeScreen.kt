@@ -2,19 +2,14 @@ package dev.marzahn.tabs.ui.home
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -46,18 +41,15 @@ import dev.marzahn.tabs.ui.addmedication.SavedMedicationNotice
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationNoticeHolder
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationSnackbarCallbacks
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationSnackbarEffect
-import dev.marzahn.tabs.ui.common.segmentedItemShape
-import dev.marzahn.tabs.ui.common.stableKey
+import dev.marzahn.tabs.ui.intake.IntakeNotice
+import dev.marzahn.tabs.ui.intake.IntakeNoticeHolder
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_add_medication
 import dev.marzahn.tabs.ui.resources.home_error
-import dev.marzahn.tabs.ui.resources.home_no_doses_today
 import dev.marzahn.tabs.ui.resources.home_save_error
-import dev.marzahn.tabs.ui.resources.home_section_next
 import dev.marzahn.tabs.ui.resources.ic_home_add
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
-import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -68,12 +60,15 @@ fun HomeScreen(
   onAddMedication: () -> Unit,
   onOpenHistory: () -> Unit,
   onOpenMedications: () -> Unit,
+  intakeNavigation: IntakeNavigation,
   modifier: Modifier = Modifier,
   viewModel: HomeViewModel = koinViewModel(),
   savedNoticeHolder: SavedMedicationNoticeHolder = koinInject(),
+  intakeNoticeHolder: IntakeNoticeHolder = koinInject(),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val savedNotice by savedNoticeHolder.notice.collectAsStateWithLifecycle()
+  val intakeNotice by intakeNoticeHolder.notice.collectAsStateWithLifecycle()
   val savedNoticeCallbacks = remember(savedNoticeHolder, viewModel) {
     SavedMedicationSnackbarCallbacks(
       onRetryReminder = viewModel::retryReminderScheduling,
@@ -101,14 +96,31 @@ fun HomeScreen(
     onAddMedication = onAddMedication,
     onOpenHistory = onOpenHistory,
     onOpenMedications = onOpenMedications,
+    intakeNavigation = intakeNavigation,
     onTurnOnNotifications = viewModel::onTurnOnNotifications,
     onAllowExactAlarms = viewModel::onAllowExactAlarms,
     doseSheet = viewModel.doseSheet,
-    savedNotice = savedNotice,
-    savedNoticeCallbacks = savedNoticeCallbacks,
+    notices = HomeSnackbarNotices(
+      saved = savedNotice,
+      savedCallbacks = savedNoticeCallbacks,
+      intake = intakeNotice,
+      onIntakeConsume = intakeNoticeHolder::consume,
+    ),
     modifier = modifier,
   )
 }
+
+data class IntakeNavigation(
+  val onLogIntake: (medicationId: Long?) -> Unit,
+  val onEditIntake: (intakeId: Long) -> Unit,
+)
+
+internal data class HomeSnackbarNotices(
+  val saved: SavedMedicationNotice?,
+  val savedCallbacks: SavedMedicationSnackbarCallbacks,
+  val intake: IntakeNotice?,
+  val onIntakeConsume: (Long) -> Unit,
+)
 
 @Suppress("LongParameterList")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -119,39 +131,28 @@ internal fun HomeScreenContent(
   onAddMedication: () -> Unit,
   onOpenHistory: () -> Unit,
   onOpenMedications: () -> Unit,
+  intakeNavigation: IntakeNavigation,
   onTurnOnNotifications: () -> Unit,
   onAllowExactAlarms: () -> Unit,
   doseSheet: DoseSheetController,
-  savedNotice: SavedMedicationNotice?,
-  savedNoticeCallbacks: SavedMedicationSnackbarCallbacks,
+  notices: HomeSnackbarNotices,
   modifier: Modifier = Modifier,
 ) {
   val listState = rememberLazyListState()
   val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
   val snackbarHostState = remember { SnackbarHostState() }
-  val saveErrorText = stringResource(Res.string.home_save_error)
-  val currentDoseSheet by rememberUpdatedState(doseSheet)
-  val writeErrorId = (uiState as? HomeUiState.Content)?.writeErrorId
-  val today = (uiState as? HomeUiState.Content)?.today
   val isFabExpanded by remember(listState) {
     derivedStateOf {
       listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
     }
   }
 
-  LaunchedEffect(writeErrorId) {
-    if (writeErrorId != null) {
-      snackbarHostState.showSnackbar(saveErrorText)
-      currentDoseSheet.dismissWriteError(writeErrorId)
-    }
-  }
-
-  SavedMedicationSnackbarEffect(
-    notice = savedNotice,
-    today = today,
+  HomeSnackbarEffects(
+    uiState = uiState,
     is24Hour = is24Hour,
+    doseSheet = doseSheet,
+    notices = notices,
     snackbarHostState = snackbarHostState,
-    callbacks = savedNoticeCallbacks,
   )
 
   Scaffold(
@@ -176,6 +177,7 @@ internal fun HomeScreenContent(
       uiState = uiState,
       listState = listState,
       is24Hour = is24Hour,
+      intakeNavigation = intakeNavigation,
       onTurnOnNotifications = onTurnOnNotifications,
       onAllowExactAlarms = onAllowExactAlarms,
       doseSheet = doseSheet,
@@ -184,6 +186,42 @@ internal fun HomeScreenContent(
         .padding(innerPadding),
     )
   }
+}
+
+@Composable
+private fun HomeSnackbarEffects(
+  uiState: HomeUiState,
+  is24Hour: Boolean,
+  doseSheet: DoseSheetController,
+  notices: HomeSnackbarNotices,
+  snackbarHostState: SnackbarHostState,
+) {
+  val saveErrorText = stringResource(Res.string.home_save_error)
+  val currentDoseSheet by rememberUpdatedState(doseSheet)
+  val content = uiState as? HomeUiState.Content
+  val writeErrorId = content?.writeErrorId
+
+  LaunchedEffect(writeErrorId) {
+    if (writeErrorId != null) {
+      snackbarHostState.showSnackbar(saveErrorText)
+      currentDoseSheet.dismissWriteError(writeErrorId)
+    }
+  }
+
+  SavedMedicationSnackbarEffect(
+    notice = notices.saved,
+    today = content?.today,
+    is24Hour = is24Hour,
+    snackbarHostState = snackbarHostState,
+    callbacks = notices.savedCallbacks,
+  )
+
+  IntakeNoticeSnackbarEffect(
+    notice = notices.intake,
+    is24Hour = is24Hour,
+    snackbarHostState = snackbarHostState,
+    onConsume = notices.onIntakeConsume,
+  )
 }
 
 @Composable
@@ -214,6 +252,7 @@ private fun HomeScaffoldBody(
   uiState: HomeUiState,
   listState: LazyListState,
   is24Hour: Boolean,
+  intakeNavigation: IntakeNavigation,
   onTurnOnNotifications: () -> Unit,
   onAllowExactAlarms: () -> Unit,
   doseSheet: DoseSheetController,
@@ -236,6 +275,7 @@ private fun HomeScaffoldBody(
           state = uiState,
           listState = listState,
           is24Hour = is24Hour,
+          intakeNavigation = intakeNavigation,
           onTurnOnNotifications = onTurnOnNotifications,
           onAllowExactAlarms = onAllowExactAlarms,
           onDoseClick = doseSheet::open,
@@ -281,14 +321,16 @@ private fun HomeLoadedContent(
   state: HomeUiState.Content,
   listState: LazyListState,
   is24Hour: Boolean,
+  intakeNavigation: IntakeNavigation,
   onTurnOnNotifications: () -> Unit,
   onAllowExactAlarms: () -> Unit,
   onDoseClick: (HomeDoseItem) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   when (val body = state.body) {
-    HomeBody.Empty -> EmptyLayout(
+    HomeBody.Empty, HomeBody.AllArchived -> EmptyLayout(
       notices = state.notices,
+      allArchived = body == HomeBody.AllArchived,
       onTurnOnNotifications = onTurnOnNotifications,
       onAllowExactAlarms = onAllowExactAlarms,
       modifier = modifier,
@@ -299,6 +341,7 @@ private fun HomeLoadedContent(
       body = body,
       listState = listState,
       is24Hour = is24Hour,
+      intakeNavigation = intakeNavigation,
       onTurnOnNotifications = onTurnOnNotifications,
       onAllowExactAlarms = onAllowExactAlarms,
       onDoseClick = onDoseClick,
@@ -310,6 +353,7 @@ private fun HomeLoadedContent(
 @Composable
 private fun EmptyLayout(
   notices: HomeNotices,
+  allArchived: Boolean,
   onTurnOnNotifications: () -> Unit,
   onAllowExactAlarms: () -> Unit,
   modifier: Modifier = Modifier,
@@ -329,7 +373,7 @@ private fun EmptyLayout(
         onAllowExactAlarms = onAllowExactAlarms,
       )
       Spacer(modifier = Modifier.height(sizes.emptyNoticesGap))
-      EmptyTodayContent()
+      EmptyTodayContent(allArchived = allArchived)
       Spacer(modifier = Modifier.height(sizes.fabBottomClearance))
     }
   } else {
@@ -339,123 +383,7 @@ private fun EmptyLayout(
         .padding(bottom = sizes.fabBottomClearance),
       contentAlignment = Alignment.Center,
     ) {
-      EmptyTodayContent()
+      EmptyTodayContent(allArchived = allArchived)
     }
-  }
-}
-
-@Suppress("LongParameterList")
-@Composable
-private fun ScheduleLayout(
-  today: LocalDate,
-  notices: HomeNotices,
-  body: HomeBody.Schedule,
-  listState: LazyListState,
-  is24Hour: Boolean,
-  onTurnOnNotifications: () -> Unit,
-  onAllowExactAlarms: () -> Unit,
-  onDoseClick: (HomeDoseItem) -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
-  LazyColumn(
-    state = listState,
-    modifier = modifier,
-    contentPadding = PaddingValues(
-      start = spacing.screenMargin,
-      end = spacing.screenMargin,
-      bottom = sizes.fabBottomClearance,
-    ),
-  ) {
-    if (notices.anyVisible) {
-      item(key = "notices") {
-        Spacer(modifier = Modifier.height(spacing.large))
-        NoticesColumn(
-          notices = notices,
-          onTurnOnNotifications = onTurnOnNotifications,
-          onAllowExactAlarms = onAllowExactAlarms,
-        )
-      }
-    }
-    if (body.showNoDosesToday) {
-      item(key = "no-doses-today") {
-        Text(
-          text = stringResource(Res.string.home_no_doses_today),
-          style = MaterialTheme.typography.bodyLarge,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.padding(top = spacing.extraLarge),
-        )
-      }
-    }
-    doseGroupItems(
-      groups = body.groups,
-      is24Hour = is24Hour,
-      onDoseClick = onDoseClick,
-    )
-    if (body.nextMedications.isNotEmpty()) {
-      nextMedicationItems(
-        nextMedications = body.nextMedications,
-        today = today,
-        is24Hour = is24Hour,
-      )
-    }
-  }
-}
-
-private fun LazyListScope.doseGroupItems(
-  groups: List<HomeDoseGroup>,
-  is24Hour: Boolean,
-  onDoseClick: (HomeDoseItem) -> Unit,
-) {
-  groups.forEach { group ->
-    item(key = "group-header:${group.key}") {
-      DoseGroupHeader(group = group, is24Hour = is24Hour)
-    }
-    itemsIndexed(
-      items = group.doses,
-      key = { _, item -> "dose:${group.key}:${item.dose.ref.stableKey}" },
-    ) { index, item ->
-      if (index > 0) {
-        Spacer(modifier = Modifier.height(TabsTheme.spacing.hairline))
-      }
-      DoseRow(
-        item = item,
-        shape = segmentedItemShape(index, group.doses.size),
-        is24Hour = is24Hour,
-        onClick = { onDoseClick(item) },
-      )
-    }
-  }
-}
-
-private fun LazyListScope.nextMedicationItems(
-  nextMedications: List<NextMedicationDose>,
-  today: LocalDate,
-  is24Hour: Boolean,
-) {
-  item(key = "next-header") {
-    Text(
-      text = stringResource(Res.string.home_section_next),
-      style = MaterialTheme.typography.titleSmall,
-      color = MaterialTheme.colorScheme.onSurface,
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(top = TabsTheme.spacing.extraLarge, bottom = TabsTheme.spacing.small),
-    )
-  }
-  itemsIndexed(
-    items = nextMedications,
-    key = { _, item -> "next:${item.medication.id}" },
-  ) { index, item ->
-    if (index > 0) {
-      Spacer(modifier = Modifier.height(TabsTheme.spacing.hairline))
-    }
-    NextDoseRow(
-      item = item,
-      today = today,
-      shape = segmentedItemShape(index, nextMedications.size),
-      is24Hour = is24Hour,
-    )
   }
 }

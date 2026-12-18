@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import dev.marzahn.tabs.ui.dose.DoseAnswerViewModel
+import dev.marzahn.tabs.ui.intake.IntakeFormViewModel
+import dev.marzahn.tabs.ui.intake.IntakeTarget
 import kotlinx.datetime.LocalDateTime
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.test.verify.definition
@@ -23,6 +25,7 @@ class AndroidAppModuleTest {
       ),
       injections = injectedParameters(
         definition<DoseAnswerViewModel>(LocalDateTime::class),
+        definition<IntakeFormViewModel>(IntakeTarget::class),
       ),
     )
   }

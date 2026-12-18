@@ -14,7 +14,6 @@ import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -96,12 +95,17 @@ internal class InMemoryMedicationDao : MedicationDao {
     rows.value = rows.value.filterNot { it.id == id }
   }
 
-  override suspend fun getById(id: Long): MedicationEntity? = rows.value.firstOrNull { it.id == id }
+  var lookupFailure: Exception? = null
+
+  override suspend fun getById(id: Long): MedicationEntity? {
+    lookupFailure?.let { throw it }
+    return rows.value.firstOrNull { it.id == id }
+  }
 
   override suspend fun getAll(): List<MedicationEntity> = rows.value
 
   override fun observeAll(): Flow<List<MedicationEntity>> =
-    if (failObserve) flow { error("read failure") } else rows
+    rows.map { check(!failObserve); it }
 
   override fun observeActive(): Flow<List<MedicationEntity>> =
     observeAll().map { list -> list.filter { it.archivedAtEpochMillis == null } }
@@ -261,14 +265,16 @@ internal class InMemoryIntakeDao : IntakeDao {
   override suspend fun getUnscheduledInRange(
     fromEpochMillis: Long,
     toEpochMillisExclusive: Long,
-  ): List<IntakeEntity> =
-    rows.value
+  ): List<IntakeEntity> {
+    readFailure?.let { throw it }
+    return rows.value
       .filter {
         it.dose == null &&
           it.recordedAtEpochMillis >= fromEpochMillis &&
           it.recordedAtEpochMillis < toEpochMillisExclusive
       }
       .sortedWith(compareBy<IntakeEntity> { it.recordedAtEpochMillis }.thenBy { it.id })
+  }
 
   override suspend fun getForMedication(medicationId: Long): List<IntakeEntity> =
     rows.value.filter { it.medicationId == medicationId }.sortedByDescending { it.recordedAtEpochMillis }

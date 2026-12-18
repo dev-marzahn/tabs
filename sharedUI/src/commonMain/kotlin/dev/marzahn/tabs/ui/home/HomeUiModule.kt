@@ -1,8 +1,10 @@
 package dev.marzahn.tabs.ui.home
 
 import dev.marzahn.tabs.ui.navigation.AddMedication
+import dev.marzahn.tabs.ui.navigation.EditIntake
 import dev.marzahn.tabs.ui.navigation.History
 import dev.marzahn.tabs.ui.navigation.Home
+import dev.marzahn.tabs.ui.navigation.LogIntake
 import dev.marzahn.tabs.ui.navigation.Medications
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import org.koin.compose.koinInject
@@ -18,8 +20,8 @@ val homeUiModule = module {
       medicationRepository = get(),
       scheduleRepository = get(),
       intakeRepository = get(),
+      unscheduledIntakeRepository = get(),
       doses = get(),
-      activeReminders = get(),
     )
   }
   viewModel {
@@ -38,6 +40,10 @@ val homeUiModule = module {
       onAddMedication = { navigator.navigate(AddMedication) },
       onOpenHistory = { navigator.navigate(History) },
       onOpenMedications = { navigator.navigate(Medications) },
+      intakeNavigation = IntakeNavigation(
+        onLogIntake = { medicationId -> navigator.navigate(LogIntake(medicationId)) },
+        onEditIntake = { intakeId -> navigator.navigate(EditIntake(intakeId)) },
+      ),
     )
   }
 }

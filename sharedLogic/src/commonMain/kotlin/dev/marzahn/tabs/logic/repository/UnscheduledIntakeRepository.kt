@@ -29,12 +29,14 @@ class UnscheduledIntakeRepository(
     amount: Amount,
     takenAt: Instant = clock.now(),
     timeZone: TimeZone = timeZoneProvider.current(),
+    expectedMedication: dev.marzahn.tabs.logic.model.Medication? = null,
   ): Intake.Taken = transactionRunner.runInTransaction {
     val now = clock.now()
     validateUnscheduledTime(takenAt, now, timeZone)
     val medication = requireNotNull(medicationDao.getById(medicationId)) {
       "Medication $medicationId not found"
     }
+    require(expectedMedication == null || medication.toDomain() == expectedMedication)
     require(medication.archivedAtEpochMillis == null) {
       "Cannot record an unscheduled intake for an archived medication"
     }

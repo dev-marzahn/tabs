@@ -21,6 +21,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -140,6 +144,9 @@ internal fun DoseRowCard(
     ) {
       leadingIcon()
       Spacer(modifier = Modifier.width(spacing.large))
+      val stackStatus = LocalDensity.current.fontScale >= STACKED_FONT_SCALE_THRESHOLD
+      val currentStatus = rememberUpdatedState(trailingStatus)
+      val status = remember { movableContentOf { currentStatus.value() } }
       Column(modifier = Modifier.weight(1f)) {
         Text(
           text = label,
@@ -155,8 +162,9 @@ internal fun DoseRowCard(
           maxLines = subtitleMaxLines,
           overflow = TextOverflow.Ellipsis,
         )
+        if (stackStatus) status()
       }
-      trailingStatus()
+      if (!stackStatus) status()
     }
   }
 }

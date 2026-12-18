@@ -22,12 +22,12 @@ import dev.marzahn.tabs.logic.database.TransactionRunner
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.MedicationForm
-import dev.marzahn.tabs.logic.reminders.ActiveReminders
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
+import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationNoticeHolder
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissionState
@@ -36,6 +36,8 @@ import dev.marzahn.tabs.ui.home.EMPTY_TODAY_PILL_BADGE_TAG
 import dev.marzahn.tabs.ui.home.HomeScheduleLoader
 import dev.marzahn.tabs.ui.home.HomeScreen
 import dev.marzahn.tabs.ui.home.HomeViewModel
+import dev.marzahn.tabs.ui.home.IntakeNavigation
+import dev.marzahn.tabs.ui.intake.IntakeNoticeHolder
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -66,8 +68,10 @@ class EmptyTodayInstrumentedTest {
               onAddMedication = {},
               onOpenHistory = {},
               onOpenMedications = {},
+              intakeNavigation = IntakeNavigation(onLogIntake = {}, onEditIntake = {}),
               viewModel = viewModel,
               savedNoticeHolder = SavedMedicationNoticeHolder(),
+              intakeNoticeHolder = IntakeNoticeHolder(),
               modifier = Modifier.semantics { testTagsAsResourceId = true },
             )
           }
@@ -98,8 +102,10 @@ class EmptyTodayInstrumentedTest {
               onAddMedication = {},
               onOpenHistory = {},
               onOpenMedications = {},
+              intakeNavigation = IntakeNavigation(onLogIntake = {}, onEditIntake = {}),
               viewModel = viewModel,
               savedNoticeHolder = SavedMedicationNoticeHolder(),
+              intakeNoticeHolder = IntakeNoticeHolder(),
               modifier = Modifier.semantics { testTagsAsResourceId = true },
             )
           }
@@ -189,8 +195,14 @@ class EmptyTodayInstrumentedTest {
         medicationRepository = medications,
         scheduleRepository = schedules,
         intakeRepository = intakes,
+        unscheduledIntakeRepository = UnscheduledIntakeRepository(
+          EmptyIntakeDao,
+          EmptyMedicationDao,
+          tx,
+          clock,
+          timeZoneProvider,
+        ),
         doses = doses,
-        activeReminders = ActiveReminders { emptySet() },
       ),
       intakeRepository = intakes,
       clock = clock,

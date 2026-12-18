@@ -10,23 +10,28 @@ import dev.marzahn.tabs.ui.common.DoseDisplayState
 import dev.marzahn.tabs.ui.common.DoseRowCard
 import dev.marzahn.tabs.ui.common.DoseStatusIcon
 import dev.marzahn.tabs.ui.common.FilledStatusCircle
-import dev.marzahn.tabs.ui.common.TABULAR_FIGURES
 import dev.marzahn.tabs.ui.common.TimeGroupHeader
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_dose_cd_coming
 import dev.marzahn.tabs.ui.resources.home_dose_cd_due
+import dev.marzahn.tabs.ui.resources.home_dose_cd_missed
 import dev.marzahn.tabs.ui.resources.home_dose_cd_skipped
 import dev.marzahn.tabs.ui.resources.home_dose_cd_taken
 import dev.marzahn.tabs.ui.resources.home_group_due_pill
 import dev.marzahn.tabs.ui.resources.home_group_yesterday
+import dev.marzahn.tabs.ui.common.UnscheduledRow
+import dev.marzahn.tabs.ui.resources.home_log_cd
 import dev.marzahn.tabs.ui.resources.home_next_cd
 import dev.marzahn.tabs.ui.resources.home_next_subtitle
+import dev.marzahn.tabs.ui.resources.home_status_missed
 import dev.marzahn.tabs.ui.resources.home_status_skipped
 import dev.marzahn.tabs.ui.resources.home_status_taken
+import dev.marzahn.tabs.ui.resources.ic_home_add
 import dev.marzahn.tabs.ui.resources.ic_home_pill_outline
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
@@ -84,7 +89,7 @@ private fun DoseTrailingStatus(
   when (state) {
     is DoseDisplayState.Taken -> Text(
       text = stringResource(Res.string.home_status_taken, formatClockTime(state.takenAt.time, is24Hour)),
-      style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR_FIGURES),
+      style = MaterialTheme.typography.labelMedium.tabularFigures(),
       color = MaterialTheme.colorScheme.secondary,
       modifier = Modifier.padding(start = spacing.medium),
     )
@@ -94,8 +99,59 @@ private fun DoseTrailingStatus(
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       modifier = Modifier.padding(start = spacing.medium),
     )
-    DoseDisplayState.Due, DoseDisplayState.Coming, DoseDisplayState.Missed -> Unit
+    DoseDisplayState.Missed -> Text(
+      text = stringResource(Res.string.home_status_missed),
+      style = MaterialTheme.typography.labelMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.padding(start = spacing.medium),
+    )
+    DoseDisplayState.Due, DoseDisplayState.Coming -> Unit
   }
+}
+
+@Composable
+internal fun UnscheduledIntakeRow(
+  item: HomeUnscheduledItem,
+  shape: Shape,
+  is24Hour: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  UnscheduledRow(
+    medication = item.medication,
+    amount = item.intake.amount,
+    takenAt = item.takenAt,
+    shape = shape,
+    is24Hour = is24Hour,
+    showArchived = false,
+    onClick = onClick,
+    modifier = modifier,
+  )
+}
+
+@Composable
+internal fun LogIntakeRow(
+  label: String,
+  subtitle: String,
+  shape: Shape,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  DoseRowCard(
+    label = label,
+    subtitle = subtitle,
+    description = stringResource(Res.string.home_log_cd, label, subtitle),
+    shape = shape,
+    leadingIcon = {
+      FilledStatusCircle(
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        icon = Res.drawable.ic_home_add,
+      )
+    },
+    onClick = onClick,
+    modifier = modifier,
+  )
 }
 
 @Composable
@@ -144,6 +200,7 @@ private fun doseContentDescription(
       formatClockTime(state.takenAt.time, is24Hour),
     )
     DoseDisplayState.Skipped -> stringResource(Res.string.home_dose_cd_skipped, label, amountText)
-    DoseDisplayState.Due, DoseDisplayState.Missed -> stringResource(Res.string.home_dose_cd_due, label, amountText)
+    DoseDisplayState.Missed -> stringResource(Res.string.home_dose_cd_missed, label, amountText)
+    DoseDisplayState.Due -> stringResource(Res.string.home_dose_cd_due, label, amountText)
     DoseDisplayState.Coming -> stringResource(Res.string.home_dose_cd_coming, label, amountText)
   }

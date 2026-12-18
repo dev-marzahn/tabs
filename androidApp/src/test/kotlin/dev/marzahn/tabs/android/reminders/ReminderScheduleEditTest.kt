@@ -18,6 +18,26 @@ class ReminderScheduleEditTest {
   private val eightAm = LocalDateTime(2026, 12, 15, 8, 0)
 
   @Test
+  fun earlyTakeLeavesOnlyTheOtherMedicationInTheReminderAtEight() = runBlocking {
+    val harness = ReminderCoordinatorTest.createHarness(Instant.parse("2026-12-15T07:30:00Z"))
+    harness.addDailyMedication("Examplin", "10 mg", eightAm.time, "1")
+    val first = harness.scheduleRepository.getAll().single()
+    harness.addDailyMedication("Samplex", "5 mg", eightAm.time, "2")
+    val other = harness.scheduleRepository.getAll().single { it.id != first.id }
+    harness.clock.current = Instant.parse("2026-12-15T07:40:00Z")
+    harness.intakeRepository.recordTakenForDose(
+      dose = DoseRef(first.id, eightAm),
+      medicationId = first.medicationId,
+      amount = Amount.parse("1"),
+    )
+    assertTrue(harness.notifier.shown.isEmpty())
+    harness.fireAlarmAt("2026-12-15T08:00:00Z")
+    val reminded = harness.notifier.shown.single().group.doses.single()
+    assertEquals(other.medicationId, reminded.medication.id)
+    assertEquals(DoseRef(other.id, eightAm), reminded.ref)
+  }
+
+  @Test
   fun earlyAnsweredDoseKeptAtSameTimeByEditDoesNotRemindAtThatTime() = runBlocking {
     val harness = ReminderCoordinatorTest.createHarness(Instant.parse("2026-12-15T07:30:00Z"))
     harness.addDailyMedication(name = "Examplin", strength = "10 mg", time = LocalTime(8, 0), amount = "1")

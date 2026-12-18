@@ -9,15 +9,13 @@ import androidx.compose.ui.graphics.Shape
 import dev.marzahn.tabs.ui.common.DoseDisplayState
 import dev.marzahn.tabs.ui.common.DoseRowCard
 import dev.marzahn.tabs.ui.common.DoseStatusIcon
-import dev.marzahn.tabs.ui.common.FilledStatusCircle
+import dev.marzahn.tabs.ui.common.UnscheduledRow
 import dev.marzahn.tabs.ui.common.TABULAR_FIGURES
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.home.formatAmountWithUnit
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.history_amount_archived
-import dev.marzahn.tabs.ui.resources.history_amount_not_scheduled
-import dev.marzahn.tabs.ui.resources.history_amount_not_scheduled_archived
 import dev.marzahn.tabs.ui.resources.history_dose_cd_coming
 import dev.marzahn.tabs.ui.resources.history_dose_cd_due
 import dev.marzahn.tabs.ui.resources.history_dose_cd_missed
@@ -26,8 +24,6 @@ import dev.marzahn.tabs.ui.resources.history_dose_cd_taken
 import dev.marzahn.tabs.ui.resources.history_status_missed
 import dev.marzahn.tabs.ui.resources.history_status_skipped
 import dev.marzahn.tabs.ui.resources.history_status_taken
-import dev.marzahn.tabs.ui.resources.history_unscheduled_cd
-import dev.marzahn.tabs.ui.resources.ic_home_check
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -78,36 +74,14 @@ internal fun HistoryUnscheduledRow(
   is24Hour: Boolean,
   modifier: Modifier = Modifier,
 ) {
-  val label = entry.medication.displayLabel()
-  val baseAmount = formatAmountWithUnit(entry.amount, entry.medication.unit)
-  val subtitle = if (entry.medication.isArchived) {
-    stringResource(Res.string.history_amount_not_scheduled_archived, baseAmount)
-  } else {
-    stringResource(Res.string.history_amount_not_scheduled, baseAmount)
-  }
-  val timeText = formatClockTime(entry.takenAt.time, is24Hour)
-  val description = stringResource(Res.string.history_unscheduled_cd, label, baseAmount, timeText)
-
-  DoseRowCard(
-    label = label,
-    subtitle = subtitle,
-    description = description,
+  UnscheduledRow(
+    medication = entry.medication,
+    amount = entry.amount,
+    takenAt = entry.takenAt,
     shape = shape,
-    leadingIcon = {
-      FilledStatusCircle(
-        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        icon = Res.drawable.ic_home_check,
-      )
-    },
-    trailingStatus = {
-      Text(
-        text = stringResource(Res.string.history_status_taken, timeText),
-        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR_FIGURES),
-        color = MaterialTheme.colorScheme.secondary,
-        modifier = Modifier.padding(start = TabsTheme.spacing.medium),
-      )
-    },
+    is24Hour = is24Hour,
+    showArchived = true,
+    onClick = null,
     modifier = modifier,
   )
 }
