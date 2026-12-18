@@ -21,5 +21,8 @@ internal val MIGRATION_1_2 = object : Migration(1, 2) {
     connection.execSQL(
       "ALTER TABLE `schedules` ADD COLUMN `pattern_anchor_date` TEXT",
     )
+    connection.execSQL(
+      "ALTER TABLE `intakes` ADD COLUMN `logged_at_epoch_millis` INTEGER",
+    )
   }
 }

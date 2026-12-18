@@ -160,7 +160,7 @@ class TabsDatabaseMigrationTest {
 
     connection.prepare(
       """
-      SELECT id, medication_id, schedule_id, scheduled_at, kind, recorded_at_epoch_millis, amount
+      SELECT id, medication_id, schedule_id, scheduled_at, kind, recorded_at_epoch_millis, logged_at_epoch_millis, amount
       FROM intakes
       """.trimIndent(),
     ).use { stmt ->
@@ -171,7 +171,8 @@ class TabsDatabaseMigrationTest {
       assertEquals("2026-05-01T08:00", stmt.getText(3))
       assertEquals("Taken", stmt.getText(4))
       assertEquals(1777622700000L, stmt.getLong(5))
-      assertEquals("0.5", stmt.getText(6))
+      assertTrue(stmt.isNull(6))
+      assertEquals("0.5", stmt.getText(7))
       assertFalse(stmt.step())
     }
   }
@@ -232,6 +233,7 @@ class TabsDatabaseMigrationTest {
     assertEquals(med.id, intake.medicationId)
     assertEquals(DoseRef(schedule.id, LocalDateTime(2026, 5, 1, 8, 0)), intake.dose)
     assertEquals(Instant.parse("2026-05-01T08:05:00Z"), intake.takenAt)
+    assertEquals(Instant.parse("2026-05-01T08:05:00Z"), intake.recordedAt)
     assertEquals(Amount.parse("0.5"), intake.amount)
 
     val extra = unscheduled.record(med.id, Amount.parse("0.5"), Instant.parse("2026-05-02T11:00:00Z"))

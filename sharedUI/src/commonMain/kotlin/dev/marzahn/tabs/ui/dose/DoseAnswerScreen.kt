@@ -57,7 +57,12 @@ import dev.marzahn.tabs.ui.common.formatFullDate
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.common.stableKey
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
+import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.dose_answer_cancel
+import dev.marzahn.tabs.ui.resources.dose_answer_confirm
+import dev.marzahn.tabs.ui.resources.dose_answer_time_picker_future_error
+import dev.marzahn.tabs.ui.resources.dose_answer_time_picker_title
 import dev.marzahn.tabs.ui.resources.dose_answer_all_done_body
 import dev.marzahn.tabs.ui.resources.dose_answer_all_done_title
 import dev.marzahn.tabs.ui.resources.dose_answer_back
@@ -337,12 +342,19 @@ private fun ActiveDoseDialogs(
   callbacks: DoseAnswerCallbacks,
 ) {
   if (content.showTimePicker) {
-    TakenAtTimePickerDialog(
+    TabsTimePickerDialog(
+      title = stringResource(Res.string.dose_answer_time_picker_title),
       initialTime = content.takenAt,
       is24Hour = is24Hour,
-      showFutureError = content.timePickerError,
-      onConfirm = callbacks.onConfirmTakenTime,
+      confirmLabel = stringResource(Res.string.dose_answer_confirm),
+      cancelLabel = stringResource(Res.string.dose_answer_cancel),
       onDismiss = callbacks.onDismissTimePicker,
+      onConfirm = { picked -> callbacks.onConfirmTakenTime(picked.hour, picked.minute) },
+      errorText = if (content.timePickerError) {
+        stringResource(Res.string.dose_answer_time_picker_future_error)
+      } else {
+        null
+      },
     )
   }
   val editingItem = content.editingAmountFor?.let { ref ->

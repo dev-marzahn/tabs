@@ -202,6 +202,7 @@ class DosesTest {
         dose = firstDose.ref,
         takenAt = Instant.parse("2026-05-01T07:55:00Z"),
         amount = Amount.parse("0.25"),
+        recordedAt = clock.current,
       ),
     )
 
@@ -244,6 +245,7 @@ class DosesTest {
         dose = gapDose.ref,
         takenAt = threeAmEdt,
         amount = gapDose.amount,
+        recordedAt = threeAmEdt,
       ),
     )
 
@@ -256,6 +258,7 @@ class DosesTest {
         dose = boundaryDose.ref,
         takenAt = threeAmEdt,
         amount = boundaryDose.amount,
+        recordedAt = threeAmEdt,
       ),
     )
 
@@ -382,6 +385,7 @@ class DosesTest {
         dose = firstRef,
         takenAt = Instant.parse("2026-05-01T08:02:00Z"),
         amount = Amount.parse("0.5"),
+        recordedAt = clock.current,
       ),
     )
 

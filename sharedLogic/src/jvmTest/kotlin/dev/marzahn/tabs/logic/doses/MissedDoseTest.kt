@@ -273,6 +273,7 @@ class MissedDoseTest {
           dose = dose.ref,
           takenAt = Instant.parse("2026-04-30T23:59:59Z"),
           amount = dose.amount,
+          recordedAt = clock.current,
         ),
       )
     }
@@ -283,6 +284,7 @@ class MissedDoseTest {
           dose = dose.ref,
           takenAt = Instant.parse("2026-05-01T10:01:00Z"),
           amount = dose.amount,
+          recordedAt = clock.current,
         ),
       )
     }
@@ -293,6 +295,7 @@ class MissedDoseTest {
           dose = dose.ref,
           takenAt = Instant.parse("2026-05-01T08:05:00Z"),
           amount = dose.amount,
+          recordedAt = clock.current,
         ),
       )
     }
@@ -303,6 +306,7 @@ class MissedDoseTest {
           dose = DoseRef(scheduleId = 999L, scheduledAt = dose.scheduledAt),
           takenAt = Instant.parse("2026-05-01T08:05:00Z"),
           amount = dose.amount,
+          recordedAt = clock.current,
         ),
       )
     }

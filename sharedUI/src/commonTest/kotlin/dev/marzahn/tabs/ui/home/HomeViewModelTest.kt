@@ -18,6 +18,7 @@ import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
+import dev.marzahn.tabs.ui.common.DoseDisplayState
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissionState
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
 import dev.marzahn.tabs.ui.test.FakeClock
@@ -112,16 +113,16 @@ class HomeViewModelTest {
 
     val morningGroup = scheduleBody.groups[1]
     assertFalse(morningGroup.hasDueDose)
-    assertEquals(HomeDoseState.Taken(LocalTime(8, 3)), morningGroup.doses[0].state)
-    assertEquals(HomeDoseState.Skipped, morningGroup.doses[1].state)
+    assertEquals(DoseDisplayState.Taken(LocalDateTime(2026, 12, 15, 8, 3)), morningGroup.doses[0].state)
+    assertEquals(DoseDisplayState.Skipped, morningGroup.doses[1].state)
 
     val noonGroup = scheduleBody.groups[2]
     assertTrue(noonGroup.hasDueDose)
-    assertEquals(HomeDoseState.Due, noonGroup.doses[0].state)
+    assertEquals(DoseDisplayState.Due, noonGroup.doses[0].state)
 
     val eveningGroup = scheduleBody.groups[3]
     assertFalse(eveningGroup.hasDueDose)
-    assertEquals(HomeDoseState.Coming, eveningGroup.doses[0].state)
+    assertEquals(DoseDisplayState.Coming, eveningGroup.doses[0].state)
 
     assertEquals(3, scheduleBody.nextMedications.size)
     assertEquals("Sampline", scheduleBody.nextMedications[0].medication.name)
@@ -174,7 +175,7 @@ class HomeViewModelTest {
     val viewModel = createViewModel()
     val before = awaitContent(viewModel)
     val beforeGroup = (before.body as HomeBody.Schedule).groups.single()
-    assertEquals(HomeDoseState.Coming, beforeGroup.doses.single().state)
+    assertEquals(DoseDisplayState.Coming, beforeGroup.doses.single().state)
     assertFalse(beforeGroup.hasDueDose)
 
     clock.now = LocalDateTime(2026, 12, 15, 8, 0).toInstant(utc)
@@ -183,7 +184,7 @@ class HomeViewModelTest {
 
     val atEight = awaitContent(viewModel)
     val atEightGroup = (atEight.body as HomeBody.Schedule).groups.single()
-    assertEquals(HomeDoseState.Due, atEightGroup.doses.single().state)
+    assertEquals(DoseDisplayState.Due, atEightGroup.doses.single().state)
     assertTrue(atEightGroup.hasDueDose)
 
     clock.now = LocalDateTime(2026, 12, 16, 0, 0).toInstant(utc)
@@ -194,7 +195,7 @@ class HomeViewModelTest {
     assertEquals(LocalDate(2026, 12, 16), afterMidnight.today)
     val nextDayGroup = (afterMidnight.body as HomeBody.Schedule).groups.single()
     assertEquals(LocalDate(2026, 12, 16), nextDayGroup.dueAt.date)
-    assertEquals(HomeDoseState.Coming, nextDayGroup.doses.single().state)
+    assertEquals(DoseDisplayState.Coming, nextDayGroup.doses.single().state)
   }
 
   @Test
@@ -220,6 +221,7 @@ class HomeViewModelTest {
         dose = todayDose.ref,
         takenAt = Instant.parse("2026-03-28T01:30:00Z"),
         amount = todayDose.amount,
+        recordedAt = clock.now,
       ),
     )
 
@@ -445,13 +447,13 @@ class HomeViewModelTest {
     testScope.runCurrent()
     val afterSkip = awaitContent(viewModel)
     val skippedItem = (afterSkip.body as HomeBody.Schedule).groups.first().doses.first()
-    assertEquals(HomeDoseState.Skipped, skippedItem.state)
+    assertEquals(DoseDisplayState.Skipped, skippedItem.state)
 
     viewModel.doseSheet.open(skippedItem)
     viewModel.doseSheet.clearAnswer()
     testScope.runCurrent()
     val afterClear = awaitContent(viewModel)
-    assertEquals(HomeDoseState.Due, (afterClear.body as HomeBody.Schedule).groups.first().doses.first().state)
+    assertEquals(DoseDisplayState.Due, (afterClear.body as HomeBody.Schedule).groups.first().doses.first().state)
   }
 
   @Test
@@ -656,6 +658,7 @@ class HomeViewModelTest {
         dose = examplinMorning.dose.ref,
         takenAt = LocalDateTime(today, LocalTime(8, 3)).toInstant(utc),
         amount = Amount.parse("1"),
+        recordedAt = LocalDateTime(today, LocalTime(8, 3)).toInstant(utc),
       ),
     )
     intakes.record(

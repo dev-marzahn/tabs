@@ -59,7 +59,8 @@ class ReminderCoordinator(
 
   suspend fun onTakeAll(dueAt: LocalDateTime) {
     answerAll(dueAt) { dose, answeredAt ->
-      Intake.Taken(
+      Intake.Taken.recordedNow(
+        clock = clock,
         medicationId = dose.medication.id,
         dose = dose.ref,
         takenAt = answeredAt,

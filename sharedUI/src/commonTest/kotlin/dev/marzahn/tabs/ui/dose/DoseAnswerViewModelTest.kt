@@ -89,6 +89,7 @@ class DoseAnswerViewModelTest {
         dose = firstRef,
         takenAt = nowInstant,
         amount = Amount.parse("1"),
+        recordedAt = nowInstant,
       ),
     )
 
@@ -150,6 +151,7 @@ class DoseAnswerViewModelTest {
     val recorded = assertIs<Intake.Taken>(intakeRepository.getAll().single())
     assertEquals(Amount.parse("0.5"), recorded.amount)
     assertEquals(LocalDateTime(2026, 12, 15, 7, 55).toInstant(timeZone), recorded.takenAt)
+    assertEquals(nowInstant, recorded.recordedAt)
   }
 
   @Test
@@ -191,6 +193,7 @@ class DoseAnswerViewModelTest {
 
     val recorded = assertIs<Intake.Taken>(intakeRepository.getAll().single())
     assertEquals(LocalDateTime(2026, 12, 14, 23, 52).toInstant(timeZone), recorded.takenAt)
+    assertEquals(LocalDateTime(2026, 12, 15, 0, 5).toInstant(timeZone), recorded.recordedAt)
   }
 
   @Test
@@ -221,6 +224,7 @@ class DoseAnswerViewModelTest {
     val recorded = assertIs<Intake.Taken>(intakeRepository.getAll().single())
     assertEquals(Amount.parse("0.5"), recorded.amount)
     assertEquals(LocalDateTime(2026, 12, 15, 7, 55).toInstant(timeZone), recorded.takenAt)
+    assertEquals(nowInstant, recorded.recordedAt)
   }
 
   @Test
@@ -291,6 +295,7 @@ class DoseAnswerViewModelTest {
         dose = dose1,
         takenAt = earlierTake,
         amount = Amount.parse("1"),
+        recordedAt = earlierTake,
       ),
     )
     val viewModel = createViewModel()
@@ -306,8 +311,11 @@ class DoseAnswerViewModelTest {
     val taken2 = assertIs<Intake.Taken>(byRef[dose2])
     assertEquals(Amount.parse("5"), taken2.amount)
     assertEquals(LocalDateTime(2026, 12, 15, 8, 2).toInstant(timeZone), taken2.takenAt)
+    assertEquals(nowInstant, taken2.recordedAt)
     val taken3 = assertIs<Intake.Taken>(byRef[dose3])
     assertEquals(Amount.parse("1"), taken3.amount)
+    assertEquals(LocalDateTime(2026, 12, 15, 8, 2).toInstant(timeZone), taken3.takenAt)
+    assertEquals(nowInstant, taken3.recordedAt)
     assertEquals(DoseAnswerContentState.AllAnswered, viewModel.uiState.value.content)
   }
 
@@ -321,6 +329,7 @@ class DoseAnswerViewModelTest {
         dose = dose1,
         takenAt = nowInstant,
         amount = Amount.parse("1"),
+        recordedAt = nowInstant,
       ),
     )
     val viewModel = createViewModel()
@@ -400,6 +409,7 @@ class DoseAnswerViewModelTest {
         dose = dose1,
         takenAt = LocalDateTime(2026, 12, 15, 7, 55).toInstant(timeZone),
         amount = Amount.parse("1"),
+        recordedAt = nowInstant,
       ),
     )
     val viewModel = createViewModel()
