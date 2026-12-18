@@ -154,7 +154,7 @@ class ReminderCoordinator(
     val zone = timeZoneProvider.current()
     val reconciled = reconcileActiveReminders(now, zone)
     reconciled
-      .filter { it.dosesChanged }
+      .filter { it.reminder.phase.isVisible }
       .forEach { it.repost(notifier) }
     val activeReminders = reconciled.map { it.reminder }
     stateStore.writeAll(activeReminders)
