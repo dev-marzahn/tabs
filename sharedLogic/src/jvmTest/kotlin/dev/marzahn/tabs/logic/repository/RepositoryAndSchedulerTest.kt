@@ -402,6 +402,17 @@ class RepositoryAndSchedulerTest {
     assertEquals(listOf(saved.schedule), schedules.getForMedication(saved.medication.id))
   }
 
+  private class TestFixture(
+    val clock: FakeClock,
+    val scheduler: FakeReminderScheduler,
+    val medications: MedicationRepository,
+    val schedules: ScheduleRepository,
+    val intakes: IntakeRepository,
+    val doses: Doses,
+  )
+}
+
+class MedicationWithScheduleFailureTest {
   @Test
   fun insertMedicationWithScheduleRollsBackMedicationWhenTimesInsertFails() = runBlocking {
     val db = createInMemoryTabsDatabase()
@@ -483,13 +494,4 @@ class RepositoryAndSchedulerTest {
       db.close()
     }
   }
-
-  private class TestFixture(
-    val clock: FakeClock,
-    val scheduler: FakeReminderScheduler,
-    val medications: MedicationRepository,
-    val schedules: ScheduleRepository,
-    val intakes: IntakeRepository,
-    val doses: Doses,
-  )
 }
