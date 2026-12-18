@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.android.reminders
 
 import android.app.Notification
+import android.app.NotificationChannel
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.test.core.app.ApplicationProvider
@@ -92,7 +93,7 @@ class AndroidReminderNotifierInstrumentedTest {
   }
 
   @Test
-  fun restorationSuppressesAlertsEvenWhenTheShadeIsEmptyButRepeatsCanRing() {
+  fun restorationSetsSummaryOnlyAlertPolicyAndRepeatsAllowAllAlerts() {
     notifier.show(single, snoozed = false, alert = false)
     val restored = shade.current()
     assertEquals(Notification.GROUP_ALERT_SUMMARY, restored.groupAlertBehavior)
@@ -140,7 +141,9 @@ class AndroidReminderNotifierInstrumentedTest {
   private inner class TestShade : ReminderShade {
     private val posted = mutableMapOf<Int, Notification>()
 
-    override fun ensureChannel(channel: android.app.NotificationChannel) = Unit
+    override fun canPost(): Boolean = true
+
+    override fun ensureChannel(channel: NotificationChannel) = Unit
 
     override fun active(id: Int): Notification? = posted[id]
 

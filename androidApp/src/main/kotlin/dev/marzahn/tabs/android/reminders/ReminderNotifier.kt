@@ -19,6 +19,7 @@ interface ReminderNotifier {
 }
 
 internal interface ReminderShade {
+  fun canPost(): Boolean
   fun ensureChannel(channel: NotificationChannel)
   fun active(id: Int): Notification?
   fun post(id: Int, notification: Notification)
@@ -33,12 +34,11 @@ private class AndroidReminderShade(private val context: Context) : ReminderShade
   override fun active(id: Int): Notification? =
     manager.activeNotifications.firstOrNull { it.id == id }?.notification
 
-  override fun post(id: Int, notification: Notification) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-      context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-    ) return
-    manager.notify(id, notification)
-  }
+  override fun canPost(): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+      context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+  override fun post(id: Int, notification: Notification) = manager.notify(id, notification)
 
   override fun cancel(id: Int) = manager.cancel(id)
 }
@@ -63,6 +63,7 @@ class AndroidReminderNotifier internal constructor(
   }
 
   override fun show(group: ReminderGroup, snoozed: Boolean, alert: Boolean) {
+    if (!shade.canPost()) return
     val id = ReminderIntents.notificationId(group.dueAt)
     val content = formatter.format(group, snoozed, is24Hour = is24HourFormat())
     if (!alert && shade.active(id)?.let(::extractNotificationContent) == content) return
