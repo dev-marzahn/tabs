@@ -22,7 +22,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -30,9 +29,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,20 +41,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.ui.common.ReminderSnackbarCallbacks
+import dev.marzahn.tabs.ui.common.ScreenTopBar
+import dev.marzahn.tabs.ui.common.TopBarAction
 import dev.marzahn.tabs.ui.common.runReminderSnackbar
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.common.showReminderSnackbar
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.common_retry
-import dev.marzahn.tabs.ui.resources.ic_dose_back
+import dev.marzahn.tabs.ui.resources.ic_addmed_info
 import dev.marzahn.tabs.ui.resources.ic_home_add
 import dev.marzahn.tabs.ui.resources.ic_medication
 import dev.marzahn.tabs.ui.resources.medications_archived_header
-import dev.marzahn.tabs.ui.resources.medications_back_content_description
+import dev.marzahn.tabs.ui.resources.about_title
 import dev.marzahn.tabs.ui.resources.medications_empty_add_button
 import dev.marzahn.tabs.ui.resources.medications_empty_body
 import dev.marzahn.tabs.ui.resources.medications_empty_title
@@ -75,6 +73,7 @@ import dev.marzahn.tabs.ui.addmedication.EditMedicationSnackbarEffect
 @Composable
 fun MedicationsScreen(
   onBack: () -> Unit,
+  onOpenAbout: () -> Unit,
   onEditMedication: (Long) -> Unit,
   onAddMedication: () -> Unit,
   modifier: Modifier = Modifier,
@@ -89,6 +88,7 @@ fun MedicationsScreen(
     restoreNotice = restoreNotice,
     is24Hour = is24Hour,
     onBack = onBack,
+    onOpenAbout = onOpenAbout,
     onEditMedication = onEditMedication,
     onAddMedication = onAddMedication,
     onRestore = viewModel::restore,
@@ -106,6 +106,7 @@ internal fun MedicationsScreenContent(
   restoreNotice: RestoreNotice?,
   is24Hour: Boolean,
   onBack: () -> Unit,
+  onOpenAbout: () -> Unit,
   onEditMedication: (Long) -> Unit,
   onAddMedication: () -> Unit,
   onRestore: (Medication) -> Unit,
@@ -132,8 +133,8 @@ internal fun MedicationsScreenContent(
     containerColor = MaterialTheme.colorScheme.surface,
     contentWindowInsets = WindowInsets.safeDrawing,
     topBar = {
-      if (uiState !is MedicationsUiState.Loading) {
-        MedicationsTopBar(onBack = onBack, scrollBehavior = scrollBehavior)
+      ScreenTopBar(Res.string.medications_title, onBack, scrollBehavior) {
+        TopBarAction(Res.drawable.ic_addmed_info, Res.string.about_title, onOpenAbout)
       }
     },
     snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -203,39 +204,6 @@ private suspend fun SnackbarHostState.showRestoreSnackbar(
     retryLabel = retryLabel,
     show = this::showReminderSnackbar,
     callbacks = callbacks,
-  )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun MedicationsTopBar(
-  onBack: () -> Unit,
-  scrollBehavior: TopAppBarScrollBehavior,
-) {
-  TopAppBar(
-    title = {
-      Text(
-        text = stringResource(Res.string.medications_title),
-        style = MaterialTheme.typography.titleLarge,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-    },
-    navigationIcon = {
-      IconButton(onClick = onBack) {
-        Icon(
-          painter = painterResource(Res.drawable.ic_dose_back),
-          contentDescription = stringResource(Res.string.medications_back_content_description),
-        )
-      }
-    },
-    colors = TopAppBarDefaults.topAppBarColors(
-      containerColor = MaterialTheme.colorScheme.surface,
-      scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-      titleContentColor = MaterialTheme.colorScheme.onSurface,
-      navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-    ),
-    scrollBehavior = scrollBehavior,
   )
 }
 

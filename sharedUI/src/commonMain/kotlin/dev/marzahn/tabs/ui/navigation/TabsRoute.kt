@@ -27,6 +27,9 @@ data object FirstRun : TabsRoute
 data object Medications : TabsRoute
 
 @Serializable
+data object About : TabsRoute
+
+@Serializable
 data class EditMedication(val medicationId: Long) : TabsRoute
 
 @Serializable
@@ -46,6 +49,7 @@ val tabsBackStackConfiguration: SavedStateConfiguration = SavedStateConfiguratio
       subclass(DoseAnswer::class)
       subclass(FirstRun::class)
       subclass(Medications::class)
+      subclass(About::class)
       subclass(EditMedication::class)
       subclass(LogIntake::class)
       subclass(EditIntake::class)

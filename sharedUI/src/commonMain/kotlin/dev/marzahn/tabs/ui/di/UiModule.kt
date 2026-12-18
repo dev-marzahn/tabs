@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.ui.di
 
+import dev.marzahn.tabs.ui.about.aboutUiModule
 import dev.marzahn.tabs.ui.addmedication.addMedicationUiModule
 import dev.marzahn.tabs.ui.dose.doseAnswerUiModule
 import dev.marzahn.tabs.ui.firstrun.firstRunUiModule
@@ -14,6 +15,7 @@ import org.koin.dsl.module
 val uiModule = module {
   singleOf(::TabsNavigator)
   includes(
+    aboutUiModule,
     addMedicationUiModule,
     doseAnswerUiModule,
     firstRunUiModule,

@@ -39,5 +39,6 @@
     <string name="common_month_full_dec">December</string>
     <string name="common_date_short">%1$d %2$s %3$d</string>
     <string name="common_date_day_month">%1$d %2$s</string>
+    <string name="common_back_content_description">Back</string>
     <string name="common_retry">Try again</string>
 </resources>
