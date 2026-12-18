@@ -465,8 +465,8 @@ class AddMedicationViewModelTest {
   }
 
   private fun createHarness(): TestHarness {
-    val medicationDao = InMemoryMedicationDao()
     val scheduleDao = InMemoryScheduleDao()
+    val medicationDao = InMemoryMedicationDao(scheduleDao)
     val intakeDao = InMemoryIntakeDao()
     val tx = InMemoryTransactionRunner(medicationDao, scheduleDao)
     val reminderScheduler = FakeReminderScheduler()

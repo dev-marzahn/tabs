@@ -207,6 +207,7 @@ class EmptyTodayInstrumentedTest {
   }
 
   private object EmptyMedicationDao : MedicationDao {
+    override fun observeWithSchedules() = flowOf(emptyList<Nothing>())
     override suspend fun insert(entity: MedicationEntity): Long = 1L
     override suspend fun updateDetails(
       id: Long,

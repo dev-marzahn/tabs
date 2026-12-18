@@ -102,6 +102,8 @@ internal class FakeReminderNotifier(
 }
 
 internal class FakeMedicationDao : MedicationDao {
+  override fun observeWithSchedules(): Nothing = error("Not used by reminders")
+
   private var nextId = 1L
   private val items = mutableListOf<MedicationEntity>()
   private val state = MutableStateFlow<List<MedicationEntity>>(emptyList())

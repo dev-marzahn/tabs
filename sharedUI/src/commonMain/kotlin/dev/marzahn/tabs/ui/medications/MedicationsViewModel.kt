@@ -5,12 +5,11 @@ import androidx.lifecycle.viewModelScope
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Medication
-import dev.marzahn.tabs.logic.model.Schedule
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import dev.marzahn.tabs.logic.reminders.tryReschedule
 import dev.marzahn.tabs.logic.repository.MedicationRepository
+import dev.marzahn.tabs.logic.repository.MedicationWithActiveSchedule
 import dev.marzahn.tabs.logic.repository.RestoreMedicationResult
-import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,7 +27,6 @@ import kotlin.time.Clock
 
 class MedicationsViewModel(
   private val medicationRepository: MedicationRepository,
-  private val scheduleRepository: ScheduleRepository,
   private val doses: Doses,
   private val reminderScheduler: ReminderScheduler,
   private val clock: Clock,
@@ -38,12 +36,10 @@ class MedicationsViewModel(
   private val noticeQueue = MutableStateFlow<List<RestoreNotice>>(emptyList())
 
   val uiState: StateFlow<MedicationsUiState> = combine(
-    medicationRepository.observeAll(),
-    scheduleRepository.observeAll(),
+    medicationRepository.medicationsWithActiveSchedules,
     restoringIds,
-  ) { medications, schedules, restoring ->
-    buildContentState(medications, schedules, restoring)
-  }
+    ::buildContentState,
+  )
     .catch { emit(MedicationsUiState.Error) }
     .stateIn(viewModelScope, SharingStarted.Eagerly, MedicationsUiState.Loading)
 
@@ -134,29 +130,21 @@ class MedicationsViewModel(
     clock.now().toLocalDateTime(timeZoneProvider.current()).date
 
   private fun buildContentState(
-    medications: List<Medication>,
-    schedules: List<Schedule>,
+    medications: List<MedicationWithActiveSchedule>,
     restoring: Set<Long>,
   ): MedicationsUiState {
     val timeZone = timeZoneProvider.current()
-    val activeSchedulesByMedication = schedules
-      .filter { it.isActive }
-      .associateBy { it.medicationId }
-
-    val sortedMedications = medications.sortedWith(MedicationNameComparator)
+    val sortedMedications = medications.sortedWith(compareBy(MedicationNameComparator) { it.medication })
     val active = mutableListOf<ActiveMedicationItem>()
     val archived = mutableListOf<ArchivedMedicationItem>()
 
-    for (medication in sortedMedications) {
+    for ((medication, activeSchedule) in sortedMedications) {
       val archivedAt = medication.archivedAt
       if (archivedAt == null) {
         val schedule = if (medication.isAsNeeded) {
           ActiveMedicationSchedule.AsNeeded
         } else {
-          val activeSchedule = checkNotNull(activeSchedulesByMedication[medication.id]) {
-            "Active scheduled medication ${medication.id} has no active schedule"
-          }
-          ActiveMedicationSchedule.Scheduled(activeSchedule)
+          ActiveMedicationSchedule.Scheduled(checkNotNull(activeSchedule))
         }
         active += ActiveMedicationItem(medication = medication, schedule = schedule)
       } else {

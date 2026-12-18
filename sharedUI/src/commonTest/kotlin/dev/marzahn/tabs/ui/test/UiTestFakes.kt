@@ -5,6 +5,7 @@ import dev.marzahn.tabs.logic.database.IntakeDao
 import dev.marzahn.tabs.logic.database.IntakeEntity
 import dev.marzahn.tabs.logic.database.MedicationDao
 import dev.marzahn.tabs.logic.database.MedicationEntity
+import dev.marzahn.tabs.logic.database.MedicationWithSchedules
 import dev.marzahn.tabs.logic.database.ScheduleDao
 import dev.marzahn.tabs.logic.database.ScheduleEntity
 import dev.marzahn.tabs.logic.database.ScheduleTimeEntity
@@ -14,6 +15,7 @@ import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -52,7 +54,14 @@ internal class InMemoryTransactionRunner(
   }
 }
 
-internal class InMemoryMedicationDao : MedicationDao {
+internal class InMemoryMedicationDao(
+  private val schedules: InMemoryScheduleDao,
+) : MedicationDao {
+  override fun observeWithSchedules() = combine(observeAll(), schedules.observeAll()) { _, _ ->
+    val byMedication = schedules.getAll().groupBy { it.schedule.medicationId }
+    getAll().map { MedicationWithSchedules(it, byMedication[it.id].orEmpty()) }
+  }
+
   private var nextId = 1L
   private val rows = MutableStateFlow<List<MedicationEntity>>(emptyList())
   var failObserve: Boolean = false

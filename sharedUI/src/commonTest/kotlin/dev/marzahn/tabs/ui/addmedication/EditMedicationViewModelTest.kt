@@ -598,7 +598,8 @@ class EditMedicationViewModelTest {
   }
 
   private fun createHarness(failReadOnGetById: Boolean = false): EditHarness {
-    val baseMedicationDao = InMemoryMedicationDao()
+    val scheduleDao = InMemoryScheduleDao()
+    val baseMedicationDao = InMemoryMedicationDao(scheduleDao)
     val medicationDao: dev.marzahn.tabs.logic.database.MedicationDao = if (failReadOnGetById) {
       object : dev.marzahn.tabs.logic.database.MedicationDao by baseMedicationDao {
         override suspend fun getById(id: Long) = error("read failure")
@@ -606,7 +607,6 @@ class EditMedicationViewModelTest {
     } else {
       baseMedicationDao
     }
-    val scheduleDao = InMemoryScheduleDao()
     val intakeDao = InMemoryIntakeDao()
     val tx = InMemoryTransactionRunner(baseMedicationDao, scheduleDao)
     val reminderScheduler = FakeReminderScheduler()

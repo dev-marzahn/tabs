@@ -75,8 +75,8 @@ class HistoryViewModelTest {
     val clock = FakeClock(now)
     val scheduler = FakeReminderScheduler()
     val timeZoneProvider = TimeZoneProvider { utc }
-    val medDao = InMemoryMedicationDao()
     val schedDao = InMemoryScheduleDao()
+    val medDao = InMemoryMedicationDao(schedDao)
     val intakeDao = InMemoryIntakeDao()
     val tx = InMemoryTransactionRunner(medDao, schedDao)
     val versioning = ScheduleVersioning(schedDao)

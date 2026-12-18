@@ -51,6 +51,8 @@ internal suspend fun writeMedicationDetails(
   return updated
 }
 
+data class MedicationWithActiveSchedule(val medication: Medication, val schedule: Schedule?)
+
 data class ArchivedMedication(val medication: Medication, val remindersUpdated: Boolean)
 
 data class DeletedMedication(val remindersUpdated: Boolean)
@@ -86,6 +88,14 @@ class MedicationRepository(
 
   fun observeAll(): Flow<List<Medication>> =
     medicationDao.observeAll().map { entities -> entities.map { it.toDomain() } }
+
+  val medicationsWithActiveSchedules: Flow<List<MedicationWithActiveSchedule>>
+    get() = medicationDao.observeWithSchedules().map { rows ->
+      rows.map { row ->
+        val active = row.schedules.singleOrNull { it.schedule.effectiveUntilEpochMillis == null }
+        MedicationWithActiveSchedule(row.medication.toDomain(), active?.toDomain())
+      }
+    }
 
   fun observeActive(): Flow<List<Medication>> =
     medicationDao.observeActive().map { entities -> entities.map { it.toDomain() } }

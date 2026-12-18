@@ -443,8 +443,8 @@ class IntakeFormViewModelTest {
   private fun at(time: LocalTime) = LocalDateTime(today, time).toInstant(utc)
 
   private fun withHarness(zone: TimeZone = utc, block: suspend TestHarness.() -> Unit) = runTest(testDispatcher) {
-    val medicationDao = InMemoryMedicationDao()
     val scheduleDao = InMemoryScheduleDao()
+    val medicationDao = InMemoryMedicationDao(scheduleDao)
     val intakeDao = InMemoryIntakeDao()
     val tx = InMemoryTransactionRunner(medicationDao, scheduleDao)
     val clock = FakeClock(now)

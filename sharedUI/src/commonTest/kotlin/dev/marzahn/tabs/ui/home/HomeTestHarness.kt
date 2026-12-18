@@ -51,8 +51,8 @@ internal fun runHomeTest(
   timeZone: TimeZone,
   block: suspend HomeTestHarness.() -> Unit,
 ) = runTest(dispatcher) {
-  val medicationDao = InMemoryMedicationDao()
   val scheduleDao = InMemoryScheduleDao()
+  val medicationDao = InMemoryMedicationDao(scheduleDao)
   val intakeDao = InMemoryIntakeDao()
   val tx = InMemoryTransactionRunner(medicationDao, scheduleDao)
   val clock = FakeClock(initialNow)

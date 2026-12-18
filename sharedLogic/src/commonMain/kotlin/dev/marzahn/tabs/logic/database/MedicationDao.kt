@@ -1,13 +1,26 @@
 package dev.marzahn.tabs.logic.database
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Relation
+import androidx.room.Transaction
 import dev.marzahn.tabs.logic.model.MedicationForm
 import kotlinx.coroutines.flow.Flow
 
+data class MedicationWithSchedules(
+  @Embedded val medication: MedicationEntity,
+  @Relation(parentColumn = "id", entityColumn = "medication_id", entity = ScheduleEntity::class)
+  val schedules: List<ScheduleWithTimes>,
+)
+
 @Dao
 interface MedicationDao {
+  @Transaction
+  @Query("SELECT * FROM medications")
+  fun observeWithSchedules(): Flow<List<MedicationWithSchedules>>
+
   @Insert
   suspend fun insert(entity: MedicationEntity): Long
 

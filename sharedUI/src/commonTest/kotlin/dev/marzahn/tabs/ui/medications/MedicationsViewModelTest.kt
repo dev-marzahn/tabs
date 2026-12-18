@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.ui.medications
 
+import dev.marzahn.tabs.logic.database.MedicationDao
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
@@ -19,6 +20,8 @@ import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
 import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -102,6 +105,24 @@ class MedicationsViewModelTest {
       listOf(LocalDate(2026, 3, 20), LocalDate(2026, 2, 2)),
       content.archived.map { it.archivedDate },
     )
+  }
+
+  @Test
+  fun archiveKeepsListLiveWhenScheduleChangeArrivesBeforeMedicationChange() = runTest(testDispatcher) {
+    val releaseArchive = CompletableDeferred<Unit>()
+    val harness = MedicationsTestHarness(releaseArchive = releaseArchive)
+    val medication = harness.addScheduled("Examplin", null, MedicationForm.Tablet, "tablet", LocalTime(8, 0))
+    val viewModel = harness.createViewModel()
+    assertEquals(medication.id, awaitContent(viewModel).active.single().medication.id)
+
+    harness.medicationRepository.archive(medication.id)
+    runCurrent()
+    releaseArchive.complete(Unit)
+    val archived = awaitContent(viewModel).archived.single().medication
+    assertEquals(medication.id, archived.id)
+
+    viewModel.restore(archived)
+    assertEquals(medication.id, awaitContent(viewModel).active.single().medication.id)
   }
 
   @Test
@@ -378,18 +399,23 @@ class MedicationsViewModelTest {
 private class MedicationsTestHarness(
   now: Instant = Instant.parse("2026-12-15T09:00:00Z"),
   timeZone: TimeZone = TimeZone.UTC,
+  releaseArchive: CompletableDeferred<Unit>? = null,
 ) {
   val clock = FakeClock(now)
   val timeZoneProvider = TimeZoneProvider { timeZone }
   val reminderScheduler = FakeReminderScheduler()
-  val medicationDao = InMemoryMedicationDao()
   val scheduleDao = InMemoryScheduleDao()
+  val medicationDao = InMemoryMedicationDao(scheduleDao)
   val intakeDao = InMemoryIntakeDao()
   private val transactionRunner = InMemoryTransactionRunner(medicationDao, scheduleDao)
   private val versioning = ScheduleVersioning(scheduleDao)
 
   val medicationRepository = MedicationRepository(
-    medicationDao = medicationDao,
+    medicationDao = object : MedicationDao by medicationDao {
+      override fun observeAll() = medicationDao.observeAll().onEach { rows ->
+        if (rows.any { it.archivedAtEpochMillis != null }) releaseArchive?.await()
+      }
+    },
     scheduleVersioning = versioning,
     intakeDao = intakeDao,
     transactionRunner = transactionRunner,
@@ -425,7 +451,6 @@ private class MedicationsTestHarness(
 
   fun createViewModel(): MedicationsViewModel = MedicationsViewModel(
     medicationRepository = medicationRepository,
-    scheduleRepository = scheduleRepository,
     doses = doses,
     reminderScheduler = reminderScheduler,
     clock = clock,

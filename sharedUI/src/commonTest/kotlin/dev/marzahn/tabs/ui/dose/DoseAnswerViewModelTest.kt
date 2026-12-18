@@ -514,9 +514,9 @@ class DoseAnswerViewModelTest {
     val clock: FakeClock,
     private val timeZone: TimeZone,
   ) {
-    private val rawMedicationDao = InMemoryMedicationDao()
-    val medicationDao = CountingMedicationDao(rawMedicationDao)
     val scheduleDao = InMemoryScheduleDao()
+    private val rawMedicationDao = InMemoryMedicationDao(scheduleDao)
+    val medicationDao = CountingMedicationDao(rawMedicationDao)
     val intakeDao = InMemoryIntakeDao()
     val gatedIntakeDao = GatedIntakeDao(intakeDao)
     private val tx = InMemoryTransactionRunner(rawMedicationDao, scheduleDao)
