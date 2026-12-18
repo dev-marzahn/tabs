@@ -8,6 +8,7 @@ import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.History
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.repository.IntakeRepository
+import dev.marzahn.tabs.logic.repository.MedicationEditor
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
@@ -27,6 +28,7 @@ val logicModule = module {
   single { ScheduleVersioning(get()) }
   single { ScheduleRepository(get(), get(), get(), get(), get(), get(), get()) }
   single { MedicationRepository(get(), get(), get(), get(), get(), get()) }
+  single { MedicationEditor(get(), get(), get(), get(), get(), get(), get(), get()) }
   single { IntakeRepository(get(), get(), get(), get(), get()) }
   single { UnscheduledIntakeRepository(get(), get(), get(), get(), get()) }
   single { Doses(get(), get(), get(), get(), get()) }

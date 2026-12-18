@@ -12,7 +12,7 @@ import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.resolveTakenDateTime
-import kotlinx.coroutines.CancellationException
+import dev.marzahn.tabs.ui.common.runCatchingNonCancellation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -333,16 +333,6 @@ class DoseAnswerViewModel(
     }
   }
 }
-
-@Suppress("TooGenericExceptionCaught")
-private inline fun <T> runCatchingNonCancellation(block: () -> T): Result<T> =
-  try {
-    Result.success(block())
-  } catch (cancelled: CancellationException) {
-    throw cancelled
-  } catch (error: Exception) {
-    Result.failure(error)
-  }
 
 private fun DoseAnswerInternalState.Loaded.effectiveTakeFor(
   status: DoseStatus,

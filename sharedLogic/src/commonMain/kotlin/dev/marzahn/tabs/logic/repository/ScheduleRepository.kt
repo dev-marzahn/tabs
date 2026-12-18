@@ -110,20 +110,13 @@ class ScheduleRepository(
     }
     val now = clock.now()
     val today = now.toLocalDateTime(timeZoneProvider.current()).date
-    if (endDate != null) {
-      require(endDate >= today) { "End date must not be before today" }
-    }
-    if (startDate != existing.startDate) {
-      require(existing.startDate > today) {
-        "Start date can only change while it is still to come"
-      }
-      require(startDate >= today) { "Start date must not be before today" }
-    }
-    val patternAnchorDate = when {
-      dayPattern != existing.dayPattern -> maxOf(startDate, today)
-      startDate != existing.startDate -> null
-      else -> existing.patternAnchorDate
-    }
+    val patternAnchorDate = validateAndAnchorScheduleEdit(
+      existing = existing,
+      dayPattern = dayPattern,
+      startDate = startDate,
+      endDate = endDate,
+      today = today,
+    )
     val saved = scheduleVersioning.replaceActive(
       existing = existing,
       times = times,

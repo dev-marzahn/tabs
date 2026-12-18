@@ -60,7 +60,7 @@ class TabsDatabaseMigrationTest {
   private val json = Json { ignoreUnknownKeys = true }
 
   @Test
-  fun milestone1SchemaMigratesToVersion2WithEveryMedicationScheduleAndIntakeUnchanged() = runBlocking {
+  fun milestone1SchemaMigratesToCurrentVersionWithEveryMedicationScheduleAndIntakeUnchanged() = runBlocking {
     val schemaFile = locateVersion1SchemaFile()
     val v1Statements = parseSchemaSqlStatements(schemaFile.readText())
     val tempDir = Files.createTempDirectory("tabs-migration-test").toFile()
@@ -118,7 +118,7 @@ class TabsDatabaseMigrationTest {
       """
       SELECT id, medication_id, day_pattern_type, weekdays_iso, interval_days,
              start_date, end_date, effective_from_epoch_millis,
-             effective_until_epoch_millis, closed_by_archive, pattern_anchor_date
+             effective_until_epoch_millis, closed_by_archive, pattern_anchor_date, retained_unit
       FROM schedules
       """.trimIndent(),
     ).use { stmt ->
@@ -134,6 +134,7 @@ class TabsDatabaseMigrationTest {
       assertTrue(stmt.isNull(8))
       assertEquals(0L, stmt.getLong(9))
       assertTrue(stmt.isNull(10))
+      assertTrue(stmt.isNull(11))
       assertFalse(stmt.step())
     }
   }
@@ -239,7 +240,7 @@ class TabsDatabaseMigrationTest {
     val extra = unscheduled.record(med.id, Amount.parse("0.5"), Instant.parse("2026-05-02T11:00:00Z"))
     assertNull(extra.dose)
     assertEquals(2, doses.forDate(LocalDate(2026, 5, 2), TimeZone.UTC).size)
-    assertTrue(medications.archive(med.id).isArchived)
+    assertTrue(medications.archive(med.id).medication.isArchived)
   }
 
   private fun seedVersion1Database(dbFile: File, statements: List<String>) {

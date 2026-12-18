@@ -50,6 +50,7 @@ data class Schedule(
   val effectiveFrom: Instant,
   val closed: ScheduleClosed? = null,
   val patternAnchorDate: LocalDate? = null,
+  val retainedUnit: String? = null,
 ) {
   val isActive: Boolean
     get() = closed == null

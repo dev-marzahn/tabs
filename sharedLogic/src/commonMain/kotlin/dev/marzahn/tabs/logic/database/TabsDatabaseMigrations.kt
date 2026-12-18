@@ -4,6 +4,12 @@ import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
+internal val MIGRATION_2_3 = object : Migration(2, 3) {
+  override fun migrate(connection: SQLiteConnection) {
+    connection.execSQL("ALTER TABLE `schedules` ADD COLUMN `retained_unit` TEXT")
+  }
+}
+
 internal val MIGRATION_1_2 = object : Migration(1, 2) {
   override fun migrate(connection: SQLiteConnection) {
     connection.execSQL(

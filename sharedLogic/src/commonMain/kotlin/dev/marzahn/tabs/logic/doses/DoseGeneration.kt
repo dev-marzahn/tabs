@@ -26,6 +26,13 @@ internal val doseOrder: Comparator<Dose> =
 internal fun List<Intake>.associateByDoseRef(): Map<DoseRef, Intake> =
   mapNotNull { intake -> intake.dose?.let { it to intake } }.toMap()
 
+internal data class DoseSlot(val medicationId: Long, val scheduledAt: LocalDateTime)
+
+private val Dose.slot get() = DoseSlot(medication.id, scheduledAt)
+
+internal fun Map<DoseRef, Intake>.answeredSlots(): Set<DoseSlot> =
+  entries.mapTo(mutableSetOf()) { (ref, intake) -> DoseSlot(intake.medicationId, ref.scheduledAt) }
+
 internal fun isScheduledAndActive(
   medication: Medication,
   schedule: Schedule,
@@ -88,13 +95,9 @@ internal fun dosesOn(
       dosesOnScheduledDate(medication, schedule, date, timeZone, intakesByRef, medicationArchiveCutoffs)
     }
   }
-  val answeredSlots = generated
-    .filter { intakesByRef[it.ref] != null }
-    .mapTo(mutableSetOf()) { it.medication.id to it.scheduledAt }
+  val answeredSlots = intakesByRef.answeredSlots()
   if (answeredSlots.isEmpty()) return generated
-  return generated.filter { dose ->
-    intakesByRef[dose.ref] != null || (dose.medication.id to dose.scheduledAt) !in answeredSlots
-  }
+  return generated.filter { it.ref in intakesByRef || it.slot !in answeredSlots }
 }
 
 internal fun earliestUnansweredDoses(
@@ -103,7 +106,7 @@ internal fun earliestUnansweredDoses(
   from: Instant,
   searchStart: LocalDate,
   timeZone: TimeZone,
-  intakesByRef: Map<DoseRef, Intake>,
+  answeredSlots: Set<DoseSlot>,
 ): List<Dose> {
   if (!isScheduledAndActive(medication, schedule)) return emptyList()
   var date = schedule.firstMatchingDateOnOrAfter(searchStart)
@@ -114,9 +117,9 @@ internal fun earliestUnansweredDoses(
       schedule = schedule,
       date = date,
       timeZone = timeZone,
-      intakesByRef = intakesByRef,
+      intakesByRef = emptyMap(),
       archiveCutoffs = emptyList(),
-    ).filter { dose -> dose.fireAt >= from && intakesByRef[dose.ref] == null }
+    ).filter { dose -> dose.fireAt >= from && dose.slot !in answeredSlots }
     if (unanswered.isNotEmpty()) {
       val minFireAt = unanswered.minOf { it.fireAt }
       result = unanswered.filter { it.fireAt == minFireAt }
@@ -171,7 +174,7 @@ internal fun dosesOnScheduledDate(
     val visible = hasIntake || isUnansweredDoseVisible(schedule, fireAt, missedAt, archiveCutoffs)
     if (!visible) return@mapIndexedNotNull null
     Dose(
-      medication = medication,
+      medication = schedule.retainedUnit?.let { medication.copy(unit = it) } ?: medication,
       scheduleId = schedule.id,
       scheduledAt = scheduledAt,
       fireAt = fireAt,

@@ -72,7 +72,9 @@ class ScheduleVersioning(
     endDate: LocalDate?,
     patternAnchorDate: LocalDate?,
     now: Instant,
+    previousUnit: String? = null,
   ): Schedule {
+    previousUnit?.let { scheduleDao.retainUnit(existing.medicationId, it) }
     val boundary = truncateToMinute(now) + 1.minutes
     val payload = buildPayload(
       medicationId = existing.medicationId,
@@ -118,6 +120,7 @@ class ScheduleVersioning(
 
   internal suspend fun replaceForUnitChange(
     medicationId: Long,
+    previousUnit: String,
     replacementAmountsByTime: Map<LocalTime, Amount>?,
     now: Instant,
   ): Boolean {
@@ -131,6 +134,7 @@ class ScheduleVersioning(
       active != null -> {
         replaceActive(
           existing = active,
+          previousUnit = previousUnit,
           times = reenterAmounts(active.times, replacementAmountsByTime),
           dayPattern = active.dayPattern,
           startDate = active.startDate,
@@ -141,9 +145,11 @@ class ScheduleVersioning(
         true
       }
       archived != null -> {
+        scheduleDao.retainUnit(medicationId, previousUnit)
         val replacementArchived = archived.copy(
           id = 0,
           times = reenterAmounts(archived.times, replacementAmountsByTime),
+          retainedUnit = null,
           effectiveFrom = now,
           closed = ScheduleClosed.ByArchive(now),
         )

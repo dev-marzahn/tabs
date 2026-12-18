@@ -414,6 +414,49 @@ class AddMedicationViewModelTest {
     collector.cancel()
   }
 
+  @Test
+  fun addingAsNeededMedicationSavesWithoutScheduleOrReminderAndPostsAsNeededNotice() = runTest(testDispatcher) {
+    val harness = createHarness()
+    val vm = harness.viewModel
+    val effects = mutableListOf<AddMedicationEffect>()
+    val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      vm.effects.collect { effects += it }
+    }
+
+    vm.onEvent(AddMedicationEvent.NameChanged("Samplex"))
+    vm.onEvent(AddMedicationEvent.StrengthChanged("200 mg"))
+    vm.onEvent(AddMedicationEvent.FormSelected(MedicationForm.Tablet))
+    vm.onEvent(AddMedicationEvent.ScheduleKindSelected(isAsNeeded = true))
+    assertTrue(vm.uiState.value.hasUnsavedChanges)
+
+    vm.onEvent(AddMedicationEvent.Save)
+    advanceUntilIdle()
+
+    assertEquals(listOf<AddMedicationEffect>(AddMedicationEffect.Saved), effects)
+    val saved = harness.medicationRepository.getAll().single()
+    assertEquals("Samplex", saved.name)
+    assertEquals("200 mg", saved.strength)
+    assertTrue(saved.isAsNeeded)
+    assertTrue(harness.scheduleRepository.getAll().isEmpty())
+    assertEquals(0, harness.reminderScheduler.rescheduleCalls)
+    val notice = assertNotNull(harness.savedNoticeHolder.notice.value)
+    assertEquals("Samplex", notice.medicationName)
+    assertNull(notice.nextDoseAt)
+    assertTrue(notice.isAsNeeded)
+    assertTrue(notice.reminderScheduled)
+    collector.cancel()
+  }
+
+  @Test
+  fun switchingToAsNeededCountsAsUnsavedChange() {
+    val vm = createHarness().viewModel
+    assertFalse(vm.uiState.value.hasUnsavedChanges)
+
+    vm.onEvent(AddMedicationEvent.ScheduleKindSelected(isAsNeeded = true))
+
+    assertTrue(vm.uiState.value.hasUnsavedChanges)
+  }
+
   private fun fillValidTablet(vm: AddMedicationViewModel) {
     vm.onEvent(AddMedicationEvent.NameChanged("Examplin"))
     vm.onEvent(AddMedicationEvent.FormSelected(MedicationForm.Tablet))
@@ -457,6 +500,7 @@ class AddMedicationViewModelTest {
     )
     val savedNoticeHolder = SavedMedicationNoticeHolder()
     val viewModel = AddMedicationViewModel(
+      medicationRepository = medicationRepository,
       scheduleRepository = scheduleRepository,
       doses = doses,
       clock = clock,

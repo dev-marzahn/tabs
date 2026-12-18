@@ -172,6 +172,17 @@ internal class FakeScheduleDao : ScheduleDao {
     refresh()
   }
 
+  override suspend fun retainUnit(medicationId: Long, unit: String) {
+    schedules.replaceAll { schedule ->
+      if (schedule.medicationId == medicationId && schedule.retainedUnit == null) {
+        schedule.copy(retainedUnit = unit)
+      } else {
+        schedule
+      }
+    }
+    refresh()
+  }
+
   override suspend fun closeScheduleForEdit(scheduleId: Long, effectiveUntilEpochMillis: Long) {
     val index = schedules.indexOfFirst { it.id == scheduleId }
     if (index >= 0) {

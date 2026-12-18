@@ -11,6 +11,7 @@ data class SavedMedicationNotice(
   val medicationName: String,
   val nextDoseAt: LocalDateTime?,
   val reminderScheduled: Boolean = true,
+  val isAsNeeded: Boolean = false,
 )
 
 class SavedMedicationNoticeHolder {
@@ -22,6 +23,7 @@ class SavedMedicationNoticeHolder {
     medicationName: String,
     nextDoseAt: LocalDateTime?,
     reminderScheduled: Boolean = true,
+    isAsNeeded: Boolean = false,
   ) {
     val id = nextId++
     _notice.value = SavedMedicationNotice(
@@ -29,6 +31,7 @@ class SavedMedicationNoticeHolder {
       medicationName = medicationName,
       nextDoseAt = nextDoseAt,
       reminderScheduled = reminderScheduled,
+      isAsNeeded = isAsNeeded,
     )
   }
 

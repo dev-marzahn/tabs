@@ -53,6 +53,8 @@ data class ScheduleEntity(
   val closedByArchive: Boolean = false,
   @ColumnInfo(name = "pattern_anchor_date")
   val patternAnchorDate: String? = null,
+  @ColumnInfo(name = "retained_unit")
+  val retainedUnit: String? = null,
 )
 
 @Entity(
@@ -116,6 +118,7 @@ internal fun ScheduleWithTimes.toDomain(): Schedule {
     effectiveFrom = Instant.fromEpochMilliseconds(schedule.effectiveFromEpochMillis),
     closed = closed,
     patternAnchorDate = schedule.patternAnchorDate?.let(LocalDate::parse),
+    retainedUnit = schedule.retainedUnit,
   )
 }
 
@@ -133,6 +136,7 @@ internal fun Schedule.toEntity(): ScheduleEntity {
     effectiveUntilEpochMillis = closed?.at?.toEpochMilliseconds(),
     closedByArchive = closed is ScheduleClosed.ByArchive,
     patternAnchorDate = patternAnchorDate?.toString(),
+    retainedUnit = retainedUnit,
   )
 }
 

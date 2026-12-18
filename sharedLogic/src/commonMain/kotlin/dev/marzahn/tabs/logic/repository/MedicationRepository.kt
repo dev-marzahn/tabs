@@ -24,6 +24,37 @@ data class MedicationDetailsUpdate(
   val replacementAmountsByTime: Map<LocalTime, Amount>? = null,
 )
 
+internal suspend fun writeMedicationDetails(
+  medicationDao: MedicationDao,
+  intakeDao: IntakeDao,
+  existing: Medication,
+  details: MedicationDetailsUpdate,
+): Medication {
+  val updated = existing.copy(
+    name = details.name,
+    strength = details.strength,
+    form = details.form,
+    unit = details.unit,
+  )
+  if (updated.unit != existing.unit) {
+    require(intakeDao.countForMedication(existing.id) == 0) {
+      "Medication unit cannot change once an intake is recorded"
+    }
+  }
+  medicationDao.updateDetails(
+    id = existing.id,
+    name = updated.name,
+    strength = updated.strength,
+    form = updated.form,
+    unit = updated.unit,
+  )
+  return updated
+}
+
+data class ArchivedMedication(val medication: Medication, val remindersUpdated: Boolean)
+
+data class DeletedMedication(val remindersUpdated: Boolean)
+
 sealed interface RestoreMedicationResult {
   data object MissingSchedule : RestoreMedicationResult
 
@@ -73,32 +104,15 @@ class MedicationRepository(
       val existing = requireNotNull(medicationDao.getById(medicationId)) {
         "Medication $medicationId not found"
       }.toDomain()
-      val candidate = existing.copy(
-        name = details.name,
-        strength = details.strength,
-        form = details.form,
-        unit = details.unit,
-      )
-      val unitChanged = candidate.unit != existing.unit
-      var needsReschedule = false
-      if (unitChanged) {
-        require(intakeDao.countForMedication(medicationId) == 0) {
-          "Medication unit cannot change once an intake is recorded"
-        }
-        needsReschedule = scheduleVersioning.replaceForUnitChange(
+      val updated = writeMedicationDetails(medicationDao, intakeDao, existing, details)
+      val needsReschedule = updated.unit != existing.unit &&
+        scheduleVersioning.replaceForUnitChange(
           medicationId = medicationId,
+          previousUnit = existing.unit,
           replacementAmountsByTime = details.replacementAmountsByTime,
           now = clock.now(),
         )
-      }
-      medicationDao.updateDetails(
-        id = medicationId,
-        name = candidate.name,
-        strength = candidate.strength,
-        form = candidate.form,
-        unit = candidate.unit,
-      )
-      candidate to needsReschedule
+      updated to needsReschedule
     }
     if (rescheduleNeeded) {
       reminderScheduler.reschedule()
@@ -106,7 +120,7 @@ class MedicationRepository(
     return updated
   }
 
-  suspend fun archive(medicationId: Long): Medication {
+  suspend fun archive(medicationId: Long): ArchivedMedication {
     val (archived, hadActiveSchedule) = transactionRunner.runInTransaction {
       val existing = requireNotNull(medicationDao.getById(medicationId)) {
         "Medication $medicationId not found"
@@ -119,10 +133,7 @@ class MedicationRepository(
       val closedSchedule = scheduleVersioning.closeActiveForArchive(medicationId, archivedAt)
       existing.copy(archivedAt = archivedAt) to closedSchedule
     }
-    if (hadActiveSchedule) {
-      reminderScheduler.reschedule()
-    }
-    return archived
+    return ArchivedMedication(archived, reminderScheduler.rescheduleIf(hadActiveSchedule))
   }
 
   suspend fun restore(medicationId: Long): RestoreMedicationResult {
@@ -148,7 +159,7 @@ class MedicationRepository(
     }
   }
 
-  suspend fun delete(medicationId: Long) {
+  suspend fun delete(medicationId: Long): DeletedMedication {
     val hadActiveSchedule = transactionRunner.runInTransaction {
       requireNotNull(medicationDao.getById(medicationId)) {
         "Medication $medicationId not found"
@@ -160,8 +171,9 @@ class MedicationRepository(
       medicationDao.deleteById(medicationId)
       hadActive
     }
-    if (hadActiveSchedule) {
-      reminderScheduler.reschedule()
-    }
+    return DeletedMedication(reminderScheduler.rescheduleIf(hadActiveSchedule))
   }
 }
+
+private suspend fun ReminderScheduler.rescheduleIf(remindersChanged: Boolean): Boolean =
+  !remindersChanged || tryReschedule()

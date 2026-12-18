@@ -11,6 +11,7 @@ import dev.marzahn.tabs.ui.common.formatNextDoseMessage
 import dev.marzahn.tabs.ui.common.runReminderSnackbar
 import dev.marzahn.tabs.ui.common.showReminderSnackbar
 import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.add_medication_saved_as_needed
 import dev.marzahn.tabs.ui.resources.add_medication_saved_date
 import dev.marzahn.tabs.ui.resources.add_medication_saved_no_next
 import dev.marzahn.tabs.ui.resources.add_medication_saved_reminder_failed
@@ -62,7 +63,9 @@ internal fun SavedMedicationSnackbarEffect(
   callbacks: SavedMedicationSnackbarCallbacks,
 ) {
   val currentCallbacks by rememberUpdatedState(callbacks)
-  val savedMessage = if (notice != null && today != null) {
+  val savedMessage = if (notice?.isAsNeeded == true) {
+    stringResource(Res.string.add_medication_saved_as_needed, notice.medicationName)
+  } else if (notice != null && today != null) {
     formatSavedMedicationMessage(
       medicationName = notice.medicationName,
       nextDoseAt = notice.nextDoseAt,

@@ -1,0 +1,285 @@
+package dev.marzahn.tabs.ui.addmedication
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.add_medication_when_as_needed
+import dev.marzahn.tabs.ui.resources.add_medication_when_as_needed_info
+import dev.marzahn.tabs.ui.resources.add_medication_when_help
+import dev.marzahn.tabs.ui.resources.add_medication_when_on_schedule
+import dev.marzahn.tabs.ui.resources.add_medication_when_section
+import dev.marzahn.tabs.ui.resources.edit_medication_archive_button
+import dev.marzahn.tabs.ui.resources.edit_medication_archive_help
+import dev.marzahn.tabs.ui.resources.edit_medication_delete_button
+import dev.marzahn.tabs.ui.resources.edit_medication_delete_help
+import dev.marzahn.tabs.ui.resources.edit_medication_section_archive
+import dev.marzahn.tabs.ui.resources.edit_medication_section_archive_or_delete
+import dev.marzahn.tabs.ui.resources.ic_addmed_delete
+import dev.marzahn.tabs.ui.resources.ic_addmed_info
+import dev.marzahn.tabs.ui.resources.ic_addmed_lock
+import dev.marzahn.tabs.ui.resources.ic_medications_archive
+import dev.marzahn.tabs.ui.theme.TabsTheme
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+
+private val ConnectedWhenButtonHeight = 44.dp
+private val InfoCardIconSize = 20.dp
+private val ActionButtonHeight = 40.dp
+private val ActionIconSize = 18.dp
+
+@Composable
+internal fun FormInfoCard(
+  text: String,
+  modifier: Modifier = Modifier,
+) {
+  val spacing = TabsTheme.spacing
+  Surface(
+    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    shape = MaterialTheme.shapes.largeIncreased,
+    modifier = modifier.fillMaxWidth(),
+  ) {
+    Row(
+      modifier = Modifier.padding(spacing.large),
+      horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+      verticalAlignment = Alignment.Top,
+    ) {
+      Icon(
+        painter = painterResource(Res.drawable.ic_addmed_info),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(InfoCardIconSize),
+      )
+      Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.weight(1f),
+      )
+    }
+  }
+}
+
+@Composable
+internal fun LockedFormField(
+  label: String,
+  value: String,
+  helpText: String?,
+  modifier: Modifier = Modifier,
+) {
+  OutlinedTextField(
+    value = value,
+    onValueChange = {},
+    readOnly = true,
+    singleLine = true,
+    shape = MaterialTheme.shapes.extraSmall,
+    label = { Text(label) },
+    trailingIcon = {
+      Icon(
+        painter = painterResource(Res.drawable.ic_addmed_lock),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    },
+    supportingText = helpText?.let { { Text(it) } },
+    modifier = modifier.fillMaxWidth(),
+  )
+}
+
+@Composable
+internal fun WhenSection(
+  isAsNeeded: Boolean,
+  onSelect: (Boolean) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val spacing = TabsTheme.spacing
+  Column(
+    modifier = modifier.fillMaxWidth(),
+    verticalArrangement = Arrangement.spacedBy(spacing.medium),
+  ) {
+    Text(
+      text = stringResource(Res.string.add_medication_when_section),
+      style = MaterialTheme.typography.titleSmall,
+      color = MaterialTheme.colorScheme.primary,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+      WhenButtonGroup(isAsNeeded = isAsNeeded, onSelect = onSelect)
+      Text(
+        text = stringResource(Res.string.add_medication_when_help),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+    if (isAsNeeded) {
+      FormInfoCard(text = stringResource(Res.string.add_medication_when_as_needed_info))
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun WhenButtonGroup(
+  isAsNeeded: Boolean,
+  onSelect: (Boolean) -> Unit,
+) {
+  val spacing = TabsTheme.spacing
+  val colors = ToggleButtonDefaults.toggleButtonColors(
+    containerColor = TabsTheme.colors.toggleContainer,
+    contentColor = MaterialTheme.colorScheme.onSurface,
+    checkedContainerColor = MaterialTheme.colorScheme.primary,
+    checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+  )
+  val padding = PaddingValues(horizontal = spacing.small, vertical = spacing.small)
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .height(IntrinsicSize.Min),
+    horizontalArrangement = Arrangement.spacedBy(spacing.hairline),
+  ) {
+    ToggleButton(
+      checked = !isAsNeeded,
+      onCheckedChange = { onSelect(false) },
+      shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+      colors = colors,
+      contentPadding = padding,
+      modifier = Modifier
+        .weight(1f)
+        .fillMaxHeight()
+        .heightIn(min = ConnectedWhenButtonHeight),
+    ) {
+      Text(
+        text = stringResource(Res.string.add_medication_when_on_schedule),
+        textAlign = TextAlign.Center,
+      )
+    }
+    ToggleButton(
+      checked = isAsNeeded,
+      onCheckedChange = { onSelect(true) },
+      shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+      colors = colors,
+      contentPadding = padding,
+      modifier = Modifier
+        .weight(1f)
+        .fillMaxHeight()
+        .heightIn(min = ConnectedWhenButtonHeight),
+    ) {
+      Text(
+        text = stringResource(Res.string.add_medication_when_as_needed),
+        textAlign = TextAlign.Center,
+      )
+    }
+  }
+}
+
+@Composable
+internal fun ArchiveDeleteSection(
+  canDelete: Boolean,
+  enabled: Boolean,
+  onArchive: () -> Unit,
+  onDelete: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val spacing = TabsTheme.spacing
+  val headingRes = if (canDelete) {
+    Res.string.edit_medication_section_archive_or_delete
+  } else {
+    Res.string.edit_medication_section_archive
+  }
+
+  Column(
+    modifier = modifier.fillMaxWidth(),
+    verticalArrangement = Arrangement.spacedBy(spacing.medium),
+  ) {
+    Text(
+      text = stringResource(headingRes),
+      style = MaterialTheme.typography.titleSmall,
+      color = MaterialTheme.colorScheme.primary,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
+      OutlinedButton(
+        onClick = onArchive,
+        enabled = enabled,
+        shape = CircleShape,
+        modifier = Modifier
+          .fillMaxWidth()
+          .heightIn(min = ActionButtonHeight),
+      ) {
+        Icon(
+          painter = painterResource(Res.drawable.ic_medications_archive),
+          contentDescription = null,
+          modifier = Modifier.size(ActionIconSize),
+        )
+        Spacer(Modifier.width(spacing.small))
+        Text(text = stringResource(Res.string.edit_medication_archive_button))
+      }
+      Text(
+        text = stringResource(Res.string.edit_medication_archive_help),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+    if (canDelete) {
+      DeleteMedicationBlock(enabled = enabled, onDelete = onDelete)
+    }
+  }
+}
+
+@Composable
+private fun DeleteMedicationBlock(
+  enabled: Boolean,
+  onDelete: () -> Unit,
+) {
+  val spacing = TabsTheme.spacing
+  Column(
+    modifier = Modifier.fillMaxWidth(),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(spacing.extraSmall),
+  ) {
+    TextButton(
+      onClick = onDelete,
+      enabled = enabled,
+      modifier = Modifier.heightIn(min = TabsTheme.sizes.minTouchTarget),
+    ) {
+      Icon(
+        painter = painterResource(Res.drawable.ic_addmed_delete),
+        contentDescription = null,
+        modifier = Modifier.size(ActionIconSize),
+      )
+      Spacer(Modifier.width(spacing.small))
+      Text(text = stringResource(Res.string.edit_medication_delete_button))
+    }
+    Text(
+      text = stringResource(Res.string.edit_medication_delete_help),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      textAlign = TextAlign.Center,
+    )
+  }
+}

@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.ui.common.formatClockTime
@@ -46,6 +47,9 @@ import dev.marzahn.tabs.ui.resources.add_medication_fraction_three_quarters
 import dev.marzahn.tabs.ui.resources.add_medication_remove_time
 import dev.marzahn.tabs.ui.resources.add_medication_section_schedule
 import dev.marzahn.tabs.ui.resources.add_medication_set_time
+import dev.marzahn.tabs.ui.resources.edit_medication_schedule_info
+import dev.marzahn.tabs.ui.resources.edit_medication_unit_changed_info
+import dev.marzahn.tabs.ui.resources.edit_medication_unit_changed_info_no_unit
 import dev.marzahn.tabs.ui.resources.ic_addmed_add
 import dev.marzahn.tabs.ui.resources.ic_addmed_check
 import dev.marzahn.tabs.ui.resources.ic_addmed_delete
@@ -78,6 +82,18 @@ internal fun ScheduleSection(
       style = MaterialTheme.typography.titleSmall,
       color = MaterialTheme.colorScheme.primary,
     )
+
+    if (state.isEditMode) {
+      val infoText = when {
+        !state.unitChangedClearedAmounts -> stringResource(Res.string.edit_medication_schedule_info)
+        state.unit.trim().isNotEmpty() -> stringResource(
+          Res.string.edit_medication_unit_changed_info,
+          state.unit.trim(),
+        )
+        else -> stringResource(Res.string.edit_medication_unit_changed_info_no_unit)
+      }
+      FormInfoCard(text = infoText)
+    }
 
     state.times.forEach { entry ->
       ScheduleTimeCard(
@@ -251,7 +267,7 @@ private fun AmountInputRow(
         },
       ),
       modifier = Modifier
-        .width(AmountFieldWidth)
+        .width(AmountFieldWidth * LocalDensity.current.fontScale.coerceAtLeast(1f))
         .focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.Amount(entry.id))),
     )
 

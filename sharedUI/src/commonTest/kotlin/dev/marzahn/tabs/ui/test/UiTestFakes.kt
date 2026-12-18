@@ -145,6 +145,16 @@ internal class InMemoryScheduleDao : ScheduleDao {
     }
   }
 
+  override suspend fun retainUnit(medicationId: Long, unit: String) {
+    rows.value = rows.value.map { entry ->
+      if (entry.schedule.medicationId == medicationId && entry.schedule.retainedUnit == null) {
+        entry.copy(schedule = entry.schedule.copy(retainedUnit = unit))
+      } else {
+        entry
+      }
+    }
+  }
+
   override suspend fun closeScheduleForEdit(scheduleId: Long, effectiveUntilEpochMillis: Long) {
     rows.value = rows.value.map { entry ->
       if (entry.schedule.id == scheduleId) {

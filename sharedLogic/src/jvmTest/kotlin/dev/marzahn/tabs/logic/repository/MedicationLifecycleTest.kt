@@ -81,7 +81,7 @@ class MedicationLifecycleTest {
 
     clock.current = Instant.parse("2026-03-20T09:00:00Z")
     val reschedulesBeforeArchive = scheduler.rescheduleCount
-    val archived = medications.archive(med.id)
+    val archived = medications.archive(med.id).medication
     assertEquals(clock.current, archived.archivedAt)
     assertEquals(reschedulesBeforeArchive + 1, scheduler.rescheduleCount)
 
@@ -350,10 +350,18 @@ class MedicationLifecycleTest {
     val march10 = doses.forDate(LocalDate(2026, 3, 10), utc).single()
     assertEquals(LocalTime(8, 0), march10.dose.scheduledAt.time)
     assertEquals(Amount.parse("1"), march10.dose.amount)
+    assertEquals("tablet", march10.dose.medication.unit)
 
     val march11 = doses.forDate(LocalDate(2026, 3, 11), utc).single()
     assertEquals(LocalTime(8, 0), march11.dose.scheduledAt.time)
     assertEquals(Amount.parse("5"), march11.dose.amount)
+    assertEquals("ml", march11.dose.medication.unit)
+    assertEquals(march11.dose, doses.nextReminder(clock.current, utc)?.doses?.single())
+
+    intakes.recordTakenForDose(march10.dose.ref, med.id, march10.dose.amount, clock.current)
+    val recorded = doses.forDate(LocalDate(2026, 3, 10), utc).single()
+    assertTrue(recorded.stateAt(clock.current) is DoseState.Taken)
+    assertEquals("tablet", recorded.dose.medication.unit)
   }
 
   @Test
@@ -389,6 +397,7 @@ class MedicationLifecycleTest {
 
     val march9WhileArchived = doses.forDate(LocalDate(2026, 3, 9), utc).single()
     assertEquals(Amount.parse("1"), march9WhileArchived.dose.amount)
+    assertEquals("tablet", march9WhileArchived.dose.medication.unit)
     assertEquals(DoseState.Missed, march9WhileArchived.stateAt(clock.current))
     assertTrue(doses.forDate(LocalDate(2026, 3, 10), utc).isEmpty())
     assertTrue(doses.forDate(LocalDate(2026, 3, 11), utc).isEmpty())

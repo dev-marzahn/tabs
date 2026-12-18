@@ -53,6 +53,9 @@ interface ScheduleDao {
     return insertWithTimes(newSchedule, newTimes)
   }
 
+  @Query("UPDATE schedules SET retained_unit = :unit WHERE medication_id = :medicationId AND retained_unit IS NULL")
+  suspend fun retainUnit(medicationId: Long, unit: String)
+
   @Query("DELETE FROM schedules WHERE medication_id = :medicationId")
   suspend fun deleteForMedication(medicationId: Long)
 

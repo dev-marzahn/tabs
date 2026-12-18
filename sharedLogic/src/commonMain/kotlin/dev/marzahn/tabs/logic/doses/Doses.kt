@@ -80,9 +80,9 @@ class Doses(
   ): ReminderGroup? {
     val searchStart = from.toLocalDateTime(timeZone).date.minus(1, DateTimeUnit.DAY)
     val schedules = source.loadSchedules()
-    val intakesByRef = source.loadIntakes(searchStart)
+    val answeredSlots = source.loadIntakes(searchStart).answeredSlots()
     val earliestDoses = schedules.flatMap { (medication, schedule) ->
-      earliestUnansweredDoses(medication, schedule, from, searchStart, timeZone, intakesByRef)
+      earliestUnansweredDoses(medication, schedule, from, searchStart, timeZone, answeredSlots)
     }
     val nextFireAt = earliestDoses.minOfOrNull { it.fireAt } ?: return null
     val groupDoses = earliestDoses
@@ -124,10 +124,10 @@ class Doses(
     return if (schedules.isEmpty()) {
       null
     } else {
-      val intakesByRef = source.loadIntakes(searchStart)
+      val answeredSlots = source.loadIntakes(searchStart).answeredSlots()
       schedules
         .flatMap { schedule ->
-          earliestUnansweredDoses(medication, schedule, from, searchStart, timeZone, intakesByRef)
+          earliestUnansweredDoses(medication, schedule, from, searchStart, timeZone, answeredSlots)
         }
         .minWithOrNull(doseOrder)
     }
@@ -143,7 +143,7 @@ class Doses(
     val schedules = source.loadSchedules().filter { (medication, schedule) ->
       isScheduledAndActive(medication, schedule)
     }
-    val intakesByRef = source.loadIntakes(date)
+    val answeredSlots = source.loadIntakes(date).answeredSlots()
     return schedules
       .groupBy { (medication, _) -> medication.id }
       .values
@@ -156,7 +156,7 @@ class Doses(
               from = effectiveFrom,
               searchStart = date,
               timeZone = timeZone,
-              intakesByRef = intakesByRef,
+              answeredSlots = answeredSlots,
             )
           }
           .filter { dose -> dose.fireAt.toLocalDateTime(timeZone).date > date }

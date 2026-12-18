@@ -221,6 +221,7 @@ class EmptyTodayInstrumentedTest {
   private object EmptyScheduleDao : ScheduleDao {
     override suspend fun insertSchedule(entity: ScheduleEntity): Long = 1L
     override suspend fun insertTimes(entities: List<ScheduleTimeEntity>) = Unit
+    override suspend fun retainUnit(medicationId: Long, unit: String) = Unit
     override suspend fun closeScheduleForEdit(scheduleId: Long, effectiveUntilEpochMillis: Long) = Unit
     override suspend fun closeActiveForArchive(medicationId: Long, effectiveUntilEpochMillis: Long) = Unit
     override suspend fun deleteForMedication(medicationId: Long) = Unit

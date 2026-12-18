@@ -5,9 +5,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
@@ -36,9 +39,11 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
 import dev.marzahn.tabs.ui.common.formatShortDate
 import dev.marzahn.tabs.ui.common.fullWeekdayRes
 import dev.marzahn.tabs.ui.resources.Res
@@ -53,9 +58,12 @@ import dev.marzahn.tabs.ui.resources.add_medication_error_weekdays
 import dev.marzahn.tabs.ui.resources.add_medication_interval_label
 import dev.marzahn.tabs.ui.resources.add_medication_no_end_date
 import dev.marzahn.tabs.ui.resources.add_medication_not_selected
+import dev.marzahn.tabs.ui.resources.add_medication_section_dates
 import dev.marzahn.tabs.ui.resources.add_medication_section_days
 import dev.marzahn.tabs.ui.resources.add_medication_selected
 import dev.marzahn.tabs.ui.resources.add_medication_starts_label
+import dev.marzahn.tabs.ui.resources.edit_medication_error_end_date_before_today
+import dev.marzahn.tabs.ui.resources.edit_medication_start_locked_help
 import dev.marzahn.tabs.ui.resources.add_medication_weekday_fri_short
 import dev.marzahn.tabs.ui.resources.add_medication_weekday_mon_short
 import dev.marzahn.tabs.ui.resources.add_medication_weekday_sat_short
@@ -92,7 +100,7 @@ internal fun DaysSection(
     Text(
       text = stringResource(Res.string.add_medication_section_days),
       style = MaterialTheme.typography.titleSmall,
-      color = MaterialTheme.colorScheme.onSurface,
+      color = MaterialTheme.colorScheme.primary,
     )
 
     DayPatternButtonGroup(
@@ -146,7 +154,9 @@ private fun DayPatternButtonGroup(
 ) {
   val spacing = TabsTheme.spacing
   Row(
-    modifier = Modifier.fillMaxWidth(),
+    modifier = Modifier
+      .fillMaxWidth()
+      .height(IntrinsicSize.Min),
     horizontalArrangement = Arrangement.spacedBy(spacing.hairline),
   ) {
     DayPatternMode.entries.forEachIndexed { index, mode ->
@@ -168,12 +178,12 @@ private fun DayPatternButtonGroup(
         contentPadding = PaddingValues(horizontal = spacing.small, vertical = spacing.small),
         modifier = Modifier
           .weight(1f)
+          .fillMaxHeight()
           .heightIn(min = ConnectedButtonHeight),
       ) {
         Text(
           text = stringResource(dayPatternLabelRes(mode)),
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
+          textAlign = TextAlign.Center,
         )
       }
     }
@@ -243,7 +253,6 @@ private fun WeekdayToggleRow(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DatesSection(
   state: AddMedicationUiState,
@@ -256,44 +265,120 @@ internal fun DatesSection(
   val spacing = TabsTheme.spacing
   Column(
     modifier = modifier.fillMaxWidth(),
-    verticalArrangement = Arrangement.spacedBy(spacing.extraSmall),
+    verticalArrangement = Arrangement.spacedBy(spacing.medium),
   ) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .bringIntoViewRequester(focusRegistry.bringIntoViewRequesterFor(FormErrorTarget.EndDate)),
-      horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-    ) {
-      DatePickerField(
-        label = stringResource(Res.string.add_medication_starts_label),
-        value = formatShortDate(state.startDate),
-        isError = false,
-        onClick = onPickStartDate,
-        onClear = null,
-        modifier = Modifier.weight(1f),
-      )
+    Text(
+      text = stringResource(Res.string.add_medication_section_dates),
+      style = MaterialTheme.typography.titleSmall,
+      color = MaterialTheme.colorScheme.primary,
+    )
 
-      DatePickerField(
-        label = stringResource(Res.string.add_medication_ends_label),
-        value = state.endDate?.let { formatShortDate(it) }
-          ?: stringResource(Res.string.add_medication_no_end_date),
-        isError = state.endDateError,
-        onClick = onPickEndDate,
-        onClear = if (state.endDate != null) onClearEndDate else null,
-        modifier = Modifier
-          .weight(1f)
-          .focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.EndDate)),
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.extraSmall)) {
+      DatesFieldsRow(
+        state = state,
+        focusRegistry = focusRegistry,
+        onPickStartDate = onPickStartDate,
+        onPickEndDate = onPickEndDate,
+        onClearEndDate = onClearEndDate,
       )
-    }
-
-    if (state.endDateError) {
-      Text(
-        text = stringResource(Res.string.add_medication_error_end_date),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.error,
-      )
+      if (state.isStartDateLocked) {
+        Text(
+          text = stringResource(Res.string.edit_medication_start_locked_help),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      val endDateError = state.endDateError
+      if (endDateError != null) {
+        val errorRes = when (endDateError) {
+          EndDateError.BeforeStartDate -> Res.string.add_medication_error_end_date
+          EndDateError.BeforeToday -> Res.string.edit_medication_error_end_date_before_today
+        }
+        Text(
+          text = stringResource(errorRes),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.error,
+        )
+      }
     }
   }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DatesFieldsRow(
+  state: AddMedicationUiState,
+  focusRegistry: AddMedicationFocusRegistry,
+  onPickStartDate: () -> Unit,
+  onPickEndDate: () -> Unit,
+  onClearEndDate: () -> Unit,
+) {
+  val containerModifier = Modifier
+    .fillMaxWidth()
+    .bringIntoViewRequester(focusRegistry.bringIntoViewRequesterFor(FormErrorTarget.EndDate))
+  val spacing = Arrangement.spacedBy(TabsTheme.spacing.medium)
+  val startField: @Composable (Modifier) -> Unit = { fieldModifier ->
+    StartDateField(state, onPickStartDate, fieldModifier)
+  }
+  val endField: @Composable (Modifier) -> Unit = { fieldModifier ->
+    EndDateField(
+      state = state,
+      onPick = onPickEndDate,
+      onClear = onClearEndDate,
+      modifier = fieldModifier.focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.EndDate)),
+    )
+  }
+  if (LocalDensity.current.fontScale >= STACKED_FONT_SCALE_THRESHOLD) {
+    Column(modifier = containerModifier, verticalArrangement = spacing) {
+      startField(Modifier)
+      endField(Modifier)
+    }
+  } else {
+    Row(modifier = containerModifier, horizontalArrangement = spacing) {
+      startField(Modifier.weight(1f))
+      endField(Modifier.weight(1f))
+    }
+  }
+}
+
+@Composable
+private fun StartDateField(
+  state: AddMedicationUiState,
+  onPick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val label = stringResource(Res.string.add_medication_starts_label)
+  val value = formatShortDate(state.startDate)
+  if (state.isStartDateLocked) {
+    LockedFormField(label = label, value = value, helpText = null, modifier = modifier)
+  } else {
+    DatePickerField(
+      label = label,
+      value = value,
+      isError = false,
+      onClick = onPick,
+      onClear = null,
+      modifier = modifier,
+    )
+  }
+}
+
+@Composable
+private fun EndDateField(
+  state: AddMedicationUiState,
+  onPick: () -> Unit,
+  onClear: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  DatePickerField(
+    label = stringResource(Res.string.add_medication_ends_label),
+    value = state.endDate?.let { formatShortDate(it) }
+      ?: stringResource(Res.string.add_medication_no_end_date),
+    isError = state.endDateError != null,
+    onClick = onPick,
+    onClear = if (state.endDate != null) onClear else null,
+    modifier = modifier,
+  )
 }
 
 @Composable
