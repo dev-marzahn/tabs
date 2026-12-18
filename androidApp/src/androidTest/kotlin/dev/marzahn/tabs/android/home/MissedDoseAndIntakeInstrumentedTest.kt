@@ -61,7 +61,9 @@ import org.junit.runner.RunWith
 import dev.marzahn.tabs.ui.home.HomeUiState
 import dev.marzahn.tabs.ui.intake.IntakeUiState
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Rule
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -84,7 +86,7 @@ class MissedDoseAndIntakeInstrumentedTest {
         vm.onAmountChange("2")
         vm.onSave()
       }
-      runBlocking { vm.uiState.first { it is IntakeUiState.Form && !it.isSaving } }
+      vm.uiState.awaitState("Intake form to finish saving") { it is IntakeUiState.Form && !it.isSaving }
       compose.onNodeWithText("Couldn't save that change. Try again.").assertExists()
       compose.runOnIdle { vm.onRequestClose() }
       compose.onNodeWithText("Discard").performClick()
@@ -152,6 +154,13 @@ class MissedDoseAndIntakeInstrumentedTest {
     }
   }
 
+  private fun <T : Any> StateFlow<T>.awaitState(condition: String, predicate: (T) -> Boolean) {
+    val state = runBlocking {
+      withTimeoutOrNull(UI_STATE_TIMEOUT_MS) { first(predicate) }
+    }
+    assertTrue("Timed out after $UI_STATE_TIMEOUT_MS ms waiting for $condition", state != null)
+  }
+
   private fun show(
     vm: androidx.lifecycle.ViewModel,
     fontScale: FontScale,
@@ -160,11 +169,10 @@ class MissedDoseAndIntakeInstrumentedTest {
   ) {
     val isDark = mutableStateOf(false)
     try {
-      runBlocking {
-        when (vm) {
-          is IntakeFormViewModel -> vm.uiState.first { it !is IntakeUiState.Loading }
-          is HomeViewModel -> vm.uiState.first { it !is HomeUiState.Loading }
-        }
+      when (vm) {
+        is IntakeFormViewModel ->
+          vm.uiState.awaitState("Intake form to finish loading") { it !is IntakeUiState.Loading }
+        is HomeViewModel -> vm.uiState.awaitState("Today to finish loading") { it !is HomeUiState.Loading }
       }
       val context = InstrumentationRegistry.getInstrumentation().targetContext
       val intent = android.content.Intent(context, MainActivity::class.java)
@@ -336,6 +344,7 @@ class MissedDoseAndIntakeInstrumentedTest {
   }
 
   private companion object {
+    const val UI_STATE_TIMEOUT_MS = 10_000L
     const val STILLS_ARGUMENT = "stills"
   }
 }
