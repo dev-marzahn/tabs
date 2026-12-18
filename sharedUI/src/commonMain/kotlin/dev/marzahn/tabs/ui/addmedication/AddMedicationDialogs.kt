@@ -66,10 +66,11 @@ internal fun ScheduleDatePickerDialog(
 
 @Composable
 internal fun DiscardMedicationDialog(
-  onKeepEditing: () -> Unit,
-  onDiscard: () -> Unit,
-  isEditMode: Boolean,
+  state: AddMedicationUiState,
+  onEvent: (AddMedicationEvent) -> Unit,
 ) {
+  if (!state.showDiscardDialog) return
+  val isEditMode = state.isEditMode
   MedicationConfirmation(
     title = stringResource(
       if (isEditMode) Res.string.edit_medication_discard_title else Res.string.add_medication_discard_title,
@@ -79,8 +80,8 @@ internal fun DiscardMedicationDialog(
     ),
     confirm = stringResource(Res.string.add_medication_discard_confirm),
     cancel = stringResource(Res.string.add_medication_discard_keep),
-    onCancel = onKeepEditing,
-    onConfirm = onDiscard,
+    onCancel = { onEvent(AddMedicationEvent.DismissDiscard) },
+    onConfirm = { onEvent(AddMedicationEvent.ConfirmDiscard) },
   )
 }
 

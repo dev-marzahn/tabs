@@ -2,6 +2,7 @@ package dev.marzahn.tabs.ui.addmedication
 
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
+import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.MedicationForm
@@ -105,6 +106,38 @@ class AddMedicationViewModelTest {
   }
 
   @Test
+  fun onlyTheOriginalChoiceReopensTheEditedDraft() {
+    val vm = createHarness().viewModel
+    val entry = CatalogueEntry("Examplin", "10 mg", MedicationForm.Tablet, emptyList())
+    assertFalse(vm.showDetails.value)
+    vm.choose(MedicationChoice(entry))
+    assertTrue(vm.showDetails.value)
+    vm.onEvent(AddMedicationEvent.NameChanged("Renamed"))
+    vm.onEvent(AddMedicationEvent.StrengthChanged("Changed"))
+    vm.onEvent(AddMedicationEvent.FormSelected(MedicationForm.Other))
+    vm.onEvent(AddMedicationEvent.UnitChanged("piece"))
+    vm.onEvent(AddMedicationEvent.TimeSelected(0, LocalTime(8, 0)))
+    vm.onEvent(AddMedicationEvent.AmountChanged(0, "2"))
+    vm.onEvent(AddMedicationEvent.ScheduleKindSelected(true))
+    val draft = vm.uiState.value
+    vm.onEvent(AddMedicationEvent.RequestClose)
+    assertFalse(vm.showDetails.value)
+    assertFalse(vm.uiState.value.showDiscardDialog)
+    vm.choose(MedicationChoice(entry.copy()))
+    assertEquals(draft, vm.uiState.value)
+    vm.onEvent(AddMedicationEvent.RequestClose)
+    vm.choose(MedicationChoice(" Examplin "))
+    assertEquals(AddMedicationUiState(initialStartDate = draft.today, name = "Examplin"), vm.uiState.value)
+    vm.onEvent(AddMedicationEvent.NameChanged("New"))
+    vm.onEvent(AddMedicationEvent.RequestClose)
+    vm.choose(MedicationChoice("Examplin"))
+    assertEquals("New", vm.uiState.value.name)
+    vm.onEvent(AddMedicationEvent.RequestClose)
+    vm.onEvent(AddMedicationEvent.RequestClose)
+    assertTrue(vm.uiState.value.showDiscardDialog)
+  }
+
+  @Test
   fun addingAndRemovingTimeCardsNeverRemovesLastCard() {
     val harness = createHarness()
     val vm = harness.viewModel
@@ -129,9 +162,7 @@ class AddMedicationViewModelTest {
       vm.effects.collect { effects += it }
     }
 
-    vm.onEvent(AddMedicationEvent.NameChanged("Examplin"))
-    vm.onEvent(AddMedicationEvent.StrengthChanged("10 mg"))
-    vm.onEvent(AddMedicationEvent.FormSelected(MedicationForm.Tablet))
+    vm.choose(MedicationChoice(CatalogueEntry("Examplin", "10 mg", MedicationForm.Tablet, emptyList())))
     vm.onEvent(AddMedicationEvent.TimeSelected(0, LocalTime(8, 0)))
     vm.onEvent(AddMedicationEvent.AmountChanged(0, "1"))
     vm.onEvent(AddMedicationEvent.AddTime)

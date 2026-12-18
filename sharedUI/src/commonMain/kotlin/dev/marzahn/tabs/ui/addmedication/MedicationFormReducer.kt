@@ -92,14 +92,13 @@ private fun applyUnitChange(
   if (state.isUnitLocked) return state
   val editMode = state.mode as? MedicationFormMode.Edit
   val withUnit = state.copy(unit = newUnit, unitError = false)
-  val clearsAmounts = !state.isAsNeeded && newUnit.trim() != state.unit.trim()
-  return if (editMode != null && clearsAmounts) {
+  return if (newUnit.trim() == state.unit.trim()) {
+    withUnit
+  } else {
     withUnit.copy(
-      mode = editMode.copy(unitChangedClearedAmounts = true),
+      mode = editMode?.copy(unitChangedClearedAmounts = !state.isAsNeeded) ?: state.mode,
       times = clearEntryAmounts(state.times),
     )
-  } else {
-    withUnit
   }
 }
 

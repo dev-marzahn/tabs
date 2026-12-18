@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,18 +34,24 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
 import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.add_medication_back
 import dev.marzahn.tabs.ui.resources.add_medication_close
 import dev.marzahn.tabs.ui.resources.add_medication_save
 import dev.marzahn.tabs.ui.resources.add_medication_save_error
 import dev.marzahn.tabs.ui.resources.add_medication_title
 import dev.marzahn.tabs.ui.resources.ic_addmed_close
+import dev.marzahn.tabs.ui.resources.ic_dose_back
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -55,18 +62,20 @@ fun AddMedicationScreen(
   onSaveComplete: () -> Unit,
   modifier: Modifier = Modifier,
   viewModel: AddMedicationViewModel = koinViewModel(),
+  search: suspend (String) -> List<CatalogueEntry> = rememberCatalogueSearch(),
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val currentOnClose by rememberUpdatedState(onClose)
   val currentOnSaveComplete by rememberUpdatedState(onSaveComplete)
-  val snackbarHostState = remember { SnackbarHostState() }
-  val saveErrorText = stringResource(Res.string.add_medication_save_error)
-  val is24Hour = rememberIs24HourFormat()
+  val details by viewModel.showDetails.collectAsStateWithLifecycle()
+  val saveFailures = remember(viewModel) { MutableSharedFlow<Unit>() }
 
+  val query = rememberTextFieldState()
+  val back = { viewModel.onEvent(AddMedicationEvent.RequestClose) }
   NavigationBackHandler(
     state = rememberNavigationEventState(NavigationEventInfo.None),
-    isBackEnabled = state.interceptsSystemBack,
-    onBackCompleted = { viewModel.onEvent(AddMedicationEvent.RequestClose) },
+    isBackEnabled = !details && state.interceptsSystemBack,
+    onBackCompleted = back,
   )
 
   LaunchedEffect(viewModel) {
@@ -74,19 +83,33 @@ fun AddMedicationScreen(
       when (effect) {
         AddMedicationEffect.Saved -> currentOnSaveComplete()
         AddMedicationEffect.Dismissed -> currentOnClose()
-        AddMedicationEffect.SaveFailed -> launch { snackbarHostState.showSnackbar(saveErrorText) }
+        AddMedicationEffect.SaveFailed -> saveFailures.emit(Unit)
       }
     }
   }
 
-  AddMedicationContent(
-    state = state,
-    is24Hour = is24Hour,
-    snackbarHostState = snackbarHostState,
-    onEvent = viewModel::onEvent,
+  NavDisplay(
+    backStack = if (details) AddStep.entries else listOf(AddStep.Find),
     modifier = modifier,
+    onBack = back,
+    entryProvider = entryProvider {
+      entry(AddStep.Find) {
+        FindMedication(query, search, onClose = back, onChoose = viewModel::choose)
+      }
+      entry(AddStep.Details) {
+        val snackbarHostState = remember { SnackbarHostState() }
+        val saveErrorText = stringResource(Res.string.add_medication_save_error)
+        LaunchedEffect(saveFailures, saveErrorText) {
+          saveFailures.collectLatest { snackbarHostState.showSnackbar(saveErrorText) }
+        }
+        AddMedicationContent(state, rememberIs24HourFormat(), snackbarHostState, viewModel::onEvent)
+      }
+    },
   )
+  DiscardMedicationDialog(state, viewModel::onEvent)
 }
+
+private enum class AddStep { Find, Details }
 
 @Composable
 internal fun AddMedicationContent(
@@ -122,6 +145,7 @@ internal fun AddMedicationTopBar(
   scrollBehavior: TopAppBarScrollBehavior,
   closeEnabled: Boolean,
   onClose: () -> Unit,
+  showBack: Boolean = false,
 ) {
   TopAppBar(
     title = {
@@ -133,8 +157,10 @@ internal fun AddMedicationTopBar(
     navigationIcon = {
       IconButton(onClick = onClose, enabled = closeEnabled) {
         Icon(
-          painter = painterResource(Res.drawable.ic_addmed_close),
-          contentDescription = stringResource(Res.string.add_medication_close),
+          painter = painterResource(if (showBack) Res.drawable.ic_dose_back else Res.drawable.ic_addmed_close),
+          contentDescription = stringResource(
+            if (showBack) Res.string.add_medication_back else Res.string.add_medication_close,
+          ),
         )
       }
     },
@@ -293,20 +319,10 @@ internal fun AddMedicationActiveDialogs(
     )
     null -> Unit
   }
-
-  if (state.showDiscardDialog) {
-    DiscardMedicationDialog(
-      isEditMode = state.isEditMode,
-      onKeepEditing = { onEvent(AddMedicationEvent.DismissDiscard) },
-      onDiscard = { onEvent(AddMedicationEvent.ConfirmDiscard) },
-    )
-  }
-
-  EditMedicationActionDialogs(state = state, onEvent = onEvent)
 }
 
 @Composable
-private fun EditMedicationActionDialogs(
+internal fun EditMedicationActionDialogs(
   state: AddMedicationUiState,
   onEvent: (AddMedicationEvent) -> Unit,
 ) {

@@ -1,6 +1,17 @@
 <resources>
     <string name="add_medication_title">Add medication</string>
     <string name="add_medication_close">Close</string>
+    <string name="add_medication_back">Back</string>
+    <string name="find_placeholder">Search by name</string>
+    <string name="find_clear">Clear search</string>
+    <string name="find_help">Find it in the catalogue of UK medications, or type any name to add it as written.</string>
+    <string name="find_details">%1$s · %2$s</string>
+    <string name="find_not_listed">Not listed?</string>
+    <string name="find_as_typed">Use “%1$s” as typed</string>
+    <string name="find_fill_in">Fill in strength and form yourself</string>
+    <string name="find_no_matches">No matches</string>
+    <string name="find_missing">“%1$s” isn't in the catalogue. You can still add it.</string>
+    <string name="find_failed">The catalogue couldn't be searched. You can still add it as typed.</string>
     <string name="add_medication_save">Save</string>
     <string name="add_medication_section_medication">Medication</string>
     <string name="add_medication_section_schedule">Schedule</string>
