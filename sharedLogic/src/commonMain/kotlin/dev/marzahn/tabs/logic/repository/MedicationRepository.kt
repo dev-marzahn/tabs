@@ -8,7 +8,9 @@ import dev.marzahn.tabs.logic.database.toEntity
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.logic.model.Schedule
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
+import dev.marzahn.tabs.logic.reminders.tryReschedule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalTime
@@ -21,6 +23,18 @@ data class MedicationDetailsUpdate(
   val unit: String,
   val replacementAmountsByTime: Map<LocalTime, Amount>? = null,
 )
+
+sealed interface RestoreMedicationResult {
+  data object MissingSchedule : RestoreMedicationResult
+
+  data class AsNeeded(val medication: Medication) : RestoreMedicationResult
+
+  data class Scheduled(
+    val medication: Medication,
+    val schedule: Schedule,
+    val reminderScheduled: Boolean,
+  ) : RestoreMedicationResult
+}
 
 class MedicationRepository(
   private val medicationDao: MedicationDao,
@@ -111,7 +125,7 @@ class MedicationRepository(
     return archived
   }
 
-  suspend fun restore(medicationId: Long): Medication {
+  suspend fun restore(medicationId: Long): RestoreMedicationResult {
     val (restored, restoredSchedule) = transactionRunner.runInTransaction {
       val existing = requireNotNull(medicationDao.getById(medicationId)) {
         "Medication $medicationId not found"
@@ -119,19 +133,19 @@ class MedicationRepository(
       require(existing.isArchived) {
         "Medication $medicationId is not archived"
       }
-      val restoredAt = clock.now()
-      medicationDao.updateArchivedAt(medicationId, null)
       val copiedSchedule = if (existing.isAsNeeded) {
-        false
+        null
       } else {
-        scheduleVersioning.restoreArchived(medicationId, restoredAt)
+        scheduleVersioning.restoreArchived(medicationId, clock.now()) ?: return@runInTransaction null
       }
+      medicationDao.updateArchivedAt(medicationId, null)
       existing.copy(archivedAt = null) to copiedSchedule
+    } ?: return RestoreMedicationResult.MissingSchedule
+    return if (restoredSchedule == null) {
+      RestoreMedicationResult.AsNeeded(restored)
+    } else {
+      RestoreMedicationResult.Scheduled(restored, restoredSchedule, reminderScheduler.tryReschedule())
     }
-    if (restoredSchedule) {
-      reminderScheduler.reschedule()
-    }
-    return restored
   }
 
   suspend fun delete(medicationId: Long) {

@@ -1,0 +1,31 @@
+<resources>
+    <string name="medications_title">Medications</string>
+    <string name="medications_back_content_description">Back</string>
+    <string name="medications_archived_header">Archived</string>
+    <string name="medications_as_needed">As needed</string>
+    <string name="medications_archived_on">Archived %1$s</string>
+    <string name="medications_restore_button">Restore</string>
+    <string name="medications_restore_content_description">Restore %1$s</string>
+    <string name="medications_schedule_summary">%1$s · %2$s</string>
+    <string name="medications_schedule_amount_at_times">%1$s at %2$s</string>
+    <string name="medications_schedule_pair">%1$s and %2$s</string>
+    <string name="medications_schedule_list_separator">, </string>
+    <string name="medications_schedule_every_day">every day</string>
+    <plurals name="medications_schedule_every_n_days">
+        <item quantity="one">every day</item>
+        <item quantity="other">every %1$d days</item>
+    </plurals>
+    <string name="medications_restored_today">%1$s restored. Its next dose is today at %2$s.</string>
+    <string name="medications_restored_tomorrow">%1$s restored. Its next dose is tomorrow at %2$s.</string>
+    <string name="medications_restored_weekday">%1$s restored. Its next dose is on %2$s at %3$s.</string>
+    <string name="medications_restored_date">%1$s restored. Its next dose is on %2$s at %3$s.</string>
+    <string name="medications_restored_ended">%1$s restored. Its schedule has ended, so it has no doses until you change its end date.</string>
+    <string name="medications_restored_as_needed">%1$s restored.</string>
+    <string name="medications_restored_reminder_failed">%1$s restored, but Tabs couldn't set its reminders. Its doses still appear on Today.</string>
+    <string name="medications_restored_next_dose_unavailable">%1$s restored. Tabs couldn't show its next dose.</string>
+    <string name="medications_restore_failed">Tabs couldn't restore %1$s.</string>
+    <string name="medications_empty_title">No medications yet</string>
+    <string name="medications_empty_body">Medications you add show here, where you can change or archive them.</string>
+    <string name="medications_empty_add_button">Add medication</string>
+    <string name="medications_error_message">Tabs couldn't read your medications. Close Tabs and open it again.</string>
+</resources>

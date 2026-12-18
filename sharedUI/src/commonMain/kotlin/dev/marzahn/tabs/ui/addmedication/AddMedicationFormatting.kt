@@ -1,52 +1,33 @@
 package dev.marzahn.tabs.ui.addmedication
 
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import dev.marzahn.tabs.ui.common.formatClockTime
+import dev.marzahn.tabs.ui.common.NextDoseMessageResources
+import dev.marzahn.tabs.ui.common.ReminderSnackbarCallbacks
+import dev.marzahn.tabs.ui.common.formatNextDoseMessage
+import dev.marzahn.tabs.ui.common.runReminderSnackbar
+import dev.marzahn.tabs.ui.common.showReminderSnackbar
 import dev.marzahn.tabs.ui.resources.Res
-import dev.marzahn.tabs.ui.resources.add_medication_date_day_month_format
-import dev.marzahn.tabs.ui.resources.add_medication_month_apr
-import dev.marzahn.tabs.ui.resources.add_medication_month_aug
-import dev.marzahn.tabs.ui.resources.add_medication_month_dec
-import dev.marzahn.tabs.ui.resources.add_medication_month_feb
-import dev.marzahn.tabs.ui.resources.add_medication_month_jan
-import dev.marzahn.tabs.ui.resources.add_medication_month_jul
-import dev.marzahn.tabs.ui.resources.add_medication_month_jun
-import dev.marzahn.tabs.ui.resources.add_medication_month_mar
-import dev.marzahn.tabs.ui.resources.add_medication_month_may
-import dev.marzahn.tabs.ui.resources.add_medication_month_nov
-import dev.marzahn.tabs.ui.resources.add_medication_month_oct
-import dev.marzahn.tabs.ui.resources.add_medication_month_sep
 import dev.marzahn.tabs.ui.resources.add_medication_saved_date
 import dev.marzahn.tabs.ui.resources.add_medication_saved_no_next
 import dev.marzahn.tabs.ui.resources.add_medication_saved_reminder_failed
-import dev.marzahn.tabs.ui.resources.add_medication_saved_retry
 import dev.marzahn.tabs.ui.resources.add_medication_saved_today
 import dev.marzahn.tabs.ui.resources.add_medication_saved_tomorrow
 import dev.marzahn.tabs.ui.resources.add_medication_saved_weekday
-import dev.marzahn.tabs.ui.resources.add_medication_weekday_fri
-import dev.marzahn.tabs.ui.resources.add_medication_weekday_mon
-import dev.marzahn.tabs.ui.resources.add_medication_weekday_sat
-import dev.marzahn.tabs.ui.resources.add_medication_weekday_sun
-import dev.marzahn.tabs.ui.resources.add_medication_weekday_thu
-import dev.marzahn.tabs.ui.resources.add_medication_weekday_tue
-import dev.marzahn.tabs.ui.resources.add_medication_weekday_wed
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.DayOfWeek
+import dev.marzahn.tabs.ui.resources.common_retry
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.Month
-import kotlinx.datetime.daysUntil
-import kotlinx.datetime.plus
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val DAYS_IN_WEEK = 7
+private val SavedNextDoseResources = NextDoseMessageResources(
+  today = Res.string.add_medication_saved_today,
+  tomorrow = Res.string.add_medication_saved_tomorrow,
+  weekday = Res.string.add_medication_saved_weekday,
+  date = Res.string.add_medication_saved_date,
+)
 
 @Composable
 internal fun formatSavedMedicationMessage(
@@ -57,112 +38,20 @@ internal fun formatSavedMedicationMessage(
 ): String = if (nextDoseAt == null) {
   stringResource(Res.string.add_medication_saved_no_next, medicationName)
 } else {
-  formatSavedNextDoseMessage(medicationName, nextDoseAt, today, is24Hour)
+  formatNextDoseMessage(
+    medicationName = medicationName,
+    nextDoseAt = nextDoseAt,
+    today = today,
+    is24Hour = is24Hour,
+    resources = SavedNextDoseResources,
+  )
 }
-
-@Composable
-private fun formatSavedNextDoseMessage(
-  medicationName: String,
-  nextDoseAt: LocalDateTime,
-  today: LocalDate,
-  is24Hour: Boolean,
-): String {
-  val formattedTime = formatClockTime(nextDoseAt.time, is24Hour)
-  val nextDate = nextDoseAt.date
-  val tomorrow = today.plus(1, DateTimeUnit.DAY)
-  return when {
-    nextDate == today -> stringResource(
-      Res.string.add_medication_saved_today,
-      medicationName,
-      formattedTime,
-    )
-    nextDate == tomorrow -> stringResource(
-      Res.string.add_medication_saved_tomorrow,
-      medicationName,
-      formattedTime,
-    )
-    today.daysUntil(nextDate) in 2 until DAYS_IN_WEEK -> stringResource(
-      Res.string.add_medication_saved_weekday,
-      medicationName,
-      stringResource(fullWeekdayRes(nextDate.dayOfWeek)),
-      formattedTime,
-    )
-    else -> {
-      val formattedDate = stringResource(
-        Res.string.add_medication_date_day_month_format,
-        nextDate.day,
-        stringResource(fullMonthRes(nextDate.month)),
-      )
-      stringResource(
-        Res.string.add_medication_saved_date,
-        medicationName,
-        formattedDate,
-        formattedTime,
-      )
-    }
-  }
-}
-
-internal data class SavedSnackbarCopy(
-  val savedMessage: String,
-  val failedMessage: String,
-  val retryLabel: String,
-)
-
-internal data class SavedSnackbarPrompt(
-  val message: String,
-  val actionLabel: String?,
-  val withDismissAction: Boolean,
-  val duration: SnackbarDuration,
-)
-
-internal data class SavedSnackbarCallbacks(
-  val onRetryReminder: suspend () -> Boolean,
-  val onRetrySucceeded: () -> Unit,
-  val onAnswered: () -> Unit,
-)
 
 internal data class SavedMedicationSnackbarCallbacks(
   val onRetryReminder: suspend () -> Boolean,
   val onRetrySucceeded: (Long) -> Unit,
   val onAnswered: (Long) -> Unit,
 )
-
-internal suspend fun runSavedMedicationSnackbar(
-  reminderScheduledInitially: Boolean,
-  copy: SavedSnackbarCopy,
-  show: suspend (SavedSnackbarPrompt) -> SnackbarResult,
-  callbacks: SavedSnackbarCallbacks,
-) {
-  var reminderScheduled = reminderScheduledInitially
-  while (true) {
-    val prompt = if (reminderScheduled) {
-      SavedSnackbarPrompt(
-        message = copy.savedMessage,
-        actionLabel = null,
-        withDismissAction = false,
-        duration = SnackbarDuration.Short,
-      )
-    } else {
-      SavedSnackbarPrompt(
-        message = copy.failedMessage,
-        actionLabel = copy.retryLabel,
-        withDismissAction = true,
-        duration = SnackbarDuration.Indefinite,
-      )
-    }
-    val result = show(prompt)
-    if (!reminderScheduled && result == SnackbarResult.ActionPerformed) {
-      reminderScheduled = callbacks.onRetryReminder()
-      if (reminderScheduled) {
-        callbacks.onRetrySucceeded()
-      }
-    } else {
-      callbacks.onAnswered()
-      break
-    }
-  }
-}
 
 @Composable
 internal fun SavedMedicationSnackbarEffect(
@@ -173,67 +62,37 @@ internal fun SavedMedicationSnackbarEffect(
   callbacks: SavedMedicationSnackbarCallbacks,
 ) {
   val currentCallbacks by rememberUpdatedState(callbacks)
-  val copy = if (notice != null && today != null) {
-    SavedSnackbarCopy(
-      savedMessage = formatSavedMedicationMessage(
-        medicationName = notice.medicationName,
-        nextDoseAt = notice.nextDoseAt,
-        today = today,
-        is24Hour = is24Hour,
-      ),
-      failedMessage = stringResource(
-        Res.string.add_medication_saved_reminder_failed,
-        notice.medicationName,
-      ),
-      retryLabel = stringResource(Res.string.add_medication_saved_retry),
+  val savedMessage = if (notice != null && today != null) {
+    formatSavedMedicationMessage(
+      medicationName = notice.medicationName,
+      nextDoseAt = notice.nextDoseAt,
+      today = today,
+      is24Hour = is24Hour,
     )
   } else {
     null
   }
+  val failedMessage = notice?.let {
+    stringResource(Res.string.add_medication_saved_reminder_failed, it.medicationName)
+  }
+  val retryLabel = stringResource(Res.string.common_retry)
+  val currentSavedMessage by rememberUpdatedState(savedMessage)
 
-  LaunchedEffect(notice?.id, copy != null) {
-    if (notice == null || copy == null) return@LaunchedEffect
-    runSavedMedicationSnackbar(
-      reminderScheduledInitially = notice.reminderScheduled,
-      copy = copy,
-      show = { prompt ->
-        snackbarHostState.showSnackbar(
-          message = prompt.message,
-          actionLabel = prompt.actionLabel,
-          withDismissAction = prompt.withDismissAction,
-          duration = prompt.duration,
-        )
-      },
-      callbacks = SavedSnackbarCallbacks(
+  LaunchedEffect(notice?.id, savedMessage != null) {
+    val activeNotice = notice ?: return@LaunchedEffect
+    val initialSaved = savedMessage ?: return@LaunchedEffect
+    val initialFailed = failedMessage ?: return@LaunchedEffect
+    runReminderSnackbar(
+      reminderScheduledInitially = activeNotice.reminderScheduled,
+      currentSuccessMessage = { currentSavedMessage ?: initialSaved },
+      failedMessage = initialFailed,
+      retryLabel = retryLabel,
+      show = snackbarHostState::showReminderSnackbar,
+      callbacks = ReminderSnackbarCallbacks(
         onRetryReminder = { currentCallbacks.onRetryReminder() },
-        onRetrySucceeded = { currentCallbacks.onRetrySucceeded(notice.id) },
-        onAnswered = { currentCallbacks.onAnswered(notice.id) },
+        onRetrySucceeded = { currentCallbacks.onRetrySucceeded(activeNotice.id) },
+        onFinished = { currentCallbacks.onAnswered(activeNotice.id) },
       ),
     )
   }
-}
-
-private fun fullMonthRes(month: Month): StringResource = when (month) {
-  Month.JANUARY -> Res.string.add_medication_month_jan
-  Month.FEBRUARY -> Res.string.add_medication_month_feb
-  Month.MARCH -> Res.string.add_medication_month_mar
-  Month.APRIL -> Res.string.add_medication_month_apr
-  Month.MAY -> Res.string.add_medication_month_may
-  Month.JUNE -> Res.string.add_medication_month_jun
-  Month.JULY -> Res.string.add_medication_month_jul
-  Month.AUGUST -> Res.string.add_medication_month_aug
-  Month.SEPTEMBER -> Res.string.add_medication_month_sep
-  Month.OCTOBER -> Res.string.add_medication_month_oct
-  Month.NOVEMBER -> Res.string.add_medication_month_nov
-  Month.DECEMBER -> Res.string.add_medication_month_dec
-}
-
-private fun fullWeekdayRes(day: DayOfWeek): StringResource = when (day) {
-  DayOfWeek.MONDAY -> Res.string.add_medication_weekday_mon
-  DayOfWeek.TUESDAY -> Res.string.add_medication_weekday_tue
-  DayOfWeek.WEDNESDAY -> Res.string.add_medication_weekday_wed
-  DayOfWeek.THURSDAY -> Res.string.add_medication_weekday_thu
-  DayOfWeek.FRIDAY -> Res.string.add_medication_weekday_fri
-  DayOfWeek.SATURDAY -> Res.string.add_medication_weekday_sat
-  DayOfWeek.SUNDAY -> Res.string.add_medication_weekday_sun
 }

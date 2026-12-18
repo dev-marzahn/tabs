@@ -203,6 +203,7 @@ internal class InMemoryIntakeDao : IntakeDao {
   private var nextId = 1L
   private val rows = MutableStateFlow<List<IntakeEntity>>(emptyList())
   var writeFailure: Exception? = null
+  var readFailure: Exception? = null
 
   override suspend fun insert(entity: IntakeEntity): Long {
     writeFailure?.let { throw it }
@@ -236,11 +237,13 @@ internal class InMemoryIntakeDao : IntakeDao {
   override suspend fun getForScheduledRange(
     fromDate: String,
     toDateExclusive: String?,
-  ): List<IntakeEntity> =
-    rows.value.filter { entity ->
+  ): List<IntakeEntity> {
+    readFailure?.let { throw it }
+    return rows.value.filter { entity ->
       val scheduledAt = entity.dose?.scheduledAt ?: return@filter false
       scheduledAt >= fromDate && (toDateExclusive == null || scheduledAt < toDateExclusive)
     }
+  }
 
   override suspend fun countForMedication(medicationId: Long): Int =
     rows.value.count { it.medicationId == medicationId }

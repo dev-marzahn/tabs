@@ -39,7 +39,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.marzahn.tabs.ui.common.formatFieldDate
+import dev.marzahn.tabs.ui.common.formatShortDate
+import dev.marzahn.tabs.ui.common.fullWeekdayRes
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_clear_end_date
 import dev.marzahn.tabs.ui.resources.add_medication_days_every_day
@@ -55,19 +56,12 @@ import dev.marzahn.tabs.ui.resources.add_medication_not_selected
 import dev.marzahn.tabs.ui.resources.add_medication_section_days
 import dev.marzahn.tabs.ui.resources.add_medication_selected
 import dev.marzahn.tabs.ui.resources.add_medication_starts_label
-import dev.marzahn.tabs.ui.resources.add_medication_weekday_fri
 import dev.marzahn.tabs.ui.resources.add_medication_weekday_fri_short
-import dev.marzahn.tabs.ui.resources.add_medication_weekday_mon
 import dev.marzahn.tabs.ui.resources.add_medication_weekday_mon_short
-import dev.marzahn.tabs.ui.resources.add_medication_weekday_sat
 import dev.marzahn.tabs.ui.resources.add_medication_weekday_sat_short
-import dev.marzahn.tabs.ui.resources.add_medication_weekday_sun
 import dev.marzahn.tabs.ui.resources.add_medication_weekday_sun_short
-import dev.marzahn.tabs.ui.resources.add_medication_weekday_thu
 import dev.marzahn.tabs.ui.resources.add_medication_weekday_thu_short
-import dev.marzahn.tabs.ui.resources.add_medication_weekday_tue
 import dev.marzahn.tabs.ui.resources.add_medication_weekday_tue_short
-import dev.marzahn.tabs.ui.resources.add_medication_weekday_wed
 import dev.marzahn.tabs.ui.resources.add_medication_weekday_wed_short
 import dev.marzahn.tabs.ui.resources.ic_addmed_close
 import dev.marzahn.tabs.ui.theme.TabsTheme
@@ -272,7 +266,7 @@ internal fun DatesSection(
     ) {
       DatePickerField(
         label = stringResource(Res.string.add_medication_starts_label),
-        value = formatFieldDate(state.startDate),
+        value = formatShortDate(state.startDate),
         isError = false,
         onClick = onPickStartDate,
         onClear = null,
@@ -281,7 +275,7 @@ internal fun DatesSection(
 
       DatePickerField(
         label = stringResource(Res.string.add_medication_ends_label),
-        value = state.endDate?.let { formatFieldDate(it) }
+        value = state.endDate?.let { formatShortDate(it) }
           ?: stringResource(Res.string.add_medication_no_end_date),
         isError = state.endDateError,
         onClick = onPickEndDate,
@@ -369,12 +363,4 @@ private fun weekdayShortLabelRes(day: DayOfWeek): StringResource = when (day) {
   DayOfWeek.SUNDAY -> Res.string.add_medication_weekday_sun_short
 }
 
-private fun weekdayFullNameRes(day: DayOfWeek): StringResource = when (day) {
-  DayOfWeek.MONDAY -> Res.string.add_medication_weekday_mon
-  DayOfWeek.TUESDAY -> Res.string.add_medication_weekday_tue
-  DayOfWeek.WEDNESDAY -> Res.string.add_medication_weekday_wed
-  DayOfWeek.THURSDAY -> Res.string.add_medication_weekday_thu
-  DayOfWeek.FRIDAY -> Res.string.add_medication_weekday_fri
-  DayOfWeek.SATURDAY -> Res.string.add_medication_weekday_sat
-  DayOfWeek.SUNDAY -> Res.string.add_medication_weekday_sun
-}
+private fun weekdayFullNameRes(day: DayOfWeek): StringResource = fullWeekdayRes(day)

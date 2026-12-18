@@ -36,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import dev.marzahn.tabs.ui.common.DoseDisplayState
-import dev.marzahn.tabs.ui.common.TABULAR_FIGURES
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
@@ -61,6 +60,7 @@ import dev.marzahn.tabs.ui.resources.home_sheet_time_picker_title
 import dev.marzahn.tabs.ui.resources.ic_home_check
 import dev.marzahn.tabs.ui.resources.ic_home_clock
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.painterResource
@@ -153,7 +153,7 @@ private fun DoseSheetContent(
     Spacer(modifier = Modifier.height(spacing.extraSmall))
     Text(
       text = subtitle,
-      style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = TABULAR_FIGURES),
+      style = MaterialTheme.typography.bodyMedium.tabularFigures(),
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(modifier = Modifier.height(spacing.extraLarge))
@@ -246,7 +246,7 @@ private fun TakenSheetBody(
   Column(modifier = Modifier.fillMaxWidth()) {
     Text(
       text = stringResource(Res.string.home_sheet_status_taken, formatClockTime(takenAt, is24Hour)),
-      style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = TABULAR_FIGURES),
+      style = MaterialTheme.typography.titleMedium.tabularFigures(),
       color = MaterialTheme.colorScheme.secondary,
     )
     Spacer(modifier = Modifier.height(spacing.extraLarge))
@@ -383,7 +383,7 @@ private fun TakenAtField(
           style = MaterialTheme.typography.bodySmall,
         )
       },
-      textStyle = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = TABULAR_FIGURES),
+      textStyle = MaterialTheme.typography.bodyLarge.tabularFigures(),
       colors = OutlinedTextFieldDefaults.colors(
         disabledTextColor = MaterialTheme.colorScheme.onSurface,
         disabledBorderColor = if (sheet.isLaterThanNow) {

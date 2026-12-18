@@ -38,7 +38,7 @@ import dev.marzahn.tabs.ui.common.TabsDatePickerDialog
 import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.formatClockTime
-import dev.marzahn.tabs.ui.common.formatFieldDate
+import dev.marzahn.tabs.ui.common.formatShortDate
 import dev.marzahn.tabs.ui.home.formatAmountWithUnit
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.history_missed_sheet_clear_answer
@@ -283,7 +283,7 @@ private fun PastDayDateTimeInputs(
 ) {
   val spacing = TabsTheme.spacing
   val stackFields = LocalDensity.current.fontScale >= STACKED_FONT_SCALE_THRESHOLD
-  val dateValue = formatFieldDate(sheet.selectedDate)
+  val dateValue = formatShortDate(sheet.selectedDate)
   val timeValue = formatClockTime(sheet.selectedTime, is24Hour)
   val supporting = if (sheet.isLaterThanNow) {
     stringResource(Res.string.history_missed_sheet_later_error)

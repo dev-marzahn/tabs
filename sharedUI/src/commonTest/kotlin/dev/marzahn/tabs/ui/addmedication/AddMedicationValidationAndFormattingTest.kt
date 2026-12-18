@@ -1,7 +1,9 @@
 package dev.marzahn.tabs.ui.addmedication
 
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
+import dev.marzahn.tabs.ui.common.ReminderSnackbarCallbacks
+import dev.marzahn.tabs.ui.common.ReminderSnackbarPrompt
+import dev.marzahn.tabs.ui.common.runReminderSnackbar
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.MedicationForm
@@ -187,20 +189,20 @@ class AddMedicationValidationAndFormattingTest {
 
   @Test
   fun savedSnackbarShowsIndefiniteWithRetryAndCloseThenSavedOnSuccessfulRetry() = runTest {
-    val copy = SavedSnackbarCopy(
-      savedMessage = "Examplin added. Its next dose is tomorrow at 08:00.",
-      failedMessage = "Examplin added, but Tabs couldn't set its reminder. Its doses still appear here.",
-      retryLabel = "Try again",
-    )
-    val shown = mutableListOf<SavedSnackbarPrompt>()
+    val savedMessage = "Examplin added. Its next dose is tomorrow at 08:00."
+    val failedMessage = "Examplin added, but Tabs couldn't set its reminder. Its doses still appear here."
+    val retryLabel = "Try again"
+    val shown = mutableListOf<ReminderSnackbarPrompt>()
     var retries = 0
     var retrySucceededCount = 0
     var answeredCount = 0
     var retrySucceededBeforeSecondShow = false
 
-    runSavedMedicationSnackbar(
+    runReminderSnackbar(
       reminderScheduledInitially = false,
-      copy = copy,
+      currentSuccessMessage = { savedMessage },
+      failedMessage = failedMessage,
+      retryLabel = retryLabel,
       show = { prompt ->
         shown.add(prompt)
         if (shown.size == 1) {
@@ -211,13 +213,13 @@ class AddMedicationValidationAndFormattingTest {
           SnackbarResult.Dismissed
         }
       },
-      callbacks = SavedSnackbarCallbacks(
+      callbacks = ReminderSnackbarCallbacks(
         onRetryReminder = {
           retries += 1
           true
         },
         onRetrySucceeded = { retrySucceededCount += 1 },
-        onAnswered = { answeredCount += 1 },
+        onFinished = { answeredCount += 1 },
       ),
     )
 
@@ -227,18 +229,11 @@ class AddMedicationValidationAndFormattingTest {
     assertEquals(1, answeredCount)
     assertEquals(
       listOf(
-        SavedSnackbarPrompt(
-          message = copy.failedMessage,
-          actionLabel = copy.retryLabel,
-          withDismissAction = true,
-          duration = SnackbarDuration.Indefinite,
+        ReminderSnackbarPrompt.RetryableFailure(
+          message = failedMessage,
+          retryLabel = retryLabel,
         ),
-        SavedSnackbarPrompt(
-          message = copy.savedMessage,
-          actionLabel = null,
-          withDismissAction = false,
-          duration = SnackbarDuration.Short,
-        ),
+        ReminderSnackbarPrompt.Success(message = savedMessage),
       ),
       shown,
     )
@@ -246,30 +241,30 @@ class AddMedicationValidationAndFormattingTest {
 
   @Test
   fun savedSnackbarRepeatsFailurePromptWhenRetryFailsUntilDismissed() = runTest {
-    val copy = SavedSnackbarCopy(
-      savedMessage = "Examplin added. Its next dose is tomorrow at 08:00.",
-      failedMessage = "Examplin added, but Tabs couldn't set its reminder. Its doses still appear here.",
-      retryLabel = "Try again",
-    )
-    val shown = mutableListOf<SavedSnackbarPrompt>()
+    val savedMessage = "Examplin added. Its next dose is tomorrow at 08:00."
+    val failedMessage = "Examplin added, but Tabs couldn't set its reminder. Its doses still appear here."
+    val retryLabel = "Try again"
+    val shown = mutableListOf<ReminderSnackbarPrompt>()
     var retries = 0
     var retrySucceededCount = 0
     var answeredCount = 0
 
-    runSavedMedicationSnackbar(
+    runReminderSnackbar(
       reminderScheduledInitially = false,
-      copy = copy,
+      currentSuccessMessage = { savedMessage },
+      failedMessage = failedMessage,
+      retryLabel = retryLabel,
       show = { prompt ->
         shown.add(prompt)
         if (shown.size == 1) SnackbarResult.ActionPerformed else SnackbarResult.Dismissed
       },
-      callbacks = SavedSnackbarCallbacks(
+      callbacks = ReminderSnackbarCallbacks(
         onRetryReminder = {
           retries += 1
           false
         },
         onRetrySucceeded = { retrySucceededCount += 1 },
-        onAnswered = { answeredCount += 1 },
+        onFinished = { answeredCount += 1 },
       ),
     )
 
@@ -279,11 +274,9 @@ class AddMedicationValidationAndFormattingTest {
     assertEquals(2, shown.size)
     assertTrue(
       shown.all {
-        it == SavedSnackbarPrompt(
-          message = copy.failedMessage,
-          actionLabel = copy.retryLabel,
-          withDismissAction = true,
-          duration = SnackbarDuration.Indefinite,
+        it == ReminderSnackbarPrompt.RetryableFailure(
+          message = failedMessage,
+          retryLabel = retryLabel,
         )
       },
     )
@@ -291,24 +284,24 @@ class AddMedicationValidationAndFormattingTest {
 
   @Test
   fun savedSnackbarKeepsNoticeUnconsumedWhenCancelledBeforeAnswer() = runTest {
-    val copy = SavedSnackbarCopy(
-      savedMessage = "Examplin added. Its next dose is tomorrow at 08:00.",
-      failedMessage = "Examplin added, but Tabs couldn't set its reminder. Its doses still appear here.",
-      retryLabel = "Try again",
-    )
+    val savedMessage = "Examplin added. Its next dose is tomorrow at 08:00."
+    val failedMessage = "Examplin added, but Tabs couldn't set its reminder. Its doses still appear here."
+    val retryLabel = "Try again"
     var retrySucceededCount = 0
     var answeredCount = 0
 
     var cancelled = false
     try {
-      runSavedMedicationSnackbar(
+      runReminderSnackbar(
         reminderScheduledInitially = false,
-        copy = copy,
+        currentSuccessMessage = { savedMessage },
+        failedMessage = failedMessage,
+        retryLabel = retryLabel,
         show = { throw CancellationException("recreated") },
-        callbacks = SavedSnackbarCallbacks(
+        callbacks = ReminderSnackbarCallbacks(
           onRetryReminder = { true },
           onRetrySucceeded = { retrySucceededCount += 1 },
-          onAnswered = { answeredCount += 1 },
+          onFinished = { answeredCount += 1 },
         ),
       )
     } catch (_: CancellationException) {

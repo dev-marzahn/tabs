@@ -23,6 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -100,7 +101,10 @@ class MedicationLifecycleTest {
     clock.current = Instant.parse("2026-03-25T10:00:00Z")
     val reschedulesBeforeRestore = scheduler.rescheduleCount
     val restored = medications.restore(med.id)
-    assertFalse(restored.isArchived)
+    assertIs<RestoreMedicationResult.Scheduled>(restored)
+    assertFalse(restored.medication.isArchived)
+    assertEquals(med.id, restored.schedule.medicationId)
+    assertTrue(restored.reminderScheduled)
     assertEquals(reschedulesBeforeRestore + 1, scheduler.rescheduleCount)
 
     assertTrue(doses.forDate(LocalDate(2026, 3, 22), utc).isEmpty())

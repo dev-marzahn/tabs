@@ -81,6 +81,7 @@ import dev.marzahn.tabs.ui.resources.ic_dose_back
 import dev.marzahn.tabs.ui.resources.ic_dose_clock
 import dev.marzahn.tabs.ui.resources.ic_dose_done_all
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.painterResource
@@ -273,7 +274,7 @@ private fun DoseAnswerTopBar(
     Column {
       Text(
         text = stringResource(Res.string.dose_answer_title, dueTimeText),
-        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+        style = MaterialTheme.typography.titleLarge.tabularFigures(),
         color = MaterialTheme.colorScheme.onSurface,
       )
       Text(
@@ -411,7 +412,7 @@ private fun TakenAtRow(
       Spacer(modifier = Modifier.width(spacing.small))
       Text(
         text = chipText,
-        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+        style = MaterialTheme.typography.labelLarge.tabularFigures(),
         color = MaterialTheme.colorScheme.onSurface,
       )
     }

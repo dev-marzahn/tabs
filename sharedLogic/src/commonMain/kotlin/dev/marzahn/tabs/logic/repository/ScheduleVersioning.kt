@@ -105,15 +105,15 @@ class ScheduleVersioning(
   internal suspend fun restoreArchived(
     medicationId: Long,
     restoredAt: Instant,
-  ): Boolean {
-    val lastArchived = scheduleDao.getLastArchivedForMedication(medicationId)?.toDomain() ?: return false
+  ): Schedule? {
+    val lastArchived = scheduleDao.getLastArchivedForMedication(medicationId)?.toDomain() ?: return null
     val restored = lastArchived.copy(
       id = 0,
       effectiveFrom = restoredAt,
       closed = null,
     )
-    scheduleDao.insertWithTimes(restored.toEntity(), restored.toTimeEntities(scheduleId = 0))
-    return true
+    val id = scheduleDao.insertWithTimes(restored.toEntity(), restored.toTimeEntities(scheduleId = 0))
+    return restored.copy(id = id)
   }
 
   internal suspend fun replaceForUnitChange(

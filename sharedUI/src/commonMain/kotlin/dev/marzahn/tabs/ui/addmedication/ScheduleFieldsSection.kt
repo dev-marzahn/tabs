@@ -50,6 +50,7 @@ import dev.marzahn.tabs.ui.resources.ic_addmed_add
 import dev.marzahn.tabs.ui.resources.ic_addmed_check
 import dev.marzahn.tabs.ui.resources.ic_addmed_delete
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import dev.marzahn.tabs.ui.theme.tabularFigures
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -197,9 +198,7 @@ private fun TimeCardHeaderRow(
         ?: stringResource(Res.string.add_medication_set_time)
       Text(
         text = timeText,
-        style = MaterialTheme.typography.headlineMediumEmphasized.copy(
-          fontFeatureSettings = "tnum",
-        ),
+        style = MaterialTheme.typography.headlineMediumEmphasized.tabularFigures(),
       )
     }
 
