@@ -4,19 +4,18 @@ import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.ScheduleTime
-import kotlinx.datetime.LocalDate
+import dev.marzahn.tabs.logic.repository.ScheduleEditData
 import kotlinx.datetime.LocalTime
 
 private const val MIN_INTERVAL_DAYS = 2
 private const val MAX_INTERVAL_DIGITS = 3
 private val DECIMAL_AMOUNT_REGEX = Regex("^\\d+(?:\\.\\d{1,2})?$")
 
+typealias ValidatedSchedule = ScheduleEditData
+
 data class ValidatedAddMedication(
   val medication: Medication,
-  val times: List<ScheduleTime>,
-  val dayPattern: DayPattern,
-  val startDate: LocalDate,
-  val endDate: LocalDate?,
+  val schedule: ValidatedSchedule?,
 )
 
 data class AddMedicationValidationResult(
@@ -48,6 +47,9 @@ fun validateAddMedicationForm(state: AddMedicationUiState): AddMedicationValidat
   val nameError = state.name.trim().isEmpty()
   val formError = state.form == null
   val unitError = state.unit.trim().isEmpty()
+  if (state.isAsNeeded) {
+    return validateAsNeededForm(state, nameError, formError, unitError)
+  }
   val timeValidation = validateTimeEntries(state.times, state.amountInputMode)
   val weekdaysError =
     state.dayPatternMode == DayPatternMode.SomeDays && state.selectedWeekdays.isEmpty()
@@ -55,7 +57,12 @@ fun validateAddMedicationForm(state: AddMedicationUiState): AddMedicationValidat
   val intervalDaysError =
     state.dayPatternMode == DayPatternMode.EveryFewDays &&
       (parsedInterval == null || parsedInterval < MIN_INTERVAL_DAYS)
-  val endDateError = state.endDate != null && state.endDate < state.startDate
+  val endDateError = when {
+    state.endDate == null -> null
+    state.isEditMode && state.endDate < state.today -> EndDateError.BeforeToday
+    state.endDate < state.startDate -> EndDateError.BeforeStartDate
+    else -> null
+  }
 
   val updatedState = state.copy(
     times = timeValidation.updatedEntries,
@@ -68,7 +75,43 @@ fun validateAddMedicationForm(state: AddMedicationUiState): AddMedicationValidat
   )
   val firstError = firstValidationError(updatedState, timeValidation.firstError)
   val validated = if (firstError == null) {
-    buildValidatedMedication(state, timeValidation.scheduleTimes, parsedInterval)
+    buildValidatedScheduledMedication(state, timeValidation.scheduleTimes, parsedInterval)
+  } else {
+    null
+  }
+  return AddMedicationValidationResult(
+    updatedState = updatedState,
+    firstError = firstError,
+    validated = validated,
+  )
+}
+
+private fun validateAsNeededForm(
+  state: AddMedicationUiState,
+  nameError: Boolean,
+  formError: Boolean,
+  unitError: Boolean,
+): AddMedicationValidationResult {
+  val updatedState = state.copy(
+    nameError = nameError,
+    formError = formError,
+    unitError = unitError,
+    weekdaysError = false,
+    intervalDaysError = false,
+    endDateError = null,
+  )
+  val firstError = firstValidationError(updatedState, firstTimeError = null)
+  val validated = if (firstError == null) {
+    ValidatedAddMedication(
+      medication = Medication(
+        name = state.name.trim(),
+        strength = state.strength.trim().ifEmpty { null },
+        form = checkNotNull(state.form),
+        unit = state.unit.trim(),
+        isAsNeeded = true,
+      ),
+      schedule = null,
+    )
   } else {
     null
   }
@@ -119,11 +162,11 @@ private fun firstValidationError(
   firstTimeError != null -> firstTimeError
   state.weekdaysError -> FormErrorTarget.Weekdays
   state.intervalDaysError -> FormErrorTarget.IntervalDays
-  state.endDateError -> FormErrorTarget.EndDate
+  state.endDateError != null -> FormErrorTarget.EndDate
   else -> null
 }
 
-private fun buildValidatedMedication(
+private fun buildValidatedScheduledMedication(
   state: AddMedicationUiState,
   scheduleTimes: List<ScheduleTime>,
   parsedInterval: Int?,
@@ -139,11 +182,14 @@ private fun buildValidatedMedication(
       strength = state.strength.trim().ifEmpty { null },
       form = checkNotNull(state.form),
       unit = state.unit.trim(),
+      isAsNeeded = false,
     ),
-    times = scheduleTimes,
-    dayPattern = dayPattern,
-    startDate = state.startDate,
-    endDate = state.endDate,
+    schedule = ValidatedSchedule(
+      times = scheduleTimes,
+      dayPattern = dayPattern,
+      startDate = state.startDate,
+      endDate = state.endDate,
+    ),
   )
 }
 

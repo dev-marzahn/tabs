@@ -8,11 +8,13 @@ import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
+import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.ui.test.FakeClock
 import dev.marzahn.tabs.ui.test.FakeReminderScheduler
 import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
 import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
 import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
+import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -412,6 +414,49 @@ class AddMedicationViewModelTest {
     collector.cancel()
   }
 
+  @Test
+  fun addingAsNeededMedicationSavesWithoutScheduleOrReminderAndPostsAsNeededNotice() = runTest(testDispatcher) {
+    val harness = createHarness()
+    val vm = harness.viewModel
+    val effects = mutableListOf<AddMedicationEffect>()
+    val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      vm.effects.collect { effects += it }
+    }
+
+    vm.onEvent(AddMedicationEvent.NameChanged("Samplex"))
+    vm.onEvent(AddMedicationEvent.StrengthChanged("200 mg"))
+    vm.onEvent(AddMedicationEvent.FormSelected(MedicationForm.Tablet))
+    vm.onEvent(AddMedicationEvent.ScheduleKindSelected(isAsNeeded = true))
+    assertTrue(vm.uiState.value.hasUnsavedChanges)
+
+    vm.onEvent(AddMedicationEvent.Save)
+    advanceUntilIdle()
+
+    assertEquals(listOf<AddMedicationEffect>(AddMedicationEffect.Saved), effects)
+    val saved = harness.medicationRepository.getAll().single()
+    assertEquals("Samplex", saved.name)
+    assertEquals("200 mg", saved.strength)
+    assertTrue(saved.isAsNeeded)
+    assertTrue(harness.scheduleRepository.getAll().isEmpty())
+    assertEquals(0, harness.reminderScheduler.rescheduleCalls)
+    val notice = assertNotNull(harness.savedNoticeHolder.notice.value)
+    assertEquals("Samplex", notice.medicationName)
+    assertNull(notice.nextDoseAt)
+    assertTrue(notice.isAsNeeded)
+    assertTrue(notice.reminderScheduled)
+    collector.cancel()
+  }
+
+  @Test
+  fun switchingToAsNeededCountsAsUnsavedChange() {
+    val vm = createHarness().viewModel
+    assertFalse(vm.uiState.value.hasUnsavedChanges)
+
+    vm.onEvent(AddMedicationEvent.ScheduleKindSelected(isAsNeeded = true))
+
+    assertTrue(vm.uiState.value.hasUnsavedChanges)
+  }
+
   private fun fillValidTablet(vm: AddMedicationViewModel) {
     vm.onEvent(AddMedicationEvent.NameChanged("Examplin"))
     vm.onEvent(AddMedicationEvent.FormSelected(MedicationForm.Tablet))
@@ -420,15 +465,32 @@ class AddMedicationViewModelTest {
   }
 
   private fun createHarness(): TestHarness {
-    val medicationDao = InMemoryMedicationDao()
-    val scheduleDao = InMemoryScheduleDao(medicationDao)
+    val scheduleDao = InMemoryScheduleDao()
+    val medicationDao = InMemoryMedicationDao(scheduleDao)
     val intakeDao = InMemoryIntakeDao()
+    val tx = InMemoryTransactionRunner(medicationDao, scheduleDao)
     val reminderScheduler = FakeReminderScheduler()
     val clock = FakeClock(fixedNow)
     val timeZoneProvider = TimeZoneProvider { londonZone }
-    val medicationRepository = MedicationRepository(medicationDao)
-    val scheduleRepository = ScheduleRepository(scheduleDao, reminderScheduler, clock)
-    val intakeRepository = IntakeRepository(intakeDao, reminderScheduler)
+    val versioning = ScheduleVersioning(scheduleDao)
+    val scheduleRepository = ScheduleRepository(
+      scheduleDao,
+      versioning,
+      medicationDao,
+      tx,
+      reminderScheduler,
+      clock,
+      timeZoneProvider,
+    )
+    val medicationRepository = MedicationRepository(
+      medicationDao,
+      versioning,
+      intakeDao,
+      tx,
+      reminderScheduler,
+      clock,
+    )
+    val intakeRepository = IntakeRepository(intakeDao, scheduleDao, reminderScheduler, clock, timeZoneProvider)
     val doses = Doses(
       medicationRepository = medicationRepository,
       scheduleRepository = scheduleRepository,
@@ -438,6 +500,7 @@ class AddMedicationViewModelTest {
     )
     val savedNoticeHolder = SavedMedicationNoticeHolder()
     val viewModel = AddMedicationViewModel(
+      medicationRepository = medicationRepository,
       scheduleRepository = scheduleRepository,
       doses = doses,
       clock = clock,

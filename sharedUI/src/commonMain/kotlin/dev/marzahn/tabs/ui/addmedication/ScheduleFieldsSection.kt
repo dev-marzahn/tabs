@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.ui.common.formatClockTime
@@ -46,10 +47,14 @@ import dev.marzahn.tabs.ui.resources.add_medication_fraction_three_quarters
 import dev.marzahn.tabs.ui.resources.add_medication_remove_time
 import dev.marzahn.tabs.ui.resources.add_medication_section_schedule
 import dev.marzahn.tabs.ui.resources.add_medication_set_time
+import dev.marzahn.tabs.ui.resources.edit_medication_schedule_info
+import dev.marzahn.tabs.ui.resources.edit_medication_unit_changed_info
+import dev.marzahn.tabs.ui.resources.edit_medication_unit_changed_info_no_unit
 import dev.marzahn.tabs.ui.resources.ic_addmed_add
 import dev.marzahn.tabs.ui.resources.ic_addmed_check
 import dev.marzahn.tabs.ui.resources.ic_addmed_delete
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import dev.marzahn.tabs.ui.theme.tabularFigures
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -77,6 +82,18 @@ internal fun ScheduleSection(
       style = MaterialTheme.typography.titleSmall,
       color = MaterialTheme.colorScheme.primary,
     )
+
+    if (state.isEditMode) {
+      val infoText = when {
+        !state.unitChangedClearedAmounts -> stringResource(Res.string.edit_medication_schedule_info)
+        state.unit.trim().isNotEmpty() -> stringResource(
+          Res.string.edit_medication_unit_changed_info,
+          state.unit.trim(),
+        )
+        else -> stringResource(Res.string.edit_medication_unit_changed_info_no_unit)
+      }
+      FormInfoCard(text = infoText)
+    }
 
     state.times.forEach { entry ->
       ScheduleTimeCard(
@@ -143,11 +160,17 @@ private fun ScheduleTimeCard(
         )
       }
       AmountInputRow(
-        entry = entry,
+        text = entry.amountText,
+        selectedFraction = entry.fraction,
+        isError = entry.amountError,
         unit = state.unit,
         amountInputMode = state.amountInputMode,
-        focusRegistry = focusRegistry,
-        onEvent = onEvent,
+        onAmountChange = { onEvent(AddMedicationEvent.AmountChanged(entry.id, it)) },
+        onFractionToggle = { onEvent(AddMedicationEvent.FractionToggled(entry.id, it)) },
+        modifier = Modifier.bringIntoViewRequester(
+          focusRegistry.bringIntoViewRequesterFor(FormErrorTarget.Amount(entry.id)),
+        ),
+        focusRequester = focusRegistry.focusRequesterFor(FormErrorTarget.Amount(entry.id)),
       )
       if (entry.amountError) {
         Text(
@@ -197,9 +220,7 @@ private fun TimeCardHeaderRow(
         ?: stringResource(Res.string.add_medication_set_time)
       Text(
         text = timeText,
-        style = MaterialTheme.typography.headlineMediumEmphasized.copy(
-          fontFeatureSettings = "tnum",
-        ),
+        style = MaterialTheme.typography.headlineMediumEmphasized.tabularFigures(),
       )
     }
 
@@ -220,29 +241,29 @@ private fun TimeCardHeaderRow(
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun AmountInputRow(
-  entry: TimeEntryUiState,
+internal fun AmountInputRow(
+  text: String,
+  selectedFraction: AmountFraction?,
+  isError: Boolean,
   unit: String,
   amountInputMode: AmountInputMode,
-  focusRegistry: AddMedicationFocusRegistry,
-  onEvent: (AddMedicationEvent) -> Unit,
+  onAmountChange: (String) -> Unit,
+  onFractionToggle: (AmountFraction) -> Unit,
+  modifier: Modifier = Modifier,
+  focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
 ) {
   val spacing = TabsTheme.spacing
   FlowRow(
-    modifier = Modifier
-      .fillMaxWidth()
-      .bringIntoViewRequester(
-        focusRegistry.bringIntoViewRequesterFor(FormErrorTarget.Amount(entry.id)),
-      ),
+    modifier = modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(spacing.small),
     verticalArrangement = Arrangement.spacedBy(spacing.small, Alignment.CenterVertically),
   ) {
     OutlinedTextField(
-      value = entry.amountText,
-      onValueChange = { onEvent(AddMedicationEvent.AmountChanged(entry.id, it)) },
+      value = text,
+      onValueChange = onAmountChange,
       label = { Text(stringResource(Res.string.add_medication_amount_label)) },
       singleLine = true,
-      isError = entry.amountError,
+      isError = isError,
       shape = MaterialTheme.shapes.extraSmall,
       keyboardOptions = KeyboardOptions(
         keyboardType = if (amountInputMode == AmountInputMode.Decimal) {
@@ -252,16 +273,16 @@ private fun AmountInputRow(
         },
       ),
       modifier = Modifier
-        .width(AmountFieldWidth)
-        .focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.Amount(entry.id))),
+        .width(AmountFieldWidth * LocalDensity.current.fontScale.coerceAtLeast(1f))
+        .then(if (focusRequester == null) Modifier else Modifier.focusRequester(focusRequester)),
     )
 
     if (amountInputMode == AmountInputMode.Fractional) {
       AmountFraction.entries.forEach { fraction ->
         FractionChip(
           fraction = fraction,
-          selected = entry.fraction == fraction,
-          onClick = { onEvent(AddMedicationEvent.FractionToggled(entry.id, fraction)) },
+          selected = selectedFraction == fraction,
+          onClick = { onFractionToggle(fraction) },
           modifier = Modifier.align(Alignment.CenterVertically),
         )
       }

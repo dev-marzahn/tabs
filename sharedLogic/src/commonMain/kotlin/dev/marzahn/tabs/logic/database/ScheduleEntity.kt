@@ -10,6 +10,7 @@ import androidx.room.Relation
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.Schedule
+import dev.marzahn.tabs.logic.model.ScheduleClosed
 import dev.marzahn.tabs.logic.model.ScheduleTime
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -46,6 +47,14 @@ data class ScheduleEntity(
   val endDate: String?,
   @ColumnInfo(name = "effective_from_epoch_millis")
   val effectiveFromEpochMillis: Long,
+  @ColumnInfo(name = "effective_until_epoch_millis")
+  val effectiveUntilEpochMillis: Long? = null,
+  @ColumnInfo(name = "closed_by_archive", defaultValue = "0")
+  val closedByArchive: Boolean = false,
+  @ColumnInfo(name = "pattern_anchor_date")
+  val patternAnchorDate: String? = null,
+  @ColumnInfo(name = "retained_unit")
+  val retainedUnit: String? = null,
 )
 
 @Entity(
@@ -87,8 +96,17 @@ private const val PATTERN_DAILY = "DAILY"
 private const val PATTERN_WEEKDAYS = "WEEKDAYS"
 private const val PATTERN_EVERY_N_DAYS = "EVERY_N_DAYS"
 
-internal fun ScheduleWithTimes.toDomain(): Schedule =
-  Schedule(
+internal fun ScheduleWithTimes.toDomain(): Schedule {
+  val until = schedule.effectiveUntilEpochMillis
+  val closed = when {
+    until != null && schedule.closedByArchive -> ScheduleClosed.ByArchive(Instant.fromEpochMilliseconds(until))
+    until != null -> ScheduleClosed.ByEdit(Instant.fromEpochMilliseconds(until))
+    schedule.closedByArchive -> error(
+      "Schedule ${schedule.id} is marked closed by archive without an end instant",
+    )
+    else -> null
+  }
+  return Schedule(
     id = schedule.id,
     medicationId = schedule.medicationId,
     times = times
@@ -98,7 +116,11 @@ internal fun ScheduleWithTimes.toDomain(): Schedule =
     startDate = LocalDate.parse(schedule.startDate),
     endDate = schedule.endDate?.let(LocalDate::parse),
     effectiveFrom = Instant.fromEpochMilliseconds(schedule.effectiveFromEpochMillis),
+    closed = closed,
+    patternAnchorDate = schedule.patternAnchorDate?.let(LocalDate::parse),
+    retainedUnit = schedule.retainedUnit,
   )
+}
 
 internal fun Schedule.toEntity(): ScheduleEntity {
   val (patternType, weekdaysIso, intervalDays) = encodeDayPattern(dayPattern)
@@ -111,6 +133,10 @@ internal fun Schedule.toEntity(): ScheduleEntity {
     startDate = startDate.toString(),
     endDate = endDate?.toString(),
     effectiveFromEpochMillis = effectiveFrom.toEpochMilliseconds(),
+    effectiveUntilEpochMillis = closed?.at?.toEpochMilliseconds(),
+    closedByArchive = closed is ScheduleClosed.ByArchive,
+    patternAnchorDate = patternAnchorDate?.toString(),
+    retainedUnit = retainedUnit,
   )
 }
 

@@ -1,11 +1,11 @@
 package dev.marzahn.tabs.logic.repository
 
+import dev.marzahn.tabs.logic.database.MedicationDao
 import dev.marzahn.tabs.logic.database.ScheduleDao
-import dev.marzahn.tabs.logic.database.ScheduleEntity
-import dev.marzahn.tabs.logic.database.ScheduleTimeEntity
+import dev.marzahn.tabs.logic.database.TransactionRunner
 import dev.marzahn.tabs.logic.database.toDomain
 import dev.marzahn.tabs.logic.database.toEntity
-import dev.marzahn.tabs.logic.database.toTimeEntities
+import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.Schedule
@@ -15,6 +15,7 @@ import dev.marzahn.tabs.logic.reminders.tryReschedule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
 data class SavedMedicationWithSchedule(
@@ -25,15 +26,13 @@ data class SavedMedicationWithSchedule(
 
 class ScheduleRepository(
   private val scheduleDao: ScheduleDao,
+  private val scheduleVersioning: ScheduleVersioning,
+  private val medicationDao: MedicationDao,
+  private val transactionRunner: TransactionRunner,
   private val reminderScheduler: ReminderScheduler,
   private val clock: Clock,
+  private val timeZoneProvider: TimeZoneProvider,
 ) {
-  private data class ScheduleInsertPayload(
-    val schedule: Schedule,
-    val entity: ScheduleEntity,
-    val timeEntities: List<ScheduleTimeEntity>,
-  )
-
   suspend fun addMedicationWithSchedule(
     medication: Medication,
     times: List<ScheduleTime>,
@@ -41,22 +40,25 @@ class ScheduleRepository(
     startDate: LocalDate,
     endDate: LocalDate? = null,
   ): SavedMedicationWithSchedule {
-    val payload = buildScheduleInsertPayload(
+    require(!medication.isAsNeeded) { "As-needed medication cannot have a schedule" }
+    require(!medication.isArchived) { "Archived medication cannot have a schedule" }
+    val payload = scheduleVersioning.buildPayload(
       medicationId = 0,
       times = times,
       dayPattern = dayPattern,
       startDate = startDate,
       endDate = endDate,
+      effectiveFrom = clock.now(),
     )
-    val ids = scheduleDao.insertMedicationWithSchedule(
-      medication = medication.copy(id = 0).toEntity(),
-      schedule = payload.entity,
-      times = payload.timeEntities,
-    )
+    val (medicationId, savedSchedule) = transactionRunner.runInTransaction {
+      val medId = medicationDao.insert(medication.copy(id = 0).toEntity())
+      val schedule = scheduleVersioning.insert(payload, medicationId = medId)
+      medId to schedule
+    }
     val reminderScheduled = reminderScheduler.tryReschedule()
     return SavedMedicationWithSchedule(
-      medication = medication.copy(id = ids.medicationId),
-      schedule = payload.schedule.copy(id = ids.scheduleId, medicationId = ids.medicationId),
+      medication = medication.copy(id = medicationId),
+      schedule = savedSchedule,
       reminderScheduled = reminderScheduled,
     )
   }
@@ -68,26 +70,14 @@ class ScheduleRepository(
     startDate: LocalDate,
     endDate: LocalDate? = null,
   ): Schedule {
-    val payload = buildScheduleInsertPayload(
-      medicationId = medicationId,
-      times = times,
-      dayPattern = dayPattern,
-      startDate = startDate,
-      endDate = endDate,
-    )
-    val id = scheduleDao.insertWithTimes(payload.entity, payload.timeEntities)
-    reminderScheduler.reschedule()
-    return payload.schedule.copy(id = id)
-  }
-
-  private fun buildScheduleInsertPayload(
-    medicationId: Long,
-    times: List<ScheduleTime>,
-    dayPattern: DayPattern,
-    startDate: LocalDate,
-    endDate: LocalDate?,
-  ): ScheduleInsertPayload {
-    val schedule = Schedule(
+    val medication = requireNotNull(medicationDao.getById(medicationId)) {
+      "Medication $medicationId not found"
+    }
+    require(!medication.isAsNeeded) { "As-needed medication cannot have a schedule" }
+    require(medication.archivedAtEpochMillis == null) {
+      "Archived medication cannot have a new schedule"
+    }
+    val payload = scheduleVersioning.buildPayload(
       medicationId = medicationId,
       times = times,
       dayPattern = dayPattern,
@@ -95,19 +85,55 @@ class ScheduleRepository(
       endDate = endDate,
       effectiveFrom = clock.now(),
     )
-    return ScheduleInsertPayload(
-      schedule = schedule,
-      entity = schedule.toEntity(),
-      timeEntities = schedule.toTimeEntities(scheduleId = 0),
-    )
+    val saved = scheduleVersioning.insert(payload)
+    reminderScheduler.reschedule()
+    return saved
   }
 
-  suspend fun delete(id: Long) {
-    scheduleDao.deleteSchedule(id)
+  suspend fun edit(
+    scheduleId: Long,
+    times: List<ScheduleTime>,
+    dayPattern: DayPattern,
+    startDate: LocalDate,
+    endDate: LocalDate? = null,
+  ): Schedule {
+    val existing = requireNotNull(scheduleDao.getById(scheduleId)) {
+      "Schedule $scheduleId not found"
+    }.toDomain()
+    require(existing.isActive) { "Only an active schedule can be edited" }
+    val medication = requireNotNull(medicationDao.getById(existing.medicationId)) {
+      "Medication ${existing.medicationId} not found"
+    }
+    require(!medication.isAsNeeded) { "As-needed medication cannot have a schedule" }
+    require(medication.archivedAtEpochMillis == null) {
+      "Archived medication schedule cannot be edited"
+    }
+    val now = clock.now()
+    val today = now.toLocalDateTime(timeZoneProvider.current()).date
+    val patternAnchorDate = validateAndAnchorScheduleEdit(
+      existing = existing,
+      dayPattern = dayPattern,
+      startDate = startDate,
+      endDate = endDate,
+      today = today,
+    )
+    val saved = scheduleVersioning.replaceActive(
+      existing = existing,
+      times = times,
+      dayPattern = dayPattern,
+      startDate = startDate,
+      endDate = endDate,
+      patternAnchorDate = patternAnchorDate,
+      now = now,
+    )
     reminderScheduler.reschedule()
+    return saved
   }
 
   suspend fun getById(id: Long): Schedule? = scheduleDao.getById(id)?.toDomain()
+
+  suspend fun getActiveForMedication(medicationId: Long): Schedule? =
+    scheduleDao.getActiveForMedication(medicationId)?.toDomain()
 
   suspend fun getForMedication(medicationId: Long): List<Schedule> =
     scheduleDao.getForMedication(medicationId).map { it.toDomain() }

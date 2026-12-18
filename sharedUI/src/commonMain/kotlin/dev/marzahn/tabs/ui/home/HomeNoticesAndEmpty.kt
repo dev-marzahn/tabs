@@ -27,6 +27,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.home_all_archived_body
+import dev.marzahn.tabs.ui.resources.home_all_archived_title
 import dev.marzahn.tabs.ui.resources.home_empty_body
 import dev.marzahn.tabs.ui.resources.home_empty_title
 import dev.marzahn.tabs.ui.resources.home_notice_alarms_action
@@ -142,8 +144,11 @@ const val EMPTY_TODAY_PILL_BADGE_TAG = "empty_today_pill_badge"
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun EmptyTodayContent(
+  allArchived: Boolean,
   modifier: Modifier = Modifier,
 ) {
+  val title = if (allArchived) Res.string.home_all_archived_title else Res.string.home_empty_title
+  val body = if (allArchived) Res.string.home_all_archived_body else Res.string.home_empty_body
   val spacing = TabsTheme.spacing
   val sizes = TabsTheme.sizes
   Column(
@@ -169,14 +174,14 @@ internal fun EmptyTodayContent(
     }
     Spacer(modifier = Modifier.height(spacing.extraExtraLarge))
     Text(
-      text = stringResource(Res.string.home_empty_title),
+      text = stringResource(title),
       style = MaterialTheme.typography.titleLarge,
       color = MaterialTheme.colorScheme.onSurface,
       textAlign = TextAlign.Center,
     )
     Spacer(modifier = Modifier.height(spacing.small))
     Text(
-      text = stringResource(Res.string.home_empty_body),
+      text = stringResource(body),
       style = MaterialTheme.typography.bodyMedium,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       textAlign = TextAlign.Center,

@@ -6,6 +6,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import dev.marzahn.tabs.ui.common.TABULAR_FIGURES
+
+internal fun TextStyle.tabularFigures(): TextStyle = copy(fontFeatureSettings = TABULAR_FIGURES)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 val TabsTypography: Typography = Typography(

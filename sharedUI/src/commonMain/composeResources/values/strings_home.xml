@@ -1,5 +1,8 @@
 <resources>
+    <string name="home_intake_expired">It’s a new day. Your changes weren’t saved.</string>
     <string name="home_title">Today</string>
+    <string name="home_action_history">History</string>
+    <string name="home_action_medications">Medications</string>
     <string name="home_add_medication">Add medication</string>
     <string name="home_empty_title">Nothing scheduled yet</string>
     <string name="home_empty_body">Add your first medication with its times, and Tabs will remind you when each dose is due.</string>
@@ -44,6 +47,24 @@
     <string name="home_dose_cd_due">%1$s, %2$s, due</string>
     <string name="home_dose_cd_coming">%1$s, %2$s, coming</string>
     <string name="home_next_cd">%1$s, %2$s, next %3$s</string>
+    <string name="home_all_archived_title">Nothing scheduled</string>
+    <string name="home_all_archived_body">Your medications are archived. Restore one from Medications, at the top, or add a new one.</string>
+    <string name="home_status_missed">Missed</string>
+    <string name="home_dose_cd_missed">%1$s, %2$s, missed</string>
+    <string name="home_section_log">Log an intake</string>
+    <string name="home_log_as_needed">As needed</string>
+    <string name="home_log_another_title">Another medication</string>
+    <string name="home_log_another_body">An extra amount of any medication</string>
+    <string name="home_log_cd">Log an intake: %1$s, %2$s</string>
+    <string name="home_sheet_due_missed">%1$s · due %2$s · missed</string>
+    <string name="home_sheet_missed_body">Not answered in time. If you took it, record when.</string>
+    <string name="home_sheet_mark_taken">Mark as taken</string>
+    <string name="home_sheet_recorded_after_missed">Taken at %1$s, recorded after it was missed.</string>
+    <string name="home_sheet_clear_makes_missed">Clearing it makes it missed again.</string>
+    <string name="home_intake_logged">%1$s logged at %2$s.</string>
+    <string name="home_intake_saved">Intake saved.</string>
+    <string name="home_intake_removed">Intake removed.</string>
+    <string name="home_intake_gone">This intake was removed, so it wasn't changed.</string>
 
     <plurals name="home_unit_tablet">
         <item quantity="one">%1$s tablet</item>

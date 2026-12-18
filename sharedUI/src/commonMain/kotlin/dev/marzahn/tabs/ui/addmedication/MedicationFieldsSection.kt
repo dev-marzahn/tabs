@@ -47,6 +47,7 @@ import dev.marzahn.tabs.ui.resources.add_medication_strength_help
 import dev.marzahn.tabs.ui.resources.add_medication_strength_label
 import dev.marzahn.tabs.ui.resources.add_medication_unit_help
 import dev.marzahn.tabs.ui.resources.add_medication_unit_label
+import dev.marzahn.tabs.ui.resources.edit_medication_unit_locked_help
 import dev.marzahn.tabs.ui.resources.ic_addmed_error
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.StringResource
@@ -173,6 +174,14 @@ private fun MedicationUnitField(
   focusRegistry: AddMedicationFocusRegistry,
   onEvent: (AddMedicationEvent) -> Unit,
 ) {
+  if (state.isUnitLocked) {
+    LockedFormField(
+      label = stringResource(Res.string.add_medication_unit_label),
+      value = state.unit,
+      helpText = stringResource(Res.string.edit_medication_unit_locked_help),
+    )
+    return
+  }
   OutlinedTextField(
     value = state.unit,
     onValueChange = { onEvent(AddMedicationEvent.UnitChanged(it)) },

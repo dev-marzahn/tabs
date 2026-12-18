@@ -19,8 +19,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,13 +28,10 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -49,15 +44,10 @@ import dev.marzahn.tabs.ui.resources.add_medication_title
 import dev.marzahn.tabs.ui.resources.ic_addmed_close
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-
-private sealed interface ActivePicker {
-  data class Time(val entryId: Int) : ActivePicker
-  data object StartDate : ActivePicker
-  data object EndDate : ActivePicker
-}
 
 @Composable
 fun AddMedicationScreen(
@@ -84,7 +74,7 @@ fun AddMedicationScreen(
       when (effect) {
         AddMedicationEffect.Saved -> currentOnSaveComplete()
         AddMedicationEffect.Dismissed -> currentOnClose()
-        AddMedicationEffect.SaveFailed -> snackbarHostState.showSnackbar(saveErrorText)
+        AddMedicationEffect.SaveFailed -> launch { snackbarHostState.showSnackbar(saveErrorText) }
       }
     }
   }
@@ -98,7 +88,6 @@ fun AddMedicationScreen(
   )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AddMedicationContent(
   state: AddMedicationUiState,
@@ -107,58 +96,29 @@ internal fun AddMedicationContent(
   onEvent: (AddMedicationEvent) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-  val focusRegistry = remember { AddMedicationFocusRegistry() }
-  val currentOnEvent by rememberUpdatedState(onEvent)
-  var activePicker by remember { mutableStateOf<ActivePicker?>(null) }
-
-  LaunchedEffect(state.focusRequest) {
-    val request = state.focusRequest ?: return@LaunchedEffect
-    focusRegistry.scrollAndFocus(request.target)
-    currentOnEvent(AddMedicationEvent.FocusHandled)
-  }
-
-  Scaffold(
-    modifier = modifier
-      .fillMaxSize()
-      .nestedScroll(scrollBehavior.nestedScrollConnection),
-    snackbarHost = { SnackbarHost(snackbarHostState) },
-    topBar = {
-      AddMedicationTopBar(
-        scrollBehavior = scrollBehavior,
-        closeEnabled = !state.isSaving,
-        onClose = { onEvent(AddMedicationEvent.RequestClose) },
-      )
-    },
-    bottomBar = {
-      AddMedicationBottomBar(
-        enabled = !state.isSaving,
-        onSave = { onEvent(AddMedicationEvent.Save) },
-      )
-    },
-  ) { innerPadding ->
+  MedicationFormHost(
+    title = stringResource(Res.string.add_medication_title),
+    form = state,
+    is24Hour = is24Hour,
+    snackbarHostState = snackbarHostState,
+    onEvent = onEvent,
+    modifier = modifier,
+  ) { innerPadding, focusRegistry, onOpenPicker ->
     AddMedicationFormBody(
       state = state,
       is24Hour = is24Hour,
       innerPadding = innerPadding,
       focusRegistry = focusRegistry,
-      onOpenPicker = { activePicker = it },
+      onOpenPicker = onOpenPicker,
       onEvent = onEvent,
     )
   }
-
-  AddMedicationActiveDialogs(
-    state = state,
-    is24Hour = is24Hour,
-    activePicker = activePicker,
-    onDismissPicker = { activePicker = null },
-    onEvent = onEvent,
-  )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddMedicationTopBar(
+internal fun AddMedicationTopBar(
+  title: String,
   scrollBehavior: TopAppBarScrollBehavior,
   closeEnabled: Boolean,
   onClose: () -> Unit,
@@ -166,7 +126,7 @@ private fun AddMedicationTopBar(
   TopAppBar(
     title = {
       Text(
-        text = stringResource(Res.string.add_medication_title),
+        text = title,
         style = MaterialTheme.typography.titleLarge,
       )
     },
@@ -187,7 +147,7 @@ private fun AddMedicationTopBar(
 }
 
 @Composable
-private fun AddMedicationBottomBar(
+internal fun AddMedicationBottomBar(
   enabled: Boolean,
   onSave: () -> Unit,
 ) {
@@ -225,8 +185,9 @@ private fun AddMedicationBottomBar(
   }
 }
 
+@Suppress("LongParameterList")
 @Composable
-private fun AddMedicationFormBody(
+internal fun AddMedicationFormBody(
   state: AddMedicationUiState,
   is24Hour: Boolean,
   innerPadding: PaddingValues,
@@ -253,33 +214,50 @@ private fun AddMedicationFormBody(
       verticalArrangement = Arrangement.spacedBy(spacing.section),
     ) {
       MedicationSection(state, focusRegistry, onEvent)
-      ScheduleSection(
-        state = state,
-        is24Hour = is24Hour,
-        focusRegistry = focusRegistry,
-        onPickTime = { onOpenPicker(ActivePicker.Time(it)) },
-        onEvent = onEvent,
-      )
-      DaysSection(state, focusRegistry, onEvent)
-      DatesSection(
-        state = state,
-        focusRegistry = focusRegistry,
-        onPickStartDate = { onOpenPicker(ActivePicker.StartDate) },
-        onPickEndDate = { onOpenPicker(ActivePicker.EndDate) },
-        onClearEndDate = { onEvent(AddMedicationEvent.ClearEndDate) },
-      )
+      if (!state.isEditMode) {
+        WhenSection(
+          isAsNeeded = state.isAsNeeded,
+          onSelect = { onEvent(AddMedicationEvent.ScheduleKindSelected(it)) },
+        )
+      }
+      if (!state.isAsNeeded) {
+        ScheduleSection(
+          state = state,
+          is24Hour = is24Hour,
+          focusRegistry = focusRegistry,
+          onPickTime = { onOpenPicker(ActivePicker.Time(it)) },
+          onEvent = onEvent,
+        )
+        DaysSection(state, focusRegistry, onEvent)
+        DatesSection(
+          state = state,
+          focusRegistry = focusRegistry,
+          onPickStartDate = { onOpenPicker(ActivePicker.StartDate) },
+          onPickEndDate = { onOpenPicker(ActivePicker.EndDate) },
+          onClearEndDate = { onEvent(AddMedicationEvent.ClearEndDate) },
+        )
+      }
+      if (state.isEditMode) {
+        ArchiveDeleteSection(
+          canDelete = state.canDelete,
+          enabled = !state.isSaving,
+          onArchive = { onEvent(AddMedicationEvent.RequestArchive) },
+          onDelete = { onEvent(AddMedicationEvent.RequestDelete) },
+        )
+      }
     }
   }
 }
 
 @Composable
-private fun AddMedicationActiveDialogs(
+internal fun AddMedicationActiveDialogs(
   state: AddMedicationUiState,
   is24Hour: Boolean,
   activePicker: ActivePicker?,
   onDismissPicker: () -> Unit,
   onEvent: (AddMedicationEvent) -> Unit,
 ) {
+  val minDate = if (state.isEditMode) state.today else null
   when (activePicker) {
     is ActivePicker.Time -> {
       val entry = state.times.find { it.id == activePicker.entryId }
@@ -297,6 +275,7 @@ private fun AddMedicationActiveDialogs(
     }
     ActivePicker.StartDate -> ScheduleDatePickerDialog(
       initialDate = state.startDate,
+      minDate = minDate,
       onDismiss = onDismissPicker,
       onConfirm = { pickedDate ->
         onEvent(AddMedicationEvent.StartDateSelected(pickedDate))
@@ -305,6 +284,7 @@ private fun AddMedicationActiveDialogs(
     )
     ActivePicker.EndDate -> ScheduleDatePickerDialog(
       initialDate = state.endDate ?: state.startDate,
+      minDate = minDate,
       onDismiss = onDismissPicker,
       onConfirm = { pickedDate ->
         onEvent(AddMedicationEvent.EndDateSelected(pickedDate))
@@ -316,8 +296,32 @@ private fun AddMedicationActiveDialogs(
 
   if (state.showDiscardDialog) {
     DiscardMedicationDialog(
+      isEditMode = state.isEditMode,
       onKeepEditing = { onEvent(AddMedicationEvent.DismissDiscard) },
       onDiscard = { onEvent(AddMedicationEvent.ConfirmDiscard) },
     )
+  }
+
+  EditMedicationActionDialogs(state = state, onEvent = onEvent)
+}
+
+@Composable
+private fun EditMedicationActionDialogs(
+  state: AddMedicationUiState,
+  onEvent: (AddMedicationEvent) -> Unit,
+) {
+  val savedName = state.savedMedicationName ?: return
+  when (state.pendingAction) {
+    EditMedicationPendingAction.Archive -> ArchiveMedicationDialog(
+      medicationName = savedName,
+      onCancel = { onEvent(AddMedicationEvent.DismissActionDialog) },
+      onConfirm = { onEvent(AddMedicationEvent.ConfirmArchive) },
+    )
+    EditMedicationPendingAction.Delete -> DeleteMedicationDialog(
+      medicationName = savedName,
+      onCancel = { onEvent(AddMedicationEvent.DismissActionDialog) },
+      onConfirm = { onEvent(AddMedicationEvent.ConfirmDelete) },
+    )
+    null -> Unit
   }
 }

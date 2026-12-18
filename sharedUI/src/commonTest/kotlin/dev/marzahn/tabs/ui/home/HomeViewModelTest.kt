@@ -1,37 +1,20 @@
 package dev.marzahn.tabs.ui.home
 
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import dev.marzahn.tabs.logic.doses.Doses
-import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
-import dev.marzahn.tabs.logic.reminders.ActiveReminders
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
-import dev.marzahn.tabs.logic.repository.IntakeRepository
-import dev.marzahn.tabs.logic.repository.MedicationRepository
-import dev.marzahn.tabs.logic.repository.ScheduleRepository
+import dev.marzahn.tabs.ui.common.DoseDisplayState
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissionState
-import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
-import dev.marzahn.tabs.ui.test.FakeClock
-import dev.marzahn.tabs.ui.test.FakeReminderScheduler
-import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
-import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
-import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -92,34 +75,29 @@ class HomeViewModelTest {
   }
 
   @Test
-  fun groupsYesterdayActiveReminderTodayStatesAndNextMedications() = withHarness {
-    val yesterdayDueAt = LocalDateTime(yesterday, LocalTime(21, 0))
-    seedFullDay(yesterdayDueAt)
+  fun groupsTodayStatesAndNextMedicationsWithoutYesterdaysMissedDose() = withHarness {
+    seedFullDay(LocalDateTime(yesterday, LocalTime(21, 0)))
 
-    val viewModel = createViewModel(
-      activeReminders = ActiveReminders { setOf(yesterdayDueAt) },
-    )
+    val viewModel = createViewModel()
     val content = awaitContent(viewModel)
     val scheduleBody = assertIs<HomeBody.Schedule>(content.body)
     assertFalse(scheduleBody.showNoDosesToday)
 
-    assertEquals(4, scheduleBody.groups.size)
-    assertTrue(scheduleBody.groups[0].isYesterday)
-    assertTrue(scheduleBody.groups[0].hasDueDose)
-    assertEquals(LocalTime(21, 0), scheduleBody.groups[0].dueAt.time)
+    assertEquals(3, scheduleBody.groups.size)
+    assertTrue(scheduleBody.groups.none { it.isYesterday })
 
-    val morningGroup = scheduleBody.groups[1]
+    val morningGroup = scheduleBody.groups[0]
     assertFalse(morningGroup.hasDueDose)
-    assertEquals(HomeDoseState.Taken(LocalTime(8, 3)), morningGroup.doses[0].state)
-    assertEquals(HomeDoseState.Skipped, morningGroup.doses[1].state)
+    assertEquals(DoseDisplayState.Taken(LocalDateTime(2026, 12, 15, 8, 3)), morningGroup.doses[0].state)
+    assertEquals(DoseDisplayState.Skipped, morningGroup.doses[1].state)
 
-    val noonGroup = scheduleBody.groups[2]
+    val noonGroup = scheduleBody.groups[1]
     assertTrue(noonGroup.hasDueDose)
-    assertEquals(HomeDoseState.Due, noonGroup.doses[0].state)
+    assertEquals(DoseDisplayState.Due, noonGroup.doses[0].state)
 
-    val eveningGroup = scheduleBody.groups[3]
+    val eveningGroup = scheduleBody.groups[2]
     assertFalse(eveningGroup.hasDueDose)
-    assertEquals(HomeDoseState.Coming, eveningGroup.doses[0].state)
+    assertEquals(DoseDisplayState.Coming, eveningGroup.doses[0].state)
 
     assertEquals(3, scheduleBody.nextMedications.size)
     assertEquals("Sampline", scheduleBody.nextMedications[0].medication.name)
@@ -172,7 +150,7 @@ class HomeViewModelTest {
     val viewModel = createViewModel()
     val before = awaitContent(viewModel)
     val beforeGroup = (before.body as HomeBody.Schedule).groups.single()
-    assertEquals(HomeDoseState.Coming, beforeGroup.doses.single().state)
+    assertEquals(DoseDisplayState.Coming, beforeGroup.doses.single().state)
     assertFalse(beforeGroup.hasDueDose)
 
     clock.now = LocalDateTime(2026, 12, 15, 8, 0).toInstant(utc)
@@ -181,7 +159,7 @@ class HomeViewModelTest {
 
     val atEight = awaitContent(viewModel)
     val atEightGroup = (atEight.body as HomeBody.Schedule).groups.single()
-    assertEquals(HomeDoseState.Due, atEightGroup.doses.single().state)
+    assertEquals(DoseDisplayState.Due, atEightGroup.doses.single().state)
     assertTrue(atEightGroup.hasDueDose)
 
     clock.now = LocalDateTime(2026, 12, 16, 0, 0).toInstant(utc)
@@ -192,7 +170,7 @@ class HomeViewModelTest {
     assertEquals(LocalDate(2026, 12, 16), afterMidnight.today)
     val nextDayGroup = (afterMidnight.body as HomeBody.Schedule).groups.single()
     assertEquals(LocalDate(2026, 12, 16), nextDayGroup.dueAt.date)
-    assertEquals(HomeDoseState.Coming, nextDayGroup.doses.single().state)
+    assertEquals(DoseDisplayState.Coming, nextDayGroup.doses.single().state)
   }
 
   @Test
@@ -211,15 +189,16 @@ class HomeViewModelTest {
       startDate = LocalDate(2026, 3, 28),
     )
     val todayDose = doses.forDate(LocalDate(2026, 3, 28), london).single().dose
+    clock.now = Instant.parse("2026-03-28T10:00:00Z")
     intakes.record(
       Intake.Taken(
         medicationId = med.id,
         dose = todayDose.ref,
         takenAt = Instant.parse("2026-03-28T01:30:00Z"),
         amount = todayDose.amount,
+        recordedAt = clock.now,
       ),
     )
-    clock.now = Instant.parse("2026-03-28T10:00:00Z")
 
     val viewModel = createViewModel()
     val content = awaitContent(viewModel)
@@ -290,17 +269,19 @@ class HomeViewModelTest {
     clock.now = LocalDateTime(2026, 12, 14, 0, 0).toInstant(utc)
     schedules.add(
       medicationId = placebrin.id,
-      times = listOf(ScheduleTime(LocalTime(23, 0), Amount.parse("1"))),
+      times = morningAnd(LocalTime(23, 0)),
       dayPattern = DayPattern.Daily,
       startDate = yesterday,
     )
     clock.now = LocalDateTime(2026, 12, 15, 0, 30).toInstant(utc)
-    val yesterdayDueAt = LocalDateTime(yesterday, LocalTime(23, 0))
 
-    val viewModel = createViewModel(
-      activeReminders = ActiveReminders { setOf(yesterdayDueAt) },
-    )
-    val item = (awaitContent(viewModel).body as HomeBody.Schedule).groups.first().doses.first()
+    val viewModel = createViewModel()
+    val yesterdayGroup = (awaitContent(viewModel).body as HomeBody.Schedule).groups.first()
+    assertTrue(yesterdayGroup.isYesterday)
+    assertEquals(LocalDateTime(yesterday, LocalTime(23, 0)), yesterdayGroup.dueAt)
+    assertTrue(yesterdayGroup.hasDueDose)
+    val item = yesterdayGroup.doses.single()
+    assertEquals(DoseDisplayState.Due, item.state)
 
     viewModel.doseSheet.open(item)
     val opened = awaitContent(viewModel).doseSheet!!
@@ -349,16 +330,13 @@ class HomeViewModelTest {
     clock.now = LocalDateTime(2026, 12, 14, 0, 0).toInstant(utc)
     schedules.add(
       medicationId = placebrin.id,
-      times = listOf(ScheduleTime(LocalTime(23, 0), Amount.parse("1"))),
+      times = morningAnd(LocalTime(23, 0)),
       dayPattern = DayPattern.Daily,
       startDate = yesterday,
     )
     clock.now = LocalDateTime(2026, 12, 15, 0, 30).toInstant(utc)
-    val yesterdayDueAt = LocalDateTime(yesterday, LocalTime(23, 0))
 
-    val viewModel = createViewModel(
-      activeReminders = ActiveReminders { setOf(yesterdayDueAt) },
-    )
+    val viewModel = createViewModel()
     val item = (awaitContent(viewModel).body as HomeBody.Schedule).groups.first().doses.first()
 
     viewModel.doseSheet.open(item)
@@ -380,16 +358,13 @@ class HomeViewModelTest {
     clock.now = LocalDateTime(2026, 12, 14, 0, 0).toInstant(utc)
     schedules.add(
       medicationId = placebrin.id,
-      times = listOf(ScheduleTime(LocalTime(23, 50), Amount.parse("1"))),
+      times = morningAnd(LocalTime(23, 50)),
       dayPattern = DayPattern.Daily,
       startDate = yesterday,
     )
     clock.now = LocalDateTime(2026, 12, 15, 0, 5).toInstant(utc)
-    val yesterdayDueAt = LocalDateTime(yesterday, LocalTime(23, 50))
 
-    val viewModel = createViewModel(
-      activeReminders = ActiveReminders { setOf(yesterdayDueAt) },
-    )
+    val viewModel = createViewModel()
     val item = (awaitContent(viewModel).body as HomeBody.Schedule).groups.first().doses.first()
 
     viewModel.doseSheet.open(item)
@@ -443,13 +418,13 @@ class HomeViewModelTest {
     testScope.runCurrent()
     val afterSkip = awaitContent(viewModel)
     val skippedItem = (afterSkip.body as HomeBody.Schedule).groups.first().doses.first()
-    assertEquals(HomeDoseState.Skipped, skippedItem.state)
+    assertEquals(DoseDisplayState.Skipped, skippedItem.state)
 
     viewModel.doseSheet.open(skippedItem)
     viewModel.doseSheet.clearAnswer()
     testScope.runCurrent()
     val afterClear = awaitContent(viewModel)
-    assertEquals(HomeDoseState.Due, (afterClear.body as HomeBody.Schedule).groups.first().doses.first().state)
+    assertEquals(DoseDisplayState.Due, (afterClear.body as HomeBody.Schedule).groups.first().doses.first().state)
   }
 
   @Test
@@ -542,37 +517,10 @@ class HomeViewModelTest {
   private fun withHarness(
     initialNow: Instant = defaultNow,
     timeZone: TimeZone = utc,
-    block: suspend TestHarness.() -> Unit,
-  ) = runTest(testDispatcher) {
-    val medicationDao = InMemoryMedicationDao()
-    val scheduleDao = InMemoryScheduleDao(medicationDao)
-    val intakeDao = InMemoryIntakeDao()
-    val clock = FakeClock(initialNow)
-    val scheduler = FakeReminderScheduler()
-    val medications = MedicationRepository(medicationDao)
-    val schedules = ScheduleRepository(scheduleDao, scheduler, clock)
-    val intakes = IntakeRepository(intakeDao, scheduler)
-    val doses = Doses(medications, schedules, intakes, clock, TimeZoneProvider { timeZone })
-    val viewModelStore = ViewModelStore()
-    try {
-      TestHarness(
-        testScope = this,
-        viewModelStore = viewModelStore,
-        medicationDao = medicationDao,
-        intakeDao = intakeDao,
-        clock = clock,
-        timeZone = timeZone,
-        medications = medications,
-        schedules = schedules,
-        intakes = intakes,
-        doses = doses,
-      ).block()
-    } finally {
-      viewModelStore.clear()
-    }
-  }
+    block: suspend HomeTestHarness.() -> Unit,
+  ) = runHomeTest(testDispatcher, initialNow, timeZone, block)
 
-  private suspend fun TestHarness.seedFullDay(yesterdayDueAt: LocalDateTime) {
+  private suspend fun HomeTestHarness.seedFullDay(yesterdayDueAt: LocalDateTime) {
     clock.now = LocalDateTime(2026, 12, 1, 0, 0).toInstant(utc)
     val examplin = addScheduledMed(
       name = "Examplin",
@@ -617,29 +565,11 @@ class HomeViewModelTest {
       times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("1"))),
       pattern = DayPattern.Weekdays(setOf(DayOfWeek.THURSDAY)),
     )
-    recordMorningIntakes(examplin.id, sampline.id)
     clock.now = defaultNow
+    recordMorningIntakes(examplin.id, sampline.id)
   }
 
-  private suspend fun TestHarness.addScheduledMed(
-    name: String,
-    strength: String,
-    form: MedicationForm,
-    unit: String,
-    times: List<ScheduleTime>,
-    pattern: DayPattern,
-  ): Medication {
-    val med = medications.add(Medication(name = name, strength = strength, form = form, unit = unit))
-    schedules.add(
-      medicationId = med.id,
-      times = times,
-      dayPattern = pattern,
-      startDate = LocalDate(2026, 12, 1),
-    )
-    return med
-  }
-
-  private suspend fun TestHarness.recordMorningIntakes(examplinId: Long, samplineId: Long) {
+  private suspend fun HomeTestHarness.recordMorningIntakes(examplinId: Long, samplineId: Long) {
     val todayDoses = doses.forDate(today, utc)
     val examplinMorning = todayDoses.first {
       it.dose.medication.id == examplinId && it.dose.scheduledAt.time == LocalTime(8, 0)
@@ -651,6 +581,7 @@ class HomeViewModelTest {
         dose = examplinMorning.dose.ref,
         takenAt = LocalDateTime(today, LocalTime(8, 3)).toInstant(utc),
         amount = Amount.parse("1"),
+        recordedAt = LocalDateTime(today, LocalTime(8, 3)).toInstant(utc),
       ),
     )
     intakes.record(
@@ -681,88 +612,5 @@ class HomeViewModelTest {
     shouldFail = false
     assertTrue(viewModel.retryReminderScheduling())
     assertEquals(2, rescheduleCalls)
-  }
-
-  private class TestHarness(
-    val testScope: TestScope,
-    val viewModelStore: ViewModelStore,
-    val medicationDao: InMemoryMedicationDao,
-    val intakeDao: InMemoryIntakeDao,
-    val clock: FakeClock,
-    val timeZone: TimeZone,
-    val medications: MedicationRepository,
-    val schedules: ScheduleRepository,
-    val intakes: IntakeRepository,
-    val doses: Doses,
-  ) {
-    fun createViewModel(
-      permissions: ReminderPermissions = FakeReminderPermissions(grantedState()),
-      activeReminders: ActiveReminders = ActiveReminders { emptySet() },
-      reminderScheduler: ReminderScheduler = FakeReminderScheduler(),
-    ): HomeViewModel {
-      val factory = viewModelFactory {
-        initializer {
-          HomeViewModel(
-            scheduleLoader = HomeScheduleLoader(
-              medicationRepository = medications,
-              scheduleRepository = schedules,
-              intakeRepository = intakes,
-              doses = doses,
-              activeReminders = activeReminders,
-            ),
-            intakeRepository = intakes,
-            clock = clock,
-            timeZoneProvider = TimeZoneProvider { timeZone },
-            reminderPermissions = permissions,
-            reminderScheduler = reminderScheduler,
-          )
-        }
-      }
-      return ViewModelProvider.create(viewModelStore, factory)[HomeViewModel::class]
-    }
-
-    fun awaitContent(viewModel: HomeViewModel): HomeUiState.Content {
-      testScope.runCurrent()
-      return assertIs<HomeUiState.Content>(viewModel.uiState.value)
-    }
-
-    private fun grantedState() = ReminderPermissionState(
-      notificationsRequired = false,
-      notificationsGranted = true,
-      exactAlarmsRequired = false,
-      exactAlarmsGranted = true,
-    )
-  }
-
-  private class FakeReminderPermissions(
-    var state: ReminderPermissionState,
-    var nextNotificationResult: Boolean = false,
-  ) : ReminderPermissions {
-    var requestNotificationsCalls: Int = 0
-    var openNotificationSettingsCalls: Int = 0
-    var openExactAlarmSettingsCalls: Int = 0
-    var notificationListener: ((Boolean) -> Unit)? = null
-
-    override fun currentState(): ReminderPermissionState = state
-
-    override fun requestNotifications() {
-      requestNotificationsCalls++
-      if (nextNotificationResult) {
-        state = state.copy(notificationsGranted = true)
-      }
-      notificationListener?.invoke(nextNotificationResult)
-    }
-
-    override fun setNotificationResultListener(listener: ((Boolean) -> Unit)?) {
-      notificationListener = listener
-    }
-
-    override fun openNotificationSettings() {
-      openNotificationSettingsCalls++
-    }
-
-    override fun openExactAlarmSettings() {
-      openExactAlarmSettingsCalls++
-    }
   }
 }

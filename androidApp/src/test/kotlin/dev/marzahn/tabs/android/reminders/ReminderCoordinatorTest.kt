@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.android.reminders
 
+import dev.marzahn.tabs.logic.database.TransactionRunner
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
@@ -8,9 +9,11 @@ import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
+import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
+import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -67,6 +70,14 @@ class ReminderCoordinatorTest {
     assertTrue(harness.notifier.shown.last().alert)
     assertIs<ReminderPhase.Silent>(harness.stateStore.reminders.single().phase)
     assertEquals(
+      Instant.parse("2026-12-16T00:00:00Z").toEpochMilliseconds(),
+      harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
+    )
+
+    harness.fireAlarmAt("2026-12-16T00:00:00Z")
+    assertEquals(listOf(LocalDateTime(2026, 12, 15, 8, 0)), harness.notifier.cancelled)
+    assertTrue(harness.stateStore.reminders.isEmpty())
+    assertEquals(
       Instant.parse("2026-12-16T08:00:00Z").toEpochMilliseconds(),
       harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
     )
@@ -90,6 +101,9 @@ class ReminderCoordinatorTest {
     assertTrue(intakes.all { it is Intake.Taken })
     assertTrue(
       intakes.all { (it as Intake.Taken).takenAt == Instant.parse("2026-12-15T08:03:00Z") },
+    )
+    assertTrue(
+      intakes.all { (it as Intake.Taken).recordedAt == Instant.parse("2026-12-15T08:03:45Z") },
     )
     assertEquals(listOf(dueAt), harness.notifier.cancelled)
     assertTrue(harness.stateStore.reminders.isEmpty())
@@ -162,6 +176,14 @@ class ReminderCoordinatorTest {
 
     harness.fireAlarmAt("2026-12-15T08:48:00Z")
     assertEquals(
+      Instant.parse("2026-12-16T00:00:00Z").toEpochMilliseconds(),
+      harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
+    )
+
+    harness.fireAlarmAt("2026-12-16T00:00:00Z")
+    assertEquals(listOf(dueAt, dueAt), harness.notifier.cancelled)
+    assertTrue(harness.stateStore.reminders.isEmpty())
+    assertEquals(
       Instant.parse("2026-12-16T08:00:00Z").toEpochMilliseconds(),
       harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
     )
@@ -208,6 +230,7 @@ class ReminderCoordinatorTest {
         dose = firstDose.ref,
         takenAt = Instant.parse("2026-12-15T08:04:00Z"),
         amount = firstDose.amount,
+        recordedAt = Instant.parse("2026-12-15T08:04:00Z"),
       ),
     )
 
@@ -239,7 +262,7 @@ class ReminderCoordinatorTest {
     assertTrue(harness.notifier.shown.single().alert)
     assertIs<ReminderPhase.Silent>(harness.stateStore.reminders.single().phase)
     assertEquals(
-      Instant.parse("2026-12-16T08:00:00Z").toEpochMilliseconds(),
+      Instant.parse("2026-12-16T00:00:00Z").toEpochMilliseconds(),
       harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
     )
   }
@@ -314,7 +337,7 @@ class ReminderCoordinatorTest {
     assertTrue(harness.notifier.cancelled.isEmpty())
     assertEquals(setOf(dueAt), harness.stateStore.showingDueTimes())
     assertEquals(
-      Instant.parse("2026-12-16T08:00:00Z").toEpochMilliseconds(),
+      Instant.parse("2026-12-16T00:00:00Z").toEpochMilliseconds(),
       harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
     )
   }
@@ -339,7 +362,7 @@ class ReminderCoordinatorTest {
     assertTrue(harness.notifier.cancelled.isEmpty())
     assertEquals(setOf(dueAt), harness.stateStore.showingDueTimes())
     assertEquals(
-      Instant.parse("2026-12-16T13:00:00Z").toEpochMilliseconds(),
+      Instant.parse("2026-12-16T05:00:00Z").toEpochMilliseconds(),
       harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
     )
   }
@@ -387,10 +410,7 @@ class ReminderCoordinatorTest {
     harness.addDailyMedication("Sampline", "5 mg/5 ml", LocalTime(8, 0), "2.5")
     val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
 
-    harness.fireAlarmAt("2026-12-15T08:00:00Z")
-    harness.fireAlarmAt("2026-12-15T08:10:00Z")
-    harness.fireAlarmAt("2026-12-15T08:20:00Z")
-    harness.fireAlarmAt("2026-12-15T08:30:00Z")
+    harness.fireUntilSilent("2026-12-15")
     assertEquals(4, harness.notifier.shown.size)
     assertIs<ReminderPhase.Silent>(harness.stateStore.reminders.single().phase)
 
@@ -403,7 +423,8 @@ class ReminderCoordinatorTest {
       Intake.Taken(
         medicationId = doses[0].medication.id,
         dose = doses[0].ref,
-        takenAt = Instant.parse("2026-12-15T08:42:00Z"),
+        takenAt = harness.clock.current,
+        recordedAt = harness.clock.current,
         amount = doses[0].amount,
       ),
     )
@@ -419,7 +440,8 @@ class ReminderCoordinatorTest {
       Intake.Taken(
         medicationId = doses[1].medication.id,
         dose = doses[1].ref,
-        takenAt = Instant.parse("2026-12-15T08:52:00Z"),
+        takenAt = harness.clock.current,
+        recordedAt = harness.clock.current,
         amount = doses[1].amount,
       ),
     )
@@ -428,7 +450,7 @@ class ReminderCoordinatorTest {
   }
 
   @Test
-  fun silentReminderOnOneDayScheduleCancelsAllAlarmsAfterThirdRepeat() = runBlocking {
+  fun silentReminderOnOneDayScheduleKeepsOnlyMissedAlarmAfterThirdRepeat() = runBlocking {
     val harness = createHarness(Instant.parse("2026-12-15T07:50:00Z"))
     harness.addDailyMedication(
       name = "Examplin",
@@ -439,17 +461,20 @@ class ReminderCoordinatorTest {
       endDate = LocalDate(2026, 12, 15),
     )
 
-    harness.fireAlarmAt("2026-12-15T08:00:00Z")
-    harness.fireAlarmAt("2026-12-15T08:10:00Z")
-    harness.fireAlarmAt("2026-12-15T08:20:00Z")
-    harness.fireAlarmAt("2026-12-15T08:30:00Z")
+    harness.fireUntilSilent("2026-12-15")
 
     assertIs<ReminderPhase.Silent>(harness.stateStore.reminders.single().phase)
-    assertNull(harness.alarmGateway.scheduledAlarm)
+    val midnight = Instant.parse("2026-12-16T00:00:00Z").toEpochMilliseconds()
+    assertEquals(midnight, harness.alarmGateway.scheduledAlarm?.triggerAtMillis)
 
     harness.clock.current = Instant.parse("2026-12-15T08:40:00Z")
     harness.coordinator.reschedule()
     assertEquals(4, harness.notifier.shown.size)
+    assertEquals(midnight, harness.alarmGateway.scheduledAlarm?.triggerAtMillis)
+
+    harness.fireAlarmAt("2026-12-16T00:00:00Z")
+    assertEquals(4, harness.notifier.shown.size)
+    assertTrue(harness.stateStore.reminders.isEmpty())
     assertNull(harness.alarmGateway.scheduledAlarm)
   }
 
@@ -459,10 +484,7 @@ class ReminderCoordinatorTest {
     harness.addDailyMedication("Examplin", "10 mg", LocalTime(8, 0), "1")
     val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
 
-    harness.fireAlarmAt("2026-12-15T08:00:00Z")
-    harness.fireAlarmAt("2026-12-15T08:10:00Z")
-    harness.fireAlarmAt("2026-12-15T08:20:00Z")
-    harness.fireAlarmAt("2026-12-15T08:30:00Z")
+    harness.fireUntilSilent("2026-12-15")
 
     harness.clock.current = Instant.parse("2026-12-15T08:45:00Z")
     harness.notifier.clearShade()
@@ -512,6 +534,22 @@ class ReminderCoordinatorTest {
     assertEquals(2, harness.notifier.shown.last().group.doses.size)
   }
 
+  @Test
+  fun delayedDismissalRemovesReplacementPostedBetweenSwipeAndCallback() = runBlocking {
+    val harness = createHarness(Instant.parse("2026-12-15T07:50:00Z"))
+    harness.addDailyMedication("Examplin", "10 mg", LocalTime(8, 0), "1")
+    val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
+    harness.fireUntilSilent("2026-12-15")
+
+    harness.notifier.clearShade()
+    harness.coordinator.reschedule()
+    assertTrue(harness.notifier.isShowing(dueAt))
+    harness.coordinator.onDismissed(dueAt)
+
+    assertFalse(harness.notifier.isShowing(dueAt))
+    assertTrue(harness.stateStore.reminders.isEmpty())
+  }
+
   companion object {
     internal fun createHarness(
       initialNow: Instant,
@@ -538,9 +576,28 @@ class ReminderCoordinatorTest {
         alarmGateway = alarmGateway,
         notifier = notifier,
       )
-      val medicationRepository = MedicationRepository(medicationDao)
-      val scheduleRepository = ScheduleRepository(scheduleDao, coordinator, clock)
-      intakeRepository = IntakeRepository(intakeDao, coordinator)
+      val tx = object : TransactionRunner {
+        override suspend fun <T> runInTransaction(block: suspend () -> T): T = block()
+      }
+      val versioning = ScheduleVersioning(scheduleDao)
+      val scheduleRepository = ScheduleRepository(
+        scheduleDao,
+        versioning,
+        medicationDao,
+        tx,
+        coordinator,
+        clock,
+        zoneProvider,
+      )
+      val medicationRepository = MedicationRepository(
+        medicationDao,
+        versioning,
+        intakeDao,
+        tx,
+        coordinator,
+        clock,
+      )
+      intakeRepository = IntakeRepository(intakeDao, scheduleDao, coordinator, clock, zoneProvider)
       doses = Doses(medicationRepository, scheduleRepository, intakeRepository, clock, zoneProvider)
 
       return TestHarness(

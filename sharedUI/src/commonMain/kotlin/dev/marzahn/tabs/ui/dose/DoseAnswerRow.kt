@@ -50,6 +50,7 @@ import dev.marzahn.tabs.ui.resources.ic_dose_check
 import dev.marzahn.tabs.ui.resources.ic_dose_pill
 import dev.marzahn.tabs.ui.resources.ic_dose_remove
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import dev.marzahn.tabs.ui.theme.tabularFigures
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -236,7 +237,7 @@ private fun DoseTrailingStatus(
     DoseItemAnswer.Unanswered -> Unit
     is DoseItemAnswer.Taken -> Text(
       text = stringResource(Res.string.dose_answer_status_taken, formatClockTime(answer.takenAt, is24Hour)),
-      style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+      style = MaterialTheme.typography.labelMedium.tabularFigures(),
       color = MaterialTheme.colorScheme.secondary,
       modifier = Modifier.padding(start = spacing.small),
     )

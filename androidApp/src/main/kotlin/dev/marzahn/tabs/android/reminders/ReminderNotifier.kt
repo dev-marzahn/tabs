@@ -18,16 +18,37 @@ interface ReminderNotifier {
   fun cancel(dueAt: LocalDateTime)
 }
 
-class AndroidReminderNotifier(
+internal interface ReminderShade {
+  fun canPost(): Boolean
+  fun ensureChannel(channel: NotificationChannel)
+  fun active(id: Int): Notification?
+  fun post(id: Int, notification: Notification)
+  fun cancel(id: Int)
+}
+
+private class AndroidReminderShade(private val context: Context) : ReminderShade {
+  private val manager = requireNotNull(context.getSystemService(NotificationManager::class.java))
+
+  override fun ensureChannel(channel: NotificationChannel) = manager.createNotificationChannel(channel)
+
+  override fun active(id: Int): Notification? =
+    manager.activeNotifications.firstOrNull { it.id == id }?.notification
+
+  override fun canPost(): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+      context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+  override fun post(id: Int, notification: Notification) = manager.notify(id, notification)
+
+  override fun cancel(id: Int) = manager.cancel(id)
+}
+
+class AndroidReminderNotifier internal constructor(
   private val context: Context,
   private val formatter: ReminderTextFormatter,
   private val is24HourFormat: () -> Boolean = { readSystem24HourFormat(context) },
+  private val shade: ReminderShade = AndroidReminderShade(context),
 ) : ReminderNotifier {
-  private val notificationManager: NotificationManager =
-    requireNotNull(context.getSystemService(NotificationManager::class.java)) {
-      "NotificationManager service unavailable"
-    }
-
   override fun ensureChannel() {
     val channel = NotificationChannel(
       CHANNEL_ID,
@@ -38,54 +59,28 @@ class AndroidReminderNotifier(
       enableVibration(true)
       lockscreenVisibility = Notification.VISIBILITY_PRIVATE
     }
-    notificationManager.createNotificationChannel(channel)
+    shade.ensureChannel(channel)
   }
 
   override fun show(group: ReminderGroup, snoozed: Boolean, alert: Boolean) {
-    if (!canPostNotifications()) return
+    if (!shade.canPost()) return
+    val id = ReminderIntents.notificationId(group.dueAt)
+    val content = formatter.format(group, snoozed, is24Hour = is24HourFormat())
+    if (!alert && shade.active(id)?.let(::extractNotificationContent) == content) return
     ensureChannel()
-    if (!alert && isShowing(group, snoozed)) return
-    val notification = buildNotification(group, snoozed, alert)
-    notificationManager.notify(ReminderIntents.notificationId(group.dueAt), notification)
-  }
-
-  internal fun isShowing(group: ReminderGroup, snoozed: Boolean): Boolean {
-    if (!canPostNotifications()) return false
-    val notificationId = ReminderIntents.notificationId(group.dueAt)
-    val active = notificationManager.activeNotifications.firstOrNull { it.id == notificationId }
-    return active != null &&
-      extractNotificationContent(active.notification) == formatter.format(
-        group = group,
-        snoozed = snoozed,
-        is24Hour = is24HourFormat(),
-      )
-  }
-
-  internal fun buildNotification(
-    group: ReminderGroup,
-    snoozed: Boolean,
-    alert: Boolean,
-  ): Notification {
-    val content = formatter.format(
-      group = group,
-      snoozed = snoozed,
-      is24Hour = is24HourFormat(),
-    )
-    return baseBuilder(group.dueAt, content, alert)
+    val builder = baseBuilder(group.dueAt, content, alert)
       .setContentTitle(content.publicTitle)
       .setContentText(content.publicText)
       .setVisibility(Notification.VISIBILITY_PUBLIC)
-      .build()
+    if (!alert) {
+      builder.setGroup("silent-$id").setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
+    }
+    shade.post(id, builder.build())
   }
 
   override fun cancel(dueAt: LocalDateTime) {
-    notificationManager.cancel(ReminderIntents.notificationId(dueAt))
+    shade.cancel(ReminderIntents.notificationId(dueAt))
   }
-
-  private fun canPostNotifications(): Boolean =
-    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-      context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
-      PackageManager.PERMISSION_GRANTED
 
   private fun baseBuilder(
     dueAt: LocalDateTime,

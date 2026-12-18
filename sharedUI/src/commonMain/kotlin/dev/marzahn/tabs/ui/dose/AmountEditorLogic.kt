@@ -22,17 +22,14 @@ internal fun splitAmountForEditor(
   supportsFractions: Boolean,
 ): AmountEditorParts {
   val decimal = amount.toDecimalString()
-  if (!supportsFractions || '.' !in decimal) {
-    return AmountEditorParts(wholeText = decimal, fraction = null)
-  }
   val whole = decimal.substringBefore('.')
-  val frac = decimal.substringAfter('.').trimEnd('0')
+  val frac = decimal.substringAfter('.', "").trimEnd('0')
   val matching = FractionOption.entries.firstOrNull { it.decimalSuffix == frac }
-  return if (matching != null) {
-    val wholeText = if (whole == "0") "" else whole
-    AmountEditorParts(wholeText = wholeText, fraction = matching)
-  } else {
-    AmountEditorParts(wholeText = decimal, fraction = null)
+  return when {
+    !supportsFractions || '.' !in decimal -> AmountEditorParts(wholeText = decimal, fraction = null)
+    frac.isEmpty() -> AmountEditorParts(wholeText = whole, fraction = null)
+    matching != null -> AmountEditorParts(wholeText = if (whole == "0") "" else whole, fraction = matching)
+    else -> AmountEditorParts(wholeText = decimal, fraction = null)
   }
 }
 

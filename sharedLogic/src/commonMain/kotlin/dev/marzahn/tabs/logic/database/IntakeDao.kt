@@ -56,6 +56,24 @@ interface IntakeDao {
     toDateExclusive: String? = null,
   ): List<IntakeEntity>
 
+  @Query("SELECT COUNT(*) FROM intakes WHERE medication_id = :medicationId")
+  suspend fun countForMedication(medicationId: Long): Int
+
+  @Query(
+    """
+    SELECT * FROM intakes
+    WHERE schedule_id IS NULL
+      AND scheduled_at IS NULL
+      AND recorded_at_epoch_millis >= :fromEpochMillis
+      AND recorded_at_epoch_millis < :toEpochMillisExclusive
+    ORDER BY recorded_at_epoch_millis ASC, id ASC
+    """,
+  )
+  suspend fun getUnscheduledInRange(
+    fromEpochMillis: Long,
+    toEpochMillisExclusive: Long,
+  ): List<IntakeEntity>
+
   @Query("SELECT * FROM intakes WHERE medication_id = :medicationId ORDER BY recorded_at_epoch_millis DESC")
   suspend fun getForMedication(medicationId: Long): List<IntakeEntity>
 

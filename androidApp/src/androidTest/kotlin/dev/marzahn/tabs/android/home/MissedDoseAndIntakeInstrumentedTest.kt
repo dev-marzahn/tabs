@@ -1,0 +1,341 @@
+package dev.marzahn.tabs.android.home
+
+import android.os.ParcelFileDescriptor
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
+import androidx.room.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.marzahn.tabs.android.MainActivity
+import dev.marzahn.tabs.logic.database.RoomTransactionRunner
+import dev.marzahn.tabs.logic.database.TabsDatabase
+import dev.marzahn.tabs.logic.doses.Doses
+import dev.marzahn.tabs.logic.doses.TimeZoneProvider
+import dev.marzahn.tabs.logic.model.Amount
+import dev.marzahn.tabs.logic.model.DayPattern
+import dev.marzahn.tabs.logic.model.Medication
+import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.logic.model.ScheduleTime
+import dev.marzahn.tabs.logic.reminders.ReminderScheduler
+import dev.marzahn.tabs.logic.repository.IntakeRepository
+import dev.marzahn.tabs.logic.repository.MedicationRepository
+import dev.marzahn.tabs.logic.repository.ScheduleRepository
+import dev.marzahn.tabs.logic.repository.ScheduleVersioning
+import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
+import dev.marzahn.tabs.ui.addmedication.AmountFraction
+import dev.marzahn.tabs.ui.addmedication.SavedMedicationNoticeHolder
+import dev.marzahn.tabs.ui.firstrun.ReminderPermissionState
+import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
+import dev.marzahn.tabs.ui.home.HomeScheduleLoader
+import dev.marzahn.tabs.ui.home.HomeScreen
+import dev.marzahn.tabs.ui.home.HomeViewModel
+import dev.marzahn.tabs.ui.home.IntakeNavigation
+import dev.marzahn.tabs.ui.intake.IntakeFormScreen
+import dev.marzahn.tabs.ui.intake.IntakeFormViewModel
+import dev.marzahn.tabs.ui.intake.IntakeNoticeHolder
+import dev.marzahn.tabs.ui.intake.IntakeTarget
+import dev.marzahn.tabs.ui.theme.TabsTheme
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import dev.marzahn.tabs.ui.home.HomeUiState
+import dev.marzahn.tabs.ui.intake.IntakeUiState
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import org.junit.Rule
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+@RunWith(AndroidJUnit4::class)
+class MissedDoseAndIntakeInstrumentedTest {
+
+  @get:Rule
+  val compose = createEmptyComposeRule()
+
+  private val fixture = Fixture()
+
+  @Test
+  fun discardClosesWhileTheSaveErrorIsVisible() {
+    val vm = fixture.intakeViewModel(IntakeTarget.Edit(fixture.intakeId))
+    var closed = false
+    show(vm, FontScale.Default, { IntakeFormScreen(vm, onClose = { closed = true }) }) {
+      fixture.failWrites = true
+      compose.runOnIdle {
+        vm.onAmountChange("2")
+        vm.onSave()
+      }
+      runBlocking { vm.uiState.first { it is IntakeUiState.Form && !it.isSaving } }
+      compose.onNodeWithText("Couldn't save that change. Try again.").assertExists()
+      compose.runOnIdle { vm.onRequestClose() }
+      compose.onNodeWithText("Discard").performClick()
+      compose.runOnIdle { assertTrue(closed) }
+    }
+  }
+
+  @Test
+  fun removeIsAnInlineAction() {
+    val vm = fixture.intakeViewModel(IntakeTarget.Edit(fixture.intakeId))
+    show(vm, FontScale.Default, { IntakeFormScreen(vm, onClose = {}) }) {
+      val remove = compose.onNodeWithText("Remove intake").performScrollTo().getUnclippedBoundsInRoot()
+      val save = compose.onNodeWithText("Save").getUnclippedBoundsInRoot()
+      assertTrue(remove.right - remove.left < save.right - save.left)
+      assertTrue(remove.bottom - remove.top <= 48.dp)
+    }
+  }
+
+  @After
+  fun tearDown() {
+    fixture.close()
+  }
+
+  @Test
+  fun todayShowsTheMissedDoseAndItsSheetInLightDarkAndLargeFont() {
+    FontScale.entries.forEach { fontScale ->
+      val viewModel = fixture.homeViewModel()
+      show(viewModel, fontScale, {
+        HomeScreen(
+          onAddMedication = {},
+          onOpenHistory = {},
+          onOpenMedications = {},
+          intakeNavigation = IntakeNavigation(onLogIntake = {}, onEditIntake = {}),
+          viewModel = viewModel,
+          savedNoticeHolder = SavedMedicationNoticeHolder(),
+          intakeNoticeHolder = IntakeNoticeHolder(),
+        )
+      }) { capture ->
+        compose.onNodeWithText("Missed").assertIsDisplayed()
+        compose.onNodeWithText("not scheduled", substring = true).assertExists()
+        capture("today")
+        compose.onNodeWithText("Missed").performClick()
+        compose.onNodeWithText("Not answered in time. If you took it, record when.").assertExists()
+        compose.onNodeWithText("Mark as taken").assertExists()
+        capture("missed-sheet")
+      }
+    }
+  }
+
+  @Test
+  fun loggingAnIntakeShowsTheFormInLightDarkAndLargeFont() {
+    FontScale.entries.forEach { fontScale ->
+      val vm = fixture.intakeViewModel(IntakeTarget.Log(fixture.samplexId))
+      show(vm, fontScale, { IntakeFormScreen(vm, onClose = {}) }) { capture ->
+        compose.onNodeWithText("Samplex", substring = true).assertExists()
+        compose.onNodeWithText("(now)", substring = true).assertExists()
+        compose.runOnIdle {
+          vm.onAmountChange("1")
+          vm.onFractionToggle(AmountFraction.Half)
+        }
+        compose.onNodeWithText("½").assertIsSelected()
+        compose.onNodeWithText("Today, now or earlier.").assertExists()
+        capture("log-intake")
+      }
+    }
+  }
+
+  private fun show(
+    vm: androidx.lifecycle.ViewModel,
+    fontScale: FontScale,
+    content: @Composable () -> Unit,
+    verify: ((String) -> Unit) -> Unit,
+  ) {
+    val isDark = mutableStateOf(false)
+    try {
+      runBlocking {
+        when (vm) {
+          is IntakeFormViewModel -> vm.uiState.first { it !is IntakeUiState.Loading }
+          is HomeViewModel -> vm.uiState.first { it !is HomeUiState.Loading }
+        }
+      }
+      val context = InstrumentationRegistry.getInstrumentation().targetContext
+      val intent = android.content.Intent(context, MainActivity::class.java)
+        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION)
+      ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+        scenario.onActivity { activity ->
+          activity.setContent {
+            val density = Density(LocalDensity.current.density, fontScale.value)
+            CompositionLocalProvider(LocalDensity provides density) {
+              TabsTheme(darkTheme = isDark.value, content = content)
+            }
+          }
+        }
+        verify { name ->
+          listOf(false, true).forEach { dark ->
+            compose.runOnIdle { isDark.value = dark }
+            compose.waitForIdle()
+            saveStill("$name-${if (dark) "dark" else "light"}${fontScale.suffix}")
+          }
+        }
+      }
+    } finally {
+      vm.viewModelScope.cancel()
+    }
+  }
+
+  private fun saveStill(name: String) {
+    val directory = InstrumentationRegistry.getArguments().getString(STILLS_ARGUMENT) ?: return
+    runShell("screencap -p $directory/$name.png")
+  }
+
+  private fun runShell(command: String) {
+    val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+    ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+  }
+
+  private enum class FontScale(val value: Float, val suffix: String) {
+    Default(1f, ""),
+    Double(2f, "-200"),
+  }
+
+  private class MutableClock(var current: Instant) : Clock {
+    override fun now(): Instant = current
+  }
+
+  private class Fixture {
+    private val utc = TimeZone.UTC
+    private val db = Room.inMemoryDatabaseBuilder<TabsDatabase>(
+      InstrumentationRegistry.getInstrumentation().targetContext,
+    ).setDriver(BundledSQLiteDriver()).build()
+    private val clock = MutableClock(Instant.parse("2026-12-15T07:00:00Z"))
+    private val timeZoneProvider = TimeZoneProvider { utc }
+    private val scheduler = object : ReminderScheduler {
+      override val exactAlarmsAllowed: Boolean = true
+      override suspend fun reschedule() = Unit
+    }
+    var failWrites = false
+    private val tx = object : dev.marzahn.tabs.logic.database.TransactionRunner {
+      private val room = RoomTransactionRunner(db)
+      override suspend fun <T> runInTransaction(block: suspend () -> T): T {
+        check(!failWrites)
+        return room.runInTransaction(block)
+      }
+    }
+    private val versioning = ScheduleVersioning(db.scheduleDao())
+    private val schedules = ScheduleRepository(
+      db.scheduleDao(),
+      versioning,
+      db.medicationDao(),
+      tx,
+      scheduler,
+      clock,
+      timeZoneProvider,
+    )
+    private val medications =
+      MedicationRepository(db.medicationDao(), versioning, db.intakeDao(), tx, scheduler, clock)
+    private val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
+    private val unscheduled =
+      UnscheduledIntakeRepository(db.intakeDao(), db.medicationDao(), tx, clock, timeZoneProvider)
+    private val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
+    val intakeId: Long
+      get() = runBlocking { unscheduled.forDate(LocalDate(2026, 12, 15)).single().id }
+    val samplexId: Long
+
+    init {
+      samplexId = runBlocking { seed() }
+    }
+
+    private suspend fun seed(): Long {
+      val today = LocalDate(2026, 12, 15)
+      addDaily("Examplin", "10 mg", MedicationForm.Tablet, "tablet", LocalTime(8, 0), LocalTime(18, 0))
+      val demoxil = addDaily("Demoxil", "250 mg", MedicationForm.Capsule, "capsule", LocalTime(9, 0))
+      addDaily("Placebrin", "1 mg", MedicationForm.Tablet, "tablet", LocalTime(21, 0))
+      val samplex = medications.add(
+        Medication(
+          name = "Samplex",
+          strength = "200 mg",
+          form = MedicationForm.Tablet,
+          unit = "tablet",
+          isAsNeeded = true,
+        ),
+      )
+      clock.current = Instant.parse("2026-12-15T09:04:00Z")
+      val demoxilDose = doses.forDate(today, utc).first { it.dose.medication.id == demoxil.id }
+      intakes.recordTakenForDose(demoxilDose.dose.ref, demoxil.id, Amount.parse("1"), clock.current)
+      clock.current = Instant.parse("2026-12-15T19:05:00Z")
+      unscheduled.record(samplex.id, Amount.parse("1"), Instant.parse("2026-12-15T11:15:00Z"))
+      return samplex.id
+    }
+
+    private suspend fun addDaily(
+      name: String,
+      strength: String,
+      form: MedicationForm,
+      unit: String,
+      vararg times: LocalTime,
+    ): Medication {
+      val medication = medications.add(Medication(name = name, strength = strength, form = form, unit = unit))
+      schedules.add(
+        medicationId = medication.id,
+        times = times.map { ScheduleTime(it, Amount.parse("1")) },
+        dayPattern = DayPattern.Daily,
+        startDate = LocalDate(2026, 12, 14),
+      )
+      return medication
+    }
+
+    fun homeViewModel(): HomeViewModel = HomeViewModel(
+      scheduleLoader = HomeScheduleLoader(
+        medicationRepository = medications,
+        scheduleRepository = schedules,
+        intakeRepository = intakes,
+        unscheduledIntakeRepository = unscheduled,
+        doses = doses,
+      ),
+      intakeRepository = intakes,
+      clock = clock,
+      timeZoneProvider = timeZoneProvider,
+      reminderPermissions = GrantedPermissions,
+      reminderScheduler = scheduler,
+    )
+
+    fun intakeViewModel(target: IntakeTarget): IntakeFormViewModel = IntakeFormViewModel(
+      target = target,
+      medicationRepository = medications,
+      unscheduledIntakeRepository = unscheduled,
+      noticeHolder = IntakeNoticeHolder(),
+      clock = clock,
+      timeZoneProvider = timeZoneProvider,
+    )
+
+    fun close() {
+      db.close()
+    }
+  }
+
+  private object GrantedPermissions : ReminderPermissions {
+    override fun currentState(): ReminderPermissionState = ReminderPermissionState(
+      notificationsRequired = false,
+      notificationsGranted = true,
+      exactAlarmsRequired = false,
+      exactAlarmsGranted = true,
+    )
+
+    override fun requestNotifications() = Unit
+    override fun setNotificationResultListener(listener: ((Boolean) -> Unit)?) = Unit
+    override fun openNotificationSettings() = Unit
+    override fun openExactAlarmSettings() = Unit
+  }
+
+  private companion object {
+    const val STILLS_ARGUMENT = "stills"
+  }
+}

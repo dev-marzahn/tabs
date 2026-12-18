@@ -9,6 +9,9 @@ import kotlinx.datetime.format.MonthNames
 import kotlinx.datetime.format.Padding
 import kotlinx.datetime.format.char
 
+internal const val TABULAR_FIGURES = "tnum"
+internal const val STACKED_FONT_SCALE_THRESHOLD = 1.5f
+
 private val Clock24Format = LocalTime.Format {
   hour()
   char(':')

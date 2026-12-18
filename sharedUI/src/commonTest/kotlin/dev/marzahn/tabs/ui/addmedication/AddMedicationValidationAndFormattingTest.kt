@@ -1,10 +1,15 @@
 package dev.marzahn.tabs.ui.addmedication
 
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
+import dev.marzahn.tabs.ui.common.ReminderSnackbarCallbacks
+import dev.marzahn.tabs.ui.common.ReminderSnackbarPrompt
+import dev.marzahn.tabs.ui.common.runReminderSnackbar
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
+import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.logic.model.Schedule
+import dev.marzahn.tabs.logic.model.ScheduleTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DayOfWeek
@@ -16,6 +21,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class AddMedicationValidationAndFormattingTest {
 
@@ -98,7 +104,7 @@ class AddMedicationValidationAndFormattingTest {
     assertTrue(result.updatedState.times.single().amountError)
     assertFalse(result.updatedState.weekdaysError)
     assertFalse(result.updatedState.intervalDaysError)
-    assertFalse(result.updatedState.endDateError)
+    assertNull(result.updatedState.endDateError)
   }
 
   @Test
@@ -127,7 +133,7 @@ class AddMedicationValidationAndFormattingTest {
     assertEquals(TimeError.Duplicate, result.updatedState.times[1].timeError)
     assertFalse(result.updatedState.times[1].amountError)
     assertTrue(result.updatedState.weekdaysError)
-    assertTrue(result.updatedState.endDateError)
+    assertEquals(EndDateError.BeforeStartDate, result.updatedState.endDateError)
   }
 
   @Test
@@ -169,38 +175,124 @@ class AddMedicationValidationAndFormattingTest {
 
     val result = validateAddMedicationForm(state)
     val validated = assertNotNull(result.validated)
+    val schedule = assertNotNull(validated.schedule)
 
     assertNull(result.firstError)
     assertEquals("Examplin", validated.medication.name)
     assertNull(validated.medication.strength)
     assertEquals(MedicationForm.Tablet, validated.medication.form)
     assertEquals("tablet", validated.medication.unit)
-    assertEquals(Amount.parse("1"), validated.times[0].amount)
-    assertEquals(Amount.parse("0.5"), validated.times[1].amount)
+    assertFalse(validated.medication.isAsNeeded)
+    assertEquals(Amount.parse("1"), schedule.times[0].amount)
+    assertEquals(Amount.parse("0.5"), schedule.times[1].amount)
     assertEquals(
       DayPattern.Weekdays(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)),
-      validated.dayPattern,
+      schedule.dayPattern,
     )
-    assertEquals(today, validated.startDate)
-    assertEquals(LocalDate(2027, 1, 15), validated.endDate)
+    assertEquals(today, schedule.startDate)
+    assertEquals(LocalDate(2027, 1, 15), schedule.endDate)
+  }
+
+  @Test
+  fun validatesAsNeededFormWithoutRequiringScheduleDaysOrDates() {
+    val state = AddMedicationUiState(
+      name = "Samplex",
+      strength = "200 mg",
+      form = MedicationForm.Tablet,
+      unit = "tablet",
+      isAsNeeded = true,
+      initialStartDate = today,
+    )
+
+    val result = validateAddMedicationForm(state)
+    val validated = assertNotNull(result.validated)
+
+    assertNull(result.firstError)
+    assertEquals("Samplex", validated.medication.name)
+    assertEquals("200 mg", validated.medication.strength)
+    assertTrue(validated.medication.isAsNeeded)
+    assertNull(validated.schedule)
+  }
+
+  @Test
+  fun validatesEndDateBeforeTodayInEditMode() {
+    val medication = Medication(
+      id = 1L,
+      name = "Examplin",
+      strength = "10 mg",
+      form = MedicationForm.Tablet,
+      unit = "tablet",
+    )
+    val pastStart = LocalDate(2026, 12, 1)
+    val schedule = Schedule(
+      id = 1L,
+      medicationId = 1L,
+      times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("1"))),
+      dayPattern = DayPattern.Daily,
+      startDate = pastStart,
+      effectiveFrom = Instant.parse("2026-12-01T00:00:00Z"),
+    )
+    val state = buildEditFormState(medication, schedule, hasIntakes = false, today = today)
+      .copy(endDate = LocalDate(2026, 12, 14))
+
+    val result = validateAddMedicationForm(state)
+
+    assertNull(result.validated)
+    assertEquals(FormErrorTarget.EndDate, result.firstError)
+    assertEquals(EndDateError.BeforeToday, result.updatedState.endDateError)
+  }
+
+  @Test
+  fun savedAmountsPrefillTheEditFormAndSaveBackUnchanged() {
+    val amountsByForm = mapOf(
+      MedicationForm.Tablet to listOf("0.25", "0.5", "0.75", "1", "1.5", "2.75", "12"),
+      MedicationForm.Capsule to listOf("0.5", "3"),
+      MedicationForm.Liquid to listOf("0.05", "0.25", "2.5", "10"),
+      MedicationForm.Other to listOf("1", "3"),
+    )
+    amountsByForm.forEach { (form, amounts) ->
+      amounts.forEach { amount ->
+        val medication = Medication(id = 1L, name = "Examplin", form = form, unit = "unit")
+        val schedule = Schedule(
+          id = 1L,
+          medicationId = 1L,
+          times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse(amount))),
+          dayPattern = DayPattern.Daily,
+          startDate = today,
+          effectiveFrom = Instant.parse("2026-12-15T00:00:00Z"),
+        )
+
+        val prefilled = buildEditFormState(medication, schedule, hasIntakes = false, today = today)
+        val saved = assertNotNull(validateAddMedicationForm(prefilled).validated?.schedule)
+
+        assertEquals(Amount.parse(amount), saved.times.single().amount, "$form $amount")
+        assertFalse(prefilled.hasUnsavedChanges, "$form $amount")
+      }
+    }
+  }
+
+  @Test
+  fun prefillShowsWholeAmountsWithoutTrailingZerosForFractionalForms() {
+    assertEquals("2" to null, amountToInputFields(Amount.parse("2.00"), AmountInputMode.Fractional))
+    assertEquals("" to AmountFraction.Half, amountToInputFields(Amount.parse("0.50"), AmountInputMode.Fractional))
   }
 
   @Test
   fun savedSnackbarShowsIndefiniteWithRetryAndCloseThenSavedOnSuccessfulRetry() = runTest {
-    val copy = SavedSnackbarCopy(
-      savedMessage = "Examplin added. Its next dose is tomorrow at 08:00.",
-      failedMessage = "Examplin added, but Tabs couldn't set its reminder. Its doses still appear here.",
-      retryLabel = "Try again",
-    )
-    val shown = mutableListOf<SavedSnackbarPrompt>()
+    val savedMessage = "Examplin added. Its next dose is tomorrow at 08:00."
+    val failedMessage = "Examplin added, but Tabs couldn't set its reminder. Its doses still appear here."
+    val retryLabel = "Try again"
+    val shown = mutableListOf<ReminderSnackbarPrompt>()
     var retries = 0
     var retrySucceededCount = 0
     var answeredCount = 0
     var retrySucceededBeforeSecondShow = false
 
-    runSavedMedicationSnackbar(
+    runReminderSnackbar(
       reminderScheduledInitially = false,
-      copy = copy,
+      currentSuccessMessage = { savedMessage },
+      failedMessage = failedMessage,
+      retryLabel = retryLabel,
       show = { prompt ->
         shown.add(prompt)
         if (shown.size == 1) {
@@ -211,13 +303,13 @@ class AddMedicationValidationAndFormattingTest {
           SnackbarResult.Dismissed
         }
       },
-      callbacks = SavedSnackbarCallbacks(
+      callbacks = ReminderSnackbarCallbacks(
         onRetryReminder = {
           retries += 1
           true
         },
         onRetrySucceeded = { retrySucceededCount += 1 },
-        onAnswered = { answeredCount += 1 },
+        onFinished = { answeredCount += 1 },
       ),
     )
 
@@ -227,18 +319,11 @@ class AddMedicationValidationAndFormattingTest {
     assertEquals(1, answeredCount)
     assertEquals(
       listOf(
-        SavedSnackbarPrompt(
-          message = copy.failedMessage,
-          actionLabel = copy.retryLabel,
-          withDismissAction = true,
-          duration = SnackbarDuration.Indefinite,
+        ReminderSnackbarPrompt.RetryableFailure(
+          message = failedMessage,
+          retryLabel = retryLabel,
         ),
-        SavedSnackbarPrompt(
-          message = copy.savedMessage,
-          actionLabel = null,
-          withDismissAction = false,
-          duration = SnackbarDuration.Short,
-        ),
+        ReminderSnackbarPrompt.Success(message = savedMessage),
       ),
       shown,
     )
@@ -246,30 +331,30 @@ class AddMedicationValidationAndFormattingTest {
 
   @Test
   fun savedSnackbarRepeatsFailurePromptWhenRetryFailsUntilDismissed() = runTest {
-    val copy = SavedSnackbarCopy(
-      savedMessage = "Examplin added. Its next dose is tomorrow at 08:00.",
-      failedMessage = "Examplin added, but Tabs couldn't set its reminder. Its doses still appear here.",
-      retryLabel = "Try again",
-    )
-    val shown = mutableListOf<SavedSnackbarPrompt>()
+    val savedMessage = "Examplin added. Its next dose is tomorrow at 08:00."
+    val failedMessage = "Examplin added, but Tabs couldn't set its reminder. Its doses still appear here."
+    val retryLabel = "Try again"
+    val shown = mutableListOf<ReminderSnackbarPrompt>()
     var retries = 0
     var retrySucceededCount = 0
     var answeredCount = 0
 
-    runSavedMedicationSnackbar(
+    runReminderSnackbar(
       reminderScheduledInitially = false,
-      copy = copy,
+      currentSuccessMessage = { savedMessage },
+      failedMessage = failedMessage,
+      retryLabel = retryLabel,
       show = { prompt ->
         shown.add(prompt)
         if (shown.size == 1) SnackbarResult.ActionPerformed else SnackbarResult.Dismissed
       },
-      callbacks = SavedSnackbarCallbacks(
+      callbacks = ReminderSnackbarCallbacks(
         onRetryReminder = {
           retries += 1
           false
         },
         onRetrySucceeded = { retrySucceededCount += 1 },
-        onAnswered = { answeredCount += 1 },
+        onFinished = { answeredCount += 1 },
       ),
     )
 
@@ -279,11 +364,9 @@ class AddMedicationValidationAndFormattingTest {
     assertEquals(2, shown.size)
     assertTrue(
       shown.all {
-        it == SavedSnackbarPrompt(
-          message = copy.failedMessage,
-          actionLabel = copy.retryLabel,
-          withDismissAction = true,
-          duration = SnackbarDuration.Indefinite,
+        it == ReminderSnackbarPrompt.RetryableFailure(
+          message = failedMessage,
+          retryLabel = retryLabel,
         )
       },
     )
@@ -291,24 +374,24 @@ class AddMedicationValidationAndFormattingTest {
 
   @Test
   fun savedSnackbarKeepsNoticeUnconsumedWhenCancelledBeforeAnswer() = runTest {
-    val copy = SavedSnackbarCopy(
-      savedMessage = "Examplin added. Its next dose is tomorrow at 08:00.",
-      failedMessage = "Examplin added, but Tabs couldn't set its reminder. Its doses still appear here.",
-      retryLabel = "Try again",
-    )
+    val savedMessage = "Examplin added. Its next dose is tomorrow at 08:00."
+    val failedMessage = "Examplin added, but Tabs couldn't set its reminder. Its doses still appear here."
+    val retryLabel = "Try again"
     var retrySucceededCount = 0
     var answeredCount = 0
 
     var cancelled = false
     try {
-      runSavedMedicationSnackbar(
+      runReminderSnackbar(
         reminderScheduledInitially = false,
-        copy = copy,
+        currentSuccessMessage = { savedMessage },
+        failedMessage = failedMessage,
+        retryLabel = retryLabel,
         show = { throw CancellationException("recreated") },
-        callbacks = SavedSnackbarCallbacks(
+        callbacks = ReminderSnackbarCallbacks(
           onRetryReminder = { true },
           onRetrySucceeded = { retrySucceededCount += 1 },
-          onAnswered = { answeredCount += 1 },
+          onFinished = { answeredCount += 1 },
         ),
       )
     } catch (_: CancellationException) {

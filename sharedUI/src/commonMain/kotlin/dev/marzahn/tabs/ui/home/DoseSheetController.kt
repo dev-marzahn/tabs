@@ -88,8 +88,9 @@ class DoseSheetController(
     val current = _openSheet.value ?: return
     val timeZone = timeZoneProvider.current()
     val dose = current.fallbackItem.dose
+    val now = clock.now()
     val resolved = resolveTakenDateTime(
-      now = clock.now(),
+      now = now,
       timeZone = timeZone,
       selectedDate = current.selectedDate,
       selectedTime = current.selectedTime,
@@ -103,7 +104,8 @@ class DoseSheetController(
     _openSheet.value = null
     runIntakeWrite {
       intakeRepository.record(
-        Intake.Taken(
+        Intake.Taken.recordedNow(
+          clock = clock,
           medicationId = dose.medication.id,
           dose = dose.ref,
           takenAt = takenAt,

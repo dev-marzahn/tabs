@@ -1,13 +1,11 @@
 package dev.marzahn.tabs.android.reminders
 
 import android.app.Notification
-import android.app.NotificationManager
+import android.app.NotificationChannel
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import dev.marzahn.tabs.android.R
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.Dose
 import dev.marzahn.tabs.logic.model.Medication
@@ -17,41 +15,39 @@ import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.concurrent.TimeoutException
 import kotlin.time.Instant
 
 @RunWith(AndroidJUnit4::class)
 class AndroidReminderNotifierInstrumentedTest {
+  private val context = ApplicationProvider.getApplicationContext<Context>()
+  private val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
+  private val fireAt = Instant.parse("2026-12-15T08:00:00Z")
+  private val single = ReminderGroup(dueAt, fireAt, listOf(sampleDose(1L, "Examplin", "10 mg")))
+  private val both = single.copy(doses = single.doses + sampleDose(2L, "Sampline", "5 mg"))
+  private val shade = TestShade()
+  private var use24Hour = DateFormat.is24HourFormat(context)
+  private val notifier = AndroidReminderNotifier(
+    context,
+    ReminderTextFormatter(AndroidReminderStrings(context)),
+    is24HourFormat = { use24Hour },
+    shade = shade,
+  )
+
   @Test
   fun multiDoseNotificationNeverNamesMedicationsAndKeepsIntentsAndActions() {
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val notifier = AndroidReminderNotifier(
-      context,
-      ReminderTextFormatter(AndroidReminderStrings(context)),
-    )
-    val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
-    val group = ReminderGroup(
-      dueAt = dueAt,
-      fireAt = Instant.parse("2026-12-15T08:00:00Z"),
-      doses = listOf(
-        sampleDose(id = 1L, name = "Examplin", strength = "10 mg", dueAt = dueAt),
-        sampleDose(id = 2L, name = "Sampline", strength = "5 mg", dueAt = dueAt),
-      ),
-    )
-
-    val notification = notifier.buildNotification(group, snoozed = false, alert = true)
-
+    notifier.show(both, snoozed = false, alert = true)
+    val notification = shade.current()
     assertNotNull(notification.contentIntent)
     assertNotNull(notification.deleteIntent)
     assertEquals(Notification.VISIBILITY_PUBLIC, notification.visibility)
-
     val actions = notification.actions.orEmpty()
     assertEquals(listOf("Take all", "Snooze", "Skip all"), actions.map { it.title.toString() })
     assertTrue(actions.all { it.actionIntent != null })
-
     val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
     val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
     val subText = notification.extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty()
@@ -59,7 +55,7 @@ class AndroidReminderNotifierInstrumentedTest {
       ?.joinToString("\n")
       .orEmpty()
     assertEquals("2 medications due", title)
-    assertEquals(expectedEightAmDueText(context), text)
+    assertEquals(expectedEightAmDueText(), text)
     for (field in listOf(title, text, subText, textLines)) {
       assertFalse(field.contains("Examplin"))
       assertFalse(field.contains("Sampline"))
@@ -67,40 +63,23 @@ class AndroidReminderNotifierInstrumentedTest {
       assertFalse(field.contains("5 mg"))
     }
 
+    val systemNotifier = AndroidReminderNotifier(context, ReminderTextFormatter(AndroidReminderStrings(context)))
     try {
-      notifier.show(group, snoozed = false, alert = true)
+      systemNotifier.show(both, snoozed = false, alert = true)
     } finally {
-      notifier.cancel(dueAt)
+      systemNotifier.cancel(dueAt)
     }
   }
 
   @Test
   fun singleDoseNotificationNeverNamesMedicationAndKeepsActions() {
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val notifier = AndroidReminderNotifier(
-      context,
-      ReminderTextFormatter(AndroidReminderStrings(context)),
-    )
-    val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
-    val singleGroup = ReminderGroup(
-      dueAt = dueAt,
-      fireAt = Instant.parse("2026-12-15T08:00:00Z"),
-      doses = listOf(
-        sampleDose(id = 1L, name = "Examplin", strength = "10 mg", dueAt = dueAt),
-      ),
-    )
-
-    val notification = notifier.buildNotification(
-      group = singleGroup,
-      snoozed = false,
-      alert = true,
-    )
-
+    notifier.show(single, snoozed = false, alert = true)
+    val notification = shade.current()
     assertEquals(Notification.VISIBILITY_PUBLIC, notification.visibility)
     val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
     val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
     assertEquals("1 medication due", title)
-    assertEquals(expectedEightAmDueText(context), text)
+    assertEquals(expectedEightAmDueText(), text)
     assertFalse(title.contains("Examplin"))
     assertFalse(text.contains("Examplin"))
     assertFalse(title.contains("10 mg"))
@@ -114,113 +93,74 @@ class AndroidReminderNotifierInstrumentedTest {
   }
 
   @Test
-  fun isShowingMatchesBuiltNotificationAndDetectsCountAndFormatChanges() {
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val notificationManager = requireNotNull(
-      context.getSystemService(NotificationManager::class.java),
-    )
-    var use24Hour = false
-    val notifier = AndroidReminderNotifier(
-      context = context,
-      formatter = ReminderTextFormatter(AndroidReminderStrings(context)),
-      is24HourFormat = { use24Hour },
-    )
-    val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
-    val notificationId = ReminderIntents.notificationId(dueAt)
-    val doseOne = sampleDose(id = 1L, name = "Examplin", strength = "10 mg", dueAt = dueAt)
-    val doseTwo = sampleDose(id = 2L, name = "Sampline", strength = "5 mg", dueAt = dueAt)
-    val twoDoseGroup = ReminderGroup(
-      dueAt = dueAt,
-      fireAt = Instant.parse("2026-12-15T08:00:00Z"),
-      doses = listOf(doseOne, doseTwo),
-    )
-    val singleDoseGroup = twoDoseGroup.copy(doses = listOf(doseOne))
-
-    notifier.ensureChannel()
-    try {
-      val built = notifier.buildNotification(twoDoseGroup, snoozed = false, alert = true)
-      notificationManager.notify(notificationId, built)
-      assertTrue(
-        awaitNotificationCondition {
-          notificationManager.activeNotifications.any { it.id == notificationId }
-        },
-      )
-
-      assertTrue(notifier.isShowing(twoDoseGroup, snoozed = false))
-      assertFalse(notifier.isShowing(singleDoseGroup, snoozed = false))
-      assertFalse(notifier.isShowing(twoDoseGroup, snoozed = true))
-
-      use24Hour = true
-      assertFalse(notifier.isShowing(twoDoseGroup, snoozed = false))
-      use24Hour = false
-      assertTrue(notifier.isShowing(twoDoseGroup, snoozed = false))
-    } finally {
-      notifier.cancel(dueAt)
-    }
+  fun restorationSetsSummaryOnlyAlertPolicyAndRepeatsAllowAllAlerts() {
+    notifier.show(single, snoozed = false, alert = false)
+    val restored = shade.current()
+    assertEquals(Notification.GROUP_ALERT_SUMMARY, restored.groupAlertBehavior)
+    assertNotNull(restored.group)
+    assertEquals(0, restored.flags and Notification.FLAG_GROUP_SUMMARY)
+    notifier.show(single, snoozed = false, alert = true)
+    assertEquals(Notification.GROUP_ALERT_ALL, shade.current().groupAlertBehavior)
+    assertEquals(0, shade.current().flags and Notification.FLAG_ONLY_ALERT_ONCE)
   }
 
   @Test
-  fun isShowingReturnsFalseWhenActiveNotificationHasUnexpectedActionCount() {
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val notificationManager = requireNotNull(
-      context.getSystemService(NotificationManager::class.java),
-    )
-    val notifier = AndroidReminderNotifier(
-      context = context,
-      formatter = ReminderTextFormatter(AndroidReminderStrings(context)),
-      is24HourFormat = { false },
-    )
-    val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
-    val notificationId = ReminderIntents.notificationId(dueAt)
-    val group = ReminderGroup(
-      dueAt = dueAt,
-      fireAt = Instant.parse("2026-12-15T08:00:00Z"),
-      doses = listOf(sampleDose(id = 1L, name = "Examplin", strength = "10 mg", dueAt = dueAt)),
-    )
-
-    notifier.ensureChannel()
-    try {
-      val missingActions = Notification.Builder(context, AndroidReminderNotifier.CHANNEL_ID)
-        .setSmallIcon(R.drawable.ic_notification_tabs)
-        .setContentTitle("1 medication due")
-        .setContentText("Due 8:00\u00A0am")
-        .build()
-      notificationManager.notify(notificationId, missingActions)
-      assertTrue(
-        awaitNotificationCondition {
-          notificationManager.activeNotifications
-            .firstOrNull { it.id == notificationId }
-            ?.notification
-            ?.actions
-            .isNullOrEmpty()
-        },
-      )
-      assertFalse(notifier.isShowing(group, snoozed = false))
-    } finally {
-      notifier.cancel(dueAt)
-    }
+  fun refreshOnlyReplacesChangedCountSnoozeOrTimeFormat() {
+    use24Hour = false
+    notifier.show(both, snoozed = false, alert = true)
+    val original = shade.current()
+    notifier.show(both, snoozed = false, alert = false)
+    assertSame(original, shade.current())
+    use24Hour = true
+    notifier.show(both, snoozed = false, alert = false)
+    assertEquals("Due 08:00", shade.current().extras.getCharSequence(Notification.EXTRA_TEXT))
+    notifier.show(single, snoozed = false, alert = false)
+    assertEquals("1 medication due", shade.current().extras.getCharSequence(Notification.EXTRA_TITLE))
+    notifier.show(single, snoozed = true, alert = false)
+    val snoozed = shade.current()
+    assertEquals("Due 08:00 · snoozed", snoozed.extras.getCharSequence(Notification.EXTRA_TEXT))
+    notifier.show(single, snoozed = true, alert = false)
+    assertSame(snoozed, shade.current())
   }
 
-  private fun awaitNotificationCondition(condition: () -> Boolean): Boolean {
-    if (condition()) return true
-    val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    return try {
-      uiAutomation.executeAndWaitForEvent({}, { condition() }, NOTIFICATION_SYNC_TIMEOUT_MS)
-      true
-    } catch (_: TimeoutException) {
-      condition()
-    }
+  @Test
+  fun refreshRepairsMissingActionsButLeavesValidNotificationAlone() {
+    notifier.show(single, snoozed = false, alert = true)
+    val active = shade.current()
+    assertEquals(3, active.actions.size)
+    notifier.show(single, snoozed = false, alert = false)
+    assertSame(active, shade.current())
+
+    active.actions = emptyArray()
+    assertTrue(shade.current().actions.isEmpty())
+    notifier.show(single, snoozed = false, alert = false)
+    assertNotSame(active, shade.current())
+    assertEquals(3, shade.current().actions.size)
   }
 
-  private fun expectedEightAmDueText(context: Context): String =
-    if (DateFormat.is24HourFormat(context)) "Due 08:00" else "Due 8:00\u00A0am"
+  private inner class TestShade : ReminderShade {
+    private val posted = mutableMapOf<Int, Notification>()
 
-  private fun sampleDose(
-    id: Long,
-    name: String,
-    strength: String,
-    dueAt: LocalDateTime,
-  ): Dose = Dose(
+    override fun canPost(): Boolean = true
+
+    override fun ensureChannel(channel: NotificationChannel) = Unit
+
+    override fun active(id: Int): Notification? = posted[id]
+
+    override fun post(id: Int, notification: Notification) {
+      posted[id] = notification
+    }
+
+    override fun cancel(id: Int) {
+      posted.remove(id)
+    }
+
+    fun current(): Notification = posted.getValue(ReminderIntents.notificationId(dueAt))
+  }
+
+  private fun expectedEightAmDueText(): String = if (use24Hour) "Due 08:00" else "Due 8:00 am"
+
+  private fun sampleDose(id: Long, name: String, strength: String): Dose = Dose(
     scheduleId = id,
     medication = Medication(
       id = id,
@@ -230,11 +170,8 @@ class AndroidReminderNotifierInstrumentedTest {
       unit = "tablet",
     ),
     scheduledAt = dueAt,
-    fireAt = Instant.parse("2026-12-15T08:00:00Z"),
+    fireAt = fireAt,
     amount = Amount.parse("1"),
+    missedAt = Instant.parse("2026-12-16T00:00:00Z"),
   )
-
-  private companion object {
-    const val NOTIFICATION_SYNC_TIMEOUT_MS = 5_000L
-  }
 }

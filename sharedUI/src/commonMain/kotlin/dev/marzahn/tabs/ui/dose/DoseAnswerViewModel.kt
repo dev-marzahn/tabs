@@ -12,7 +12,7 @@ import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.resolveTakenDateTime
-import kotlinx.coroutines.CancellationException
+import dev.marzahn.tabs.ui.common.runCatchingNonCancellation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -247,14 +247,14 @@ class DoseAnswerViewModel(
     performWrite { state, now, timeZone ->
       val status = state.statuses.firstOrNull { it.dose.ref == doseRef } ?: return@performWrite null
       val effective = state.effectiveTakeFor(status, atNow = now, atTimeZone = timeZone)
-      val intake = Intake.Taken(
+      val intake = Intake.Taken.recordedNow(
+        clock = clock,
         medicationId = status.dose.medication.id,
         dose = doseRef,
         takenAt = effective.takenAt,
         amount = effective.amount,
       )
-      intakeRepository.record(intake)
-      listOf(intake)
+      listOf(intakeRepository.record(intake))
     }
   }
 
@@ -277,7 +277,8 @@ class DoseAnswerViewModel(
       if (unanswered.isEmpty()) return@performWrite null
       val intakes = unanswered.map { status ->
         val effective = state.effectiveTakeFor(status, atNow = now, atTimeZone = timeZone)
-        Intake.Taken(
+        Intake.Taken.recordedNow(
+          clock = clock,
           medicationId = status.dose.medication.id,
           dose = status.dose.ref,
           takenAt = effective.takenAt,
@@ -285,7 +286,6 @@ class DoseAnswerViewModel(
         )
       }
       intakeRepository.recordAll(intakes)
-      intakes
     }
   }
 
@@ -333,16 +333,6 @@ class DoseAnswerViewModel(
     }
   }
 }
-
-@Suppress("TooGenericExceptionCaught")
-private inline fun <T> runCatchingNonCancellation(block: () -> T): Result<T> =
-  try {
-    Result.success(block())
-  } catch (cancelled: CancellationException) {
-    throw cancelled
-  } catch (error: Exception) {
-    Result.failure(error)
-  }
 
 private fun DoseAnswerInternalState.Loaded.effectiveTakeFor(
   status: DoseStatus,

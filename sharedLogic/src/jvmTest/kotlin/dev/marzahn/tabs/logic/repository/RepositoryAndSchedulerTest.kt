@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.logic.repository
 
+import dev.marzahn.tabs.logic.database.RoomTransactionRunner
 import dev.marzahn.tabs.logic.database.ScheduleTimeEntity
 import dev.marzahn.tabs.logic.database.toEntity
 import dev.marzahn.tabs.logic.doses.Doses
@@ -39,10 +40,21 @@ class RepositoryAndSchedulerTest {
     try {
       val clock = FakeClock(now)
       val scheduler = FakeReminderScheduler()
-      val medications = MedicationRepository(db.medicationDao())
-      val schedules = ScheduleRepository(db.scheduleDao(), scheduler, clock)
-      val intakes = IntakeRepository(db.intakeDao(), scheduler)
-      val doses = Doses(medications, schedules, intakes, clock, TimeZoneProvider { TimeZone.UTC })
+      val timeZoneProvider = TimeZoneProvider { TimeZone.UTC }
+      val tx = RoomTransactionRunner(db)
+      val versioning = ScheduleVersioning(db.scheduleDao())
+      val schedules = ScheduleRepository(
+        db.scheduleDao(),
+        versioning,
+        db.medicationDao(),
+        tx,
+        scheduler,
+        clock,
+        timeZoneProvider,
+      )
+      val medications = MedicationRepository(db.medicationDao(), versioning, db.intakeDao(), tx, scheduler, clock)
+      val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
+      val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
       TestFixture(
         clock = clock,
         scheduler = scheduler,
@@ -83,12 +95,14 @@ class RepositoryAndSchedulerTest {
     val refA = DoseRef(schedA.id, eightAm)
     val refB = DoseRef(schedB.id, eightAm)
 
+    clock.current = Instant.parse("2026-05-01T08:03:00Z")
     val savedA = intakes.record(
       Intake.Taken(
         medicationId = medA.id,
         dose = refA,
         takenAt = Instant.parse("2026-05-01T08:02:00Z"),
         amount = Amount.parse("0.50"),
+        recordedAt = clock.current,
       ),
     )
 
@@ -139,12 +153,14 @@ class RepositoryAndSchedulerTest {
           dose = DoseRef(schedA.id, eightAm),
           takenAt = Instant.parse("2026-05-01T08:00:00Z"),
           amount = Amount.parse("1"),
+          recordedAt = Instant.parse("2026-05-01T08:00:00Z"),
         ),
         Intake.Taken(
           medicationId = medB.id,
           dose = DoseRef(schedB.id, eightAm),
           takenAt = Instant.parse("2026-05-01T08:00:00Z"),
           amount = Amount.parse("2.5"),
+          recordedAt = Instant.parse("2026-05-01T08:00:00Z"),
         ),
       ),
     )
@@ -152,6 +168,54 @@ class RepositoryAndSchedulerTest {
     assertEquals(2, saved.size)
     assertEquals(beforeBatch + 1, scheduler.rescheduleCount)
     assertTrue(doses.dueAt(Instant.parse("2026-05-01T08:00:00Z"), TimeZone.UTC).isEmpty())
+  }
+
+  @Test
+  fun recordAndRecordAllStampRecordedAtFromClock() = withDatabase {
+    val medA = medications.add(Medication(name = "Med A", form = MedicationForm.Tablet, unit = "tablet"))
+    val medB = medications.add(Medication(name = "Med B", form = MedicationForm.Tablet, unit = "tablet"))
+    val schedA = schedules.add(
+      medicationId = medA.id,
+      times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("1"))),
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 5, 1),
+    )
+    val schedB = schedules.add(
+      medicationId = medB.id,
+      times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("1"))),
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 5, 1),
+    )
+    val eightAm = LocalDateTime(2026, 5, 1, 8, 0)
+    val earlierTakenAt = Instant.parse("2026-05-01T08:05:00Z")
+
+    clock.current = Instant.parse("2026-05-01T10:15:00Z")
+    val savedSingle = intakes.record(
+      Intake.Taken(
+        medicationId = medA.id,
+        dose = DoseRef(schedA.id, eightAm),
+        takenAt = earlierTakenAt,
+        amount = Amount.parse("1"),
+        recordedAt = earlierTakenAt,
+      ),
+    ) as Intake.Taken
+    assertEquals(clock.current, savedSingle.recordedAt)
+    assertEquals(clock.current, (intakes.getForDose(DoseRef(schedA.id, eightAm)) as Intake.Taken).recordedAt)
+
+    clock.current = Instant.parse("2026-05-01T10:20:00Z")
+    val savedBatch = intakes.recordAll(
+      listOf(
+        Intake.Taken(
+          medicationId = medB.id,
+          dose = DoseRef(schedB.id, eightAm),
+          takenAt = earlierTakenAt,
+          amount = Amount.parse("1"),
+          recordedAt = earlierTakenAt,
+        ),
+      ),
+    )
+    assertEquals(clock.current, (savedBatch.single() as Intake.Taken).recordedAt)
+    assertEquals(clock.current, (intakes.getForDose(DoseRef(schedB.id, eightAm)) as Intake.Taken).recordedAt)
   }
 
   @Test
@@ -169,12 +233,14 @@ class RepositoryAndSchedulerTest {
     assertEquals(clock.now(), schedule.effectiveFrom)
 
     val doseRef = DoseRef(schedule.id, LocalDateTime(2026, 5, 1, 8, 0))
+    clock.current = Instant.parse("2026-05-01T08:00:00Z")
     intakes.record(
       Intake.Taken(
         medicationId = med.id,
         dose = doseRef,
         takenAt = Instant.parse("2026-05-01T08:00:00Z"),
         amount = Amount.parse("1"),
+        recordedAt = clock.current,
       ),
     )
     assertEquals(2, scheduler.rescheduleCount)
@@ -182,12 +248,12 @@ class RepositoryAndSchedulerTest {
     intakes.clearForDose(doseRef)
     assertEquals(3, scheduler.rescheduleCount)
 
-    schedules.delete(schedule.id)
+    medications.archive(med.id)
     assertEquals(4, scheduler.rescheduleCount)
   }
 
   @Test
-  fun deletingSchedulePreservesTakenAndSkippedIntakesAndReadsCleanly() = withDatabase {
+  fun deletingMedicationWithRecordedIntakeIsRefusedAndKeepsScheduleAndIntakesIntact() = withDatabase {
     val med = medications.add(Medication(name = "History Med", form = MedicationForm.Capsule, unit = "capsule"))
     val schedule = schedules.add(
       medicationId = med.id,
@@ -198,32 +264,25 @@ class RepositoryAndSchedulerTest {
       dayPattern = DayPattern.Daily,
       startDate = LocalDate(2026, 5, 1),
     )
+    val morningRef = DoseRef(schedule.id, LocalDateTime(2026, 5, 1, 8, 0))
+    clock.current = Instant.parse("2026-05-01T08:00:00Z")
     intakes.record(
       Intake.Taken(
         medicationId = med.id,
-        dose = DoseRef(schedule.id, LocalDateTime(2026, 5, 1, 8, 0)),
+        dose = morningRef,
         takenAt = Instant.parse("2026-05-01T08:00:00Z"),
         amount = Amount.parse("1"),
-      ),
-    )
-    intakes.record(
-      Intake.Skipped(
-        medicationId = med.id,
-        dose = DoseRef(schedule.id, LocalDateTime(2026, 5, 1, 20, 0)),
-        skippedAt = Instant.parse("2026-05-01T20:05:00Z"),
+        recordedAt = clock.current,
       ),
     )
 
-    schedules.delete(schedule.id)
+    assertFailsWith<IllegalStateException> {
+      medications.delete(med.id)
+    }
 
-    val preserved = intakes.getForMedication(med.id)
-    assertEquals(2, preserved.size)
-    assertTrue(preserved.all { it.dose == null })
-    assertEquals(1, preserved.count { it is Intake.Taken })
-    assertEquals(1, preserved.count { it is Intake.Skipped })
-    assertEquals(2, intakes.getAll().size)
-    assertTrue(doses.forDate(LocalDate(2026, 5, 1), TimeZone.UTC).isEmpty())
-    assertNull(doses.nextReminder(from = Instant.parse("2026-05-01T06:00:00Z"), timeZone = TimeZone.UTC))
+    val preserved = intakes.getForMedication(med.id).single()
+    assertEquals(morningRef, preserved.dose)
+    assertNotNull(schedules.getActiveForMedication(med.id))
   }
 
   @Test
@@ -236,6 +295,7 @@ class RepositoryAndSchedulerTest {
           dose = null,
           takenAt = Instant.parse("2026-05-01T08:00:00Z"),
           amount = Amount.parse("1"),
+          recordedAt = Instant.parse("2026-05-01T08:00:00Z"),
         ),
       )
     }
@@ -261,6 +321,7 @@ class RepositoryAndSchedulerTest {
             dose = ref,
             takenAt = Instant.parse("2026-05-01T08:00:00Z"),
             amount = Amount.parse("1"),
+            recordedAt = Instant.parse("2026-05-01T08:00:00Z"),
           ),
           Intake.Skipped(
             medicationId = med.id,
@@ -297,18 +358,21 @@ class RepositoryAndSchedulerTest {
           dose = day1Start,
           takenAt = Instant.parse("2026-05-01T00:00:00Z"),
           amount = Amount.parse("1"),
+          recordedAt = Instant.parse("2026-05-01T00:00:00Z"),
         ),
         Intake.Taken(
           medicationId = med.id,
           dose = day1End,
           takenAt = Instant.parse("2026-05-01T23:59:00Z"),
           amount = Amount.parse("1"),
+          recordedAt = Instant.parse("2026-05-01T23:59:00Z"),
         ),
         Intake.Taken(
           medicationId = med.id,
           dose = day2Start,
           takenAt = Instant.parse("2026-05-02T00:00:00Z"),
           amount = Amount.parse("1"),
+          recordedAt = Instant.parse("2026-05-02T00:00:00Z"),
         ),
       ),
     )
@@ -338,6 +402,17 @@ class RepositoryAndSchedulerTest {
     assertEquals(listOf(saved.schedule), schedules.getForMedication(saved.medication.id))
   }
 
+  private class TestFixture(
+    val clock: FakeClock,
+    val scheduler: FakeReminderScheduler,
+    val medications: MedicationRepository,
+    val schedules: ScheduleRepository,
+    val intakes: IntakeRepository,
+    val doses: Doses,
+  )
+}
+
+class MedicationWithScheduleFailureTest {
   @Test
   fun insertMedicationWithScheduleRollsBackMedicationWhenTimesInsertFails() = runBlocking {
     val db = createInMemoryTabsDatabase()
@@ -355,12 +430,15 @@ class RepositoryAndSchedulerTest {
         ScheduleTimeEntity(scheduleId = 0, hour = 8, minute = 0, amount = "2"),
       )
 
+      val tx = RoomTransactionRunner(db)
       assertFailsWith<Exception> {
-        db.scheduleDao().insertMedicationWithSchedule(
-          medication = medication.toEntity(),
-          schedule = schedule.toEntity(),
-          times = duplicateTimes,
-        )
+        tx.runInTransaction {
+          val medId = db.medicationDao().insert(medication.toEntity())
+          db.scheduleDao().insertWithTimes(
+            schedule.toEntity().copy(medicationId = medId),
+            duplicateTimes,
+          )
+        }
       }
 
       assertTrue(db.medicationDao().getAll().isEmpty())
@@ -381,8 +459,26 @@ class RepositoryAndSchedulerTest {
           error("AlarmManager unavailable")
         }
       }
-      val medications = MedicationRepository(db.medicationDao())
-      val schedules = ScheduleRepository(db.scheduleDao(), failingScheduler, clock)
+      val tx = RoomTransactionRunner(db)
+      val timeZoneProvider = TimeZoneProvider { TimeZone.UTC }
+      val versioning = ScheduleVersioning(db.scheduleDao())
+      val schedules = ScheduleRepository(
+        db.scheduleDao(),
+        versioning,
+        db.medicationDao(),
+        tx,
+        failingScheduler,
+        clock,
+        timeZoneProvider,
+      )
+      val medications = MedicationRepository(
+        db.medicationDao(),
+        versioning,
+        db.intakeDao(),
+        tx,
+        failingScheduler,
+        clock,
+      )
 
       val saved = schedules.addMedicationWithSchedule(
         medication = Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"),
@@ -398,13 +494,4 @@ class RepositoryAndSchedulerTest {
       db.close()
     }
   }
-
-  private class TestFixture(
-    val clock: FakeClock,
-    val scheduler: FakeReminderScheduler,
-    val medications: MedicationRepository,
-    val schedules: ScheduleRepository,
-    val intakes: IntakeRepository,
-    val doses: Doses,
-  )
 }

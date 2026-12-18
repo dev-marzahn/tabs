@@ -1,15 +1,12 @@
 package dev.marzahn.tabs.ui.addmedication
 
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import dev.marzahn.tabs.ui.common.TabsDatePickerDialog
+import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_discard_body
 import dev.marzahn.tabs.ui.resources.add_medication_discard_confirm
@@ -18,14 +15,20 @@ import dev.marzahn.tabs.ui.resources.add_medication_discard_title
 import dev.marzahn.tabs.ui.resources.add_medication_picker_cancel
 import dev.marzahn.tabs.ui.resources.add_medication_picker_ok
 import dev.marzahn.tabs.ui.resources.add_medication_time_picker_title
+import dev.marzahn.tabs.ui.resources.edit_medication_archive_dialog_body
+import dev.marzahn.tabs.ui.resources.edit_medication_archive_dialog_confirm
+import dev.marzahn.tabs.ui.resources.edit_medication_archive_dialog_title
+import dev.marzahn.tabs.ui.resources.edit_medication_delete_dialog_body
+import dev.marzahn.tabs.ui.resources.edit_medication_delete_dialog_confirm
+import dev.marzahn.tabs.ui.resources.edit_medication_delete_dialog_title
+import dev.marzahn.tabs.ui.resources.edit_medication_discard_body
+import dev.marzahn.tabs.ui.resources.edit_medication_discard_title
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.stringResource
 
 private const val DEFAULT_PICKER_HOUR = 8
-private const val MILLIS_PER_DAY = 86_400_000L
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ScheduleTimePickerDialog(
   initialTime: LocalTime?,
@@ -33,82 +36,91 @@ internal fun ScheduleTimePickerDialog(
   onDismiss: () -> Unit,
   onConfirm: (LocalTime) -> Unit,
 ) {
-  val pickerState = rememberTimePickerState(
-    initialHour = initialTime?.hour ?: DEFAULT_PICKER_HOUR,
-    initialMinute = initialTime?.minute ?: 0,
+  TabsTimePickerDialog(
+    title = stringResource(Res.string.add_medication_time_picker_title),
+    initialTime = initialTime ?: LocalTime(DEFAULT_PICKER_HOUR, 0),
     is24Hour = is24Hour,
-  )
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text(stringResource(Res.string.add_medication_time_picker_title)) },
-    text = { TimePicker(state = pickerState) },
-    confirmButton = {
-      TextButton(
-        onClick = { onConfirm(LocalTime(pickerState.hour, pickerState.minute)) },
-      ) {
-        Text(stringResource(Res.string.add_medication_picker_ok))
-      }
-    },
-    dismissButton = {
-      TextButton(onClick = onDismiss) {
-        Text(stringResource(Res.string.add_medication_picker_cancel))
-      }
-    },
+    confirmLabel = stringResource(Res.string.add_medication_picker_ok),
+    cancelLabel = stringResource(Res.string.add_medication_picker_cancel),
+    onDismiss = onDismiss,
+    onConfirm = onConfirm,
   )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ScheduleDatePickerDialog(
   initialDate: LocalDate,
   onDismiss: () -> Unit,
   onConfirm: (LocalDate) -> Unit,
+  minDate: LocalDate? = null,
 ) {
-  val pickerState = rememberDatePickerState(
-    initialSelectedDateMillis = initialDate.toEpochDays() * MILLIS_PER_DAY,
+  TabsDatePickerDialog(
+    initialDate = initialDate,
+    minDate = minDate,
+    confirmLabel = stringResource(Res.string.add_medication_picker_ok),
+    cancelLabel = stringResource(Res.string.add_medication_picker_cancel),
+    onDismiss = onDismiss,
+    onConfirm = onConfirm,
   )
-  DatePickerDialog(
-    onDismissRequest = onDismiss,
-    confirmButton = {
-      TextButton(
-        onClick = {
-          val selectedMillis = pickerState.selectedDateMillis
-          if (selectedMillis != null) {
-            onConfirm(LocalDate.fromEpochDays(selectedMillis / MILLIS_PER_DAY))
-          }
-        },
-      ) {
-        Text(stringResource(Res.string.add_medication_picker_ok))
-      }
-    },
-    dismissButton = {
-      TextButton(onClick = onDismiss) {
-        Text(stringResource(Res.string.add_medication_picker_cancel))
-      }
-    },
-  ) {
-    DatePicker(state = pickerState)
-  }
 }
 
 @Composable
 internal fun DiscardMedicationDialog(
   onKeepEditing: () -> Unit,
   onDiscard: () -> Unit,
+  isEditMode: Boolean,
+) {
+  MedicationConfirmation(
+    title = stringResource(
+      if (isEditMode) Res.string.edit_medication_discard_title else Res.string.add_medication_discard_title,
+    ),
+    body = stringResource(
+      if (isEditMode) Res.string.edit_medication_discard_body else Res.string.add_medication_discard_body,
+    ),
+    confirm = stringResource(Res.string.add_medication_discard_confirm),
+    cancel = stringResource(Res.string.add_medication_discard_keep),
+    onCancel = onKeepEditing,
+    onConfirm = onDiscard,
+  )
+}
+
+@Composable
+internal fun ArchiveMedicationDialog(medicationName: String, onCancel: () -> Unit, onConfirm: () -> Unit) {
+  MedicationConfirmation(
+    title = stringResource(Res.string.edit_medication_archive_dialog_title, medicationName),
+    body = stringResource(Res.string.edit_medication_archive_dialog_body),
+    confirm = stringResource(Res.string.edit_medication_archive_dialog_confirm),
+    onCancel = onCancel,
+    onConfirm = onConfirm,
+  )
+}
+
+@Composable
+internal fun DeleteMedicationDialog(medicationName: String, onCancel: () -> Unit, onConfirm: () -> Unit) {
+  MedicationConfirmation(
+    title = stringResource(Res.string.edit_medication_delete_dialog_title, medicationName),
+    body = stringResource(Res.string.edit_medication_delete_dialog_body),
+    confirm = stringResource(Res.string.edit_medication_delete_dialog_confirm),
+    onCancel = onCancel,
+    onConfirm = onConfirm,
+  )
+}
+
+@Composable
+private fun MedicationConfirmation(
+  title: String,
+  body: String,
+  confirm: String,
+  onCancel: () -> Unit,
+  onConfirm: () -> Unit,
+  cancel: String = stringResource(Res.string.add_medication_picker_cancel),
 ) {
   AlertDialog(
-    onDismissRequest = onKeepEditing,
-    title = { Text(stringResource(Res.string.add_medication_discard_title)) },
-    text = { Text(stringResource(Res.string.add_medication_discard_body)) },
-    confirmButton = {
-      TextButton(onClick = onDiscard) {
-        Text(stringResource(Res.string.add_medication_discard_confirm))
-      }
-    },
-    dismissButton = {
-      TextButton(onClick = onKeepEditing) {
-        Text(stringResource(Res.string.add_medication_discard_keep))
-      }
-    },
+    onDismissRequest = onCancel,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    title = { Text(title) },
+    text = { Text(body) },
+    confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } },
+    dismissButton = { TextButton(onClick = onCancel) { Text(cancel) } },
   )
 }

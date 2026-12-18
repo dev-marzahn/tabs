@@ -15,7 +15,7 @@ import kotlinx.coroutines.Dispatchers
     ScheduleTimeEntity::class,
     IntakeEntity::class,
   ],
-  version = 1,
+  version = 3,
   exportSchema = true,
 )
 @TypeConverters(TabsTypeConverters::class)
@@ -33,6 +33,7 @@ expect object TabsDatabaseConstructor : RoomDatabaseConstructor<TabsDatabase> {
 
 fun buildTabsDatabase(builder: RoomDatabase.Builder<TabsDatabase>): TabsDatabase =
   builder
+    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
     .setDriver(BundledSQLiteDriver())
     .setQueryCoroutineContext(Dispatchers.IO)
     .build()

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Build
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Intake
+import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import dev.marzahn.tabs.ui.navigation.DoseAnswer
 import dev.marzahn.tabs.ui.navigation.FirstRun
 import dev.marzahn.tabs.ui.navigation.Home
@@ -167,7 +168,7 @@ class ReminderIntentsAndReceiversTest {
     )
     assertEquals(1, harness.notifier.shown.size)
     assertEquals(
-      Instant.parse("2026-12-16T08:00:00Z").toEpochMilliseconds(),
+      Instant.parse("2026-12-16T00:00:00Z").toEpochMilliseconds(),
       harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
     )
   }
