@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.logic.di
 
+import dev.marzahn.tabs.logic.catalogue.Catalogue
 import dev.marzahn.tabs.logic.database.RoomTransactionRunner
 import dev.marzahn.tabs.logic.database.TabsDatabase
 import dev.marzahn.tabs.logic.database.TransactionRunner
@@ -18,6 +19,7 @@ import org.koin.dsl.module
 import kotlin.time.Clock
 
 val logicModule = module {
+  single { Catalogue() }
   single<Clock> { Clock.System }
   single<TimeZoneProvider> { TimeZoneProvider(TimeZone::currentSystemDefault) }
   single<TabsDatabase> { buildTabsDatabase(get()) }

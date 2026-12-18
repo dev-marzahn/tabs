@@ -3,6 +3,8 @@
 .gradle
 **/build/
 !src/**/build/
+catalogue.tsv
+nhsbsa_dmd_*.zip
 local.properties
 .idea
 .DS_Store

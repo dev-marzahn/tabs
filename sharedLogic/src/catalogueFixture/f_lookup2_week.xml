@@ -1,0 +1,11 @@
+<LOOKUP>
+  <FORM>
+    <INFO><CD>101</CD><DESC>Modified-release tablet</DESC></INFO>
+    <INFO><CD>102</CD><DESC>Oral solution</DESC></INFO>
+    <INFO><CD>103</CD><DESC>Capsule</DESC></INFO>
+  </FORM>
+  <UNIT_OF_MEASURE>
+    <INFO><CD>801</CD><DESC>tablet</DESC></INFO>
+    <INFO><CD>802</CD><DESC>ml</DESC></INFO>
+  </UNIT_OF_MEASURE>
+</LOOKUP>
