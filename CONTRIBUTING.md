@@ -65,7 +65,7 @@ Use `AlarmManager.setAlarmClock()` with `SCHEDULE_EXACT_ALARM` for Reminders tha
 
 ## Build and checks
 
-Use the `conventions` catalog for shared dependencies and `gradle/libs.versions.toml` for Tabs-specific entries. Keep the `dev-marzahn/conventions` pin (100.1.1) in sync across `settings.gradle.kts`, `build-logic/settings.gradle.kts` and the workflows in `.github/workflows/`. Renovate extends `github>dev-marzahn/conventions`.
+Use the `conventions` catalog for shared dependencies and `gradle/libs.versions.toml` for Tabs-specific entries. Keep the `dev-marzahn/conventions` version in sync across `settings.gradle.kts`, `build-logic/settings.gradle.kts` and the workflows in `.github/workflows/`. Renovate extends `github>dev-marzahn/conventions`.
 
 `conventions.android-app` and `conventions.kmp-library` apply the shared detekt, test-tier and Android Lint conventions. `tabs.checks` adds Compose rules, `config/lint.xml` and the merged manifest checks.
 
