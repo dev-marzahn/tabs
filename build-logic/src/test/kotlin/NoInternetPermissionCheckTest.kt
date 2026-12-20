@@ -49,9 +49,10 @@ class NoInternetPermissionCheckTest {
   }
 
   @Test
-  fun registersVariantTaskAndWiresCheckDependency() {
+  fun registersVariantTaskAndWiresCheckDependencies() {
     val project = ProjectBuilder.builder().withName("sample").build()
     val checkTask = project.tasks.register("check")
+    val fastCheckTask = project.tasks.register("fastCheck")
     val manifestFile = project.layout.buildDirectory.file("merged/AndroidManifest.xml")
 
     project.registerNoInternetPermissionCheck(
@@ -64,5 +65,20 @@ class NoInternetPermissionCheckTest {
     assertEquals(manifestFile.get().asFile, task.mergedManifest.get().asFile)
     assertTrue(task.reportFile.get().asFile.path.endsWith("reports/no-internet/debug.txt"))
     assertTrue(checkTask.get().taskDependencies.getDependencies(checkTask.get()).contains(task))
+    assertTrue(fastCheckTask.get().taskDependencies.getDependencies(fastCheckTask.get()).contains(task))
+  }
+
+  @Test
+  fun failsWhenFastCheckTaskIsMissing() {
+    val project = ProjectBuilder.builder().withName("sample").build()
+    project.tasks.register("check")
+    val manifestFile = project.layout.buildDirectory.file("merged/AndroidManifest.xml")
+
+    assertFailsWith<org.gradle.api.UnknownTaskException> {
+      project.registerNoInternetPermissionCheck(
+        variantName = "debug",
+        mergedManifestFile = manifestFile,
+      )
+    }
   }
 }

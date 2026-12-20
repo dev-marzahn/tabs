@@ -12,7 +12,6 @@ import dev.marzahn.tabs.ui.common.DoseStatusIcon
 import dev.marzahn.tabs.ui.common.UnscheduledRow
 import dev.marzahn.tabs.ui.common.TABULAR_FIGURES
 import dev.marzahn.tabs.ui.common.displayLabel
-import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.home.formatAmountWithUnit
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.history_amount_archived

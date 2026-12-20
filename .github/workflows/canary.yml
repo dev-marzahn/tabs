@@ -1,0 +1,37 @@
+name: Canary
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: canary
+  queue: max
+
+jobs:
+  version:
+    permissions:
+      contents: read
+    uses: dev-marzahn/conventions/.github/workflows/prerelease-version.yml@100.1.1
+
+  apk:
+    needs: version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/package-apk.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      asset-name: tabs-canary.apk
+
+  publish:
+    needs: [version, apk]
+    if: needs.apk.outputs.built == 'true'
+    permissions:
+      contents: write
+    uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@100.1.1
+    with:
+      channel: canary
+      built-version: ${{ needs.version.outputs.version }}
+      assets-artifact: apk

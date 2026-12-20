@@ -1,0 +1,13 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongParameterList:DoseAnswerViewModelTest.kt:DoseAnswerViewModelTest.TestHarness$suspend fun seedScheduledDose: DoseRef</ID>
+    <ID>LongParameterList:EditMedicationViewModelTest.kt:EditMedicationViewModelTest.EditHarness</ID>
+    <ID>LongParameterList:HistoryViewModelTest.kt:HistoryViewModelTest.Fixture</ID>
+    <ID>LongParameterList:HomeTestHarness.kt:HomeTestHarness</ID>
+    <ID>LongParameterList:HomeTestHarness.kt:HomeTestHarness$suspend fun addScheduledMed: Medication</ID>
+    <ID>LongParameterList:IntakeFormViewModelTest.kt:IntakeFormViewModelTest.TestHarness</ID>
+    <ID>LongParameterList:MedicationsViewModelTest.kt:MedicationsTestHarness$suspend fun addScheduled: Medication</ID>
+  </CurrentIssues>
+</SmellBaseline>

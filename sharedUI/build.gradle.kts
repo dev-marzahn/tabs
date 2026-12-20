@@ -1,9 +1,10 @@
 plugins {
-  id("tabs.kmp-library")
-  id("tabs.compose")
+  id("conventions.kmp-library")
+  alias(conventions.plugins.compose.multiplatform)
+  alias(conventions.plugins.kotlin.compose)
   id("tabs.koin")
   id("tabs.serialization")
-  id("tabs.detekt")
+  id("tabs.checks")
 }
 
 compose.resources {
@@ -22,24 +23,28 @@ kotlin {
   sourceSets {
     commonMain.dependencies {
       api(projects.sharedLogic)
-      implementation(libs.compose.runtime)
-      implementation(libs.compose.foundation)
-      implementation(libs.compose.ui)
-      implementation(libs.compose.components.resources)
-      implementation(libs.compose.material3)
-      implementation(libs.jetbrains.navigation3.ui)
-      implementation(libs.jetbrains.lifecycle.viewmodel.compose)
-      implementation(libs.jetbrains.lifecycle.runtime.compose)
-      implementation(libs.jetbrains.lifecycle.viewmodel.savedstate)
-      implementation(libs.jetbrains.lifecycle.viewmodel.navigation3)
-      implementation(libs.koin.compose)
-      implementation(libs.koin.compose.viewmodel)
-      implementation(libs.koin.compose.navigation3)
+      implementation(conventions.compose.runtime)
+      implementation(conventions.compose.foundation)
+      implementation(conventions.compose.ui)
+      implementation(conventions.compose.components.resources)
+      implementation(conventions.compose.material3)
+      implementation(conventions.jetbrains.navigation3.ui)
+      implementation(conventions.jetbrains.lifecycle.viewmodel.compose)
+      implementation(conventions.jetbrains.lifecycle.runtime.compose)
+      implementation(conventions.jetbrains.lifecycle.viewmodel.savedstate)
+      implementation(conventions.jetbrains.lifecycle.viewmodel.navigation3)
+      implementation(conventions.koin.compose)
+      implementation(conventions.koin.compose.viewmodel)
+      implementation(conventions.koin.compose.navigation3)
     }
     commonTest.dependencies {
-      implementation(libs.kotlin.test)
-      implementation(libs.kotlinx.coroutines.test)
-      implementation(libs.kotlinx.serialization.json)
+      implementation(conventions.kotlin.test)
+      implementation(conventions.kotlinx.coroutines.test)
+      implementation(conventions.kotlinx.serialization.json)
     }
   }
+}
+
+detekt {
+  baseline = file("detekt-baseline.xml")
 }

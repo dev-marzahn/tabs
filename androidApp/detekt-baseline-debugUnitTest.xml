@@ -1,0 +1,9 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>InjectDispatcher:ApplicationScopeTest.kt:ApplicationScopeTest$Unconfined</ID>
+    <ID>LongParameterList:ReminderCoordinatorTest.kt:ReminderCoordinatorTest.TestHarness</ID>
+    <ID>LongParameterList:ReminderCoordinatorTest.kt:ReminderCoordinatorTest.TestHarness$suspend fun addDailyMedication</ID>
+  </CurrentIssues>
+</SmellBaseline>

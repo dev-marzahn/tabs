@@ -140,7 +140,7 @@ private class IntakeFormSession(
 
   init {
     scope.launch {
-      minuteTickerFlow(clock).collect { model?.let { publish(it) } }
+      minuteTickerFlow(clock).collect { model?.let { current -> publish(current) } }
     }
     scope.launch {
       when (target) {

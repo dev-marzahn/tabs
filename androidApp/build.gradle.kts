@@ -1,7 +1,9 @@
 plugins {
-  id("tabs.android-app")
+  id("conventions.android-app")
+  alias(conventions.plugins.kotlin.compose)
   id("tabs.serialization")
-  id("tabs.detekt")
+  id("tabs.checks")
+  id("tabs.release-apk")
 }
 
 android {
@@ -10,14 +12,25 @@ android {
   defaultConfig {
     applicationId = "dev.marzahn.tabs"
     testInstrumentationRunner = "dev.marzahn.tabs.android.TabsTestRunner"
-    versionCode = appVersion.code
-    versionName = appVersion.name
+    testInstrumentationRunnerArguments["clearPackageData"] = "true"
   }
 
   buildTypes {
     debug {
       applicationIdSuffix = ".debug"
     }
+    release {
+      vcsInfo.include = false
+    }
+  }
+
+  dependenciesInfo {
+    includeInApk = false
+    includeInBundle = false
+  }
+
+  testOptions {
+    execution = "ANDROIDX_TEST_ORCHESTRATOR"
   }
 
   lint {
@@ -28,18 +41,24 @@ android {
 dependencies {
   implementation(projects.sharedLogic)
   implementation(projects.sharedUI)
-  implementation(libs.androidx.activity.compose)
-  implementation(libs.jetbrains.navigation3.ui)
-  implementation(libs.koin.android)
-  implementation(libs.kotlinx.coroutines.core)
+  implementation(conventions.androidx.activity.compose)
+  implementation(conventions.jetbrains.navigation3.ui)
+  implementation(conventions.koin.android)
+  implementation(conventions.kotlinx.coroutines.core)
   implementation(libs.kotlinx.datetime)
-  implementation(libs.kotlinx.serialization.json)
+  implementation(conventions.kotlinx.serialization.json)
 
-  testImplementation(libs.koin.test)
+  testImplementation(conventions.koin.test)
 
   androidTestImplementation(libs.androidx.compose.test)
   androidTestImplementation(libs.androidx.test.core)
-  androidTestImplementation(libs.androidx.test.ext.junit)
-  androidTestImplementation(libs.androidx.test.runner)
-  androidTestImplementation(libs.compose.components.resources)
+  androidTestImplementation(conventions.androidx.test.ext.junit)
+  androidTestImplementation(conventions.androidx.test.runner)
+  androidTestImplementation(conventions.compose.components.resources)
+  androidTestUtil(libs.androidx.test.orchestrator)
+  androidTestUtil(libs.androidx.test.services)
+}
+
+detekt {
+  baseline = file("detekt-baseline.xml")
 }

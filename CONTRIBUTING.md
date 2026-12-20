@@ -1,136 +1,104 @@
 # Contributing
 
-## Prerequisites
-
-- **JDK 25** (Eclipse Temurin `25.0.5+8`, the version CI uses). Gradle needs JDK 21 or newer to close the Catalogue downloader's HTTP client. The app and shared modules target Java 11 bytecode (`JvmLevel` in `build-logic`).
-- **Android SDK** with its path in `local.properties` (`sdk.dir=...`, untracked). The project targets Android 8.0 (`minSdk` 26) and compiles against `compileSdk` 37.
-
-### API 26 emulator (`Tabs_API_26`)
-
-Minimum-SDK testing uses an Android 8.0 (API 26) emulator with Google APIs. To create it on an Apple Silicon Mac (use `x86_64` instead of `arm64-v8a` on x86_64 hosts):
-
-```sh
-sdkmanager "platform-tools" "emulator" "system-images;android-26;google_apis;arm64-v8a"
-avdmanager create avd \
-  --name Tabs_API_26 \
-  --package "system-images;android-26;google_apis;arm64-v8a" \
-  --device pixel_6
-```
-
-Boot it with:
-
-```sh
-emulator -avd Tabs_API_26 -read-only -gpu host -no-snapshot-save
-```
-
 ## Running the app
 
-Build and install the debug APK on a connected device or running emulator:
+Use JDK 25 (CI uses Temurin) and install Android SDK Platform 37.0 (`platforms;android-37.0`) and Platform-Tools. Set `sdk.dir` in an untracked `local.properties` at the repository root to the path of your Android SDK. Run the Gradle 9.9.4 wrapper from the repository root.
 
 ```sh
 ./gradlew :androidApp:assembleDebug
-adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
 ```
 
-Launch `dev.marzahn.tabs.debug`. The debug build uses the `.debug` application ID suffix so it installs alongside a release build (`dev.marzahn.tabs`).
+Install `androidApp/build/outputs/apk/debug/androidApp-debug.apk` on a device or emulator and launch `dev.marzahn.tabs.debug`. The `.debug` suffix lets you keep the release app (`dev.marzahn.tabs`) installed alongside it.
 
-Tabs is local-only: it has no account, no server, and no `INTERNET` permission. User data stays on the phone apart from Android's device backup (`allowBackup="true"`) and backup files the user explicitly saves.
-
-The app version is `tabs.version` in `gradle.properties` (`MAJOR.MINOR.PATCH`, with minor and patch in `0..99`). `AppVersion` in `build-logic` turns it into `versionCode = (major * 100 + minor) * 100 + patch`.
+Test on the [oldest supported Android version](README.md) as well as a recent one.
 
 ## Modules and boundaries
 
-Every module lives under its own package root below `dev.marzahn.tabs`:
-
-- **`sharedLogic`** (`dev.marzahn.tabs.logic`): Kotlin Multiplatform library (Android target, with shared code placed in `commonMain` so iOS can follow later). Domain types, Schedule and Dose rules, the Room database and repositories, and platform seam interfaces (such as `ReminderScheduler`) go here. It must not depend on Compose or Android UI. A feature's Room entities and DAOs stay internal to its package; other code reads and writes through repositories and domain types.
-- **`sharedUI`** (`dev.marzahn.tabs.ui`): Kotlin Multiplatform library with Compose Multiplatform, Material 3 Expressive, Navigation 3, and `composeResources`. One package per screen (`home`, `addmedication`, `dose`, `firstrun`), each holding its screen composables and Koin module, registered in `ui/di/UiModule.kt`. Navigation routes live in `ui/navigation/TabsRoute.kt`; theme code goes in `ui/theme/`. Depends on `sharedLogic`, never on `androidApp`.
-- **`androidApp`** (`dev.marzahn.tabs.android`): Android application entry point (`MainActivity`, `TabsApplication`), Koin start-up (`android/di/AndroidAppModule.kt`), and the manifest. Android-specific platform code — alarms, broadcast receivers, notifications, and implementations of the platform seams declared in `sharedLogic` — goes here and is bound in Koin.
-- **`build-logic`**: Included Gradle build containing convention plugins (`tabs.kmp-library`, `tabs.android-app`, `tabs.compose`, `tabs.koin`, `tabs.room`, `tabs.serialization`, `tabs.detekt`). Shared settings — SDK levels, JVM 11 target, warnings as errors, JUnit Platform, Android lint, detekt, and the no-`INTERNET` manifest check — live here once.
+- **`sharedLogic`** (`dev.marzahn.tabs.logic`): Keep domain types, Schedule and Dose rules, Room entities and repositories in this Kotlin Multiplatform library. Define platform interfaces such as `ReminderScheduler` here. Keep Compose and Android UI out. Keep DAOs inside `sharedLogic`'s repositories: `sharedUI` and `androidApp` reach data only through repositories.
+- **`sharedUI`** (`dev.marzahn.tabs.ui`): Build screens with Compose Multiplatform and Material 3. Keep each screen's composables and Koin module together, as in `ui/home/`. Define Navigation 3 routes in `ui/navigation/TabsRoute.kt` and the theme in `ui/theme/`. Depend on `sharedLogic`, never on `androidApp`.
+- **`androidApp`** (`dev.marzahn.tabs.android`): Put Android entry points (`MainActivity`, `TabsApplication`), the manifest and platform implementations here, including alarms, broadcast receivers and notifications.
+- **`build-logic`**: This included Gradle build contains the Catalogue generator and the `tabs.checks`, `tabs.koin`, `tabs.room`, `tabs.serialization` and `tabs.release-apk` plugins.
 
 ## Dependency injection
 
-Tabs uses Koin, with one module per layer:
+`TabsApplication` starts Koin with `androidContext` and `androidAppModule` (`android/di/AndroidAppModule.kt`), which includes `logicModule` from `sharedLogic` and `uiModule` from `sharedUI`. Register platform bindings in `androidAppModule`. Include each screen's module in `ui/di/UiModule.kt`.
 
-- The logic layer's Koin module goes in `sharedLogic` as `logicModule` (`dev.marzahn.tabs.logic.di`).
-- The UI layer's Koin module is `uiModule` in `sharedUI` (`dev.marzahn.tabs.ui.di`), which includes each screen's Koin module.
-- The Android entry-point module is `androidAppModule` in `androidApp` (`dev.marzahn.tabs.android.di`), which includes `uiModule`, and includes `logicModule` and Android platform bindings as they are added.
-
-`TabsApplication` starts Koin with `androidContext` and `androidAppModule`. `sharedUI` applies the Koin compiler plugin (`tabs.koin`) with `compileSafety = false`, because the plugin cannot yet follow modules across Gradle module boundaries; `AndroidAppModuleTest` checks the assembled graph with `verify()`.
+In `sharedUI`, `tabs.koin` sets `compileSafety = false`. Check the assembled graph across Gradle modules with `verify()` in `AndroidAppModuleTest`.
 
 ## Catalogue
 
-`./gradlew :sharedLogic:generateCatalogue` produces `sharedLogic/build/generated/catalogue/catalogue.tsv`. Android builds run it automatically. Never commit a release archive or the generated file.
+Android builds run `:sharedLogic:generateCatalogue` to produce `sharedLogic/build/generated/catalogue/catalogue.tsv`. Never commit the generated file or a dm+d archive.
 
-- By default it uses made-up XML from `sharedLogic/src/catalogueFixture` without contacting TRUD. The JVM search tests always use that fixture.
-- To build from a local weekly dm+d ZIP, run `./gradlew :androidApp:assembleDebug -PdmdZip=/path/to/release.zip`. This takes precedence over a key.
-- For a release, expose the `TRUD_API_KEY` GitHub secret as the environment variable `TRUD_API_KEY` only to the trusted build step. The account must subscribe to NHSBSA dm+d (item 24). The build fetches the latest archive, checks SHA-256 and reports its filename, release name, date, entry count and generated bytes. A failed fetch fails the build. Never pass the key on the command line or enable HTTP tracing.
+- For a local weekly dm+d ZIP, pass `-PdmdZip=/path/to/release.zip` to Gradle. This takes precedence over a TRUD key.
+- For a download, set `TRUD_API_KEY` in the build environment. The account needs a subscription to NHSBSA dm+d (item 24). The build fetches the latest archive and verifies its SHA-256. A failed download or checksum stops the build. Keep the key off the command line and disable HTTP tracing.
+- With neither input, you get made-up data from `sharedLogic/src/catalogueFixture`. JVM search tests use this fixture regardless of your Android build inputs.
 
-The generator in `build-logic` joins the weekly XML by identifier but writes only the name, optional literal strength, form and distinct pack sizes with units. Android and JVM share a classpath resource reader in `sharedLogic/src/jvmCommon`. Resolve the Catalogue off the UI thread: its first resolution reads the file and prepares the search strings. Koin keeps one instance.
+The generator joins the weekly XML by identifier and writes the name, optional strength, form and distinct pack sizes with units. Android and JVM share the resource reader in `sharedLogic/src/jvmSharedMain`. Resolve the Catalogue off the UI thread: the first Koin resolution reads the file and prepares the search strings. Koin keeps one instance.
 
 ## Storage
 
-Persistence uses Room (`tabs.room`) on the bundled SQLite driver (`androidx.sqlite:sqlite-bundled`) in `sharedLogic`, so SQLite behaviour is identical across Android 8+ devices.
+Use Room with the bundled SQLite driver in `sharedLogic`.
 
-- Exported Room schemas go in `sharedLogic/schemas/` (configured by `tabs.room`).
-- Every schema change bumps the database version, keeps the exported schema, and adds a tested migration. Never use `fallbackToDestructiveMigration`: a Medication, Schedule, Intake, or Stock must not be lost on an update or crash.
-- Multi-row writes run in a single transaction so a crash leaves the state cleanly before or after the write.
-- Every `Amount` is stored and represented as an exact value, never a floating-point number. Tabs never calculates, suggests, or changes an Amount.
+- For each schema change, bump the database version, keep the schemas that `tabs.room` exports to `sharedLogic/schemas/` and test the migration. Never use `fallbackToDestructiveMigration`.
+- Wrap multi-row writes in a single transaction so a crash cannot leave a partial update.
+- Store each Amount as an exact value. Don't use floating point or calculate, suggest or change an Amount for the user.
 
 ## Strings
 
-Every string shown in the UI is a Compose resource in `sharedUI/src/commonMain/composeResources/values/`, split by screen (`strings_home.xml`, `strings_addmedication.xml`, `strings_dose.xml`, `strings_firstrun.xml`), generated into `dev.marzahn.tabs.ui.resources.Res`.
+Put screen text in Compose resources under `sharedUI/src/commonMain/composeResources/values/`, split by screen (for example, `strings_home.xml`). Access it through `dev.marzahn.tabs.ui.resources.Res`. Use plurals and format placeholders so translators can change word order.
 
-- Use plural resources and format placeholders rather than concatenating fragments, so strings stay translatable without code changes.
-- Only Android-manifest resources (such as the launcher label) live in `androidApp/src/main/res/values/strings.xml`.
+Keep the launcher label and Android Reminder text in `androidApp/src/main/res/values/`.
 
 ## Reminders and alarms
 
-Schedule Reminders on Android with `AlarmManager.setAlarmClock()` using `SCHEDULE_EXACT_ALARM`, so a Dose's Reminder fires at its set minute, including in Doze.
+Use `AlarmManager.setAlarmClock()` with `SCHEDULE_EXACT_ALARM` for Reminders that must fire at the set minute, including in Doze. Don't declare `USE_EXACT_ALARM` or ask for a battery-optimisation exemption.
 
-- Never declare `USE_EXACT_ALARM` (reserved for alarm and calendar apps on Google Play) and never ask for a battery-optimisation exemption.
-- First run must ask for notification permission (`POST_NOTIFICATIONS` on Android 13+) and "Alarms & reminders" access (`SCHEDULE_EXACT_ALARM` where Android requires user approval). If exact alarms are denied, Reminders fall back to inexact alarms and the app explains why.
-- Reschedule alarms after a device reboot (`RECEIVE_BOOT_COMPLETED`), an app update (`MY_PACKAGE_REPLACED`), and a time or time-zone change (`TIME_SET`, `TIMEZONE_CHANGED`).
-- On an emulator, inspect alarms with `adb shell cmd alarm`, test firing by advancing the emulator clock, and test Doze with `adb shell dumpsys deviceidle force-idle`.
+- On first run, request `POST_NOTIFICATIONS` on Android 13+ and “Alarms & reminders” access where required. If the user denies exact alarms, explain the delay and use inexact alarms.
+- Reschedule after a reboot, an app update, a time or time-zone change, or a grant of exact-alarm access.
+- Test on the emulator by advancing the clock and checking that Reminders fire in Doze.
 
 ## Privacy and logging
 
-User health data must never leak out of the app:
+- Never log a Medication name, strength, Amount, Schedule, Intake or other user-entered medication detail. This includes exceptions, crash reports and test output.
+- Show the number due rather than Medication names in Reminder notifications.
+- Keep networking libraries and the `INTERNET` permission out of the app. Android device backup is enabled (`allowBackup="true"`).
 
-- **Never log a Medication name**, strength, Amount, Schedule, Intake, or any other user-entered medication detail — not in Logcat, exception messages, crash logs, or test output.
-- **Lock-screen privacy**: Reminder notifications are private, with a public version that names no Medication; names show on the lock screen only when the user turns that on.
-- **No network access**: no `INTERNET` permission and no networking libraries. `verifyNoInternetPermission*` (wired by `build-logic` into `check` for every Android and KMP library variant) fails the build if `android.permission.INTERNET` appears in a merged manifest.
+## Build and checks
 
-## Versions
+Use the `conventions` catalog for shared dependencies and `gradle/libs.versions.toml` for Tabs-specific entries. Keep the `dev-marzahn/conventions` pin (100.1.1) in sync across `settings.gradle.kts`, `build-logic/settings.gradle.kts` and the workflows in `.github/workflows/`. Renovate extends `github>dev-marzahn/conventions`.
 
-All library versions, plugin versions, and Android SDK levels are pinned in one place: `gradle/libs.versions.toml`. Build scripts reference the version catalog (`libs.*`) and `build-logic` reads from it directly.
+`conventions.android-app` and `conventions.kmp-library` apply the shared detekt, test-tier and Android Lint conventions. `tabs.checks` adds Compose rules, `config/lint.xml` and the merged manifest checks.
 
-- The Gradle wrapper version is pinned in `gradle/wrapper/gradle-wrapper.properties`.
-- The app version is pinned in `gradle.properties` (`tabs.version`).
-- Dependencies stay on the latest stable release, with these pinned exceptions:
-  - **Kotlin** (`2.4.20`): newest release supported by the Koin compiler plugin without compiler warnings.
-  - **detekt** (`2.0.0-alpha.6`) and **compose-rules** (`0.6.8`): pre-release required for current Kotlin support.
-  - **Compose Material 3** (`1.12.0-alpha03`): matched to the Compose Multiplatform release line in use.
-  - **`androidx-sqlite`**: kept on the line Room is built against.
+| From the repository root | What runs |
+| --- | --- |
+| `./gradlew fastCheck` | The PR build: compilation, typed detekt (including Android API checks), unit tests outside the heavy tier, `build-logic` checks and `verifyNoInternetPermission*` on app and library manifests. |
+| `./gradlew check` | The local check with the full unit test suite, including heavy tests. Like `fastCheck`, it skips Android Lint and device tests. |
+| `./gradlew lint` | Android Lint. An error fails the build. |
 
-Gradle runs with a 4 GB heap (`org.gradle.jvmargs=-Xmx4g` in `gradle.properties`) for Android and multiplatform compilation.
+## Release APKs
 
-## Checks
-
-Run the full check suite from the repository root:
+To build a release APK locally, override the `tabs.version` default in `gradle.properties`:
 
 ```sh
-./gradlew check
+./gradlew :androidApp:assembleRelease -Ptabs.version=1.2.3+14.abc1234
 ```
 
-This compiles every module, runs all unit tests (including `build-logic`'s tests and `sharedUI`'s `commonTest` on JUnit Platform), runs Android lint (`config/lint.xml`), runs detekt with Compose rules (`config/detekt/detekt.yml`), and runs `verifyNoInternetPermission*` on every merged manifest. Warnings are treated as errors in Kotlin compilation, Android lint, and detekt.
+Packaging runs `lintRelease` first. Look in `androidApp/build/outputs/apk/release/` for the APK. For signing, set `ANDROID_KEYSTORE_FILE` to the keystore's absolute path and supply `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` in the environment. Leave all four unset for an unsigned APK. A partial set fails the build.
 
-- `config/detekt/detekt.yml` enables warnings as errors, allows PascalCase for `@Composable` functions, excludes `@Dao`/`@Database` and test sources from `TooManyFunctions`, and forbids Material 2 imports.
-- `config/lint.xml` ignores upstream version-update checks (`GradleDependency`, `NewerVersionAvailable`, `AndroidGradlePluginVersion`) so external releases do not break builds, and ignores `RestrictedApi` in generated KSP code. `androidApp/build.gradle.kts` also disables `ChromeOsAbiSupport` and `MissingApplicationIcon` until the app icon is added.
+Use `X.Y.Z` for a stable version. For a prerelease, append `+N.sha`, where `N` counts commits since the last stable tag and `sha` is the commit ID in lowercase hex (7–40 characters). `AppVersion` uses this string as `versionName` and computes `versionCode` as `((X * 100 + Y) * 100 + Z) * 10000 + N + 1`, with `N = 0` for stable versions. The build rejects values outside `0..20` for `X`, `0..99` for `Y` and `Z`, and `0..9999` for `N`.
 
-During development, run the narrowest task first — for example `./gradlew :sharedUI:testAndroidHostTest`, `./gradlew :androidApp:testDebugUnitTest`, or `./gradlew :androidApp:detekt` — and run `./gradlew check` before finishing.
+## CI and publication
 
-## CI
+On pull requests to `main`, GitHub Actions runs `fastCheck`, checks for conventions drift and checks PR size. PR jobs have no signing environment. Pushes to `main` run `fastCheck` and the drift check alongside the canary build.
 
-GitHub Actions runs `.github/workflows/ci.yml` on every pull request to `main` and on every push to `main`. It sets up the JDK and Gradle with caching (`gradle/actions/setup-gradle`) and runs `./gradlew check`.
+Find signed APKs on [GitHub Releases](https://github.com/dev-marzahn/tabs/releases). The rolling prerelease titles omit the commit hash.
 
-Every third-party GitHub Action is pinned to a full commit SHA, and `.github/dependabot.yml` checks for weekly updates.
+| Trigger | Release title | Asset |
+| --- | --- | --- |
+| Push to `main` | `Canary X.Y.Z+N` | `tabs-canary.apk` |
+| Nightly (03:17 UTC or manual run on `main`) | `Nightly X.Y.Z+N` | `tabs-nightly.apk` |
+| Push a stable tag `vX.Y.Z` | `X.Y.Z` | `tabs-X.Y.Z.apk` |
+
+Nightly and stable release workflows run `heavyTest` and `lint`. They also run `:androidApp:connectedDebugAndroidTest` on API 26 and 37.0. A scheduled nightly skips a commit that already passed nightly. A tag on such a commit reuses that result. CI packages all three APKs with `assembleRelease`, so canaries also pass [`lintRelease`](#release-apks).
+
+Keep signing secrets in GitHub Environments: `canary` for canary and nightly builds on `main`, `release` for `v*` tags. In each, store `ANDROID_KEYSTORE_BASE64` instead of a file path, plus the same password and alias variables as for local signing. CI decodes the keystore and verifies the APK signature before publication. The `release` environment also needs `TRUD_API_KEY` for the [Catalogue](#catalogue). Missing signing secrets skip prerelease publication with a warning. A missing required secret fails a stable release.

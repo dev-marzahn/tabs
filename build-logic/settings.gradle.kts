@@ -3,6 +3,10 @@ rootProject.name = "build-logic"
 dependencyResolutionManagement {
   repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
   repositories {
+    exclusiveContent {
+      forRepository { maven("https://jitpack.io") }
+      filter { includeGroup("com.github.dev-marzahn.conventions") }
+    }
     google {
       mavenContent {
         includeGroupAndSubgroups("androidx")
@@ -14,6 +18,9 @@ dependencyResolutionManagement {
     gradlePluginPortal()
   }
   versionCatalogs {
+    create("conventions") {
+      from("com.github.dev-marzahn.conventions:catalog:100.1.1")
+    }
     create("libs") {
       from(files("../gradle/libs.versions.toml"))
     }

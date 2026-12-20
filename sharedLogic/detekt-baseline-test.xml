@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongParameterList:AsNeededAndUnscheduledIntakeTest.kt:AsNeededAndUnscheduledIntakeTest.Fixture</ID>
+    <ID>LongParameterList:DosesTest.kt:DosesTest.TestHarness</ID>
+    <ID>LongParameterList:HistoryAndAdherenceTest.kt:HistoryAndAdherenceTest.Fixture</ID>
+    <ID>LongParameterList:MedicationEditorTest.kt:MedicationEditorTest.Fixture</ID>
+    <ID>LongParameterList:MedicationLifecycleTest.kt:MedicationLifecycleTest.Fixture</ID>
+  </CurrentIssues>
+</SmellBaseline>

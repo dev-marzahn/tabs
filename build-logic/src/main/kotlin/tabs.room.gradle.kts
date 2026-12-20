@@ -1,5 +1,5 @@
 plugins {
-  id("tabs.kmp-library")
+  id("org.jetbrains.kotlin.multiplatform")
   id("com.google.devtools.ksp")
   id("androidx.room")
 }
@@ -11,12 +11,14 @@ room {
 kotlin {
   sourceSets {
     commonMain.dependencies {
-      api(catalog.library("androidx-room-runtime"))
-      api(catalog.library("androidx-sqlite-bundled"))
+      api(catalogLibrary("libs", "androidx-room-runtime"))
+      api(catalogLibrary("libs", "androidx-sqlite-bundled"))
     }
   }
 }
 
 dependencies {
-  add("kspAndroid", catalog.library("androidx-room-compiler"))
+  val roomCompiler = catalogLibrary("libs", "androidx-room-compiler")
+  add("kspAndroid", roomCompiler)
+  add("kspJvm", roomCompiler)
 }

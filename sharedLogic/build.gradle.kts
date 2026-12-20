@@ -1,8 +1,8 @@
 plugins {
-  id("tabs.kmp-library")
+  id("conventions.kmp-library")
   id("tabs.room")
   id("tabs.serialization")
-  id("tabs.detekt")
+  id("tabs.checks")
 }
 
 val fixture = tasks.register<Zip>("catalogueFixture") {
@@ -30,44 +30,28 @@ kotlin {
     namespace = "dev.marzahn.tabs.logic"
   }
 
-  jvm {
-    compilerOptions {
-      jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
-    }
-  }
-
   sourceSets {
     androidMain {
-      kotlin.srcDir("src/jvmCommon/kotlin")
       resources.srcDir(generateCatalogue)
     }
     jvmMain {
-      kotlin.srcDir("src/jvmCommon/kotlin")
       resources.srcDir(tasks.register<catalogue.GenerateCatalogue>("generateTestCatalogue") {
         archive.set(fixture.flatMap { it.archiveFile })
         destination.set(layout.buildDirectory.dir("generated/testCatalogue"))
       })
     }
     commonMain.dependencies {
-      api(libs.koin.core)
-      api(libs.kotlinx.coroutines.core)
+      api(conventions.koin.core)
+      api(conventions.kotlinx.coroutines.core)
       api(libs.kotlinx.datetime)
-      api(libs.kotlinx.serialization.core)
+      api(conventions.kotlinx.serialization.core)
     }
     jvmTest.dependencies {
-      implementation(libs.kotlin.test)
-      implementation(libs.kotlin.test.junit5)
-      implementation(libs.kotlinx.serialization.json)
-      implementation(project.dependencies.platform(libs.junit.bom))
-      runtimeOnly(libs.junit.platform.launcher)
+      implementation(conventions.kotlinx.serialization.json)
     }
   }
 }
 
-dependencies {
-  add("kspJvm", libs.androidx.room.compiler)
-}
-
-tasks.withType<Test>().configureEach {
-  useJUnitPlatform()
+detekt {
+  baseline = file("detekt-baseline.xml")
 }

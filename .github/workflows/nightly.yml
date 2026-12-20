@@ -1,0 +1,49 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    permissions:
+      actions: read
+      contents: read
+    uses: dev-marzahn/conventions/.github/workflows/nightly.yml@100.1.1
+    with:
+      device-test-task: ':androidApp:connectedDebugAndroidTest'
+      device-api-levels: '[26, "37.0"]'
+
+  version:
+    needs: tests
+    if: needs.tests.outputs.tested == 'true'
+    permissions:
+      contents: read
+    uses: dev-marzahn/conventions/.github/workflows/prerelease-version.yml@100.1.1
+
+  apk:
+    needs: version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/package-apk.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      asset-name: tabs-nightly.apk
+
+  publish:
+    needs: [tests, version, apk]
+    if: needs.apk.outputs.built == 'true'
+    permissions:
+      contents: write
+    uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@100.1.1
+    with:
+      channel: nightly
+      built-version: ${{ needs.version.outputs.version }}
+      assets-artifact: apk

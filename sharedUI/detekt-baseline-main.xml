@@ -1,0 +1,37 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>DoubleMutabilityForCollection:TabsNavigator.kt:TabsNavigator$private var backStack: MutableList&lt;NavKey&gt;? = null</ID>
+    <ID>InjectDispatcher:FindMedication.kt:Default</ID>
+    <ID>LongParameterList:AddMedicationDialogs.kt:@Composable private fun MedicationConfirmation</ID>
+    <ID>LongParameterList:DaysAndDatesSection.kt:@Composable internal fun DatesSection</ID>
+    <ID>LongParameterList:DaysAndDatesSection.kt:@Composable private fun DatePickerField</ID>
+    <ID>LongParameterList:DoseAnswerRow.kt:@Composable internal fun DoseAnswerRow</ID>
+    <ID>LongParameterList:DoseAnswerScreen.kt:@Composable private fun DoseAnswerScaffoldBody</ID>
+    <ID>LongParameterList:HistoryDayTab.kt:@Composable internal fun HistoryDayTab</ID>
+    <ID>LongParameterList:HistoryDayTab.kt:@Composable private fun DayGroupsList</ID>
+    <ID>LongParameterList:HistoryDayTab.kt:@Composable private fun DayNavigationBar</ID>
+    <ID>LongParameterList:HistoryMissedSheet.kt:@Composable private fun MissedSheetContent</ID>
+    <ID>LongParameterList:HistoryMissedSheet.kt:@Composable private fun PickerField</ID>
+    <ID>LongParameterList:HistoryUiState.kt:HistoryScreenActions</ID>
+    <ID>LongParameterList:HomeNoticesAndEmpty.kt:@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable internal fun NoticeCard</ID>
+    <ID>LongParameterList:HomeScreen.kt:@Composable fun HomeScreen</ID>
+    <ID>LongParameterList:HomeScreen.kt:@Composable private fun HomeLoadedContent</ID>
+    <ID>LongParameterList:IntakeFormScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun IntakeFormContent</ID>
+    <ID>LongParameterList:MedicationFormHost.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun MedicationFormHost</ID>
+    <ID>LongParameterList:MedicationsScreen.kt:@Composable fun MedicationsScreen</ID>
+    <ID>LongParameterList:MedicationsScreen.kt:@Composable private fun MedicationsScaffoldBody</ID>
+    <ID>LongParameterList:ResolvedTakenDateTime.kt:fun resolveTakenDateTime: ResolvedTakenDateTime</ID>
+    <ID>LongParameterList:ScheduleFieldsSection.kt:@Composable internal fun ScheduleSection</ID>
+    <ID>LongParameterList:ScheduleFieldsSection.kt:@Composable private fun AmountField</ID>
+    <ID>LongParameterList:ScheduleFieldsSection.kt:@Composable private fun TimeField</ID>
+    <ID>LongParameterList:ScheduleFieldsSection.kt:@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class) @Composable internal fun AmountInputRow</ID>
+    <ID>LongParameterList:ScheduleFieldsSection.kt:@OptIn(ExperimentalLayoutApi::class) @Composable private fun ScheduleFields</ID>
+    <ID>LongParameterList:ScheduleFieldsSection.kt:@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable private fun ScheduleTimeCard</ID>
+    <ID>LongParameterList:TabsSpacing.kt:TabsSpacing</ID>
+    <ID>LongParameterList:UnscheduledRow.kt:@Composable internal fun UnscheduledRow</ID>
+    <ID>UnnecessaryLaunchedEffect:FindMedication.kt:LaunchedEffect</ID>
+    <ID>UnnecessaryLaunchedEffect:FirstRunScreen.kt:LaunchedEffect</ID>
+  </CurrentIssues>
+</SmellBaseline>
