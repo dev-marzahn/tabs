@@ -1,8 +1,6 @@
 package dev.marzahn.tabs.ui.addmedication
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -65,15 +63,11 @@ internal fun MedicationSection(
   onEvent: (AddMedicationEvent) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Column(
-    modifier = modifier.fillMaxWidth(),
-    verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.extraLarge),
+  FormSection(
+    title = stringResource(Res.string.add_medication_section_medication),
+    modifier = modifier,
+    spacing = TabsTheme.spacing.extraLarge,
   ) {
-    Text(
-      text = stringResource(Res.string.add_medication_section_medication),
-      style = MaterialTheme.typography.titleSmall,
-      color = MaterialTheme.colorScheme.primary,
-    )
     MedicationNameField(state, focusRegistry, onEvent)
     OutlinedTextField(
       value = state.strength,

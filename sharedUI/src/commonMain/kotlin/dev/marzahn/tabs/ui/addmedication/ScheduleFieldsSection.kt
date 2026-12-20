@@ -86,16 +86,10 @@ internal fun ScheduleSection(
 ) {
   val spacing = TabsTheme.spacing
 
-  Column(
-    modifier = modifier.fillMaxWidth(),
-    verticalArrangement = Arrangement.spacedBy(spacing.medium),
+  FormSection(
+    title = stringResource(Res.string.add_medication_section_schedule),
+    modifier = modifier,
   ) {
-    Text(
-      text = stringResource(Res.string.add_medication_section_schedule),
-      style = MaterialTheme.typography.titleSmall,
-      color = MaterialTheme.colorScheme.primary,
-    )
-
     if (state.isEditMode) {
       val infoText = when {
         !state.unitChangedClearedAmounts -> stringResource(Res.string.edit_medication_schedule_info)

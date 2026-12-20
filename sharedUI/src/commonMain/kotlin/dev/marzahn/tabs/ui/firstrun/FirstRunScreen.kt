@@ -43,31 +43,20 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.first_run_alarms_body
-import dev.marzahn.tabs.ui.resources.first_run_alarms_denied_body
-import dev.marzahn.tabs.ui.resources.first_run_alarms_denied_title
-import dev.marzahn.tabs.ui.resources.first_run_alarms_steps
 import dev.marzahn.tabs.ui.resources.first_run_alarms_title
-import dev.marzahn.tabs.ui.resources.first_run_continue
-import dev.marzahn.tabs.ui.resources.first_run_get_started
-import dev.marzahn.tabs.ui.resources.first_run_not_now
-import dev.marzahn.tabs.ui.resources.first_run_notifications_allow
 import dev.marzahn.tabs.ui.resources.first_run_notifications_body
-import dev.marzahn.tabs.ui.resources.first_run_notifications_denied_body
-import dev.marzahn.tabs.ui.resources.first_run_notifications_denied_title
 import dev.marzahn.tabs.ui.resources.first_run_notifications_title
-import dev.marzahn.tabs.ui.resources.first_run_open_settings
 import dev.marzahn.tabs.ui.resources.first_run_welcome_body_privacy
 import dev.marzahn.tabs.ui.resources.first_run_welcome_body_reminders
 import dev.marzahn.tabs.ui.resources.first_run_welcome_disclaimer
 import dev.marzahn.tabs.ui.resources.first_run_welcome_tagline
 import dev.marzahn.tabs.ui.resources.first_run_welcome_title
 import dev.marzahn.tabs.ui.resources.ic_alarm
-import dev.marzahn.tabs.ui.resources.ic_alarm_off
 import dev.marzahn.tabs.ui.resources.ic_medication
 import dev.marzahn.tabs.ui.resources.ic_notifications_active
-import dev.marzahn.tabs.ui.resources.ic_notifications_off
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -115,7 +104,7 @@ internal fun FirstRunContent(
 ) {
   val spacing = TabsTheme.spacing
   val sizes = TabsTheme.sizes
-  val labels = pageActionLabels(state.currentPage)
+  val labels = firstRunActionLabelResources(state.currentPage)
   Box(
     modifier = modifier
       .fillMaxSize()
@@ -138,8 +127,8 @@ internal fun FirstRunContent(
         Spacer(modifier = Modifier.height(spacing.pageTop))
         when (val page = state.currentPage) {
           FirstRunPageState.Welcome -> WelcomePageBody()
-          is FirstRunPageState.Notifications -> NotificationsPageBody(denied = page.denied)
-          is FirstRunPageState.ExactAlarms -> ExactAlarmsPageBody(denied = page.denied)
+          is FirstRunPageState.Notifications -> NotificationsPageBody(page = page)
+          is FirstRunPageState.ExactAlarms -> ExactAlarmsPageBody(page = page)
         }
       }
 
@@ -159,42 +148,6 @@ internal fun FirstRunContent(
         onSecondaryAction = onSecondaryAction,
       )
     }
-  }
-}
-
-private data class FirstRunActionLabels(
-  val primary: String,
-  val secondary: String? = null,
-)
-
-@Composable
-private fun pageActionLabels(
-  page: FirstRunPageState,
-): FirstRunActionLabels = when (page) {
-  FirstRunPageState.Welcome -> FirstRunActionLabels(
-    primary = stringResource(Res.string.first_run_get_started),
-  )
-  is FirstRunPageState.Notifications -> if (page.denied) {
-    FirstRunActionLabels(
-      primary = stringResource(Res.string.first_run_continue),
-      secondary = stringResource(Res.string.first_run_open_settings),
-    )
-  } else {
-    FirstRunActionLabels(
-      primary = stringResource(Res.string.first_run_notifications_allow),
-      secondary = stringResource(Res.string.first_run_not_now),
-    )
-  }
-  is FirstRunPageState.ExactAlarms -> if (page.denied) {
-    FirstRunActionLabels(
-      primary = stringResource(Res.string.first_run_continue),
-      secondary = stringResource(Res.string.first_run_open_settings),
-    )
-  } else {
-    FirstRunActionLabels(
-      primary = stringResource(Res.string.first_run_open_settings),
-      secondary = stringResource(Res.string.first_run_not_now),
-    )
   }
 }
 
@@ -236,77 +189,91 @@ private fun WelcomePageBody() {
   }
 }
 
+private data class PermissionPageSpec(
+  val shape: Shape,
+  val containerColor: Color,
+  val contentColor: Color,
+  val icon: DrawableResource,
+  val title: StringResource,
+  val body: StringResource,
+)
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun NotificationsPageBody(denied: Boolean) {
-  val spacing = TabsTheme.spacing
-  Column(modifier = Modifier.fillMaxWidth()) {
-    HeroBadge(
+private fun NotificationsPageBody(page: FirstRunPageState.Notifications) {
+  PermissionPageBody(
+    spec = PermissionPageSpec(
       shape = MaterialShapes.Cookie4Sided.toShape(),
       containerColor = MaterialTheme.colorScheme.secondaryContainer,
       contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
       icon = Res.drawable.ic_notifications_active,
-    )
-    Spacer(modifier = Modifier.height(spacing.section))
-    Text(
-      text = stringResource(Res.string.first_run_notifications_title),
-      style = MaterialTheme.typography.headlineMediumEmphasized,
-      color = MaterialTheme.colorScheme.onSurface,
-    )
-    Spacer(modifier = Modifier.height(spacing.screenMargin))
-    Text(
-      text = stringResource(Res.string.first_run_notifications_body),
-      style = MaterialTheme.typography.bodyLarge,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    if (denied) {
-      Spacer(modifier = Modifier.height(spacing.firstRunMargin))
-      DeniedNoticeCard(
-        icon = Res.drawable.ic_notifications_off,
-        title = stringResource(Res.string.first_run_notifications_denied_title),
-        body = stringResource(Res.string.first_run_notifications_denied_body),
-      )
-    }
-  }
+      title = Res.string.first_run_notifications_title,
+      body = Res.string.first_run_notifications_body,
+    ),
+    footer = permissionPageFooter(page),
+  )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ExactAlarmsPageBody(denied: Boolean) {
-  val spacing = TabsTheme.spacing
-  Column(modifier = Modifier.fillMaxWidth()) {
-    HeroBadge(
+private fun ExactAlarmsPageBody(page: FirstRunPageState.ExactAlarms) {
+  PermissionPageBody(
+    spec = PermissionPageSpec(
       shape = MaterialShapes.Slanted.toShape(),
       containerColor = MaterialTheme.colorScheme.tertiaryContainer,
       contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
       icon = Res.drawable.ic_alarm,
+      title = Res.string.first_run_alarms_title,
+      body = Res.string.first_run_alarms_body,
+    ),
+    footer = permissionPageFooter(page),
+  )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PermissionPageBody(
+  spec: PermissionPageSpec,
+  footer: PermissionPageFooter,
+) {
+  val spacing = TabsTheme.spacing
+  Column(modifier = Modifier.fillMaxWidth()) {
+    HeroBadge(
+      shape = spec.shape,
+      containerColor = spec.containerColor,
+      contentColor = spec.contentColor,
+      icon = spec.icon,
     )
     Spacer(modifier = Modifier.height(spacing.section))
     Text(
-      text = stringResource(Res.string.first_run_alarms_title),
+      text = stringResource(spec.title),
       style = MaterialTheme.typography.headlineMediumEmphasized,
       color = MaterialTheme.colorScheme.onSurface,
     )
     Spacer(modifier = Modifier.height(spacing.screenMargin))
     Text(
-      text = stringResource(Res.string.first_run_alarms_body),
+      text = stringResource(spec.body),
       style = MaterialTheme.typography.bodyLarge,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    if (denied) {
-      Spacer(modifier = Modifier.height(spacing.firstRunMargin))
-      DeniedNoticeCard(
-        icon = Res.drawable.ic_alarm_off,
-        title = stringResource(Res.string.first_run_alarms_denied_title),
-        body = stringResource(Res.string.first_run_alarms_denied_body),
-      )
-    } else {
-      Spacer(modifier = Modifier.height(spacing.screenMargin))
-      Text(
-        text = stringResource(Res.string.first_run_alarms_steps),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+    when (footer) {
+      PermissionPageFooter.None -> Unit
+      is PermissionPageFooter.Steps -> {
+        Spacer(modifier = Modifier.height(spacing.screenMargin))
+        Text(
+          text = stringResource(footer.text),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      is PermissionPageFooter.DeniedNotice -> {
+        Spacer(modifier = Modifier.height(spacing.firstRunMargin))
+        DeniedNoticeCard(
+          icon = footer.icon,
+          title = stringResource(footer.title),
+          body = stringResource(footer.body),
+        )
+      }
     }
   }
 }
@@ -378,7 +345,7 @@ private fun DeniedNoticeCard(
 @Composable
 private fun FirstRunActions(
   state: FirstRunUiState,
-  labels: FirstRunActionLabels,
+  labels: FirstRunActionLabelResources,
   onPrimaryAction: () -> Unit,
   onSecondaryAction: () -> Unit,
 ) {
@@ -405,7 +372,7 @@ private fun FirstRunActions(
         .fillMaxWidth()
         .heightIn(min = sizes.mainButtonHeight),
     ) {
-      Text(text = labels.primary)
+      Text(text = stringResource(labels.primary))
     }
 
     val secondaryLabel = labels.secondary
@@ -417,7 +384,7 @@ private fun FirstRunActions(
           .fillMaxWidth()
           .heightIn(min = sizes.minTouchTarget),
       ) {
-        Text(text = secondaryLabel)
+        Text(text = stringResource(secondaryLabel))
       }
     }
   }

@@ -105,17 +105,10 @@ class AddMedicationViewModel(
     val current = _uiState.value
     if (current.isSaving || hasSaved) return
 
-    val result = validateAddMedicationForm(current)
-    val validated = result.validated
-    if (validated == null) {
-      val focusTarget = result.firstError?.let {
-        FormFocusRequest(target = it, requestId = nextFocusRequestId++)
-      }
-      _uiState.value = result.updatedState.copy(focusRequest = focusTarget)
-      return
-    }
+    val submission = prepareFormSaveSubmission(current) { nextFocusRequestId++ }
+    _uiState.value = submission.nextState
+    val validated = submission.validated ?: return
 
-    _uiState.value = result.updatedState.copy(isSaving = true, focusRequest = null)
     viewModelScope.launch {
       val schedule = validated.schedule
       if (schedule == null) {

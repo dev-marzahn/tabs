@@ -2,6 +2,7 @@ package dev.marzahn.tabs.ui.addmedication
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_when_as_needed
@@ -47,13 +49,95 @@ import dev.marzahn.tabs.ui.resources.ic_addmed_info
 import dev.marzahn.tabs.ui.resources.ic_addmed_lock
 import dev.marzahn.tabs.ui.resources.ic_medications_archive
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val ConnectedWhenButtonHeight = 44.dp
+private val ConnectedButtonHeight = 44.dp
 private val InfoCardIconSize = 20.dp
 private val ActionButtonHeight = 40.dp
 private val ActionIconSize = 18.dp
+
+@Composable
+internal fun FormSection(
+  title: String,
+  modifier: Modifier = Modifier,
+  spacing: Dp = TabsTheme.spacing.medium,
+  content: @Composable ColumnScope.() -> Unit,
+) {
+  Column(
+    modifier = modifier.fillMaxWidth(),
+    verticalArrangement = Arrangement.spacedBy(spacing),
+  ) {
+    Text(
+      text = title,
+      style = MaterialTheme.typography.titleSmall,
+      color = MaterialTheme.colorScheme.primary,
+    )
+    content()
+  }
+}
+
+internal enum class ToggleSegmentPosition {
+  Leading,
+  Middle,
+  Trailing,
+}
+
+internal fun toggleSegmentPosition(index: Int, count: Int): ToggleSegmentPosition = when (index) {
+  0 -> ToggleSegmentPosition.Leading
+  count - 1 -> ToggleSegmentPosition.Trailing
+  else -> ToggleSegmentPosition.Middle
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun <T> ConnectedToggleGroup(
+  options: List<T>,
+  selected: T,
+  label: @Composable (T) -> String,
+  onSelect: (T) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val spacing = TabsTheme.spacing
+  val colors = ToggleButtonDefaults.toggleButtonColors(
+    containerColor = TabsTheme.colors.toggleContainer,
+    contentColor = MaterialTheme.colorScheme.onSurface,
+    checkedContainerColor = MaterialTheme.colorScheme.primary,
+    checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+  )
+  val padding = PaddingValues(horizontal = spacing.small, vertical = spacing.small)
+  Row(
+    modifier = modifier
+      .fillMaxWidth()
+      .height(IntrinsicSize.Min),
+    horizontalArrangement = Arrangement.spacedBy(spacing.hairline),
+  ) {
+    options.forEachIndexed { index, option ->
+      val shapes = when (toggleSegmentPosition(index, options.size)) {
+        ToggleSegmentPosition.Leading -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+        ToggleSegmentPosition.Middle -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+        ToggleSegmentPosition.Trailing -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+      }
+      ToggleButton(
+        checked = selected == option,
+        onCheckedChange = { onSelect(option) },
+        shapes = shapes,
+        colors = colors,
+        contentPadding = padding,
+        modifier = Modifier
+          .weight(1f)
+          .fillMaxHeight()
+          .heightIn(min = ConnectedButtonHeight),
+      ) {
+        Text(
+          text = label(option),
+          textAlign = TextAlign.Center,
+        )
+      }
+    }
+  }
+}
 
 @Composable
 internal fun FormInfoCard(
@@ -113,6 +197,16 @@ internal fun LockedFormField(
   )
 }
 
+private enum class ScheduleKind {
+  OnSchedule,
+  AsNeeded,
+}
+
+private fun scheduleKindLabelRes(kind: ScheduleKind): StringResource = when (kind) {
+  ScheduleKind.OnSchedule -> Res.string.add_medication_when_on_schedule
+  ScheduleKind.AsNeeded -> Res.string.add_medication_when_as_needed
+}
+
 @Composable
 internal fun WhenSection(
   isAsNeeded: Boolean,
@@ -120,17 +214,17 @@ internal fun WhenSection(
   modifier: Modifier = Modifier,
 ) {
   val spacing = TabsTheme.spacing
-  Column(
-    modifier = modifier.fillMaxWidth(),
-    verticalArrangement = Arrangement.spacedBy(spacing.medium),
+  FormSection(
+    title = stringResource(Res.string.add_medication_when_section),
+    modifier = modifier,
   ) {
-    Text(
-      text = stringResource(Res.string.add_medication_when_section),
-      style = MaterialTheme.typography.titleSmall,
-      color = MaterialTheme.colorScheme.primary,
-    )
     Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
-      WhenButtonGroup(isAsNeeded = isAsNeeded, onSelect = onSelect)
+      ConnectedToggleGroup(
+        options = ScheduleKind.entries,
+        selected = if (isAsNeeded) ScheduleKind.AsNeeded else ScheduleKind.OnSchedule,
+        label = { kind -> stringResource(scheduleKindLabelRes(kind)) },
+        onSelect = { kind -> onSelect(kind == ScheduleKind.AsNeeded) },
+      )
       Text(
         text = stringResource(Res.string.add_medication_when_help),
         style = MaterialTheme.typography.bodySmall,
@@ -139,61 +233,6 @@ internal fun WhenSection(
     }
     if (isAsNeeded) {
       FormInfoCard(text = stringResource(Res.string.add_medication_when_as_needed_info))
-    }
-  }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun WhenButtonGroup(
-  isAsNeeded: Boolean,
-  onSelect: (Boolean) -> Unit,
-) {
-  val spacing = TabsTheme.spacing
-  val colors = ToggleButtonDefaults.toggleButtonColors(
-    containerColor = TabsTheme.colors.toggleContainer,
-    contentColor = MaterialTheme.colorScheme.onSurface,
-    checkedContainerColor = MaterialTheme.colorScheme.primary,
-    checkedContentColor = MaterialTheme.colorScheme.onPrimary,
-  )
-  val padding = PaddingValues(horizontal = spacing.small, vertical = spacing.small)
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .height(IntrinsicSize.Min),
-    horizontalArrangement = Arrangement.spacedBy(spacing.hairline),
-  ) {
-    ToggleButton(
-      checked = !isAsNeeded,
-      onCheckedChange = { onSelect(false) },
-      shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-      colors = colors,
-      contentPadding = padding,
-      modifier = Modifier
-        .weight(1f)
-        .fillMaxHeight()
-        .heightIn(min = ConnectedWhenButtonHeight),
-    ) {
-      Text(
-        text = stringResource(Res.string.add_medication_when_on_schedule),
-        textAlign = TextAlign.Center,
-      )
-    }
-    ToggleButton(
-      checked = isAsNeeded,
-      onCheckedChange = { onSelect(true) },
-      shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-      colors = colors,
-      contentPadding = padding,
-      modifier = Modifier
-        .weight(1f)
-        .fillMaxHeight()
-        .heightIn(min = ConnectedWhenButtonHeight),
-    ) {
-      Text(
-        text = stringResource(Res.string.add_medication_when_as_needed),
-        textAlign = TextAlign.Center,
-      )
     }
   }
 }
@@ -213,15 +252,10 @@ internal fun ArchiveDeleteSection(
     Res.string.edit_medication_section_archive
   }
 
-  Column(
-    modifier = modifier.fillMaxWidth(),
-    verticalArrangement = Arrangement.spacedBy(spacing.medium),
+  FormSection(
+    title = stringResource(headingRes),
+    modifier = modifier,
   ) {
-    Text(
-      text = stringResource(headingRes),
-      style = MaterialTheme.typography.titleSmall,
-      color = MaterialTheme.colorScheme.primary,
-    )
     Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
       OutlinedButton(
         onClick = onArchive,

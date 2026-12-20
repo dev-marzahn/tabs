@@ -5,18 +5,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,7 +37,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
 import dev.marzahn.tabs.ui.common.formatShortDate
@@ -80,7 +75,6 @@ import org.jetbrains.compose.resources.stringResource
 
 private val DayToggleCheckedShape = RoundedCornerShape(14.dp)
 private val DayToggleHeight = 44.dp
-private val ConnectedButtonHeight = 44.dp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -90,22 +84,16 @@ internal fun DaysSection(
   onEvent: (AddMedicationEvent) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val spacing = TabsTheme.spacing
   val unselectedContainer = TabsTheme.colors.toggleContainer
 
-  Column(
-    modifier = modifier.fillMaxWidth(),
-    verticalArrangement = Arrangement.spacedBy(spacing.medium),
+  FormSection(
+    title = stringResource(Res.string.add_medication_section_days),
+    modifier = modifier,
   ) {
-    Text(
-      text = stringResource(Res.string.add_medication_section_days),
-      style = MaterialTheme.typography.titleSmall,
-      color = MaterialTheme.colorScheme.primary,
-    )
-
-    DayPatternButtonGroup(
-      selectedMode = state.dayPatternMode,
-      unselectedContainer = unselectedContainer,
+    ConnectedToggleGroup(
+      options = DayPatternMode.entries,
+      selected = state.dayPatternMode,
+      label = { mode -> stringResource(dayPatternLabelRes(mode)) },
       onSelect = { onEvent(AddMedicationEvent.DayPatternSelected(it)) },
     )
 
@@ -141,51 +129,6 @@ internal fun DaysSection(
           )
           .focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.IntervalDays)),
       )
-    }
-  }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun DayPatternButtonGroup(
-  selectedMode: DayPatternMode,
-  unselectedContainer: Color,
-  onSelect: (DayPatternMode) -> Unit,
-) {
-  val spacing = TabsTheme.spacing
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .height(IntrinsicSize.Min),
-    horizontalArrangement = Arrangement.spacedBy(spacing.hairline),
-  ) {
-    DayPatternMode.entries.forEachIndexed { index, mode ->
-      val shapes = when (index) {
-        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-        DayPatternMode.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-      }
-      ToggleButton(
-        checked = selectedMode == mode,
-        onCheckedChange = { onSelect(mode) },
-        shapes = shapes,
-        colors = ToggleButtonDefaults.toggleButtonColors(
-          containerColor = unselectedContainer,
-          contentColor = MaterialTheme.colorScheme.onSurface,
-          checkedContainerColor = MaterialTheme.colorScheme.primary,
-          checkedContentColor = MaterialTheme.colorScheme.onPrimary,
-        ),
-        contentPadding = PaddingValues(horizontal = spacing.small, vertical = spacing.small),
-        modifier = Modifier
-          .weight(1f)
-          .fillMaxHeight()
-          .heightIn(min = ConnectedButtonHeight),
-      ) {
-        Text(
-          text = stringResource(dayPatternLabelRes(mode)),
-          textAlign = TextAlign.Center,
-        )
-      }
     }
   }
 }
@@ -263,16 +206,10 @@ internal fun DatesSection(
   modifier: Modifier = Modifier,
 ) {
   val spacing = TabsTheme.spacing
-  Column(
-    modifier = modifier.fillMaxWidth(),
-    verticalArrangement = Arrangement.spacedBy(spacing.medium),
+  FormSection(
+    title = stringResource(Res.string.add_medication_section_dates),
+    modifier = modifier,
   ) {
-    Text(
-      text = stringResource(Res.string.add_medication_section_dates),
-      style = MaterialTheme.typography.titleSmall,
-      color = MaterialTheme.colorScheme.primary,
-    )
-
     Column(verticalArrangement = Arrangement.spacedBy(spacing.extraSmall)) {
       DatesFieldsRow(
         state = state,
