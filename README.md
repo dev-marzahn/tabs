@@ -10,10 +10,12 @@ Tabs is not a medical device and does not diagnose, treat, cure or prevent any m
 
 Download a [signed APK](CONTRIBUTING.md#ci-and-publication) and open it on your phone to install Tabs. You can also [build and run Tabs from source](CONTRIBUTING.md#running-the-app).
 
-1. Open Tabs. Allow notifications and **Alarms & reminders** access when prompted.
+1. Open Tabs and tap **Get started** on the welcome screen.
+   - If you see **Allow notifications**, tap it and grant permission.
+   - If you see **Allow “Alarms & reminders”**, tap **Open settings**, allow alarms and reminders for Tabs, then return to Tabs.
 2. On **Today**, tap **Add medication**. Enter the name and select a result or use the name as typed.
 3. Check the form and unit. Choose **On a schedule**, set the time and amount, choose the days and tap **Save**.
-4. Open the reminder notification. Tap **Take** to log a dose you took or **Skip** to record that you skipped it.
+4. On the reminder notification, tap **Take** to log a dose you took, **Snooze** to postpone the reminder, or **Skip** to record that you skipped it. For several doses due together, the options are **Take all**, **Snooze** and **Skip all**.
 
 ## License
 
