@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.marzahn.tabs.ui.common.CenteredMessage
 import dev.marzahn.tabs.ui.common.TabsDatePickerDialog
 import dev.marzahn.tabs.ui.common.TimeGroupHeader
 import dev.marzahn.tabs.ui.common.formatClockTime
@@ -280,20 +280,7 @@ internal fun HistoryEmptyState(
         )
       }
       Spacer(modifier = Modifier.height(spacing.extraExtraLarge))
-      Text(
-        text = title,
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onSurface,
-        textAlign = TextAlign.Center,
-      )
-      Spacer(modifier = Modifier.height(spacing.small))
-      Text(
-        text = body,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.widthIn(max = sizes.emptyBodyMaxWidth),
-      )
+      CenteredMessage(title = title, body = body)
     }
   }
 }

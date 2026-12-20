@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import dev.marzahn.tabs.logic.model.MedicationAdherence
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
-import dev.marzahn.tabs.ui.common.TABULAR_FIGURES
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
@@ -43,6 +42,7 @@ import dev.marzahn.tabs.ui.resources.history_adherence_skipped_and_missed
 import dev.marzahn.tabs.ui.resources.history_adherence_skipped_count
 import dev.marzahn.tabs.ui.resources.history_adherence_taken_of
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import dev.marzahn.tabs.ui.theme.tabularFigures
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -205,7 +205,7 @@ private fun AdherencePeriodColumn(
     } else {
       Text(
         text = stringResource(Res.string.history_adherence_taken_of, adherence.taken, adherence.countable),
-        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = TABULAR_FIGURES),
+        style = MaterialTheme.typography.titleLarge.tabularFigures(),
         color = MaterialTheme.colorScheme.onSurface,
       )
       if (restText != null) {

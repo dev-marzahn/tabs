@@ -60,6 +60,7 @@ private data class HistoryDaySnapshot(
   val dayGroups: List<HistoryTimeGroup>,
 )
 
+@Suppress("TooManyFunctions")
 class HistoryViewModel(
   private val history: History,
   medicationRepository: MedicationRepository,
@@ -154,21 +155,14 @@ class HistoryViewModel(
     if (sheet == null || sheet.isLaterThanNow) return
     val timeZone = timeZoneProvider.current()
     val takenAt = LocalDateTime(sheet.selectedDate, sheet.selectedTime).toInstant(timeZone)
-    viewModelScope.launch {
-      try {
-        intakeRepository.recordTakenForDose(
-          dose = sheet.dose.ref,
-          medicationId = sheet.dose.medication.id,
-          amount = sheet.dose.amount,
-          takenAt = takenAt,
-          timeZone = timeZone,
-        )
-        openSheet.value = null
-      } catch (e: CancellationException) {
-        throw e
-      } catch (_: Throwable) {
-        writeErrorId.update { (it ?: 0) + 1 }
-      }
+    saveMissedAnswer {
+      intakeRepository.recordTakenForDose(
+        dose = sheet.dose.ref,
+        medicationId = sheet.dose.medication.id,
+        amount = sheet.dose.amount,
+        takenAt = takenAt,
+        timeZone = timeZone,
+      )
     }
   }
 
@@ -176,9 +170,13 @@ class HistoryViewModel(
     val sheet = (_uiState.value as? HistoryUiState.Content)
       ?.missedSheet as? MissedDoseSheetState.RecordedAfterMissed
       ?: return
+    saveMissedAnswer { intakeRepository.clearForDose(sheet.dose.ref) }
+  }
+
+  private fun saveMissedAnswer(write: suspend () -> Unit) {
     viewModelScope.launch {
       try {
-        intakeRepository.clearForDose(sheet.dose.ref)
+        write()
         openSheet.value = null
       } catch (e: CancellationException) {
         throw e

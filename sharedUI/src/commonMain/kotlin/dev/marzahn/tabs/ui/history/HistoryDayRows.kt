@@ -10,7 +10,6 @@ import dev.marzahn.tabs.ui.common.DoseDisplayState
 import dev.marzahn.tabs.ui.common.DoseRowCard
 import dev.marzahn.tabs.ui.common.DoseStatusIcon
 import dev.marzahn.tabs.ui.common.UnscheduledRow
-import dev.marzahn.tabs.ui.common.TABULAR_FIGURES
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.home.formatAmountWithUnit
 import dev.marzahn.tabs.ui.resources.Res
@@ -24,6 +23,7 @@ import dev.marzahn.tabs.ui.resources.history_status_missed
 import dev.marzahn.tabs.ui.resources.history_status_skipped
 import dev.marzahn.tabs.ui.resources.history_status_taken
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
@@ -98,7 +98,7 @@ private fun HistoryDoseTrailingStatus(
       val value = formatTakenLabelValue(state.takenAt, doseDate, today, is24Hour)
       Text(
         text = stringResource(Res.string.history_status_taken, value),
-        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = TABULAR_FIGURES),
+        style = MaterialTheme.typography.labelMedium.tabularFigures(),
         color = MaterialTheme.colorScheme.secondary,
         modifier = Modifier.padding(start = spacing.medium),
       )

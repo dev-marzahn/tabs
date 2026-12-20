@@ -29,7 +29,8 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ScreenTopBar(
   title: StringResource,
   onBack: () -> Unit,
-  scrollBehavior: TopAppBarScrollBehavior,
+  scrollBehavior: TopAppBarScrollBehavior? = null,
+  backLabel: StringResource = Res.string.common_back_content_description,
   actions: @Composable RowScope.() -> Unit = {},
 ) {
   TopAppBar(
@@ -45,7 +46,7 @@ internal fun ScreenTopBar(
       IconButton(onClick = onBack) {
         Icon(
           painter = painterResource(Res.drawable.ic_dose_back),
-          contentDescription = stringResource(Res.string.common_back_content_description),
+          contentDescription = stringResource(backLabel),
         )
       }
     },
