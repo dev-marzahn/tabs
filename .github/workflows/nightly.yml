@@ -36,6 +36,7 @@ jobs:
     with:
       version: ${{ needs.version.outputs.version }}
       asset-name: tabs-nightly.apk
+    secrets: inherit
 
   publish:
     needs: [tests, version, apk]

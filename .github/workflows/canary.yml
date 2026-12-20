@@ -24,6 +24,7 @@ jobs:
     with:
       version: ${{ needs.version.outputs.version }}
       asset-name: tabs-canary.apk
+    secrets: inherit
 
   publish:
     needs: [version, apk]
