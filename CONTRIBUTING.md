@@ -75,6 +75,10 @@ Use the `conventions` catalog for shared dependencies and `gradle/libs.versions.
 | `./gradlew check` | The local check with the full unit test suite, including heavy tests. Like `fastCheck`, it skips Android Lint and device tests. |
 | `./gradlew lint` | Android Lint. An error fails the build. |
 
+Both `fastCheck` and `check` run the [copy-paste check](https://github.com/dev-marzahn/conventions/blob/101.0.0/docs/quality.md#copy-paste-check). If `cpdCheck` flags Kotlin code in your change, extract the shared code and call it from each site.
+
+Run `./gradlew cpdBaseline` only when adopting the check. It replaces each module's `config/cpd/baseline.txt` with all current matches, so don't use it to clear a failure. Review and commit the baselines with the conventions version bump.
+
 ## Release APKs
 
 To build a release APK locally, override the `tabs.version` default in `gradle.properties`:
@@ -101,4 +105,4 @@ Find signed APKs on [GitHub Releases](https://github.com/dev-marzahn/tabs/releas
 
 Nightly and stable release workflows run `heavyTest` and `lint`. They also run `:androidApp:connectedDebugAndroidTest` on API 26 and 37.0. A scheduled nightly skips a commit that already passed nightly. A tag on such a commit reuses that result. CI packages all three APKs with `assembleRelease`, so canaries also pass [`lintRelease`](#release-apks).
 
-Keep signing secrets in GitHub Environments: `canary` for canary and nightly builds on `main`, `release` for `v*` tags. In each, store `ANDROID_KEYSTORE_BASE64` instead of a file path, plus the same password and alias variables as for local signing. CI decodes the keystore and verifies the APK signature before publication. The `release` environment also needs `TRUD_API_KEY` for the [Catalogue](#catalogue). Missing signing secrets skip prerelease publication with a warning. A missing required secret fails a stable release.
+Keep signing secrets in GitHub Environments: `canary` for canary and nightly builds on `main`, `release` for `v*` tags. In each, store `ANDROID_KEYSTORE_BASE64` instead of a file path, plus the same password and alias variables as for local signing. Before running Gradle, the packaging job passes those four secrets to the shared `dev-marzahn/conventions/.github/android-signing` action. The job verifies the APK signature before publication. The `release` environment also needs `TRUD_API_KEY` for the [Catalogue](#catalogue). Missing signing secrets skip prerelease publication with a warning. A missing required secret fails a stable release.
