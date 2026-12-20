@@ -19,7 +19,7 @@ dependencyResolutionManagement {
   }
   versionCatalogs {
     create("conventions") {
-      from("com.github.dev-marzahn.conventions:catalog:100.1.1")
+      from("com.github.dev-marzahn.conventions:catalog:100.1.2")
     }
     create("libs") {
       from(files("../gradle/libs.versions.toml"))
