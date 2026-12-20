@@ -1,0 +1,24 @@
+name: Check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: check-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    permissions:
+      contents: read
+    uses: dev-marzahn/conventions/.github/workflows/gradle-check.yml@100.1.0
+
+  drift:
+    permissions:
+      contents: read
+    uses: dev-marzahn/conventions/.github/workflows/drift.yml@100.1.0
