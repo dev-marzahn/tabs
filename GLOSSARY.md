@@ -1,15 +1,13 @@
-# Tabs
-
-A medication reminder and log that keeps everything on the user's phone.
+# [Tabs](README.md) glossary
 
 ## Medications
 
 **Medication**:
-Something the user takes, described by name, strength and form, such as "Sertraline 50 mg tablet".
+Something the user takes. Each Medication has a name, a form and a unit for measuring Amounts. Strength is optional.
 _Avoid_: Medicine, drug, pill, prescription
 
 **Catalogue**:
-The list of UK medicines, with their strengths, forms and pack sizes, that a Medication can be picked from.
+The list the user searches when adding a Medication. In [builds with dm+d data](CONTRIBUTING.md#catalogue), it lists UK medicines.
 _Avoid_: Database, drug list, dm+d (in the app)
 
 **As-needed Medication**:
@@ -53,7 +51,7 @@ An Intake saying the user chose not to take a Dose.
 _Avoid_: Missed, dismissed
 
 **Missed**:
-A Dose the user never answered: at the end of its day for a once-a-day Schedule, or when the Schedule's next Dose is due for several times a day (at the latest at the end of the next day when the day pattern leaves it without Doses).
+An unanswered Dose becomes Missed at the end of its day if the Schedule has one time per day. With several times per day, the cutoff is the next Dose on that Schedule. For the last Dose of the day, if the Schedule has no Dose the following day (including when the Schedule ends), the cutoff is the end of that following day.
 _Avoid_: Skipped, overdue, forgotten
 
 **Unscheduled Intake**:
@@ -61,19 +59,5 @@ A Taken Intake that answers no Dose, such as an As-needed Medication or an extra
 _Avoid_: Extra dose, ad-hoc dose
 
 **Adherence**:
-The share of a Medication's Doses that were Taken over a period.
+For one Medication over a period, Taken ÷ (Taken + Skipped + Missed). Only scheduled Doses count. Due and Upcoming Doses do not count.
 _Avoid_: Compliance, score
-
-## Stock
-
-**Stock**:
-How many units of a Medication the user has left, which each Taken Intake reduces.
-_Avoid_: Inventory, supply, count
-
-**Refill**:
-Adding a pack's quantity to a Medication's Stock.
-_Avoid_: Restock, top-up, prescription
-
-**Low Stock**:
-A Medication whose Stock will run out within the user's warning period or is under their warning count.
-_Avoid_: Running out, refill reminder

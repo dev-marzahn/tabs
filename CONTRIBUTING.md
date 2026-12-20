@@ -10,18 +10,18 @@ Use JDK 25 (CI uses Temurin) and install Android SDK Platform 37.0 (`platforms;a
 
 Install `androidApp/build/outputs/apk/debug/androidApp-debug.apk` on a device or emulator and launch `dev.marzahn.tabs.debug`. The `.debug` suffix lets you keep the release app (`dev.marzahn.tabs`) installed alongside it.
 
-To test on the minimum Android version, create a virtual device in Android Studio's Device Manager with the Android 8.0 (API 26) Google APIs system image. Choose `arm64-v8a` on Apple Silicon or `x86_64` on an Intel Mac.
+Test on the [oldest supported Android version](README.md) as well as a recent one.
 
 ## Modules and boundaries
 
-- **`sharedLogic`** (`dev.marzahn.tabs.logic`): Keep domain types, Schedule and Dose rules, Room entities and repositories in this Kotlin Multiplatform library. Define platform interfaces such as `ReminderScheduler` here. Keep Compose and Android UI out. Access another feature's data through its repositories, not its DAOs.
+- **`sharedLogic`** (`dev.marzahn.tabs.logic`): Keep domain types, Schedule and Dose rules, Room entities and repositories in this Kotlin Multiplatform library. Define platform interfaces such as `ReminderScheduler` here. Keep Compose and Android UI out. Keep DAOs inside `sharedLogic`'s repositories: `sharedUI` and `androidApp` reach data only through repositories.
 - **`sharedUI`** (`dev.marzahn.tabs.ui`): Build screens with Compose Multiplatform and Material 3. Keep each screen's composables and Koin module together, as in `ui/home/`. Define Navigation 3 routes in `ui/navigation/TabsRoute.kt` and the theme in `ui/theme/`. Depend on `sharedLogic`, never on `androidApp`.
 - **`androidApp`** (`dev.marzahn.tabs.android`): Put Android entry points (`MainActivity`, `TabsApplication`), the manifest and platform implementations here, including alarms, broadcast receivers and notifications.
 - **`build-logic`**: This included Gradle build contains the Catalogue generator and the `tabs.checks`, `tabs.koin`, `tabs.room`, `tabs.serialization` and `tabs.release-apk` plugins.
 
 ## Dependency injection
 
-`TabsApplication` starts Koin with `androidContext` and `androidAppModule` (`android/di/AndroidAppModule.kt`). Register platform bindings there alongside `logicModule` from `sharedLogic` and `uiModule` from `sharedUI`. Include each screen's module in `ui/di/UiModule.kt`.
+`TabsApplication` starts Koin with `androidContext` and `androidAppModule` (`android/di/AndroidAppModule.kt`), which includes `logicModule` from `sharedLogic` and `uiModule` from `sharedUI`. Register platform bindings in `androidAppModule`. Include each screen's module in `ui/di/UiModule.kt`.
 
 In `sharedUI`, `tabs.koin` sets `compileSafety = false`. Check the assembled graph across Gradle modules with `verify()` in `AndroidAppModuleTest`.
 
@@ -99,6 +99,6 @@ Find signed APKs on [GitHub Releases](https://github.com/dev-marzahn/tabs/releas
 | Nightly (03:17 UTC or manual run on `main`) | `Nightly X.Y.Z+N` | `tabs-nightly.apk` |
 | Push a stable tag `vX.Y.Z` | `X.Y.Z` | `tabs-X.Y.Z.apk` |
 
-Nightly and stable release workflows run `heavyTest` and `lint`. They also run `:androidApp:connectedDebugAndroidTest` on API 26 and 37.0. A scheduled nightly skips a commit that already passed nightly. A tag on such a commit reuses that result. The separate `lintRelease` packaging check applies to all three APKs, including canaries.
+Nightly and stable release workflows run `heavyTest` and `lint`. They also run `:androidApp:connectedDebugAndroidTest` on API 26 and 37.0. A scheduled nightly skips a commit that already passed nightly. A tag on such a commit reuses that result. CI packages all three APKs with `assembleRelease`, so canaries also pass [`lintRelease`](#release-apks).
 
 Keep signing secrets in GitHub Environments: `canary` for canary and nightly builds on `main`, `release` for `v*` tags. In each, store `ANDROID_KEYSTORE_BASE64` instead of a file path, plus the same password and alias variables as for local signing. CI decodes the keystore and verifies the APK signature before publication. The `release` environment also needs `TRUD_API_KEY` for the [Catalogue](#catalogue). Missing signing secrets skip prerelease publication with a warning. A missing required secret fails a stable release.
