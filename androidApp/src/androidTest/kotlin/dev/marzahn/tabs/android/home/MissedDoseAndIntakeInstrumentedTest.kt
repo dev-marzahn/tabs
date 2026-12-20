@@ -86,7 +86,7 @@ class MissedDoseAndIntakeInstrumentedTest {
         vm.onAmountChange("2")
         vm.onSave()
       }
-      vm.uiState.awaitState("Intake form to finish saving") { it is IntakeUiState.Form && !it.isSaving }
+      vm.uiState.awaitState("Intake form to finish saving") { state -> state is IntakeUiState.Form && !state.isSaving }
       compose.onNodeWithText("Couldn't save that change. Try again.").assertExists()
       compose.runOnIdle { vm.onRequestClose() }
       compose.onNodeWithText("Discard").performClick()

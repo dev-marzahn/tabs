@@ -1,0 +1,15 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>InjectDispatcher:TabsDatabase.kt:IO</ID>
+    <ID>LongParameterList:DoseGeneration.kt:internal fun dosesOnScheduledDate: List&lt;Dose&gt;</ID>
+    <ID>LongParameterList:DoseGeneration.kt:internal fun earliestUnansweredDoses: List&lt;Dose&gt;</ID>
+    <ID>LongParameterList:DoseGeneration.kt:internal fun earliestVisibleDoseDate: LocalDate?</ID>
+    <ID>LongParameterList:History.kt:History</ID>
+    <ID>LongParameterList:Intake.kt:Intake.Taken.Companion$fun recordedNow: Taken</ID>
+    <ID>LongParameterList:ScheduleRepository.kt:ScheduleRepository</ID>
+    <ID>LongParameterList:ScheduleVersioning.kt:ScheduleVersioning$internal fun buildPayload: InsertPayload</ID>
+    <ID>LongParameterList:ScheduleVersioning.kt:ScheduleVersioning$internal suspend fun replaceActive: Schedule</ID>
+  </CurrentIssues>
+</SmellBaseline>

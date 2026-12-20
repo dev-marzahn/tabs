@@ -9,7 +9,7 @@ import kotlinx.datetime.LocalTime
 
 private const val MIN_INTERVAL_DAYS = 2
 private const val MAX_INTERVAL_DIGITS = 3
-private val DECIMAL_AMOUNT_REGEX = Regex("^\\d+(?:\\.\\d{1,2})?$")
+private val DECIMAL_AMOUNT_REGEX = Regex("""^\d+(?:\.\d{1,2})?$""")
 
 typealias ValidatedSchedule = ScheduleEditData
 

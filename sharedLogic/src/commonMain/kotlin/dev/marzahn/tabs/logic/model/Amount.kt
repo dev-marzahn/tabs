@@ -49,7 +49,7 @@ class Amount private constructor(
         this[i] = this[i - 1] * 10L
       }
     }
-    private val decimalPattern = Regex("^\\d+(?:\\.\\d+)?$")
+    private val decimalPattern = Regex("""^\d+(?:\.\d+)?$""")
 
     fun of(unscaledValue: Long, scale: Int): Amount =
       requireNotNull(ofOrNull(unscaledValue, scale)) { "Invalid amount" }

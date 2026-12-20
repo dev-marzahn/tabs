@@ -81,4 +81,7 @@ internal fun Project.registerNoInternetPermissionCheck(
   tasks.named("check").configure {
     dependsOn(verifyTask)
   }
+  tasks.named("fastCheck").configure {
+    dependsOn(verifyTask)
+  }
 }

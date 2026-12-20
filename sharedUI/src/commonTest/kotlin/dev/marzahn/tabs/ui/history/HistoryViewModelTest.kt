@@ -125,7 +125,7 @@ class HistoryViewModelTest {
   fun showsDayGroupsWithDosesStatesUnscheduledIntakesAndArchivedMedications() = withFixture(
     now = Instant.parse("2026-12-08T06:00:00Z"),
   ) {
-    val examplin = addDailyMedication("Examplin", "10 mg", LocalTime(8, 0), "1", LocalDate(2026, 12, 8))
+    addDailyMedication("Examplin", "10 mg", LocalTime(8, 0), "1", LocalDate(2026, 12, 8))
     val placebrin = addDailyMedication("Placebrin", "1 mg", LocalTime(21, 0), "0.5", LocalDate(2026, 12, 8))
     val samplex = medications.add(
       Medication(
