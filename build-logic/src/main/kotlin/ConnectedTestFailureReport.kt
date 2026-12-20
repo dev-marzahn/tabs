@@ -23,13 +23,20 @@ data class ConnectedTestFailure(
   val location: String? = null,
 )
 
+data class ConnectedTestSkipped(
+  val className: String,
+  val testName: String,
+)
+
 data class ConnectedTestFailureScan(
   val failures: List<ConnectedTestFailure>,
+  val skipped: List<ConnectedTestSkipped> = emptyList(),
   val unreadableFiles: List<String> = emptyList(),
 )
 
 object ConnectedTestFailureReport {
   private val FAILURE_TAGS = setOf("failure", "error")
+  private const val SKIPPED_TAG = "skipped"
   private val QUALIFIED_CLASS_NAME = Regex("""^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*\.[A-Z][A-Za-z0-9_$]*$""")
   private val THROWABLE_NAME =
     Regex("""^([a-z][a-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_$]*)*\.)?[A-Z][A-Za-z0-9_$]*(Error|Exception|Failure|Throwable)$""")
@@ -50,6 +57,7 @@ object ConnectedTestFailureReport {
   fun scan(resultsDir: File): ConnectedTestFailureScan {
     if (!resultsDir.isDirectory) return ConnectedTestFailureScan(emptyList())
     val failures = mutableListOf<ConnectedTestFailure>()
+    val skipped = mutableListOf<ConnectedTestSkipped>()
     val unreadableFiles = mutableListOf<String>()
     val reportFiles = resultsDir
       .walkTopDown()
@@ -58,16 +66,22 @@ object ConnectedTestFailureReport {
     for (file in reportFiles) {
       val relativePath = file.relativeTo(resultsDir).invariantSeparatorsPath
       try {
-        failures.addAll(parseXml(file.readText()))
+        val report = parseXml(file.readText())
+        failures.addAll(report.failures)
+        skipped.addAll(report.skipped)
       } catch (exception: Exception) {
         if (exception !is IOException && exception !is SAXException) throw exception
         unreadableFiles.add(relativePath)
       }
     }
-    return ConnectedTestFailureScan(failures = failures, unreadableFiles = unreadableFiles)
+    return ConnectedTestFailureScan(
+      failures = failures,
+      skipped = skipped,
+      unreadableFiles = unreadableFiles,
+    )
   }
 
-  fun parseXml(xml: String): List<ConnectedTestFailure> {
+  fun parseXml(xml: String): ConnectedTestFailureScan {
     val factory = DocumentBuilderFactory.newInstance().apply {
       setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)
       setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
@@ -78,21 +92,32 @@ object ConnectedTestFailureReport {
     val document = builder.parse(InputSource(StringReader(xml)))
     val elements = document.getElementsByTagName("*")
     val failures = mutableListOf<ConnectedTestFailure>()
+    val skipped = mutableListOf<ConnectedTestSkipped>()
     for (index in 0 until elements.length) {
       val element = elements.item(index) as? Element ?: continue
-      if (element.tagName !in FAILURE_TAGS) continue
       val parent = element.parentNode as? Element ?: continue
-      val (className, testName) = identify(parent) ?: continue
-      failures.add(
-        ConnectedTestFailure(
-          className = className,
-          testName = testName,
-          category = element.failureCategory(),
-          location = element.failureLocation(className),
-        ),
-      )
+      when (element.tagName) {
+        in FAILURE_TAGS -> {
+          val (className, testName) = identify(parent) ?: continue
+          failures.add(
+            ConnectedTestFailure(
+              className = className,
+              testName = testName,
+              category = element.failureCategory(),
+              location = element.failureLocation(className),
+            ),
+          )
+        }
+        SKIPPED_TAG -> {
+          val (className, testName) = identify(parent) ?: continue
+          skipped.add(ConnectedTestSkipped(className = className, testName = testName))
+        }
+      }
     }
-    return failures
+    return ConnectedTestFailureScan(
+      failures = failures,
+      skipped = skipped,
+    )
   }
 
   private fun identify(parent: Element): Pair<String, String>? =
@@ -124,6 +149,14 @@ object ConnectedTestFailureReport {
       }
     }.trimEnd()
 
+  fun formatSkippedReport(skipped: List<ConnectedTestSkipped>): String =
+    buildString {
+      appendLine("Skipped device tests (${skipped.size}):")
+      for (test in skipped) {
+        appendLine("- ${test.className}#${test.testName}")
+      }
+    }.trimEnd()
+
   private fun Element.failureCategory(): String {
     val type = getAttribute("type").trim()
     if (QUALIFIED_CLASS_NAME.matches(type) || THROWABLE_NAME.matches(type)) return type
@@ -150,7 +183,7 @@ object ConnectedTestFailureReport {
   }
 }
 
-@UntrackedTask(because = "Prints failed device tests to the console")
+@UntrackedTask(because = "Prints failed and skipped device tests to the console")
 abstract class PrintConnectedTestFailuresTask : DefaultTask() {
   @get:Internal
   abstract val resultsDir: DirectoryProperty
@@ -160,6 +193,9 @@ abstract class PrintConnectedTestFailuresTask : DefaultTask() {
     val scan = ConnectedTestFailureReport.scan(resultsDir.get().asFile)
     for (reportPath in scan.unreadableFiles) {
       logger.warn("Skipped unreadable device test report: $reportPath")
+    }
+    if (scan.skipped.isNotEmpty()) {
+      logger.lifecycle(ConnectedTestFailureReport.formatSkippedReport(scan.skipped))
     }
     if (scan.failures.isNotEmpty()) {
       logger.error(ConnectedTestFailureReport.formatReport(scan.failures))

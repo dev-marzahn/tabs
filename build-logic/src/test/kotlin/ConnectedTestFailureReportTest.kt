@@ -22,7 +22,7 @@ class ConnectedTestFailureReportTest {
       </testsuite>
     """.trimIndent()
 
-    val failures = ConnectedTestFailureReport.parseXml(xml)
+    val failures = ConnectedTestFailureReport.parseXml(xml).failures
 
     assertEquals(2, failures.size)
     assertEquals("dev.marzahn.tabs.android.home.EmptyTodayInstrumentedTest", failures[0].className)
@@ -57,7 +57,7 @@ class ConnectedTestFailureReportTest {
       </testsuite>
     """.trimIndent()
 
-    val report = ConnectedTestFailureReport.formatReport(ConnectedTestFailureReport.parseXml(xml))
+    val report = ConnectedTestFailureReport.formatReport(ConnectedTestFailureReport.parseXml(xml).failures)
 
     assertFalse(report.contains("Examplin", ignoreCase = true))
     assertFalse(report.contains("10 mg"))
@@ -199,7 +199,7 @@ class ConnectedTestFailureReportTest {
       </testsuite>
     """.trimIndent()
 
-    val failures = ConnectedTestFailureReport.parseXml(xml)
+    val failures = ConnectedTestFailureReport.parseXml(xml).failures
 
     assertEquals(2, failures.size)
     assertEquals("dev.marzahn.tabs.SuiteAndCaseTest", failures[0].className)
@@ -209,5 +209,78 @@ class ConnectedTestFailureReportTest {
     assertEquals("caseFailure", failures[1].testName)
     assertEquals("java.lang.AssertionError", failures[1].category)
     assertEquals("SuiteAndCaseTest.kt:27", failures[1].location)
+  }
+
+  @Test
+  fun parsesSkippedTestCasesAndOmitsSkipMessagesFromReport() {
+    val xml = """
+      <?xml version='1.0' encoding='UTF-8' ?>
+      <testsuite name="dev.marzahn.tabs.android.reminders.ReminderLifecycleAlarmInstrumentedTest" tests="3" failures="0" skipped="2">
+        <testcase name="asNeededMedicationNeverSetsAlarm" classname="dev.marzahn.tabs.android.reminders.ReminderLifecycleAlarmInstrumentedTest" time="0.2" />
+        <testcase name="editedTimeFiresAndRemovedAndArchivedTimesDoNotWithCmdAlarm" classname="dev.marzahn.tabs.android.reminders.ReminderLifecycleAlarmInstrumentedTest" time="0.001">
+          <skipped />
+        </testcase>
+        <testcase name="skippedWithReason" classname="dev.marzahn.tabs.android.reminders.ReminderLifecycleAlarmInstrumentedTest" time="0.001">
+          <skipped message="Examplin 10 mg skipped" type="org.junit.AssumptionViolatedException">got: false, Examplin 10 mg</skipped>
+        </testcase>
+      </testsuite>
+    """.trimIndent()
+
+    val skipped = ConnectedTestFailureReport.parseXml(xml).skipped
+    val report = ConnectedTestFailureReport.formatSkippedReport(skipped)
+
+    assertEquals(
+      listOf(
+        ConnectedTestSkipped(
+          className = "dev.marzahn.tabs.android.reminders.ReminderLifecycleAlarmInstrumentedTest",
+          testName = "editedTimeFiresAndRemovedAndArchivedTimesDoNotWithCmdAlarm",
+        ),
+        ConnectedTestSkipped(
+          className = "dev.marzahn.tabs.android.reminders.ReminderLifecycleAlarmInstrumentedTest",
+          testName = "skippedWithReason",
+        ),
+      ),
+      skipped,
+    )
+    assertFalse(report.contains("Examplin", ignoreCase = true))
+    assertFalse(report.contains("10 mg"))
+    assertFalse(report.contains("AssumptionViolatedException"))
+    assertEquals(
+      """
+        Skipped device tests (2):
+        - dev.marzahn.tabs.android.reminders.ReminderLifecycleAlarmInstrumentedTest#editedTimeFiresAndRemovedAndArchivedTimesDoNotWithCmdAlarm
+        - dev.marzahn.tabs.android.reminders.ReminderLifecycleAlarmInstrumentedTest#skippedWithReason
+      """.trimIndent(),
+      report,
+    )
+  }
+
+  @Test
+  fun scansSkippedTestsAlongsideFailuresInResultsDirectory() {
+    val root = Files.createTempDirectory("connected-skipped").toFile()
+    try {
+      root.resolve("TEST-emulator-5554-_androidApp-.xml").writeText(
+        """
+          <testsuite name="dev.marzahn.tabs.MixedTest" tests="2" failures="1" skipped="1">
+            <testcase name="broken" classname="dev.marzahn.tabs.MixedTest">
+              <failure>AssertionError: boom</failure>
+            </testcase>
+            <testcase name="apiGuarded" classname="dev.marzahn.tabs.MixedTest">
+              <skipped message="Requires API 31+" />
+            </testcase>
+          </testsuite>
+        """.trimIndent(),
+      )
+
+      val scan = ConnectedTestFailureReport.scan(root)
+
+      assertEquals(1, scan.failures.size)
+      assertEquals(
+        listOf(ConnectedTestSkipped(className = "dev.marzahn.tabs.MixedTest", testName = "apiGuarded")),
+        scan.skipped,
+      )
+    } finally {
+      root.deleteRecursively()
+    }
   }
 }
