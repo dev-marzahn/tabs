@@ -75,20 +75,17 @@ jobs:
           java-version: '25'
       - if: steps.secrets.outputs.ready == 'true'
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
-      - name: Decode the keystore
+      - name: Prepare Android signing
         if: steps.secrets.outputs.ready == 'true'
+        uses: dev-marzahn/conventions/.github/android-signing@a3857edf07786f7abbf4861c8389dc667f5c346a
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          keystore="$RUNNER_TEMP/release.jks"
-          base64 --decode <<<"$ANDROID_KEYSTORE_BASE64" >"$keystore"
-          echo "ANDROID_KEYSTORE_FILE=$keystore" >>"$GITHUB_ENV"
-      - name: Build the release APK
-        if: steps.secrets.outputs.ready == 'true'
-        env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: Build the release APK
+        if: steps.secrets.outputs.ready == 'true'
+        env:
           TRUD_API_KEY: ${{ secrets.TRUD_API_KEY }}
         run: ./gradlew :androidApp:assembleRelease -Ptabs.version="${VERSION#v}"
       - name: Verify the signature and name the APK
