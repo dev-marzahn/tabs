@@ -3,6 +3,7 @@ package dev.marzahn.tabs.android.reminders
 import android.app.AlarmManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.marzahn.tabs.android.grantExactAlarms
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -29,6 +30,9 @@ class AndroidAlarmGatewayInstrumentedTest {
     val context = ApplicationProvider.getApplicationContext<android.content.Context>()
     val alarmManager = requireNotNull(context.getSystemService(AlarmManager::class.java))
     val gateway = AndroidAlarmGateway(context)
+    if (!gateway.exactAlarmsAllowed) {
+      grantExactAlarms(context)
+    }
     assertTrue(gateway.exactAlarmsAllowed)
 
     val triggerAtMillis =

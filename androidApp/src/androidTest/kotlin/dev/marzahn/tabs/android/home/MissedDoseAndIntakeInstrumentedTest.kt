@@ -9,10 +9,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
@@ -126,8 +131,10 @@ class MissedDoseAndIntakeInstrumentedTest {
         )
       }) { capture ->
         compose.onNodeWithText("Missed").assertIsDisplayed()
-        compose.onNodeWithText("not scheduled", substring = true).assertExists()
         capture("today")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("not scheduled", substring = true))
+        compose.onNodeWithText("not scheduled", substring = true).assertExists()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
         compose.onNodeWithText("Missed").performClick()
         compose.onNodeWithText("Not answered in time. If you took it, record when.").assertExists()
         compose.onNodeWithText("Mark as taken").assertExists()

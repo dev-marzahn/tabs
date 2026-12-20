@@ -61,6 +61,7 @@ dependencies {
 
   androidTestImplementation(libs.androidx.compose.test)
   androidTestImplementation(libs.androidx.test.core)
+  androidTestImplementation(libs.androidx.test.espresso.core)
   androidTestImplementation(conventions.androidx.test.ext.junit)
   androidTestImplementation(conventions.androidx.test.runner)
   androidTestImplementation(conventions.compose.components.resources)
