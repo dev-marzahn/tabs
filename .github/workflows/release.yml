@@ -17,6 +17,7 @@ jobs:
     with:
       version: ${{ github.ref_name }}
       stable-release: true
+    secrets: inherit
 
   release:
     needs: apk
