@@ -3,18 +3,13 @@ package dev.marzahn.tabs.android.reminders
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import dev.marzahn.tabs.android.di.ApplicationScope
-import org.koin.core.context.GlobalContext
 
 class ReminderActionReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     val action = intent.action ?: return
     val dueAtIso = intent.getStringExtra(ReminderIntents.EXTRA_DUE_AT_ISO)
     if (ReminderIntents.parseDueAt(dueAtIso) == null) return
-    val koin = GlobalContext.get()
-    val coordinator = koin.get<ReminderCoordinator>()
-    val scope = koin.get<ApplicationScope>()
-    goAsyncWork(scope) {
+    runReminderWork { coordinator ->
       dispatchReminderAction(action, dueAtIso, coordinator)
     }
   }

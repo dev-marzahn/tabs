@@ -152,7 +152,7 @@ class ScheduleEditAnsweredAndDueDoseTest {
 
   private suspend fun Fixture.stillDueAt(instant: Instant) =
     doses.forDate(day, utc)
-      .filter { it.intake == null && it.dose.fireAt <= instant && instant < it.dose.missedAt }
+      .filter { it.isDueAt(instant) }
       .map { it.dose }
 
   private class Fixture(

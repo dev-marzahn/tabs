@@ -18,6 +18,8 @@ data class Dose(
 ) {
   val ref: DoseRef
     get() = DoseRef(scheduleId = scheduleId, scheduledAt = scheduledAt)
+
+  fun isStillDueAt(now: Instant): Boolean = now < missedAt
 }
 
 sealed interface DoseState {
@@ -32,6 +34,10 @@ data class DoseStatus(
   val dose: Dose,
   val intake: Intake?,
 ) {
+  fun isStillDueAt(now: Instant): Boolean = intake == null && dose.isStillDueAt(now)
+
+  fun isDueAt(now: Instant): Boolean = isStillDueAt(now) && dose.fireAt <= now
+
   fun stateAt(now: Instant): DoseState =
     when (intake) {
       is Intake.Taken -> DoseState.Taken(intake)
