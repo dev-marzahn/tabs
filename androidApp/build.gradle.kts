@@ -1,3 +1,5 @@
+import com.android.build.api.variant.HostTestBuilder
+
 plugins {
   id("conventions.android-app")
   alias(conventions.plugins.kotlin.compose)
@@ -31,10 +33,17 @@ android {
 
   testOptions {
     execution = "ANDROIDX_TEST_ORCHESTRATOR"
+    unitTests.isIncludeAndroidResources = true
   }
 
   lint {
     disable += setOf("ChromeOsAbiSupport", "MissingApplicationIcon")
+  }
+}
+
+androidComponents {
+  beforeVariants(selector().withBuildType("release")) { variant ->
+    variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
   }
 }
 
