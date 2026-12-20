@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -12,10 +13,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runEmptyComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
 import dev.marzahn.tabs.logic.database.MedicationDao
@@ -59,7 +62,8 @@ class AddMedicationScreenInstrumentedTest {
       val error = "Couldn't save your medication. Try again."
       onNodeWithText(error).assertIsDisplayed()
       onNodeWithContentDescription("Back").performClick()
-      waitUntilExactlyOneExists(hasText("Use “Lunava” as typed"), 5000)
+      Espresso.closeSoftKeyboard()
+      onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Use “Lunava” as typed"))
       onNodeWithText("Use “Lunava” as typed").performClick()
       onNodeWithText("Save").assertIsDisplayed()
       onNodeWithText(error).assertDoesNotExist()
@@ -79,6 +83,8 @@ class AddMedicationScreenInstrumentedTest {
         }
       }
       searchLunava()
+      Espresso.closeSoftKeyboard()
+      waitForIdle()
       fun bounds(text: String) = onNodeWithText(text).fetchSemanticsNode().boundsInRoot
       val first = bounds("Lunava modified-release tablets")
       val second = bounds("Lunava oral solution")

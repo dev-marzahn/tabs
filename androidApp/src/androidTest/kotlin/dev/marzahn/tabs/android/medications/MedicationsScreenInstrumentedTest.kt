@@ -1,33 +1,28 @@
 package dev.marzahn.tabs.android.medications
 
 import android.content.Context
-import android.graphics.Rect
-import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import dev.marzahn.tabs.ui.common.formatClockTime
-import dev.marzahn.tabs.ui.resources.Res
-import dev.marzahn.tabs.ui.resources.schedule_time_label
-import dev.marzahn.tabs.ui.time.readSystem24HourFormat
-import org.jetbrains.compose.resources.getString
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.v2.runEmptyComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
-import dev.marzahn.tabs.ui.medications.RestoreNotice
-import dev.marzahn.tabs.ui.medications.RestoreOutcome
-import dev.marzahn.tabs.ui.medications.formatRestoreMessage
-import kotlinx.datetime.LocalDateTime
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.TimeUnit
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import dev.marzahn.tabs.android.MainActivity
+import dev.marzahn.tabs.android.assertListDisplaysText
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.Medication
@@ -35,25 +30,35 @@ import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
+import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
+import dev.marzahn.tabs.ui.medications.RestoreNotice
+import dev.marzahn.tabs.ui.medications.RestoreOutcome
+import dev.marzahn.tabs.ui.medications.formatRestoreMessage
 import dev.marzahn.tabs.ui.navigation.AddMedication
 import dev.marzahn.tabs.ui.navigation.EditMedication
 import dev.marzahn.tabs.ui.navigation.Medications
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
+import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.schedule_time_label
+import dev.marzahn.tabs.ui.time.readSystem24HourFormat
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.getString
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
-import java.util.concurrent.TimeoutException
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class MedicationsScreenInstrumentedTest {
   private var previousFirstRunCompleted = false
@@ -89,7 +94,7 @@ class MedicationsScreenInstrumentedTest {
   }
 
   @Test
-  fun emptyStateAddMedicationButtonOpensAddMedication() {
+  fun emptyStateAddMedicationButtonOpensAddMedication() = runEmptyComposeUiTest {
     val koin = GlobalContext.get()
     val medicationRepository = koin.get<MedicationRepository>()
     val navigator = koin.get<TabsNavigator>()
@@ -97,17 +102,17 @@ class MedicationsScreenInstrumentedTest {
 
     ActivityScenario.launch(MainActivity::class.java).use { scenario ->
       scenario.onActivity { navigator.navigate(Medications) }
-      assertTrue(awaitVisibleText("No medications yet"))
-      val addButton = findClickableWithText("Add medication")
-      assertNotNull(addButton)
-      assertTrue(requireNotNull(addButton).performAction(AccessibilityNodeInfo.ACTION_CLICK))
-      assertTrue(awaitCondition { navigator.currentRoute == AddMedication })
+      waitUntilExactlyOneExists(hasText("No medications yet"), WINDOW_UPDATE_TIMEOUT_MS)
+      onNodeWithText("Add medication").performClick()
+      waitUntil("navigates to AddMedication", WINDOW_UPDATE_TIMEOUT_MS) {
+        navigator.currentRoute == AddMedication
+      }
       assertEquals(AddMedication, navigator.currentRoute)
     }
   }
 
   @Test
-  fun activeRowOpensEditMedicationArchivedRowOpensNothingAndRestoreShowsSnackbar() {
+  fun activeRowOpensEditMedicationArchivedRowOpensNothingAndRestoreShowsSnackbar() = runEmptyComposeUiTest {
     val koin = GlobalContext.get()
     val navigator = koin.get<TabsNavigator>()
     val seeded = seedMedications(
@@ -117,36 +122,31 @@ class MedicationsScreenInstrumentedTest {
 
     ActivityScenario.launch(MainActivity::class.java).use { scenario ->
       scenario.onActivity { navigator.navigate(Medications) }
-      assertTrue(awaitVisibleText("Examplin 10 mg"))
-      assertTrue(awaitVisibleText("Mon, Thu"))
-      assertTrue(awaitVisibleText("As needed"))
-      assertTrue(awaitVisibleText("Archived"))
-      assertTrue(awaitVisibleText("Placebrin 1 mg"))
-
-      val archivedTextNode = findNodeWithText("Placebrin 1 mg")
-      assertNotNull(archivedTextNode)
-      val clickableAncestor = generateSequence(archivedTextNode) { it.parent }
-        .firstOrNull { it.isClickable }
+      waitUntilExactlyOneExists(hasText("Examplin 10 mg"), WINDOW_UPDATE_TIMEOUT_MS)
+      onNodeWithText("Mon, Thu", substring = true).assertIsDisplayed()
+      assertListDisplaysText("As needed")
+      assertListDisplaysText("Archived")
+      assertListDisplaysText("Placebrin 1 mg")
+      val archivedNode = onNodeWithText("Placebrin 1 mg").fetchSemanticsNode()
+      val clickableAncestor = generateSequence(archivedNode) { it.parent }
+        .firstOrNull { SemanticsActions.OnClick in it.config }
       assertEquals(null, clickableAncestor)
-      assertEquals(Medications, navigator.currentRoute)
 
-      val restoreButton = requireNotNull(findClickableWithContentDescription("Restore ${seeded.placebrin.name}"))
-      val bounds = Rect().also(restoreButton::getBoundsInScreen)
-      InstrumentationRegistry.getInstrumentation().uiAutomation
-        .executeShellCommand("input tap ${bounds.centerX()} ${bounds.centerY()}").close()
-      val displayed = awaitVisibleText("${seeded.placebrin.name} restored.")
+      onNodeWithContentDescription("Restore ${seeded.placebrin.name}").performClick()
+      waitUntilExactlyOneExists(hasText("${seeded.placebrin.name} restored."), WINDOW_UPDATE_TIMEOUT_MS)
+      onNodeWithText("${seeded.placebrin.name} restored.").assertIsDisplayed()
       assertEquals(false, runBlocking { koin.get<MedicationRepository>().getById(seeded.placebrin.id)?.isArchived })
-      assertTrue(displayed)
       assertEquals(Medications, navigator.currentRoute)
 
-      val examplinRow = findClickableWithText("Examplin 10 mg")
-      assertTrue(requireNotNull(examplinRow).performAction(AccessibilityNodeInfo.ACTION_CLICK))
-      assertTrue(awaitCondition { navigator.currentRoute == EditMedication(seeded.examplin.id) })
+      onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+      onNodeWithText("Examplin 10 mg").performClick()
+      waitUntil("navigates to EditMedication", WINDOW_UPDATE_TIMEOUT_MS) {
+        navigator.currentRoute == EditMedication(seeded.examplin.id)
+      }
     }
   }
 
   @Test
-  @OptIn(ExperimentalTestApi::class)
   fun scheduleTimeButtonsExposeTheSelectedTimeSeparatelyFromTheirLabel() = runEmptyComposeUiTest {
     val koin = GlobalContext.get()
     val navigator = koin.get<TabsNavigator>()
@@ -246,53 +246,6 @@ class MedicationsScreenInstrumentedTest {
     val examplin: Medication,
     val placebrin: Medication,
   )
-
-  private fun awaitVisibleText(text: String): Boolean =
-    awaitCondition { findNodeWithText(text) != null }
-
-  private fun findNodeWithText(text: String): AccessibilityNodeInfo? =
-    allWindowRoots().firstNotNullOfOrNull { root ->
-      findNode(root) { it.text?.toString()?.contains(text) == true }
-    }
-
-  private fun findClickableWithText(text: String): AccessibilityNodeInfo? {
-    val node = findNodeWithText(text) ?: return null
-    return generateSequence(node) { it.parent }.firstOrNull { it.isClickable }
-  }
-
-  private fun findClickableWithContentDescription(description: String): AccessibilityNodeInfo? {
-    val node = allWindowRoots().firstNotNullOfOrNull { root ->
-      findNode(root) { it.contentDescription?.toString() == description }
-    } ?: return null
-    return generateSequence(node) { it.parent }.firstOrNull { it.isClickable }
-  }
-
-  private fun findNode(
-    node: AccessibilityNodeInfo?,
-    predicate: (AccessibilityNodeInfo) -> Boolean,
-  ): AccessibilityNodeInfo? = when {
-    node == null -> null
-    predicate(node) -> node
-    else -> (0 until node.childCount).firstNotNullOfOrNull { index ->
-      findNode(node.getChild(index), predicate)
-    }
-  }
-
-  private fun awaitCondition(condition: () -> Boolean): Boolean {
-    if (condition()) return true
-    val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    return try {
-      uiAutomation.executeAndWaitForEvent({}, { condition() }, WINDOW_UPDATE_TIMEOUT_MS)
-      true
-    } catch (_: TimeoutException) {
-      condition()
-    }
-  }
-
-  private fun allWindowRoots(): List<AccessibilityNodeInfo> {
-    val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    return uiAutomation.windows.mapNotNull { it.root } + listOfNotNull(uiAutomation.rootInActiveWindow)
-  }
 
   private companion object {
     const val FIRST_RUN_PREFS_NAME = "tabs_first_run"

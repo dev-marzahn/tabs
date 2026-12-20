@@ -1,9 +1,6 @@
 package dev.marzahn.tabs.android.history
 
 import android.graphics.Color
-import android.graphics.Rect
-import android.os.Build
-import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -11,6 +8,18 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.v2.runEmptyComposeUiTest
+import androidx.compose.ui.test.waitUntilAtLeastOneExists
+import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.unit.Density
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -18,6 +27,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.marzahn.tabs.android.MainActivity
+import dev.marzahn.tabs.android.assertListDisplaysText
 import dev.marzahn.tabs.logic.database.RoomTransactionRunner
 import dev.marzahn.tabs.logic.database.TabsDatabase
 import dev.marzahn.tabs.logic.doses.Doses
@@ -45,21 +55,20 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.concurrent.TimeoutException
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class HistoryScreenInstrumentedTest {
 
   private val utc = TimeZone.UTC
 
   @Test
-  fun rendersDayHistoryWithArchivedRowInLightDarkAndLargeFontScale() {
+  fun rendersDayHistoryWithArchivedRowInLightDarkAndLargeFontScale() = runEmptyComposeUiTest {
     val fixture = createPopulatedFixture()
     try {
       val viewModel = fixture.createViewModel()
@@ -70,44 +79,43 @@ class HistoryScreenInstrumentedTest {
 
       ActivityScenario.launch(MainActivity::class.java).use { scenario ->
         mountHistoryScreen(scenario, viewModel, { darkTheme }, { fontScale })
-        assertTrue(awaitVisibleText("Tuesday 8 December"))
-        assertTrue(awaitVisibleText("Examplin 10 mg"))
-        assertTrue(awaitVisibleText("Samplex 200 mg"))
-        assertTrue(awaitVisibleText("Placebrin 1 mg"))
-        assertTrue(awaitVisibleText("½ tablet · archived"))
-        assertTrue(awaitVisibleText("Testorin 20 mg"))
+        waitUntilExactlyOneExists(hasText("Tuesday 8 December"), WINDOW_UPDATE_TIMEOUT_MS)
+        assertListDisplaysText("Examplin 10 mg")
+        assertListDisplaysText("Samplex 200 mg")
+        assertListDisplaysText("Placebrin 1 mg")
+        assertListDisplaysText("½ tablet · archived")
+        assertListDisplaysText("Testorin 20 mg")
+        onNode(hasScrollToIndexAction()).performScrollToIndex(0)
 
         val lightLuminance = averageBodyLuminance()
         assertTrue(
           "Expected light luminance > $LIGHT_LUMINANCE_MIN, was $lightLuminance",
           lightLuminance > LIGHT_LUMINANCE_MIN,
         )
-        val normalRowBounds = assertNotNullAndReturn(nodeBoundsForText("Examplin 10 mg"))
+        val normalRowHeight = textHeight("Examplin 10 mg")
 
-        scenario.onActivity { darkTheme = true }
-        assertTrue(awaitCondition { averageBodyLuminance() < DARK_LUMINANCE_MAX })
+        runOnIdle { darkTheme = true }
+        waitUntil("dark theme renders", WINDOW_UPDATE_TIMEOUT_MS) {
+          averageBodyLuminance() < DARK_LUMINANCE_MAX
+        }
         val darkLuminance = averageBodyLuminance()
         assertTrue(
           "Expected luminance drop > $MIN_THEME_LUMINANCE_DELTA ($lightLuminance -> $darkLuminance)",
           lightLuminance - darkLuminance > MIN_THEME_LUMINANCE_DELTA,
         )
-        assertTrue(awaitVisibleText("Tuesday 8 December"))
+        onNodeWithText("Tuesday 8 December").assertIsDisplayed()
 
-        scenario.onActivity {
+        runOnIdle {
           darkTheme = false
           fontScale = 2f
         }
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-        val scaledGrew = awaitCondition {
-          val scaledBounds = nodeBoundsForText("Examplin 10 mg")
-          scaledBounds != null && scaledBounds.height() > normalRowBounds.height()
-        }
-        val finalRowHeight = nodeBoundsForText("Examplin 10 mg")?.height()
+        waitForIdle()
+        val finalRowHeight = textHeight("Examplin 10 mg")
         assertTrue(
-          "Expected Examplin row height > ${normalRowBounds.height()} at 200% font scale, was $finalRowHeight",
-          scaledGrew,
+          "Expected Examplin row height > $normalRowHeight at 200% font scale, was $finalRowHeight",
+          finalRowHeight > normalRowHeight,
         )
-        assertTrue(awaitVisibleText("Tuesday 8 December"))
+        onNodeWithText("Tuesday 8 December").assertIsDisplayed()
       }
     } finally {
       fixture.close()
@@ -115,7 +123,7 @@ class HistoryScreenInstrumentedTest {
   }
 
   @Test
-  fun rendersAdherenceInLightDarkAndLargeFontScale() {
+  fun rendersAdherenceInLightDarkAndLargeFontScale() = runEmptyComposeUiTest {
     val fixture = createPopulatedFixture()
     try {
       val viewModel = fixture.createViewModel()
@@ -126,34 +134,33 @@ class HistoryScreenInstrumentedTest {
 
       ActivityScenario.launch(MainActivity::class.java).use { scenario ->
         mountHistoryScreen(scenario, viewModel, { darkTheme }, { fontScale })
-        assertTrue(awaitVisibleText("Last 7 days"))
-        assertTrue(awaitVisibleText("Last 30 days"))
-        assertTrue(awaitVisibleText("Nothing to count yet. A dose counts once it's taken, skipped or missed."))
+        waitUntilAtLeastOneExists(hasText("Last 7 days"), WINDOW_UPDATE_TIMEOUT_MS)
+        onAllNodesWithText("Last 30 days").onFirst().assertIsDisplayed()
+        assertListDisplaysText("Nothing to count yet. A dose counts once it's taken, skipped or missed.")
+        onNode(hasScrollToIndexAction()).performScrollToIndex(0)
 
         val lightLuminance = averageBodyLuminance()
         assertTrue(lightLuminance > LIGHT_LUMINANCE_MIN)
-        val normalCardBounds = assertNotNullAndReturn(nodeBoundsForText("Demoxil 250 mg"))
+        val normalCardHeight = textHeight("Demoxil 250 mg")
 
-        scenario.onActivity { darkTheme = true }
-        assertTrue(awaitCondition { averageBodyLuminance() < DARK_LUMINANCE_MAX })
+        runOnIdle { darkTheme = true }
+        waitUntil("dark theme renders", WINDOW_UPDATE_TIMEOUT_MS) {
+          averageBodyLuminance() < DARK_LUMINANCE_MAX
+        }
         assertTrue(lightLuminance - averageBodyLuminance() > MIN_THEME_LUMINANCE_DELTA)
-        assertTrue(awaitVisibleText("Last 7 days"))
+        onAllNodesWithText("Last 7 days").onFirst().assertIsDisplayed()
 
-        scenario.onActivity {
+        runOnIdle {
           darkTheme = false
           fontScale = 2f
         }
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-        val cardGrew = awaitCondition {
-          val scaledCardBounds = nodeBoundsForText("Demoxil 250 mg")
-          scaledCardBounds != null && scaledCardBounds.height() > normalCardBounds.height()
-        }
-        val finalCardHeight = nodeBoundsForText("Demoxil 250 mg")?.height()
+        waitForIdle()
+        val finalCardHeight = textHeight("Demoxil 250 mg")
         assertTrue(
-          "Expected Demoxil card height > ${normalCardBounds.height()} at 200% font scale, was $finalCardHeight",
-          cardGrew,
+          "Expected Demoxil card height > $normalCardHeight at 200% font scale, was $finalCardHeight",
+          finalCardHeight > normalCardHeight,
         )
-        assertTrue(awaitVisibleText("Demoxil 250 mg"))
+        onNodeWithText("Demoxil 250 mg").assertIsDisplayed()
       }
     } finally {
       fixture.close()
@@ -161,7 +168,7 @@ class HistoryScreenInstrumentedTest {
   }
 
   @Test
-  fun rendersEmptyDayBetweenRecordedDaysAndEmptyAdherencePeriodAndEmptyAdherenceTab() {
+  fun rendersEmptyDayBetweenRecordedDaysAndEmptyAdherencePeriodAndEmptyAdherenceTab() = runEmptyComposeUiTest {
     val gapFixture = createEmptyDayAndSinglePeriodFixture()
     try {
       val viewModel = gapFixture.createViewModel()
@@ -169,19 +176,15 @@ class HistoryScreenInstrumentedTest {
 
       ActivityScenario.launch(MainActivity::class.java).use { scenario ->
         mountHistoryScreen(scenario, viewModel, { false }, { 1f })
-        assertTrue(awaitVisibleText("Nothing recorded"))
-        assertTrue(awaitVisibleText("No doses or intakes on this day."))
+        waitUntilExactlyOneExists(hasText("Nothing recorded"), WINDOW_UPDATE_TIMEOUT_MS)
+        onNodeWithText("No doses or intakes on this day.").assertExists()
 
-        scenario.onActivity { viewModel.selectTab(HistoryTab.Adherence) }
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-        assertTrue(
-          "Expected Examplin 10 mg on Adherence tab; visible=${collectVisibleLabels()}",
-          awaitVisibleText("Examplin 10 mg"),
-        )
-        assertTrue(awaitVisibleText("Nothing to count yet"))
-        assertTrue(awaitVisibleText("0 of 2 taken"))
-        assertTrue(awaitVisibleText("Veltorin 5 mg"))
-        assertTrue(awaitVisibleText("Nothing to count yet. A dose counts once it's taken, skipped or missed."))
+        runOnIdle { viewModel.selectTab(HistoryTab.Adherence) }
+        waitUntilExactlyOneExists(hasText("Examplin 10 mg"), WINDOW_UPDATE_TIMEOUT_MS)
+        assertListDisplaysText("Nothing to count yet")
+        assertListDisplaysText("0 of 2 taken")
+        assertListDisplaysText("Veltorin 5 mg")
+        assertListDisplaysText("Nothing to count yet. A dose counts once it's taken, skipped or missed.")
       }
     } finally {
       gapFixture.close()
@@ -194,12 +197,10 @@ class HistoryScreenInstrumentedTest {
 
       ActivityScenario.launch(MainActivity::class.java).use { scenario ->
         mountHistoryScreen(scenario, viewModel, { false }, { 1f })
-        assertTrue(awaitVisibleText("Nothing to count yet"))
-        assertTrue(
-          awaitVisibleText(
-            "Adherence counts the doses of medications with a schedule. Medications taken as needed aren't counted.",
-          ),
-        )
+        waitUntilExactlyOneExists(hasText("Nothing to count yet"), WINDOW_UPDATE_TIMEOUT_MS)
+        onNodeWithText(
+          "Adherence counts the doses of medications with a schedule. Medications taken as needed aren't counted.",
+        ).assertExists()
       }
     } finally {
       asNeededOnlyFixture.close()
@@ -454,69 +455,8 @@ class HistoryScreenInstrumentedTest {
     }
   }
 
-  private fun nodeBoundsForText(text: String): Rect? {
-    val node = allWindowRoots().firstNotNullOfOrNull { root ->
-      findNode(root) { candidate ->
-        candidate.text?.toString()?.contains(text) == true ||
-          candidate.contentDescription?.toString()?.contains(text) == true
-      }
-    } ?: return null
-    val rect = Rect()
-    node.getBoundsInScreen(rect)
-    return rect
-  }
-
-  private fun assertNotNullAndReturn(rect: Rect?): Rect {
-    assertNotNull(rect)
-    return rect!!
-  }
-
-  private fun awaitVisibleText(text: String): Boolean =
-    awaitCondition { nodeBoundsForText(text) != null }
-
-  private fun findNode(
-    node: AccessibilityNodeInfo?,
-    predicate: (AccessibilityNodeInfo) -> Boolean,
-  ): AccessibilityNodeInfo? = when {
-    node == null -> null
-    predicate(node) -> node
-    else -> (0 until node.childCount).firstNotNullOfOrNull { index ->
-      findNode(node.getChild(index), predicate)
-    }
-  }
-
-  private fun awaitCondition(condition: () -> Boolean): Boolean {
-    val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    if (condition()) return true
-    return try {
-      uiAutomation.executeAndWaitForEvent({}, { condition() }, WINDOW_UPDATE_TIMEOUT_MS)
-      true
-    } catch (_: TimeoutException) {
-      condition()
-    }
-  }
-
-  private fun allWindowRoots(): List<AccessibilityNodeInfo> {
-    val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      uiAutomation.clearCache()
-    }
-    return uiAutomation.windows.mapNotNull { it.root } + listOfNotNull(uiAutomation.rootInActiveWindow)
-  }
-
-  private fun collectVisibleLabels(): List<String> {
-    val labels = mutableListOf<String>()
-    fun walk(node: AccessibilityNodeInfo?) {
-      if (node == null) return
-      node.text?.toString()?.takeIf { it.isNotBlank() }?.let(labels::add)
-      node.contentDescription?.toString()?.takeIf { it.isNotBlank() }?.let(labels::add)
-      for (i in 0 until node.childCount) {
-        walk(node.getChild(i))
-      }
-    }
-    allWindowRoots().forEach(::walk)
-    return labels.distinct()
-  }
+  private fun ComposeUiTest.textHeight(text: String): Float =
+    onNodeWithText(text).fetchSemanticsNode().boundsInRoot.height
 
   private data class SeededMedications(
     val demoxilId: Long,

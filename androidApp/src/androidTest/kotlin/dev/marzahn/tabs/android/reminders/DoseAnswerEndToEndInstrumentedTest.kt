@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.marzahn.tabs.android.grantNotifications
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
@@ -48,6 +49,7 @@ class DoseAnswerEndToEndInstrumentedTest {
   @Test
   fun openingReminderAndAnsweringAllDosesRecordsIntakesAndCancelsReminder() {
     val context = ApplicationProvider.getApplicationContext<Context>()
+    grantNotifications(context)
     val koin = GlobalContext.get()
     val clock = koin.get<Clock>()
     val timeZone = koin.get<TimeZoneProvider>().current()

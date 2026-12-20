@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.marzahn.tabs.android.MainActivity
@@ -81,7 +82,8 @@ class EmptyTodayInstrumentedTest {
     showHome(viewModel) {
       compose.onNodeWithText("Notifications are off").assertIsDisplayed()
       compose.onNodeWithText("Alarms & reminders", substring = true).assertIsDisplayed()
-      compose.onNodeWithText("Nothing scheduled yet").assertIsDisplayed()
+      compose.onNodeWithText("Nothing scheduled yet").performScrollTo().assertIsDisplayed()
+      compose.onNodeWithTag(EMPTY_TODAY_PILL_BADGE_TAG).performScrollTo()
       assertPillBadgeIsDisplayed()
     }
   }

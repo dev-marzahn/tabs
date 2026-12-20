@@ -79,6 +79,8 @@ Both `fastCheck` and `check` run the [copy-paste check](https://github.com/dev-m
 
 Run `./gradlew cpdBaseline` only when adopting the check. It replaces each module's `config/cpd/baseline.txt` with all current matches, so don't use it to clear a failure. Review and commit the baselines with the conventions version bump.
 
+After `:androidApp:connectedDebugAndroidTest`, look for `Failed device tests` and `Skipped device tests` in the Gradle log. Both lists use `ClassName#testName`. For failures, you also get the exception type and source file and line when available. The summary omits failure messages and test output because they can contain medication details.
+
 ## Release APKs
 
 To build a release APK locally, override the `tabs.version` default in `gradle.properties`:

@@ -6,13 +6,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
@@ -110,6 +114,7 @@ class MissedDoseAndIntakeInstrumentedTest {
     fixture.close()
   }
 
+  @OptIn(ExperimentalTestApi::class)
   @Test
   fun todayShowsTheMissedDoseAndItsSheetInLightDarkAndLargeFont() {
     FontScale.entries.forEach { fontScale ->
@@ -126,10 +131,15 @@ class MissedDoseAndIntakeInstrumentedTest {
         )
       }) { capture ->
         compose.onNodeWithText("Missed").assertIsDisplayed()
-        compose.onNodeWithText("not scheduled", substring = true).assertExists()
         capture("today")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("not scheduled", substring = true))
+        compose.onNodeWithText("not scheduled", substring = true).assertExists()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Missed"))
         compose.onNodeWithText("Missed").performClick()
-        compose.onNodeWithText("Not answered in time. If you took it, record when.").assertExists()
+        compose.waitUntilExactlyOneExists(
+          hasText("Not answered in time. If you took it, record when."),
+          UI_STATE_TIMEOUT_MS,
+        )
         compose.onNodeWithText("Mark as taken").assertExists()
         capture("missed-sheet")
       }

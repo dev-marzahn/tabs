@@ -8,7 +8,8 @@ import android.os.SystemClock
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
+import dev.marzahn.tabs.android.grantExactAlarms
+import dev.marzahn.tabs.android.runShellCommand
 import dev.marzahn.tabs.logic.database.RoomTransactionRunner
 import dev.marzahn.tabs.logic.database.TabsDatabase
 import dev.marzahn.tabs.logic.database.buildTabsDatabase
@@ -217,9 +218,7 @@ class ReminderLifecycleAlarmInstrumentedTest {
     block: suspend Fixture.() -> Unit,
   ) = runBlocking {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-      runShellCommand("appops set ${context.packageName} SCHEDULE_EXACT_ALARM allow")
-    }
+    grantExactAlarms(context)
     val alarmGateway = AndroidAlarmGateway(context)
     val database = buildTabsDatabase(Room.inMemoryDatabaseBuilder<TabsDatabase>(context))
     alarmGateway.cancel()
@@ -361,13 +360,6 @@ class ReminderLifecycleAlarmInstrumentedTest {
       .lineSequence()
       .filter { it.contains("RTC_WAKEUP") && it.contains(packageName) }
       .joinToString("\n")
-
-  private fun runShellCommand(command: String): String =
-    InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command).use { pfd ->
-      pfd.fileDescriptor.let { fd ->
-        java.io.FileInputStream(fd).bufferedReader().use { it.readText() }
-      }
-    }
 
   private companion object {
     const val INITIAL_OFFSET_MINUTES = 20L
