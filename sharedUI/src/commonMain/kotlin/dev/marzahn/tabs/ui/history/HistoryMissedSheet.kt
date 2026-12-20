@@ -1,8 +1,6 @@
 package dev.marzahn.tabs.ui.history
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,12 +15,9 @@ import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,9 +26,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
+import dev.marzahn.tabs.ui.common.FieldSupportingText
+import dev.marzahn.tabs.ui.common.PickerField
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
-import dev.marzahn.tabs.ui.common.TABULAR_FIGURES
 import dev.marzahn.tabs.ui.common.TabsDatePickerDialog
 import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.common.displayLabel
@@ -62,9 +57,8 @@ import dev.marzahn.tabs.ui.resources.history_time_picker_title
 import dev.marzahn.tabs.ui.resources.ic_history_calendar_today
 import dev.marzahn.tabs.ui.resources.ic_home_clock
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalDate
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -171,7 +165,7 @@ private fun MissedSheetContent(
     Spacer(modifier = Modifier.height(spacing.extraSmall))
     Text(
       text = subtitle,
-      style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = TABULAR_FIGURES),
+      style = MaterialTheme.typography.bodyMedium.tabularFigures(),
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(modifier = Modifier.height(spacing.large))
@@ -297,44 +291,16 @@ private fun PastDayDateTimeInputs(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
       ) {
-        PickerField(
-          label = stringResource(Res.string.history_missed_sheet_date_label),
-          value = dateValue,
-          trailingIcon = Res.drawable.ic_history_calendar_today,
-          isError = sheet.isLaterThanNow,
-          onClick = onOpenDatePicker,
-          modifier = Modifier.fillMaxWidth(),
-        )
-        PickerField(
-          label = stringResource(Res.string.history_missed_sheet_time_label),
-          value = timeValue,
-          trailingIcon = Res.drawable.ic_home_clock,
-          isError = sheet.isLaterThanNow,
-          onClick = onOpenTimePicker,
-          modifier = Modifier.fillMaxWidth(),
-        )
+        PastDayDateField(dateValue, sheet.isLaterThanNow, onOpenDatePicker, Modifier.fillMaxWidth())
+        PastDayTimeField(timeValue, sheet.isLaterThanNow, onOpenTimePicker, Modifier.fillMaxWidth())
       }
     } else {
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(spacing.medium),
       ) {
-        PickerField(
-          label = stringResource(Res.string.history_missed_sheet_date_label),
-          value = dateValue,
-          trailingIcon = Res.drawable.ic_history_calendar_today,
-          isError = sheet.isLaterThanNow,
-          onClick = onOpenDatePicker,
-          modifier = Modifier.weight(1f),
-        )
-        PickerField(
-          label = stringResource(Res.string.history_missed_sheet_time_label),
-          value = timeValue,
-          trailingIcon = Res.drawable.ic_home_clock,
-          isError = sheet.isLaterThanNow,
-          onClick = onOpenTimePicker,
-          modifier = Modifier.weight(1f),
-        )
+        PastDayDateField(dateValue, sheet.isLaterThanNow, onOpenDatePicker, Modifier.weight(1f))
+        PastDayTimeField(timeValue, sheet.isLaterThanNow, onOpenTimePicker, Modifier.weight(1f))
       }
     }
     Spacer(modifier = Modifier.height(spacing.extraSmall))
@@ -343,15 +309,36 @@ private fun PastDayDateTimeInputs(
 }
 
 @Composable
-private fun FieldSupportingText(
-  text: String,
+private fun PastDayDateField(
+  value: String,
   isError: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
-  Text(
-    text = text,
-    style = MaterialTheme.typography.bodySmall,
-    color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-    modifier = Modifier.padding(horizontal = TabsTheme.spacing.large),
+  PickerField(
+    label = stringResource(Res.string.history_missed_sheet_date_label),
+    value = value,
+    trailingIcon = Res.drawable.ic_history_calendar_today,
+    isError = isError,
+    onClick = onClick,
+    modifier = modifier,
+  )
+}
+
+@Composable
+private fun PastDayTimeField(
+  value: String,
+  isError: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  PickerField(
+    label = stringResource(Res.string.history_missed_sheet_time_label),
+    value = value,
+    trailingIcon = Res.drawable.ic_home_clock,
+    isError = isError,
+    onClick = onClick,
+    modifier = modifier,
   )
 }
 
@@ -379,7 +366,7 @@ private fun RecordedAfterMissedBody(
   Column(modifier = Modifier.fillMaxWidth()) {
     Text(
       text = statusText,
-      style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = TABULAR_FIGURES),
+      style = MaterialTheme.typography.titleMedium.tabularFigures(),
       color = MaterialTheme.colorScheme.secondary,
     )
     Spacer(modifier = Modifier.height(spacing.extraLarge))
@@ -397,53 +384,6 @@ private fun RecordedAfterMissedBody(
       text = stringResource(Res.string.history_missed_sheet_clear_help),
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-  }
-}
-
-@Composable
-private fun PickerField(
-  label: String,
-  value: String,
-  trailingIcon: DrawableResource,
-  isError: Boolean,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  Box(modifier = modifier) {
-    OutlinedTextField(
-      value = value,
-      onValueChange = {},
-      readOnly = true,
-      enabled = false,
-      singleLine = true,
-      isError = isError,
-      shape = MaterialTheme.shapes.extraSmall,
-      label = { Text(text = label) },
-      trailingIcon = {
-        Icon(
-          painter = painterResource(trailingIcon),
-          contentDescription = null,
-        )
-      },
-      textStyle = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = TABULAR_FIGURES),
-      colors = OutlinedTextFieldDefaults.colors(
-        disabledTextColor = MaterialTheme.colorScheme.onSurface,
-        disabledBorderColor = if (isError) {
-          MaterialTheme.colorScheme.error
-        } else {
-          MaterialTheme.colorScheme.outline
-        },
-        disabledLabelColor = if (isError) {
-          MaterialTheme.colorScheme.error
-        } else {
-          MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-      ),
-      modifier = Modifier
-        .fillMaxWidth()
-        .clickable(role = Role.Button, onClick = onClick),
     )
   }
 }

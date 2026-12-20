@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.ui.common.ReminderSnackbarCallbacks
+import dev.marzahn.tabs.ui.common.CenteredMessage
 import dev.marzahn.tabs.ui.common.ScreenTopBar
 import dev.marzahn.tabs.ui.common.TopBarAction
 import dev.marzahn.tabs.ui.common.runReminderSnackbar
@@ -341,19 +342,9 @@ private fun EmptyMedicationsState(
         )
       }
       Spacer(modifier = Modifier.height(spacing.extraExtraLarge))
-      Text(
-        text = stringResource(Res.string.medications_empty_title),
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onSurface,
-        textAlign = TextAlign.Center,
-      )
-      Spacer(modifier = Modifier.height(spacing.small))
-      Text(
-        text = stringResource(Res.string.medications_empty_body),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.widthIn(max = sizes.emptyBodyMaxWidth),
+      CenteredMessage(
+        title = stringResource(Res.string.medications_empty_title),
+        body = stringResource(Res.string.medications_empty_body),
       )
       Spacer(modifier = Modifier.height(spacing.extraExtraLarge))
       Button(

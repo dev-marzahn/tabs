@@ -29,7 +29,7 @@ class Doses(
     timeZone: TimeZone = timeZoneProvider.current(),
   ): List<Dose> =
     statusesAt(instant = instant, timeZone = timeZone)
-      .filter { it.intake == null && instant < it.dose.missedAt }
+      .filter { it.isStillDueAt(instant) }
       .map { it.dose }
 
   suspend fun statusesAt(
@@ -43,12 +43,7 @@ class Doses(
       localDate,
       localDate.plus(1, DateTimeUnit.DAY),
     )
-    val schedules = source.loadSchedules()
-    val intakesByRef = source.loadIntakes(candidateDates.first(), candidateDates.last())
-    return dosesOn(schedules, candidateDates, timeZone, intakesByRef)
-      .filter { dose -> dose.fireAt == targetMinute }
-      .sortedWith(doseOrder)
-      .map { dose -> DoseStatus(dose = dose, intake = intakesByRef[dose.ref]) }
+    return statusesOn(candidateDates, timeZone) { it.fireAt == targetMinute }
   }
 
   suspend fun forDate(
@@ -56,11 +51,24 @@ class Doses(
     timeZone: TimeZone = timeZoneProvider.current(),
   ): List<DoseStatus> {
     val candidateDates = listOf(date.minus(1, DateTimeUnit.DAY), date)
+    return statusesOn(candidateDates, timeZone) { it.fireAt.toLocalDateTime(timeZone).date == date }
+  }
+
+  private suspend fun statusesOn(
+    candidateDates: List<LocalDate>,
+    timeZone: TimeZone,
+    matches: (Dose) -> Boolean,
+  ): List<DoseStatus> = candidateStatuses(candidateDates, timeZone)
+    .filter { matches(it.dose) }
+    .sortedWith(compareBy(doseOrder) { it.dose })
+
+  private suspend fun candidateStatuses(
+    candidateDates: List<LocalDate>,
+    timeZone: TimeZone,
+  ): List<DoseStatus> {
     val schedules = source.loadSchedules()
     val intakesByRef = source.loadIntakes(candidateDates.first(), candidateDates.last())
     return dosesOn(schedules, candidateDates, timeZone, intakesByRef)
-      .filter { dose -> dose.fireAt.toLocalDateTime(timeZone).date == date }
-      .sortedWith(doseOrder)
       .map { dose -> DoseStatus(dose = dose, intake = intakesByRef[dose.ref]) }
   }
 
@@ -70,9 +78,7 @@ class Doses(
     timeZone: TimeZone = timeZoneProvider.current(),
   ): List<DoseStatus> =
     forDate(date.minus(1, DateTimeUnit.DAY), timeZone)
-      .filter { status ->
-        status.intake == null && status.dose.fireAt <= now && now < status.dose.missedAt
-      }
+      .filter { it.isDueAt(now) }
 
   suspend fun nextReminder(
     from: Instant = clock.now(),
@@ -104,11 +110,9 @@ class Doses(
       today.minus(1, DateTimeUnit.DAY),
       today,
     )
-    val schedules = source.loadSchedules()
-    val intakesByRef = source.loadIntakes(candidateDates.first(), candidateDates.last())
-    return dosesOn(schedules, candidateDates, timeZone, intakesByRef)
-      .filter { dose -> intakesByRef[dose.ref] == null && dose.fireAt <= from && dose.missedAt > from }
-      .minOfOrNull { it.missedAt }
+    return candidateStatuses(candidateDates, timeZone)
+      .filter { it.isDueAt(from) }
+      .minOfOrNull { it.dose.missedAt }
   }
 
   suspend fun nextDoseFor(

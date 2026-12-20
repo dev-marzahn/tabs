@@ -5,8 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import dev.marzahn.tabs.android.di.ApplicationScope
-import org.koin.core.context.GlobalContext
 
 internal enum class SystemReminderEvent {
   BootCompleted,
@@ -44,10 +42,7 @@ class ReminderSystemReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     val action = intent.action
     if (resolveSystemReminderEvent(action) == null) return
-    val koin = GlobalContext.get()
-    val coordinator = koin.get<ReminderCoordinator>()
-    val scope = koin.get<ApplicationScope>()
-    goAsyncWork(scope) {
+    runReminderWork { coordinator ->
       dispatchSystemReminderEvent(action, coordinator)
     }
   }

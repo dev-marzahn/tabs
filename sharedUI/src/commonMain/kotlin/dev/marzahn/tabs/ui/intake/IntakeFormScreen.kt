@@ -1,36 +1,24 @@
 package dev.marzahn.tabs.ui.intake
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +37,9 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.ui.addmedication.AmountFraction
+import dev.marzahn.tabs.ui.common.FormSaveBar
+import dev.marzahn.tabs.ui.common.FormScrollColumn
+import dev.marzahn.tabs.ui.common.FormTopBar
 import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.home.formatAmountWithUnit
@@ -161,33 +152,24 @@ private fun IntakeFormContent(
       .nestedScroll(scrollBehavior.nestedScrollConnection),
     snackbarHost = { SnackbarHost(snackbarHostState) },
     topBar = {
-      TopAppBar(
-        title = {
-          Text(
-            text = stringResource(
-              if (isEditRoute) Res.string.intake_edit_title else Res.string.intake_log_title,
-            ),
-            style = MaterialTheme.typography.titleLarge,
-          )
-        },
-        navigationIcon = {
-          IconButton(onClick = actions.onClose, enabled = form?.isSaving != true) {
-            Icon(
-              painter = painterResource(Res.drawable.ic_addmed_close),
-              contentDescription = stringResource(Res.string.intake_close),
-            )
-          }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = MaterialTheme.colorScheme.surface,
-          scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+      FormTopBar(
+        title = stringResource(
+          if (isEditRoute) Res.string.intake_edit_title else Res.string.intake_log_title,
         ),
         scrollBehavior = scrollBehavior,
+        navigationIcon = Res.drawable.ic_addmed_close,
+        navigationContentDescription = stringResource(Res.string.intake_close),
+        navigationEnabled = form?.isSaving != true,
+        onNavigate = actions.onClose,
       )
     },
     bottomBar = {
       if (form != null) {
-        SaveBar(enabled = !form.isSaving, onSave = actions.onSave)
+        FormSaveBar(
+          label = stringResource(Res.string.intake_save),
+          enabled = !form.isSaving,
+          onSave = actions.onSave,
+        )
       }
     },
   ) { innerPadding ->
@@ -200,34 +182,6 @@ private fun IntakeFormContent(
         innerPadding = innerPadding,
         actions = actions,
       )
-    }
-  }
-}
-
-@Composable
-private fun SaveBar(enabled: Boolean, onSave: () -> Unit) {
-  val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
-  Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-    Box(
-      modifier = Modifier
-        .fillMaxWidth()
-        .navigationBarsPadding()
-        .imePadding()
-        .padding(horizontal = spacing.screenMargin, vertical = spacing.medium),
-      contentAlignment = Alignment.Center,
-    ) {
-      Button(
-        onClick = onSave,
-        enabled = enabled,
-        shape = CircleShape,
-        modifier = Modifier
-          .widthIn(max = sizes.maxContentWidth)
-          .fillMaxWidth()
-          .heightIn(min = sizes.mainButtonHeight),
-      ) {
-        Text(text = stringResource(Res.string.intake_save))
-      }
     }
   }
 }
@@ -259,32 +213,17 @@ private fun IntakeFormBody(
   innerPadding: PaddingValues,
   actions: IntakeFormActions,
 ) {
-  val spacing = TabsTheme.spacing
   var isPickingTime by remember { mutableStateOf(false) }
-  Box(
-    modifier = Modifier
-      .fillMaxSize()
-      .padding(innerPadding),
-    contentAlignment = Alignment.TopCenter,
-  ) {
-    Column(
-      modifier = Modifier
-        .widthIn(max = TabsTheme.sizes.maxContentWidth)
-        .fillMaxWidth()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = spacing.screenMargin, vertical = spacing.large),
-      verticalArrangement = Arrangement.spacedBy(spacing.section),
-    ) {
-      MedicationSection(state = state, onSelect = actions.onSelectMedication)
-      AmountSection(
-        state = state,
-        onAmountChange = actions.onAmountChange,
-        onFractionToggle = actions.onFractionToggle,
-      )
-      TakenAtSection(time = state.time, is24Hour = is24Hour, onClick = { isPickingTime = true })
-      if (state.isEdit) {
-        RemoveButton(enabled = !state.isSaving, onClick = actions.onRequestRemove)
-      }
+  FormScrollColumn(innerPadding = innerPadding) {
+    MedicationSection(state = state, onSelect = actions.onSelectMedication)
+    AmountSection(
+      state = state,
+      onAmountChange = actions.onAmountChange,
+      onFractionToggle = actions.onFractionToggle,
+    )
+    TakenAtSection(time = state.time, is24Hour = is24Hour, onClick = { isPickingTime = true })
+    if (state.isEdit) {
+      RemoveButton(enabled = !state.isSaving, onClick = actions.onRequestRemove)
     }
   }
 

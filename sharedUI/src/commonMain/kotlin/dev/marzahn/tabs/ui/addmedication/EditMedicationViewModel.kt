@@ -121,21 +121,10 @@ class EditMedicationViewModel(
     if (ready == null || ready.isSaving || hasFinished) return
 
     val current = ready.copy(today = today)
-    val result = validateAddMedicationForm(current)
-    val validated = result.validated
-    if (validated == null) {
-      val focusTarget = result.firstError?.let {
-        FormFocusRequest(target = it, requestId = nextFocusRequestId++)
-      }
-      _uiState.value = EditMedicationUiState.Ready(
-        result.updatedState.copy(focusRequest = focusTarget),
-      )
-    } else {
-      _uiState.value = EditMedicationUiState.Ready(
-        result.updatedState.copy(isSaving = true, focusRequest = null),
-      )
-      viewModelScope.launch { persistEdit(validated) }
-    }
+    val submission = prepareFormSaveSubmission(current) { nextFocusRequestId++ }
+    _uiState.value = EditMedicationUiState.Ready(submission.nextState)
+    val validated = submission.validated ?: return
+    viewModelScope.launch { persistEdit(validated) }
   }
 
   private suspend fun persistEdit(validated: ValidatedAddMedication) {

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
@@ -25,7 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextAlign
+import dev.marzahn.tabs.ui.common.CenteredMessage
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_all_archived_body
 import dev.marzahn.tabs.ui.resources.home_all_archived_title
@@ -173,19 +172,6 @@ internal fun EmptyTodayContent(
       )
     }
     Spacer(modifier = Modifier.height(spacing.extraExtraLarge))
-    Text(
-      text = stringResource(title),
-      style = MaterialTheme.typography.titleLarge,
-      color = MaterialTheme.colorScheme.onSurface,
-      textAlign = TextAlign.Center,
-    )
-    Spacer(modifier = Modifier.height(spacing.small))
-    Text(
-      text = stringResource(body),
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      textAlign = TextAlign.Center,
-      modifier = Modifier.widthIn(max = sizes.emptyBodyMaxWidth),
-    )
+    CenteredMessage(title = stringResource(title), body = stringResource(body))
   }
 }

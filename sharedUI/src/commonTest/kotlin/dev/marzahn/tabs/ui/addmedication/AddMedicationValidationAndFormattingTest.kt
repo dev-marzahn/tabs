@@ -215,6 +215,63 @@ class AddMedicationValidationAndFormattingTest {
   }
 
   @Test
+  fun trimsAsNeededMedicationFieldsAndClearsBlankStrength() {
+    val state = AddMedicationUiState(
+      name = "  Samplex  ",
+      strength = "   ",
+      form = MedicationForm.Tablet,
+      unit = " tablet ",
+      isAsNeeded = true,
+      initialStartDate = today,
+    )
+
+    val validated = assertNotNull(validateAddMedicationForm(state).validated)
+
+    assertEquals("Samplex", validated.medication.name)
+    assertNull(validated.medication.strength)
+    assertEquals("tablet", validated.medication.unit)
+    assertTrue(validated.medication.isAsNeeded)
+    assertNull(validated.schedule)
+  }
+
+  @Test
+  fun prepareFormSaveSubmissionFocusesFirstErrorAndStaysIdleWhenInvalid() {
+    var nextId = 7
+    val submission = prepareFormSaveSubmission(
+      state = AddMedicationUiState(initialStartDate = today),
+      nextFocusRequestId = { nextId++ },
+    )
+
+    assertNull(submission.validated)
+    assertFalse(submission.nextState.isSaving)
+    assertEquals(FormFocusRequest(FormErrorTarget.Name, requestId = 7), submission.nextState.focusRequest)
+    assertEquals(8, nextId)
+  }
+
+  @Test
+  fun prepareFormSaveSubmissionMarksSavingAndClearsFocusWhenValid() {
+    var focusIdCalls = 0
+    val validState = AddMedicationUiState(
+      name = "Samplex",
+      form = MedicationForm.Tablet,
+      unit = "tablet",
+      isAsNeeded = true,
+      initialStartDate = today,
+      focusRequest = FormFocusRequest(FormErrorTarget.Name, requestId = 3),
+    )
+
+    val submission = prepareFormSaveSubmission(
+      state = validState,
+      nextFocusRequestId = { ++focusIdCalls },
+    )
+
+    assertNotNull(submission.validated)
+    assertTrue(submission.nextState.isSaving)
+    assertNull(submission.nextState.focusRequest)
+    assertEquals(0, focusIdCalls)
+  }
+
+  @Test
   fun validatesEndDateBeforeTodayInEditMode() {
     val medication = Medication(
       id = 1L,

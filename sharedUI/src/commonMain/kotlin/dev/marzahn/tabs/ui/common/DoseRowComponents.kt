@@ -44,6 +44,7 @@ import dev.marzahn.tabs.ui.resources.ic_home_minus
 import dev.marzahn.tabs.ui.resources.ic_home_pill
 import dev.marzahn.tabs.ui.resources.ic_home_pill_outline
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalDateTime
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -80,7 +81,7 @@ internal fun TimeGroupHeader(
   ) {
     Text(
       text = title,
-      style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = TABULAR_FIGURES),
+      style = MaterialTheme.typography.titleSmall.tabularFigures(),
       color = MaterialTheme.colorScheme.onSurface,
     )
     if (hasDueDose) {
@@ -113,25 +114,53 @@ internal fun DoseRowCard(
   onClick: (() -> Unit)? = null,
   trailingStatus: @Composable () -> Unit = {},
 ) {
-  val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
   val clickModifier = if (onClick != null) {
     Modifier.clickable(role = Role.Button, onClick = onClick)
   } else {
     Modifier
   }
-  val subtitleStyle = if (tabularSubtitle) {
-    MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = TABULAR_FIGURES)
-  } else {
-    MaterialTheme.typography.bodyMedium
-  }
-
-  Surface(
+  val stackStatus = LocalDensity.current.fontScale >= STACKED_FONT_SCALE_THRESHOLD
+  val currentStatus = rememberUpdatedState(trailingStatus)
+  val status = remember { movableContentOf { currentStatus.value() } }
+  MedicationRowCard(
+    label = label,
+    subtitle = subtitle,
+    shape = shape,
+    leadingIcon = leadingIcon,
+    subtitleMaxLines = subtitleMaxLines,
+    tabularSubtitle = tabularSubtitle,
     modifier = modifier
       .fillMaxWidth()
       .clip(shape)
       .semantics(mergeDescendants = true) { contentDescription = description }
       .then(clickModifier),
+    belowSubtitle = { if (stackStatus) status() },
+    trailing = { if (!stackStatus) status() },
+  )
+}
+
+@Suppress("LongParameterList")
+@Composable
+internal fun MedicationRowCard(
+  label: String,
+  subtitle: String,
+  shape: Shape,
+  leadingIcon: @Composable () -> Unit,
+  modifier: Modifier = Modifier,
+  subtitleMaxLines: Int = 2,
+  tabularSubtitle: Boolean = false,
+  belowSubtitle: @Composable () -> Unit = {},
+  trailing: @Composable () -> Unit = {},
+) {
+  val spacing = TabsTheme.spacing
+  val sizes = TabsTheme.sizes
+  val subtitleStyle = if (tabularSubtitle) {
+    MaterialTheme.typography.bodyMedium.tabularFigures()
+  } else {
+    MaterialTheme.typography.bodyMedium
+  }
+  Surface(
+    modifier = modifier,
     shape = shape,
     color = TabsTheme.colors.rowContainer,
   ) {
@@ -144,9 +173,6 @@ internal fun DoseRowCard(
     ) {
       leadingIcon()
       Spacer(modifier = Modifier.width(spacing.large))
-      val stackStatus = LocalDensity.current.fontScale >= STACKED_FONT_SCALE_THRESHOLD
-      val currentStatus = rememberUpdatedState(trailingStatus)
-      val status = remember { movableContentOf { currentStatus.value() } }
       Column(modifier = Modifier.weight(1f)) {
         Text(
           text = label,
@@ -162,9 +188,9 @@ internal fun DoseRowCard(
           maxLines = subtitleMaxLines,
           overflow = TextOverflow.Ellipsis,
         )
-        if (stackStatus) status()
+        belowSubtitle()
       }
-      if (!stackStatus) status()
+      trailing()
     }
   }
 }

@@ -16,6 +16,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import dev.marzahn.tabs.ui.common.FormSaveBar
+import dev.marzahn.tabs.ui.common.FormTopBar
+import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.add_medication_back
+import dev.marzahn.tabs.ui.resources.add_medication_close
+import dev.marzahn.tabs.ui.resources.add_medication_save
+import dev.marzahn.tabs.ui.resources.ic_addmed_close
+import dev.marzahn.tabs.ui.resources.ic_dose_back
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,17 +58,22 @@ internal fun MedicationFormHost(
       .nestedScroll(scrollBehavior.nestedScrollConnection),
     snackbarHost = { SnackbarHost(snackbarHostState) },
     topBar = {
-      AddMedicationTopBar(
+      val showBack = form?.mode == MedicationFormMode.Add
+      FormTopBar(
         title = title,
         scrollBehavior = scrollBehavior,
-        closeEnabled = form?.isSaving != true,
-        showBack = form?.mode == MedicationFormMode.Add,
-        onClose = { onEvent(AddMedicationEvent.RequestClose) },
+        navigationIcon = if (showBack) Res.drawable.ic_dose_back else Res.drawable.ic_addmed_close,
+        navigationContentDescription = stringResource(
+          if (showBack) Res.string.add_medication_back else Res.string.add_medication_close,
+        ),
+        navigationEnabled = form?.isSaving != true,
+        onNavigate = { onEvent(AddMedicationEvent.RequestClose) },
       )
     },
     bottomBar = {
       if (form != null) {
-        AddMedicationBottomBar(
+        FormSaveBar(
+          label = stringResource(Res.string.add_medication_save),
           enabled = !form.isSaving,
           onSave = { onEvent(AddMedicationEvent.Save) },
         )

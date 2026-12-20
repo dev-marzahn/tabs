@@ -1,11 +1,8 @@
 package dev.marzahn.tabs.ui.intake
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -23,10 +20,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.ui.addmedication.AmountFraction
 import dev.marzahn.tabs.ui.addmedication.AmountInputRow
+import dev.marzahn.tabs.ui.common.FieldSupportingText
+import dev.marzahn.tabs.ui.common.PickerField
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
@@ -50,7 +48,6 @@ import dev.marzahn.tabs.ui.resources.intake_time_help
 import dev.marzahn.tabs.ui.resources.intake_time_label
 import dev.marzahn.tabs.ui.resources.intake_time_now
 import dev.marzahn.tabs.ui.theme.TabsTheme
-import dev.marzahn.tabs.ui.theme.tabularFigures
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -205,56 +202,20 @@ internal fun TakenAtSection(
 ) {
   val formatted = formatClockTime(time.time, is24Hour)
   val value = if (time.isNow) stringResource(Res.string.intake_time_now, formatted) else formatted
-  val isError = time.isError
-  val borderColor = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
-  val labelColor = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-  IntakeSection(title = Res.string.intake_section_taken_at) {
-    Box(modifier = Modifier.fillMaxWidth()) {
-      OutlinedTextField(
-        value = value,
-        onValueChange = {},
-        readOnly = true,
-        enabled = false,
-        singleLine = true,
-        isError = isError,
-        shape = MaterialTheme.shapes.extraSmall,
-        label = { Text(stringResource(Res.string.intake_time_label)) },
-        trailingIcon = {
-          Icon(painter = painterResource(Res.drawable.ic_home_clock), contentDescription = null)
-        },
-        supportingText = {
-          Text(
-            stringResource(
-              when {
-                time.isSkipped -> Res.string.intake_time_gap
-                time.isLaterThanNow -> Res.string.intake_error_later_than_now
-                else -> Res.string.intake_time_help
-              },
-            ),
-          )
-        },
-        textStyle = MaterialTheme.typography.bodyLarge.tabularFigures(),
-        colors = OutlinedTextFieldDefaults.colors(
-          disabledTextColor = MaterialTheme.colorScheme.onSurface,
-          disabledBorderColor = borderColor,
-          disabledLabelColor = labelColor,
-          disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-          disabledSupportingTextColor = labelColor,
-        ),
-        modifier = Modifier
-          .fillMaxWidth()
-          .clickable(role = Role.Button, onClick = onClick),
-      )
-    }
+  val supporting = when {
+    time.isSkipped -> Res.string.intake_time_gap
+    time.isLaterThanNow -> Res.string.intake_error_later_than_now
+    else -> Res.string.intake_time_help
   }
-}
-
-@Composable
-private fun FieldSupportingText(text: String, isError: Boolean) {
-  Text(
-    text = text,
-    style = MaterialTheme.typography.bodySmall,
-    color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-    modifier = Modifier.padding(horizontal = TabsTheme.spacing.large),
-  )
+  IntakeSection(title = Res.string.intake_section_taken_at) {
+    PickerField(
+      label = stringResource(Res.string.intake_time_label),
+      value = value,
+      trailingIcon = Res.drawable.ic_home_clock,
+      isError = time.isError,
+      onClick = onClick,
+      modifier = Modifier.fillMaxWidth(),
+      supportingText = { Text(stringResource(supporting)) },
+    )
+  }
 }

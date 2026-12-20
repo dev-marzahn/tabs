@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
@@ -18,21 +16,19 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.marzahn.tabs.ui.common.ScreenTopBar
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.history_back
 import dev.marzahn.tabs.ui.resources.history_error
@@ -40,10 +36,8 @@ import dev.marzahn.tabs.ui.resources.history_save_error
 import dev.marzahn.tabs.ui.resources.history_tab_adherence
 import dev.marzahn.tabs.ui.resources.history_tab_by_day
 import dev.marzahn.tabs.ui.resources.history_title
-import dev.marzahn.tabs.ui.resources.ic_dose_back
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -54,16 +48,8 @@ fun HistoryScreen(
   viewModel: HistoryViewModel = koinViewModel(),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  val lifecycleOwner = LocalLifecycleOwner.current
-
-  DisposableEffect(lifecycleOwner, viewModel) {
-    val observer = LifecycleEventObserver { _, event ->
-      if (event == Lifecycle.Event.ON_RESUME) {
-        viewModel.onForeground()
-      }
-    }
-    lifecycleOwner.lifecycle.addObserver(observer)
-    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+  key(viewModel) {
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME, onEvent = viewModel::onForeground)
   }
 
   val actions = remember(onBack, viewModel) {
@@ -143,27 +129,10 @@ internal fun HistoryScreenContent(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HistoryTopAppBar(onBack: () -> Unit) {
-  TopAppBar(
-    title = {
-      Text(
-        text = stringResource(Res.string.history_title),
-        style = MaterialTheme.typography.titleLarge,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-    },
-    navigationIcon = {
-      IconButton(onClick = onBack) {
-        Icon(
-          painter = painterResource(Res.drawable.ic_dose_back),
-          contentDescription = stringResource(Res.string.history_back),
-        )
-      }
-    },
-    colors = TopAppBarDefaults.topAppBarColors(
-      containerColor = MaterialTheme.colorScheme.surface,
-      scrolledContainerColor = MaterialTheme.colorScheme.surface,
-    ),
+  ScreenTopBar(
+    title = Res.string.history_title,
+    onBack = onBack,
+    backLabel = Res.string.history_back,
   )
 }
 

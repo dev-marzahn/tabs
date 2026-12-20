@@ -43,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,6 +51,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DoseRef
+import dev.marzahn.tabs.ui.common.CenteredMessage
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatFullDate
 import dev.marzahn.tabs.ui.common.segmentedItemShape
@@ -462,47 +462,28 @@ private fun AllAnsweredBody(
   onGoToToday: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
-  Column(modifier = modifier.fillMaxWidth()) {
-    Column(
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.Center,
+  MessageWithTodayAction(
+    title = stringResource(Res.string.dose_answer_all_done_title),
+    body = stringResource(Res.string.dose_answer_all_done_body, dueTimeText),
+    onGoToToday = onGoToToday,
+    modifier = modifier,
+  ) {
+    val sizes = TabsTheme.sizes
+    Box(
+      contentAlignment = Alignment.Center,
       modifier = Modifier
-        .weight(1f)
-        .fillMaxWidth()
-        .padding(horizontal = spacing.extraExtraLarge),
+        .size(sizes.heroBadge)
+        .clip(MaterialShapes.Cookie4Sided.toShape())
+        .background(MaterialTheme.colorScheme.secondaryContainer),
     ) {
-      Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-          .size(sizes.heroBadge)
-          .clip(MaterialShapes.Cookie4Sided.toShape())
-          .background(MaterialTheme.colorScheme.secondaryContainer),
-      ) {
-        Icon(
-          painter = painterResource(Res.drawable.ic_dose_done_all),
-          contentDescription = null,
-          tint = MaterialTheme.colorScheme.onSecondaryContainer,
-          modifier = Modifier.size(sizes.heroIcon),
-        )
-      }
-      Spacer(modifier = Modifier.height(spacing.extraExtraLarge))
-      Text(
-        text = stringResource(Res.string.dose_answer_all_done_title),
-        style = MaterialTheme.typography.headlineSmall,
-        color = MaterialTheme.colorScheme.onSurface,
-        textAlign = TextAlign.Center,
-      )
-      Spacer(modifier = Modifier.height(spacing.small))
-      Text(
-        text = stringResource(Res.string.dose_answer_all_done_body, dueTimeText),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
+      Icon(
+        painter = painterResource(Res.drawable.ic_dose_done_all),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.size(sizes.heroIcon),
       )
     }
-    GoToTodayBottomBar(onGoToToday = onGoToToday)
+    Spacer(modifier = Modifier.height(TabsTheme.spacing.extraExtraLarge))
   }
 }
 
@@ -512,6 +493,7 @@ private fun MessageWithTodayAction(
   body: String,
   onGoToToday: () -> Unit,
   modifier: Modifier = Modifier,
+  badge: @Composable () -> Unit = {},
 ) {
   val spacing = TabsTheme.spacing
   Column(modifier = modifier.fillMaxWidth()) {
@@ -523,18 +505,12 @@ private fun MessageWithTodayAction(
         .fillMaxWidth()
         .padding(horizontal = spacing.extraExtraLarge),
     ) {
-      Text(
-        text = title,
-        style = MaterialTheme.typography.headlineSmall,
-        color = MaterialTheme.colorScheme.onSurface,
-        textAlign = TextAlign.Center,
-      )
-      Spacer(modifier = Modifier.height(spacing.small))
-      Text(
-        text = body,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
+      badge()
+      CenteredMessage(
+        title = title,
+        body = body,
+        titleStyle = MaterialTheme.typography.headlineSmall,
+        bodyMaxWidth = null,
       )
     }
     GoToTodayBottomBar(onGoToToday = onGoToToday)

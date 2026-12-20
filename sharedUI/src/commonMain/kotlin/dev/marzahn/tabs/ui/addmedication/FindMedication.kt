@@ -33,8 +33,11 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import dev.marzahn.tabs.logic.catalogue.Catalogue
 import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
+import dev.marzahn.tabs.ui.common.FormTopBar
 import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.add_medication_close
 import dev.marzahn.tabs.ui.resources.add_medication_title
+import dev.marzahn.tabs.ui.resources.ic_addmed_close
 import dev.marzahn.tabs.ui.resources.find_clear
 import dev.marzahn.tabs.ui.resources.find_placeholder
 import dev.marzahn.tabs.ui.resources.ic_find_clear
@@ -60,11 +63,12 @@ internal fun FindMedication(
   Scaffold(
     modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
     topBar = {
-      AddMedicationTopBar(
+      FormTopBar(
         title = stringResource(Res.string.add_medication_title),
         scrollBehavior = scroll,
-        closeEnabled = true,
-        onClose = onClose,
+        navigationIcon = Res.drawable.ic_addmed_close,
+        navigationContentDescription = stringResource(Res.string.add_medication_close),
+        onNavigate = onClose,
       )
     },
   ) { padding ->

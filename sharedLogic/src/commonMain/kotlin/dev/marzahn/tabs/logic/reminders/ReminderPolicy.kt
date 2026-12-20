@@ -2,15 +2,10 @@ package dev.marzahn.tabs.logic.reminders
 
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.model.Dose
-import dev.marzahn.tabs.logic.model.DoseStatus
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
-
-fun Dose.isStillDueAt(now: Instant): Boolean = now < missedAt
-
-fun DoseStatus.isStillDueAt(now: Instant): Boolean = intake == null && dose.isStillDueAt(now)
 
 suspend fun Doses.stillDueAt(
   dueAt: LocalDateTime,
