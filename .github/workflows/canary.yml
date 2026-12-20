@@ -14,7 +14,7 @@ jobs:
   version:
     permissions:
       contents: read
-    uses: dev-marzahn/conventions/.github/workflows/prerelease-version.yml@100.1.0
+    uses: dev-marzahn/conventions/.github/workflows/prerelease-version.yml@100.1.1
 
   apk:
     needs: version
@@ -30,7 +30,7 @@ jobs:
     if: needs.apk.outputs.built == 'true'
     permissions:
       contents: write
-    uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@100.1.0
+    uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@100.1.1
     with:
       channel: canary
       built-version: ${{ needs.version.outputs.version }}

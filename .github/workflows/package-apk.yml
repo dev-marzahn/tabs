@@ -4,13 +4,13 @@ on:
   workflow_call:
     inputs:
       version:
-        description: The app version the APK is built with, X.Y.Z or a prerelease version
+        description: The app version or release tag the APK is built with, X.Y.Z, vX.Y.Z, or a prerelease version
         type: string
         required: true
       asset-name:
-        description: The file name the signed APK is published under
+        description: The file name the signed APK is published under; defaults to tabs-<version>.apk
         type: string
-        required: true
+        default: ''
       stable-release:
         description: true signs with the release environment, needs the full Catalogue and fails without a secret; false signs with the canary environment and builds nothing without one
         type: boolean
@@ -90,7 +90,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           TRUD_API_KEY: ${{ secrets.TRUD_API_KEY }}
-        run: ./gradlew :androidApp:assembleRelease -Ptabs.version="$VERSION"
+        run: ./gradlew :androidApp:assembleRelease -Ptabs.version="${VERSION#v}"
       - name: Verify the signature and name the APK
         if: steps.secrets.outputs.ready == 'true'
         run: |
@@ -107,8 +107,9 @@ jobs:
           fi
           [ -x "$apksigner" ] || { echo "::error::apksigner is not executable: $apksigner"; exit 1; }
           "$apksigner" verify "${apks[0]}" || { echo "::error::The release APK is not signed"; exit 1; }
+          asset_name="${ASSET_NAME:-tabs-${VERSION#v}.apk}"
           mkdir -p "$RUNNER_TEMP/apk"
-          mv "${apks[0]}" "$RUNNER_TEMP/apk/$ASSET_NAME"
+          mv "${apks[0]}" "$RUNNER_TEMP/apk/$asset_name"
       - if: steps.secrets.outputs.ready == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
