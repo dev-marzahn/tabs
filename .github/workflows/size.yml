@@ -15,4 +15,4 @@ jobs:
   pr-size:
     permissions:
       contents: read
-    uses: dev-marzahn/conventions/.github/workflows/pr-size.yml@100.1.2
+    uses: dev-marzahn/conventions/.github/workflows/pr-size.yml@101.0.0

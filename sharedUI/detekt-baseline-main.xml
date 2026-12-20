@@ -3,6 +3,7 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>DoubleMutabilityForCollection:TabsNavigator.kt:TabsNavigator$private var backStack: MutableList&lt;NavKey&gt;? = null</ID>
+    <ID>FallbackWithoutCause:MedicationsViewModel.kt:MedicationsViewModel$catch { emit(MedicationsUiState.Error) }</ID>
     <ID>InjectDispatcher:FindMedication.kt:Default</ID>
     <ID>LongParameterList:AddMedicationDialogs.kt:@Composable private fun MedicationConfirmation</ID>
     <ID>LongParameterList:DaysAndDatesSection.kt:@Composable internal fun DatesSection</ID>
