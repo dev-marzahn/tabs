@@ -16,9 +16,9 @@ jobs:
   check:
     permissions:
       contents: read
-    uses: dev-marzahn/conventions/.github/workflows/gradle-check.yml@a3857edf07786f7abbf4861c8389dc667f5c346a
+    uses: dev-marzahn/conventions/.github/workflows/gradle-check.yml@101.0.0
 
   drift:
     permissions:
       contents: read
-    uses: dev-marzahn/conventions/.github/workflows/drift.yml@a3857edf07786f7abbf4861c8389dc667f5c346a
+    uses: dev-marzahn/conventions/.github/workflows/drift.yml@101.0.0

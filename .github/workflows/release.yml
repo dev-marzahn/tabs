@@ -24,7 +24,7 @@ jobs:
     permissions:
       actions: read
       contents: write
-    uses: dev-marzahn/conventions/.github/workflows/release.yml@a3857edf07786f7abbf4861c8389dc667f5c346a
+    uses: dev-marzahn/conventions/.github/workflows/release.yml@101.0.0
     with:
       device-test-task: ':androidApp:connectedDebugAndroidTest'
       device-api-levels: '[26, "37.0"]'
