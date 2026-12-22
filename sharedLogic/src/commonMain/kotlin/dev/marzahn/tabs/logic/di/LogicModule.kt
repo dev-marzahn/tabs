@@ -32,13 +32,13 @@ val logicModule = module {
   single { get<TabsDatabase>().scheduleDao() }
   single { get<TabsDatabase>().intakeDao() }
   single { get<TabsDatabase>().stockDao() }
-  single { ScheduleVersioning(get()) }
-  single { ScheduleRepository(get(), get(), get(), get(), get(), get(), get()) }
+  singleOf(::ScheduleVersioning)
+  singleOf(::ScheduleRepository)
   singleOf(::MedicationRepository)
   singleOf(::MedicationEditor)
-  single { IntakeRepository(get(), get(), get(), get(), get()) }
-  single { UnscheduledIntakeRepository(get(), get(), get(), get(), get()) }
+  singleOf(::IntakeRepository)
+  singleOf(::UnscheduledIntakeRepository)
   singleOf(::StockRepository)
-  single { Doses(get(), get(), get(), get(), get()) }
-  single { History(get(), get(), get(), get(), get(), get()) }
+  singleOf(::Doses)
+  singleOf(::History)
 }
