@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
+import dev.marzahn.tabs.logic.catalogue.CatalogueSearch
 import dev.marzahn.tabs.ui.common.FilledStatusCircle
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
@@ -53,6 +55,7 @@ internal fun FindResults(
 ) {
   val spacing = TabsTheme.spacing
   val matches = results?.getOrNull().orEmpty()
+  val search = remember(query) { CatalogueSearch(query) }
   LazyColumn(
     modifier = modifier,
     contentPadding = PaddingValues(vertical = spacing.large),
@@ -62,7 +65,7 @@ internal fun FindResults(
         if (index > 0) Spacer(Modifier.height(spacing.hairline))
         val form = stringResource(formLabelRes(entry.form))
         ChoiceRow(
-          name = highlight(entry.name, query),
+          name = nameWithMatchedLetters(entry, search),
           details = entry.strength?.let { stringResource(Res.string.find_details, it, form) } ?: form,
           shape = segmentedItemShape(index, matches.size),
           onClick = { onChoose(MedicationChoice(entry)) },
@@ -146,15 +149,9 @@ private fun ChoiceRow(
   }
 }
 
-private val whitespace = Regex("\\s+")
-
-private fun highlight(name: String, query: String) = buildAnnotatedString {
-  append(name)
-  for (term in query.split(whitespace).filter(String::isNotEmpty).distinct()) {
-    var start = name.indexOf(term, ignoreCase = true)
-    while (start >= 0) {
-      addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), start, start + term.length)
-      start = name.indexOf(term, start + 1, ignoreCase = true)
-    }
+private fun nameWithMatchedLetters(entry: CatalogueEntry, search: CatalogueSearch) = buildAnnotatedString {
+  append(entry.name)
+  for (letters in search.matchedLettersInName(entry)) {
+    addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), letters.first, letters.last + 1)
   }
 }

@@ -6,21 +6,24 @@ import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.DoseState
 import dev.marzahn.tabs.logic.model.Intake
-import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.logic.model.ReminderGroup
 import dev.marzahn.tabs.logic.model.Schedule
-import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.test.LogicFixture
+import dev.marzahn.tabs.logic.test.addExamplin
+import dev.marzahn.tabs.logic.test.addExamplinEditedOnThe20th
+import dev.marzahn.tabs.logic.test.at
+import dev.marzahn.tabs.logic.test.editToHours
+import dev.marzahn.tabs.logic.test.march
+import dev.marzahn.tabs.logic.test.plannedHoursOn
+import dev.marzahn.tabs.logic.test.takeDoseDueAt
 import dev.marzahn.tabs.logic.test.withLogicFixture
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class ScheduleEditClockBackTest {
@@ -177,21 +180,54 @@ class ScheduleEditClockBackTest {
 
     assertEquals(storedRows, scheduleDao.getAll())
   }
+
+  @Test
+  fun everyDoseTodayShowsAsComingHasItsReminderUpToAndPastTheEdit() = withLogicFixture(now = march(10, 7)) {
+    addExamplinEditedOnThe20th()
+
+    clock.current = march(18, 12)
+
+    val coming = (18..22).flatMap { day -> doses.forDate(march(day)) }
+      .filter { it.stateAt(clock.current) == DoseState.Upcoming }
+      .map { it.dose }
+    assertEquals(coming, remindersBefore(march(23)).flatMap { it.doses })
+    assertEquals(
+      listOf(
+        march(18, 20),
+        march(19, 8),
+        march(19, 20),
+        march(20, 8),
+        march(20, 21),
+        march(21, 8),
+        march(21, 21),
+        march(22, 8),
+        march(22, 21),
+      ),
+      coming.map { it.fireAt },
+    )
+  }
+
+  @Test
+  fun nextDoseNamedAfterASaveAndUnderNextIsTheOneTheNextReminderIsFor() = withLogicFixture(now = march(10, 7)) {
+    val medication = addExamplinEditedOnThe20th()
+
+    clock.current = march(18, 12)
+    assertEquals(march(18, 20), doses.nextDoseFor(medication.id)?.fireAt)
+    assertEquals(doses.nextReminder()?.doses?.single(), doses.nextDoseFor(medication.id))
+
+    clock.current = march(18, 20, 30)
+    assertEquals(march(19, 8), doses.nextDoseFor(medication.id)?.fireAt)
+    assertEquals(doses.nextReminder()?.doses, doses.nextDosePerMedicationAfter(march(18)))
+  }
 }
 
-private suspend fun LogicFixture.addExamplin(): Medication =
-  medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
-
-private suspend fun LogicFixture.editToHours(schedule: Schedule, vararg hours: Int): Schedule =
-  schedules.edit(schedule.id, hours.map { at(it) }, schedule.dayPattern, schedule.startDate)
-
-private suspend fun LogicFixture.takeDoseDueAt(fireAt: Instant): Intake.Taken {
-  val dose = doses.dueAt(fireAt).single()
-  return intakes.recordTakenForDose(dose.ref, dose.medication.id, dose.amount)
+private suspend fun LogicFixture.remindersBefore(date: LocalDate): List<ReminderGroup> = buildList {
+  var next = doses.nextReminder()
+  while (next != null && next.dueAt.date < date) {
+    add(next)
+    next = doses.nextReminder(from = next.fireAt + 1.minutes)
+  }
 }
-
-private suspend fun LogicFixture.plannedHoursOn(date: LocalDate): List<Int> =
-  doses.forDate(date).map { it.dose.scheduledAt.hour }
 
 private suspend fun LogicFixture.storeEditEndingTheVersionBeforeItStarts(version: Schedule, editedAt: Instant) {
   val edited = version.copy(id = 0, times = listOf(at(9)), effectiveFrom = editedAt)
@@ -202,10 +238,3 @@ private suspend fun LogicFixture.storeEditEndingTheVersionBeforeItStarts(version
     newTimes = edited.toTimeEntities(scheduleId = 0),
   )
 }
-
-private fun at(hour: Int, amount: String = "1") = ScheduleTime(LocalTime(hour, 0), Amount.parse(amount))
-
-private fun march(day: Int) = LocalDate(2026, 3, day)
-
-private fun march(day: Int, hour: Int, minute: Int = 0): Instant =
-  LocalDateTime(march(day), LocalTime(hour, minute)).toInstant(TimeZone.UTC)

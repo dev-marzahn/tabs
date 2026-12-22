@@ -73,21 +73,22 @@ internal fun earliestUnansweredDoses(
   timeZone: TimeZone,
   answeredSlots: Set<DoseSlot>,
 ): List<Dose> {
-  if (!version.isScheduledAndActive) return emptyList()
-  val schedule = version.schedule
-  var date = schedule.firstMatchingDateOnOrAfter(searchStart)
-  var result: List<Dose> = emptyList()
-  while (date != null && result.isEmpty()) {
-    val unanswered = dosesOnScheduledDate(version, date, timeZone, answeredRefs = emptySet())
-      .filter { dose -> dose.fireAt >= from && dose.slot !in answeredSlots }
-    if (unanswered.isNotEmpty()) {
-      val minFireAt = unanswered.minOf { it.fireAt }
-      result = unanswered.filter { it.fireAt == minFireAt }
-    } else {
-      date = schedule.nextMatchingDateAfter(date)
+  if (!version.hasReminders) return emptyList()
+  val unanswered = version.matchingDatesFrom(searchStart, timeZone)
+    .map { date ->
+      dosesOnScheduledDate(version, date, timeZone, answeredRefs = emptySet())
+        .filter { dose -> dose.fireAt >= from && dose.slot !in answeredSlots }
     }
-  }
-  return result
+    .firstOrNull { it.isNotEmpty() }
+    .orEmpty()
+  val earliestFireAt = unanswered.minOfOrNull { it.fireAt }
+  return unanswered.filter { it.fireAt == earliestFireAt }
+}
+
+private fun ScheduleVersion.matchingDatesFrom(searchStart: LocalDate, timeZone: TimeZone): Sequence<LocalDate> {
+  val lastDate = endsAt?.toLocalDateTime(timeZone)?.date
+  return generateSequence(schedule.firstMatchingDateOnOrAfter(searchStart), schedule::nextMatchingDateAfter)
+    .takeWhile { date -> lastDate == null || date <= lastDate }
 }
 
 internal fun earliestVisibleDoseDate(
@@ -101,17 +102,14 @@ internal fun earliestVisibleDoseDate(
     schedule.startDate,
     schedule.effectiveFrom.toLocalDateTime(timeZone).date.minus(1, DateTimeUnit.DAY),
   )
-  val endBound = version.endsAt?.toLocalDateTime(timeZone)?.date?.let { minOf(it, today) } ?: today
-  var date = schedule.firstMatchingDateOnOrAfter(searchStart)
-  while (date != null && date <= endBound) {
-    val visible = dosesOnScheduledDate(version, date, timeZone, intakesByRef.keys)
-      .map { it.fireAt.toLocalDateTime(timeZone).date }
-      .filter { it <= today }
-      .minOrNull()
-    if (visible != null) return visible
-    date = schedule.nextMatchingDateAfter(date)
-  }
-  return null
+  return version.matchingDatesFrom(searchStart, timeZone)
+    .takeWhile { it <= today }
+    .firstNotNullOfOrNull { date ->
+      dosesOnScheduledDate(version, date, timeZone, intakesByRef.keys)
+        .map { it.fireAt.toLocalDateTime(timeZone).date }
+        .filter { it <= today }
+        .minOrNull()
+    }
 }
 
 internal fun dosesOnScheduledDate(

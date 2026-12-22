@@ -355,14 +355,14 @@ class ReminderCoordinatorTest {
     harness.fireUntilSilent("2026-12-15")
 
     harness.clock.current = Instant.parse("2026-12-15T09:00:00Z")
-    currentZone = TimeZone.of("America/New_York")
+    currentZone = TimeZone.of("Atlantic/Cape_Verde")
     harness.coordinator.reschedule()
 
     assertEquals(4, harness.notifier.shown.size)
     assertTrue(harness.notifier.cancelled.isEmpty())
     assertEquals(setOf(dueAt), harness.stateStore.showingDueTimes())
     assertEquals(
-      Instant.parse("2026-12-16T05:00:00Z").toEpochMilliseconds(),
+      Instant.parse("2026-12-16T01:00:00Z").toEpochMilliseconds(),
       harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
     )
   }

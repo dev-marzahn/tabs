@@ -163,7 +163,7 @@ class MedicationLifecycleTest {
   }
 
   @Test
-  fun archivingInSameMinuteAsScheduleEditClampsVersionAndProducesNoDosesFromThatMoment() = withLogicFixture(
+  fun archivingInSameMinuteAsScheduleEditProducesNoDosesFromThatMoment() = withLogicFixture(
     now = Instant.parse("2026-03-20T07:50:10Z"),
   ) {
     val med = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
@@ -188,7 +188,7 @@ class MedicationLifecycleTest {
     assertEquals(2, stored.size)
     assertEquals(ScheduleClosed.ByEdit(Instant.parse("2026-03-20T07:51:00Z")), stored[0].closed)
     assertEquals(Instant.parse("2026-03-20T07:51:00Z"), stored[1].effectiveFrom)
-    assertEquals(ScheduleClosed.ByArchive(Instant.parse("2026-03-20T07:51:00Z")), stored[1].closed)
+    assertEquals(ScheduleClosed.ByArchive(Instant.parse("2026-03-20T07:50:20Z")), stored[1].closed)
     assertTrue(doses.forDate(LocalDate(2026, 3, 20), utc).isEmpty())
     assertTrue(doses.forDate(LocalDate(2026, 3, 21), utc).isEmpty())
     assertNull(doses.nextReminder(from = clock.current, timeZone = utc))

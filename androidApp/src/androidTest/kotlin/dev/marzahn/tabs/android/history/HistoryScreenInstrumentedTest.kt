@@ -254,7 +254,7 @@ class HistoryScreenInstrumentedTest {
     val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
     val unscheduled = UnscheduledIntakeRepository(db.intakeDao(), db.medicationDao(), tx, clock, timeZoneProvider)
     val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
-    val history = History(doses, medications, schedules, intakes, unscheduled, clock, timeZoneProvider)
+    val history = History(doses, medications, intakes, unscheduled, clock, timeZoneProvider)
     return Fixture(db, history, medications, schedules, intakes, unscheduled, doses, clock, timeZoneProvider)
   }
 
