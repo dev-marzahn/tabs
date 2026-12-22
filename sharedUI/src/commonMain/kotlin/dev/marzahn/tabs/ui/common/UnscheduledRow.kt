@@ -1,7 +1,5 @@
 package dev.marzahn.tabs.ui.common
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -9,11 +7,10 @@ import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.ui.home.formatAmountWithUnit
 import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.common_status_taken
 import dev.marzahn.tabs.ui.resources.history_amount_not_scheduled
 import dev.marzahn.tabs.ui.resources.history_amount_not_scheduled_archived
-import dev.marzahn.tabs.ui.resources.history_status_taken
 import dev.marzahn.tabs.ui.resources.history_unscheduled_cd
-import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalDateTime
 import org.jetbrains.compose.resources.stringResource
 
@@ -44,13 +41,7 @@ internal fun UnscheduledRow(
     leadingIcon = { DoseStatusIcon(DoseDisplayState.Taken(takenAt)) },
     subtitleMaxLines = Int.MAX_VALUE,
     onClick = onClick,
-    trailingStatus = {
-      Text(
-        text = stringResource(Res.string.history_status_taken, time),
-        style = MaterialTheme.typography.labelMedium.tabularFigures(),
-        color = MaterialTheme.colorScheme.secondary,
-      )
-    },
+    trailingStatus = { AnswerLabel(stringResource(Res.string.common_status_taken, time), isTaken = true) },
     modifier = modifier,
   )
 }

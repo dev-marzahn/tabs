@@ -41,4 +41,7 @@
     <string name="common_date_day_month">%1$d %2$s</string>
     <string name="common_back_content_description">Back</string>
     <string name="common_retry">Try again</string>
+    <string name="common_status_taken">Taken %1$s</string>
+    <string name="common_status_skipped">Skipped</string>
+    <string name="common_status_missed">Missed</string>
 </resources>

@@ -9,9 +9,6 @@
     <string name="history_day_today">Today</string>
     <string name="history_day_yesterday">Yesterday</string>
     <string name="history_group_due_pill">Due</string>
-    <string name="history_status_taken">Taken %1$s</string>
-    <string name="history_status_skipped">Skipped</string>
-    <string name="history_status_missed">Missed</string>
     <string name="history_amount_archived">%1$s · archived</string>
     <string name="history_amount_not_scheduled">%1$s · not scheduled</string>
     <string name="history_amount_not_scheduled_archived">%1$s · not scheduled · archived</string>
