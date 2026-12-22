@@ -8,6 +8,8 @@ import androidx.room.TypeConverters
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 
+internal const val TABS_DATABASE_VERSION = 3
+
 @Database(
   entities = [
     MedicationEntity::class,
@@ -15,7 +17,7 @@ import kotlinx.coroutines.Dispatchers
     ScheduleTimeEntity::class,
     IntakeEntity::class,
   ],
-  version = 3,
+  version = TABS_DATABASE_VERSION,
   exportSchema = true,
 )
 @TypeConverters(TabsTypeConverters::class)
@@ -24,6 +26,7 @@ abstract class TabsDatabase : RoomDatabase() {
   abstract fun medicationDao(): MedicationDao
   abstract fun scheduleDao(): ScheduleDao
   abstract fun intakeDao(): IntakeDao
+  abstract fun recordPageDao(): RecordPageDao
 }
 
 @Suppress("KotlinNoActualForExpect")
