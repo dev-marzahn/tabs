@@ -1,6 +1,9 @@
 package dev.marzahn.tabs.logic.backup
 
+import androidx.sqlite.SQLiteException
 import dev.marzahn.tabs.logic.database.TabsDatabase
+import dev.marzahn.tabs.logic.database.lastRestoreId
+import dev.marzahn.tabs.logic.database.replaceEveryRow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -12,6 +15,7 @@ internal class StagedBackupFiles(
   private val liveDatabase: TabsDatabase,
   private val clock: Clock,
   private val staging: BackupStaging,
+  private val reminders: ReminderReset,
   private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : BackupFiles {
   override suspend fun create(password: String?, to: BackupSink) {
@@ -46,6 +50,25 @@ internal class StagedBackupFiles(
       BackupOpenResult.Refused(BackupRefusal.CouldNotBeOpened)
     } finally {
       if (opened == null) copy.deleteEvenIfCancelled()
+    }
+  }
+
+  override suspend fun restore(backup: OpenedBackup): RestoreResult = withContext(NonCancellable + dispatcher) {
+    try {
+      val remindersSet = reminders.resetAfter { restoreId -> replaceLiveRows(backup, restoreId) }
+      backup.close()
+      if (remindersSet) RestoreResult.Restored else RestoreResult.RestoredWithoutReminders
+    } catch (_: Exception) {
+      RestoreResult.NothingRestored
+    }
+  }
+
+  private suspend fun replaceLiveRows(backup: OpenedBackup, restoreId: Int) {
+    try {
+      liveDatabase.replaceEveryRow(backup.databasePath, restoreId)
+    } catch (failure: SQLiteException) {
+      val committed = liveDatabase.lastRestoreId() == restoreId
+      if (!committed) throw failure
     }
   }
 

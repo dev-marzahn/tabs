@@ -4,6 +4,9 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import dev.marzahn.tabs.logic.backup.BackupFiles
 import dev.marzahn.tabs.logic.backup.BackupStaging
+import dev.marzahn.tabs.logic.backup.FakeReminderReset
+import dev.marzahn.tabs.logic.backup.ReminderReset
+import dev.marzahn.tabs.logic.backup.RemindersAfterRestore
 import dev.marzahn.tabs.logic.database.TabsDatabase
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.History
@@ -28,6 +31,7 @@ class LogicModuleTest {
         module {
           single<RoomDatabase.Builder<TabsDatabase>> { Room.inMemoryDatabaseBuilder<TabsDatabase>() }
           single<ReminderScheduler> { FakeReminderScheduler() }
+          single<ReminderReset> { FakeReminderReset() }
           single { BackupStaging(File("unused")) { path -> Room.databaseBuilder<TabsDatabase>(path) } }
         },
       )
@@ -41,6 +45,7 @@ class LogicModuleTest {
       assertNotNull(app.koin.get<Doses>())
       assertNotNull(app.koin.get<History>())
       assertNotNull(app.koin.get<BackupFiles>())
+      assertNotNull(app.koin.get<RemindersAfterRestore>())
     } finally {
       app.koin.get<TabsDatabase>().close()
       app.close()

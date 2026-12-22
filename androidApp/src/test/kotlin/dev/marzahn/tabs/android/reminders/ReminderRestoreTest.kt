@@ -1,0 +1,248 @@
+package dev.marzahn.tabs.android.reminders
+
+import dev.marzahn.tabs.android.reminders.ReminderCoordinatorTest.TestHarness
+import dev.marzahn.tabs.logic.model.Intake
+import dev.marzahn.tabs.logic.reminders.tryReschedule
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+class ReminderRestoreTest {
+  private val eightAm = LocalDateTime(2026, 12, 15, 8, 0)
+  private val nineAm = LocalDateTime(2026, 12, 15, 9, 0)
+
+  @Test
+  fun aRestoreEndsEveryEarlierReminderAndRemindsOnceOfADoseStillDueToday() = withDoseAtEight {
+    fireAlarmAt("2026-12-15T08:00:00Z")
+    clock.current = Instant.parse("2026-12-15T08:02:00Z")
+    coordinator.onSnooze(eightAm)
+    val unlisted = notifier.shown.single().group.copy(dueAt = nineAm)
+    notifier.show(unlisted, snoozed = false, alert = true)
+    notifier.shown.clear()
+
+    assertTrue(coordinator.resetAfter {})
+
+    assertEquals(setOf(eightAm), notifier.showing())
+    val reminder = notifier.shown.single()
+    assertEquals(listOf(true, false), listOf(reminder.alert, reminder.snoozed))
+    assertEquals(Instant.parse("2026-12-16T00:00:00Z"), nextAlarm())
+
+    fireAlarmAt("2026-12-15T08:17:00Z")
+    assertEquals(1, notifier.shown.size)
+  }
+
+  @Test
+  fun anActionTappedDuringARestoreRecordsNothingInTheRestoredData() = withDoseAtEight {
+    fireAlarmAt("2026-12-15T08:00:30Z")
+
+    duringARestore(
+      arriving = {
+        coordinator.onTakeAll(eightAm)
+        coordinator.onDismissed(eightAm)
+      },
+    )
+
+    assertEquals(emptyList(), intakeRepository.getAll())
+    assertTrue(notifier.isShowing(eightAm))
+  }
+
+  @Test
+  fun anActionTappedDuringARestoreThatFailsIsRecorded() = withDoseAtEight {
+    fireAlarmAt("2026-12-15T08:00:00Z")
+
+    duringARestore(arriving = { coordinator.onTakeAll(eightAm) }, thenFails = true)
+
+    assertIs<Intake.Taken>(intakeRepository.getAll().single())
+    assertFalse(notifier.isShowing(eightAm))
+  }
+
+  @Test
+  fun anAlarmDuringARestoreShowsItsReminderOnceWhetherOrNotTheRestoreFails() {
+    for (fails in listOf(true, false)) {
+      withDoseAtEight {
+        duringARestore(arriving = { fireAlarmAt("2026-12-15T08:00:20Z") }, thenFails = fails)
+
+        assertEquals(eightAm, notifier.shown.single().group.dueAt)
+      }
+    }
+  }
+
+  @Test
+  fun aFailedRestoreKeepsASnoozedReminder() = withDoseAtEight {
+    fireAlarmAt("2026-12-15T08:00:00Z")
+    coordinator.onSnooze(eightAm)
+    val snoozed = stateStore.reminders
+
+    assertFailsWith<IllegalStateException> { coordinator.resetAfter { error("Nothing replaced") } }
+    coordinator.reschedule()
+
+    assertEquals(snoozed, stateStore.reminders)
+    assertEquals(Instant.parse("2026-12-15T08:15:00Z"), nextAlarm())
+    assertFalse(notifier.isShowing(eightAm))
+  }
+
+  @Test
+  fun anAnswerBeingHandledIsSavedBeforeTheDataIsReplaced() = withDoseAtEight {
+    fireAlarmAt("2026-12-15T08:00:00Z")
+    val gate = CompletableDeferred<Unit>()
+    intakeDao.insertGate = gate
+    var intakesWhenReplaced = 0
+
+    coroutineScope {
+      launch { coordinator.onTakeAll(eightAm) }
+      yield()
+      launch { coordinator.resetAfter { intakesWhenReplaced = intakeRepository.getAll().size } }
+      yield()
+      gate.complete(Unit)
+    }
+
+    assertEquals(1, intakesWhenReplaced)
+  }
+
+  @Test
+  fun theFirstActionAfterACutOffRestoreIsDiscardedAndItsReminderShowsAgain() = withDoseAtEight {
+    fireAlarmAt("2026-12-15T08:00:00Z")
+    stopDuringARestore()
+    notifier.shown.clear()
+    clock.current = Instant.parse("2026-12-15T08:05:00Z")
+
+    coordinator.onTakeAll(eightAm)
+
+    assertEquals(emptyList(), intakeRepository.getAll())
+    assertEquals(eightAm, notifier.shown.single().group.dueAt)
+    assertNull(coordinator.restoreWithUnsetReminders.value)
+
+    coordinator.onAction(shownNow(eightAm), ReminderAction.TakeAll)
+    assertIs<Intake.Taken>(intakeRepository.getAll().single())
+  }
+
+  @Test
+  fun anActionFromBeforeACutOffRestoreIsDiscardedAlsoWhenTheResetRanFirst() = withDoseAtEight {
+    fireAlarmAt("2026-12-15T08:00:00Z")
+    stopDuringARestore()
+
+    coordinator.reschedule()
+    coordinator.onSkipAll(eightAm)
+
+    assertEquals(emptyList(), intakeRepository.getAll())
+  }
+
+  @Test
+  fun unsetRemindersAreToldAtEachStartUntilTheyAreSet() = withDoseAtEight {
+    stopDuringARestore()
+    alarmGateway.isRefusing = true
+    assertNull(coordinator.restoreWithUnsetReminders.value)
+
+    repeat(2) { assertFalse(coordinator.tryReschedule()) }
+    assertEquals(stateStore.readMark().restoreId, coordinator.restoreWithUnsetReminders.value)
+
+    alarmGateway.isRefusing = false
+    assertTrue(coordinator.tryReschedule())
+    assertNull(coordinator.restoreWithUnsetReminders.value)
+    assertEquals(Instant.parse("2026-12-15T08:00:00Z"), nextAlarm())
+  }
+
+  @Test
+  fun aReminderShownSinceTheRestoreStaysAndItsAnswerIsRecordedWhileRemindersAreUnset() = withDoseAtEight {
+    addDailyMedication("Sampline", "5 mg", LocalTime(9, 0), "1")
+    clock.current = Instant.parse("2026-12-15T08:05:00Z")
+    alarmGateway.isRefusing = true
+    assertFalse(coordinator.resetAfter {})
+    assertFalse(coordinator.tryReschedule())
+    assertEquals(eightAm, notifier.shown.single().group.dueAt)
+
+    assertFailsWith<IllegalStateException> { coordinator.onAction(shownNow(eightAm), ReminderAction.TakeAll) }
+    assertIs<Intake.Taken>(intakeRepository.getAll().single())
+
+    clock.current = Instant.parse("2026-12-15T09:05:00Z")
+    assertFalse(coordinator.tryReschedule())
+    assertEquals(setOf(nineAm), notifier.showing())
+
+    assertFailsWith<IllegalStateException> { coordinator.onAction(shownNow(nineAm), ReminderAction.Dismiss) }
+    alarmGateway.isRefusing = false
+    assertTrue(coordinator.tryReschedule())
+    assertEquals(emptySet(), notifier.showing())
+  }
+
+  @Test
+  fun aRestoreThatCantSaveItsMarkReplacesNothing() = withDoseAtEight {
+    stateStore.isFull = true
+    var replaced = false
+
+    assertFailsWith<IllegalStateException> { coordinator.resetAfter { replaced = true } }
+
+    assertFalse(replaced)
+    assertEquals(RestoreMark(), stateStore.readMark())
+  }
+
+  @Test
+  fun aFailedRestoreKeepsWhatAnEarlierOneLeftToDo() = withDoseAtEight {
+    alarmGateway.isRefusing = true
+    assertFalse(coordinator.resetAfter {})
+    val left = stateStore.readMark()
+
+    assertFailsWith<IllegalStateException> { coordinator.resetAfter { error("Nothing replaced") } }
+
+    assertNotNull(left.resetStep)
+    assertEquals(left, stateStore.readMark())
+    assertEquals(left.restoreId, coordinator.restoreWithUnsetReminders.value)
+  }
+
+  private fun withDoseAtEight(block: suspend TestHarness.() -> Unit) = runBlocking {
+    val harness = ReminderCoordinatorTest.createHarness(Instant.parse("2026-12-15T07:50:00Z"))
+    harness.addDailyMedication("Examplin", "10 mg", LocalTime(8, 0), "1")
+    harness.block()
+  }
+
+  private suspend fun TestHarness.duringARestore(
+    arriving: suspend () -> Unit,
+    thenFails: Boolean = false,
+  ) = coroutineScope {
+    val replacing = CompletableDeferred<Unit>()
+    val restore = launch {
+      val result = runCatching {
+        coordinator.resetAfter {
+          replacing.await()
+          check(!thenFails) { "Nothing replaced" }
+        }
+      }
+      assertEquals(thenFails, result.isFailure)
+    }
+    yield()
+    val held = launch { arriving() }
+    yield()
+    assertFalse(held.isCompleted)
+    replacing.complete(Unit)
+    joinAll(restore, held)
+  }
+
+  private suspend fun TestHarness.stopDuringARestore() {
+    var markOnDisk = RestoreMark()
+    assertFailsWith<IllegalStateException> {
+      coordinator.resetAfter {
+        markOnDisk = stateStore.readMark()
+        error("Stopped")
+      }
+    }
+    stateStore.writeMark(markOnDisk)
+  }
+
+  private fun TestHarness.shownNow(dueAt: LocalDateTime) = ShownReminder(dueAt, stateStore.readMark().restoreId)
+
+  private fun TestHarness.nextAlarm(): Instant =
+    Instant.fromEpochMilliseconds(assertNotNull(alarmGateway.scheduledAlarm).triggerAtMillis)
+}

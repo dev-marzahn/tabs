@@ -36,4 +36,6 @@
     <string name="backup_not_saved_notice_retry">The phone's storage may be full, or the place you chose may be full or offline. Free some space or choose another place, then try again.</string>
     <string name="backup_not_saved_notice_incomplete_file">An incomplete file may be left where you chose to save it. Delete it, then try again.</string>
     <string name="backup_not_saved_notice_older_file">The file where you chose to save may be an older one, which Tabs didn't change. Check its date and size before you delete it.</string>
+    <string name="backup_cut_off_notice">Tabs was closed, so no backup was saved.</string>
+    <string name="backup_cut_off_notice_retry">Try again.</string>
 </resources>

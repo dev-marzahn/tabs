@@ -29,13 +29,13 @@ class SystemFilePicker(context: Context) : BackupFilePicker {
   private var launchers: Launchers? = null
   private var pendingChoice: CompletableDeferred<Uri?>? = null
 
-  fun bindTo(activity: ComponentActivity) {
+  fun bindTo(activity: ComponentActivity, onPlaceChosenAfterStop: (BackupDestination) -> Unit) {
     val bound = Launchers(
-      create = activity.registerForActivityResult(
-        ActivityResultContracts.CreateDocument(BACKUP_MIME_TYPE),
-        ::deliver,
-      ),
-      open = activity.registerForActivityResult(ActivityResultContracts.OpenDocument(), ::deliver),
+      create = activity.registerForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_MIME_TYPE)) { place ->
+        val isAwaited = deliver(place)
+        if (!isAwaited && place != null) onPlaceChosenAfterStop(ContentDestination(resolver, place))
+      },
+      open = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { deliver(it) },
     )
     launchers = bound
     activity.lifecycle.addObserver(
@@ -58,15 +58,15 @@ class SystemFilePicker(context: Context) : BackupFilePicker {
   private suspend fun <T> choose(launch: Launchers.() -> Unit, toFile: (Uri) -> T): FileChoice<T> {
     val choice = CompletableDeferred<Uri?>()
     pendingChoice = choice
-    try {
+    return try {
       checkNotNull(launchers) { "No activity can show the file picker" }.launch()
+      choice.await()?.let { FileChoice.Chosen(toFile(it)) } ?: FileChoice.Closed
     } catch (_: ActivityNotFoundException) {
-      return FileChoice.NoPicker
+      FileChoice.NoPicker
+    } finally {
+      choice.cancel()
     }
-    return choice.await()?.let { FileChoice.Chosen(toFile(it)) } ?: FileChoice.Closed
   }
 
-  private fun deliver(place: Uri?) {
-    pendingChoice?.complete(place)
-  }
+  private fun deliver(place: Uri?): Boolean = pendingChoice?.complete(place) ?: false
 }

@@ -25,9 +25,15 @@ import dev.marzahn.tabs.logic.backup.BackupOpenResult
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.repository.MedicationRepository
+import dev.marzahn.tabs.ui.backup.BackupSave
+import dev.marzahn.tabs.ui.backup.BackupSaveRecords
+import dev.marzahn.tabs.ui.backup.FileLeft
+import dev.marzahn.tabs.ui.backup.SaveRemains
+import dev.marzahn.tabs.ui.backup.UnfinishedSave
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_choose_place
+import dev.marzahn.tabs.ui.resources.backup_cut_off_notice
 import dev.marzahn.tabs.ui.resources.backup_no_password
 import dev.marzahn.tabs.ui.resources.backup_not_saved_notice
 import dev.marzahn.tabs.ui.resources.backup_not_saved_title
@@ -43,6 +49,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -117,6 +124,25 @@ class SaveBackupInstrumentedTest {
 
     val opened = runBlocking { koin.get<BackupFiles>().open({ longerFile.inputStream() }, PASSWORD) }
     assertEquals(1, (opened as BackupOpenResult.Opened).backup.use { it.medicationCount })
+  }
+
+  @Test
+  fun aSaveCutOffByAStopIsToldWhenTabsOpensUntilItsMessageIsClosed() {
+    val place = Uri.fromFile(File(context.cacheDir, "unfinished.tabsbackup")).toString()
+    koin.get<BackupSaveRecords>().write(UnfinishedSave(place, sizeBefore = 0, hasBegunWriting = true))
+    val cutOff = hasText(text(Res.string.backup_cut_off_notice), substring = true)
+
+    ActivityScenario.launch(MainActivity::class.java).use {
+      compose.waitUntilExactlyOneExists(cutOff, TIMEOUT_MILLIS)
+      assertEquals(
+        BackupSave.CutOff(SaveRemains(fileLeft = FileLeft.Incomplete)),
+        koin.get<BackupSaveRecords>().read(),
+      )
+      click(hasContentDescription("Dismiss", substring = true))
+      compose.waitUntilDoesNotExist(cutOff, TIMEOUT_MILLIS)
+    }
+
+    assertNull(koin.get<BackupSaveRecords>().read())
   }
 
   private fun openSaveForm() {

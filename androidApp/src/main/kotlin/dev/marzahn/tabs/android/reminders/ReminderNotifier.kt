@@ -16,6 +16,7 @@ interface ReminderNotifier {
   fun ensureChannel()
   fun show(group: ReminderGroup, snoozed: Boolean, alert: Boolean)
   fun cancel(dueAt: LocalDateTime)
+  fun cancelAll()
 }
 
 internal interface ReminderShade {
@@ -24,6 +25,7 @@ internal interface ReminderShade {
   fun active(id: Int): Notification?
   fun post(id: Int, notification: Notification)
   fun cancel(id: Int)
+  fun cancelAll()
 }
 
 private class AndroidReminderShade(private val context: Context) : ReminderShade {
@@ -41,11 +43,14 @@ private class AndroidReminderShade(private val context: Context) : ReminderShade
   override fun post(id: Int, notification: Notification) = manager.notify(id, notification)
 
   override fun cancel(id: Int) = manager.cancel(id)
+
+  override fun cancelAll() = manager.cancelAll()
 }
 
 class AndroidReminderNotifier internal constructor(
   private val context: Context,
   private val formatter: ReminderTextFormatter,
+  private val restoreId: () -> Int,
   private val is24HourFormat: () -> Boolean = { readSystem24HourFormat(context) },
   private val shade: ReminderShade = AndroidReminderShade(context),
 ) : ReminderNotifier {
@@ -82,32 +87,19 @@ class AndroidReminderNotifier internal constructor(
     shade.cancel(ReminderIntents.notificationId(dueAt))
   }
 
+  override fun cancelAll() = shade.cancelAll()
+
   private fun baseBuilder(
     dueAt: LocalDateTime,
     content: ReminderNotificationContent,
     alert: Boolean,
   ): Notification.Builder {
+    val reminder = ShownReminder(dueAt, restoreId())
     val openIntent = ReminderIntents.openDoseAnswerPendingIntent(context, dueAt)
-    val dismissIntent = ReminderIntents.actionPendingIntent(
-      context,
-      ReminderIntents.ACTION_DISMISSED,
-      dueAt,
-    )
-    val takeIntent = ReminderIntents.actionPendingIntent(
-      context,
-      ReminderIntents.ACTION_TAKE_ALL,
-      dueAt,
-    )
-    val snoozeIntent = ReminderIntents.actionPendingIntent(
-      context,
-      ReminderIntents.ACTION_SNOOZE,
-      dueAt,
-    )
-    val skipIntent = ReminderIntents.actionPendingIntent(
-      context,
-      ReminderIntents.ACTION_SKIP_ALL,
-      dueAt,
-    )
+    val dismissIntent = ReminderIntents.actionPendingIntent(context, ReminderIntents.ACTION_DISMISSED, reminder)
+    val takeIntent = ReminderIntents.actionPendingIntent(context, ReminderIntents.ACTION_TAKE_ALL, reminder)
+    val snoozeIntent = ReminderIntents.actionPendingIntent(context, ReminderIntents.ACTION_SNOOZE, reminder)
+    val skipIntent = ReminderIntents.actionPendingIntent(context, ReminderIntents.ACTION_SKIP_ALL, reminder)
 
     return Notification.Builder(context, CHANNEL_ID)
       .setSmallIcon(R.drawable.ic_notification_tabs)

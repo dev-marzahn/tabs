@@ -12,6 +12,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.backup_cut_off_notice
+import dev.marzahn.tabs.ui.resources.backup_cut_off_notice_retry
 import dev.marzahn.tabs.ui.resources.backup_incomplete_file_left
 import dev.marzahn.tabs.ui.resources.backup_not_saved_body
 import dev.marzahn.tabs.ui.resources.backup_not_saved_notice
@@ -34,20 +36,37 @@ internal fun BackupSaveSnackbarEffect(
   snackbarHostState: SnackbarHostState,
   onAcknowledge: () -> Unit,
 ) {
-  when (save) {
-    BackupSave.None, is BackupSave.InProgress -> Unit
-    is BackupSave.Saved -> {
-      val text = if (save.hasPassword) Res.string.backup_saved_with_password else Res.string.backup_saved
-      PassingSnackbarEffect(stringResource(text), snackbarHostState, onAcknowledge)
-    }
-    is BackupSave.NotSaved -> {
-      val message = joinedSentences(save.noticeSentences())
-      InFrontEffect(message) {
-        snackbarHostState.showSnackbar(message, withDismissAction = true, duration = SnackbarDuration.Indefinite)
-        onAcknowledge()
-      }
-    }
+  val notice = when (save) {
+    BackupSave.None, BackupSave.CleaningUpAfterStop, is BackupSave.InProgress -> return
+    is BackupSave.Ended -> save.notice()
+    is BackupSave.FromBeforeStop -> save.result.notice()
   }
+  val message = joinedSentences(notice.sentences)
+  if (notice.staysUntilClosed) {
+    InFrontEffect(message) {
+      snackbarHostState.showSnackbar(message, withDismissAction = true, duration = SnackbarDuration.Indefinite)
+      onAcknowledge()
+    }
+  } else {
+    PassingSnackbarEffect(message, snackbarHostState, onAcknowledge)
+  }
+}
+
+private class SaveNotice(val sentences: List<StringResource>, val staysUntilClosed: Boolean)
+
+private fun BackupSave.Result.notice(): SaveNotice = when (this) {
+  is BackupSave.Saved -> SaveNotice(
+    sentences = listOf(if (hasPassword) Res.string.backup_saved_with_password else Res.string.backup_saved),
+    staysUntilClosed = false,
+  )
+  is BackupSave.NotSaved -> SaveNotice(
+    sentences = remains.sentences(Res.string.backup_not_saved_notice, Res.string.backup_not_saved_notice_retry),
+    staysUntilClosed = true,
+  )
+  is BackupSave.CutOff -> SaveNotice(
+    sentences = remains.sentences(Res.string.backup_cut_off_notice, Res.string.backup_cut_off_notice_retry),
+    staysUntilClosed = remains != SaveRemains(),
+  )
 }
 
 @Composable
@@ -101,11 +120,11 @@ private fun InFrontEffect(message: String, show: suspend (Lifecycle) -> Unit) {
 }
 
 @Composable
-internal fun failedSaveExplanation(save: BackupSave.NotSaved): String = joinedSentences(
+internal fun failedSaveExplanation(remains: SaveRemains): String = joinedSentences(
   listOfNotNull(
-    Res.string.backup_replaced_file_gone.takeIf { save.replacedFileIsGone },
+    Res.string.backup_replaced_file_gone.takeIf { remains.replacedFileIsGone },
     Res.string.backup_not_saved_body,
-    when (save.fileLeft) {
+    when (remains.fileLeft) {
       FileLeft.Incomplete -> Res.string.backup_incomplete_file_left
       FileLeft.MaybeOlder -> Res.string.backup_older_file_left
       null -> null
@@ -113,13 +132,13 @@ internal fun failedSaveExplanation(save: BackupSave.NotSaved): String = joinedSe
   ),
 )
 
-private fun BackupSave.NotSaved.noticeSentences(): List<StringResource> = listOfNotNull(
-  Res.string.backup_not_saved_notice,
+private fun SaveRemains.sentences(whatHappened: StringResource, retry: StringResource) = listOfNotNull(
+  whatHappened,
   Res.string.backup_replaced_file_gone.takeIf { replacedFileIsGone },
   when (fileLeft) {
     FileLeft.Incomplete -> Res.string.backup_not_saved_notice_incomplete_file
     FileLeft.MaybeOlder -> Res.string.backup_not_saved_notice_older_file
-    null -> Res.string.backup_not_saved_notice_retry
+    null -> retry
   },
 )
 

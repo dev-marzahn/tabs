@@ -25,12 +25,23 @@ sealed interface FileChoice<out T> {
 }
 
 interface BackupDestination {
-  val sink: BackupSink
-  val hasBegunWriting: Boolean
+  val place: String
+
+  fun sink(onOpened: () -> Unit): BackupSink
+
+  suspend fun keepAccess()
+
+  suspend fun releaseAccess()
 
   suspend fun sizeInBytes(): Long?
 
   suspend fun delete(): Boolean
+}
+
+interface BackupDestinations {
+  fun at(place: String): BackupDestination
+
+  fun releaseAllAccess()
 }
 
 sealed interface BackupFileName {

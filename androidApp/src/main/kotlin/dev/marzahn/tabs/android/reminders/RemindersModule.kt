@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.android.reminders
 
+import dev.marzahn.tabs.logic.backup.ReminderReset
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.reminders.ActiveReminders
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
@@ -12,7 +13,10 @@ val remindersModule = module {
   single<ReminderAlarmGateway> { AndroidAlarmGateway(get()) }
   single<ReminderStrings> { AndroidReminderStrings(get()) }
   single { ReminderTextFormatter(get()) }
-  single<ReminderNotifier> { AndroidReminderNotifier(get(), get()) }
+  single<ReminderNotifier> {
+    val stateStore = get<ReminderStateStore>()
+    AndroidReminderNotifier(get(), get(), restoreId = { stateStore.readMark().restoreId })
+  }
   single {
     ReminderCoordinator(
       doses = lazy { get<Doses>() },
@@ -25,4 +29,5 @@ val remindersModule = module {
     )
   }
   single<ReminderScheduler> { get<ReminderCoordinator>() }
+  single<ReminderReset> { get<ReminderCoordinator>() }
 }

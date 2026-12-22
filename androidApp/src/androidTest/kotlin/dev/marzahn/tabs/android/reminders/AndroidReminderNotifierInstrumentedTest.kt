@@ -34,6 +34,7 @@ class AndroidReminderNotifierInstrumentedTest {
   private val notifier = AndroidReminderNotifier(
     context,
     ReminderTextFormatter(AndroidReminderStrings(context)),
+    restoreId = { 0 },
     is24HourFormat = { use24Hour },
     shade = shade,
   )
@@ -63,7 +64,11 @@ class AndroidReminderNotifierInstrumentedTest {
       assertFalse(field.contains("5 mg"))
     }
 
-    val systemNotifier = AndroidReminderNotifier(context, ReminderTextFormatter(AndroidReminderStrings(context)))
+    val systemNotifier = AndroidReminderNotifier(
+      context,
+      ReminderTextFormatter(AndroidReminderStrings(context)),
+      restoreId = { 0 },
+    )
     try {
       systemNotifier.show(both, snoozed = false, alert = true)
     } finally {
@@ -154,6 +159,8 @@ class AndroidReminderNotifierInstrumentedTest {
     override fun cancel(id: Int) {
       posted.remove(id)
     }
+
+    override fun cancelAll() = posted.clear()
 
     fun current(): Notification = posted.getValue(ReminderIntents.notificationId(dueAt))
   }

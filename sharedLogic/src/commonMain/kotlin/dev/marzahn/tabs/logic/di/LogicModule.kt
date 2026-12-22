@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.logic.di
 
+import dev.marzahn.tabs.logic.backup.RemindersAfterRestore
 import dev.marzahn.tabs.logic.backup.backupModule
 import dev.marzahn.tabs.logic.catalogue.Catalogue
 import dev.marzahn.tabs.logic.database.RoomTransactionRunner
@@ -41,4 +42,5 @@ val logicModule = module {
   singleOf(::StockRepository)
   singleOf(::Doses)
   singleOf(::History)
+  singleOf(::RemindersAfterRestore)
 }

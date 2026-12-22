@@ -24,10 +24,11 @@ class SaveBackupViewModel(
   private val saver: BackupSaver,
   private val navigator: TabsNavigator,
 ) : ViewModel() {
-  private val earlierResult = saver.save.value.takeUnless { it is BackupSave.InProgress }
-  val save: StateFlow<BackupSave> = saver.save
-    .map(::withoutEarlierResult)
-    .stateIn(viewModelScope, SharingStarted.Eagerly, withoutEarlierResult(saver.save.value))
+  private val resultAtOpening = saver.save.value as? BackupSave.Ended
+  val save: StateFlow<BackupSave.SinceStart> = shownFromSaver { save ->
+    (save as? BackupSave.SinceStart)?.takeUnless { it === resultAtOpening } ?: BackupSave.None
+  }
+  val saveBeforeStop: StateFlow<BackupSave.FromBeforeStop?> = shownFromSaver { it as? BackupSave.FromBeforeStop }
   private val _form = MutableStateFlow((save.value as? BackupSave.InProgress)?.form ?: SaveBackupForm())
   val form: StateFlow<SaveBackupForm> = _form.asStateFlow()
   private var picking: Job? = null
@@ -42,7 +43,7 @@ class SaveBackupViewModel(
     _form.update { it.copy(repeatedPassword = text, repeatedPasswordError = null) }
 
   fun chooseWhereToSave() {
-    if (picking?.isActive == true || saver.save.value is BackupSave.InProgress) return
+    if (picking?.isActive == true || saver.save.value.isBusy) return
     val form = _form.value.checked()
     _form.value = form
     if (!form.isRefused) {
@@ -54,17 +55,17 @@ class SaveBackupViewModel(
     if (isInFront) navigator.pop()
   }
 
-  fun dismissFailure() = saver.acknowledgeResult()
+  fun acknowledgeResult() = saver.acknowledgeResult()
 
   fun chooseAnotherPlace() {
-    dismissFailure()
+    acknowledgeResult()
     chooseWhereToSave()
   }
 
   fun pickerMissingShown() = _form.update { it.copy(isPickerMissing = false) }
 
-  private fun withoutEarlierResult(save: BackupSave): BackupSave =
-    if (save === earlierResult) BackupSave.None else save
+  private fun <Shown> shownFromSaver(show: (BackupSave) -> Shown): StateFlow<Shown> =
+    saver.save.map(show).stateIn(viewModelScope, SharingStarted.Eagerly, show(saver.save.value))
 
   private suspend fun pickAndSave(form: SaveBackupForm) {
     val suggestedName = if (form.passwordToUse == null) {

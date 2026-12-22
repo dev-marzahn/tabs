@@ -125,6 +125,7 @@ class ReminderLifecycleAlarmInstrumentedTest {
     val realNotifier = AndroidReminderNotifier(
       context = context,
       formatter = ReminderTextFormatter(AndroidReminderStrings(context)),
+      restoreId = { 0 },
     )
     realNotifier.ensureChannel()
     val latchingNotifier = LatchingReminderNotifier(realNotifier)
@@ -313,16 +314,6 @@ class ReminderLifecycleAlarmInstrumentedTest {
     override fun now(): Instant = instant
   }
 
-  private class InMemoryReminderStateStore : ReminderStateStore {
-    private var reminders: List<ActiveReminder> = emptyList()
-
-    override fun readAll(): List<ActiveReminder> = reminders
-
-    override fun writeAll(reminders: List<ActiveReminder>) {
-      this.reminders = reminders
-    }
-  }
-
   private class LatchingReminderNotifier(
     private val delegate: ReminderNotifier,
   ) : ReminderNotifier {
@@ -343,6 +334,8 @@ class ReminderLifecycleAlarmInstrumentedTest {
       cancelled.trySend(dueAt)
     }
 
+    override fun cancelAll() = delegate.cancelAll()
+
     suspend fun awaitShown(): LocalDateTime = shown.receive()
 
     suspend fun awaitCancelled(): LocalDateTime = cancelled.receive()
@@ -354,6 +347,7 @@ class ReminderLifecycleAlarmInstrumentedTest {
     override fun ensureChannel() = Unit
     override fun show(group: ReminderGroup, snoozed: Boolean, alert: Boolean) = Unit
     override fun cancel(dueAt: LocalDateTime) = Unit
+    override fun cancelAll() = Unit
   }
 
   private fun dumpsysAlarmForPackage(packageName: String): String =

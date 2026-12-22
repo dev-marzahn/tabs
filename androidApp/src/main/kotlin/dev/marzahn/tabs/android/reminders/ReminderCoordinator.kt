@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.android.reminders
 
+import dev.marzahn.tabs.logic.backup.ReminderReset
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Dose
@@ -10,18 +11,21 @@ import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import dev.marzahn.tabs.logic.reminders.earliestMissedAt
 import dev.marzahn.tabs.logic.reminders.hasAnyStillDueAt
 import dev.marzahn.tabs.logic.reminders.reminderDosesDue
+import dev.marzahn.tabs.logic.reminders.tryReschedule
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+
+enum class ReminderAction { TakeAll, SkipAll, Snooze, Dismiss }
 
 class ReminderCoordinator(
   private val doses: Lazy<Doses>,
@@ -31,23 +35,28 @@ class ReminderCoordinator(
   private val stateStore: ReminderStateStore,
   private val alarmGateway: ReminderAlarmGateway,
   private val notifier: ReminderNotifier,
-) : ReminderScheduler {
+) : ReminderScheduler, ReminderReset {
   private val mutex = Mutex()
+  private val answering = Mutex()
   private val reconciler = ReminderReconciler(doses, notifier)
+  private val reset = RestoreReset(stateStore, notifier, reconciler)
 
   override val exactAlarmsAllowed: Boolean
     get() = alarmGateway.exactAlarmsAllowed
 
-  override suspend fun reschedule() {
-    mutex.withLock {
-      rescheduleLocked()
+  override val restoreWithUnsetReminders: StateFlow<Int?>
+    get() = reset.restoreWithUnsetReminders
+
+  override suspend fun resetAfter(replaceData: suspend (restoreId: Int) -> Unit): Boolean =
+    answering.withLock {
+      mutex.withLock { reset.replaceUnderNewMark(replaceData) }
+      tryReschedule()
     }
-  }
+
+  override suspend fun reschedule() = handle(::rescheduleLocked)
 
   suspend fun onAlarmFired(scheduledFireAt: Instant?) {
-    mutex.withLock {
-      val now = clock.now()
-      val zone = timeZoneProvider.current()
+    handle { now, zone ->
       val updated = reconciler.processDue(
         reminders = stateStore.readAll(),
         now = now,
@@ -64,115 +73,66 @@ class ReminderCoordinator(
     }
   }
 
-  suspend fun onTakeAll(dueAt: LocalDateTime) {
-    answerAll(dueAt) { dose, answeredAt ->
-      Intake.Taken(
-        medicationId = dose.medication.id,
-        dose = dose.ref,
-        takenAt = truncateToMinute(answeredAt),
-        amount = dose.amount,
-        recordedAt = answeredAt,
-      )
-    }
-  }
-
-  suspend fun onSkipAll(dueAt: LocalDateTime) {
-    answerAll(dueAt) { dose, answeredAt ->
-      Intake.Skipped(
-        medicationId = dose.medication.id,
-        dose = dose.ref,
-        skippedAt = truncateToMinute(answeredAt),
-      )
-    }
-  }
-
-  suspend fun onSnooze(dueAt: LocalDateTime) {
-    mutex.withLock {
-      val now = clock.now()
-      val zone = timeZoneProvider.current()
-      notifier.cancel(dueAt)
-      val remaining = stateStore.readAll().filterNot { it.dueAt == dueAt }.toMutableList()
-      val snoozeUntil = truncateToMinute(now) + SNOOZE_INTERVAL
-      if (doses.value.reminderDosesDue(dueAt, now, zone).hasAnyStillDueAt(snoozeUntil)) {
-        remaining.add(
-          ActiveReminder(
-            dueAt = dueAt,
-            phase = ReminderPhase.Snoozed(wakeAt = snoozeUntil),
-            isSnoozed = true,
-          ),
-        )
-      }
-      saveAndSchedule(remaining, now, zone)
-    }
-  }
-
-  suspend fun onDismissed(dueAt: LocalDateTime) {
-    mutex.withLock {
-      notifier.cancel(dueAt)
-      val now = clock.now()
-      val zone = timeZoneProvider.current()
-      val remaining = stateStore.readAll().filterNot { it.dueAt == dueAt }
-      saveAndSchedule(remaining, now, zone)
-    }
+  suspend fun onAction(reminder: ShownReminder, action: ReminderAction) = when (action) {
+    ReminderAction.TakeAll -> answerAll(reminder, Dose::takenAt)
+    ReminderAction.SkipAll -> answerAll(reminder, Dose::skippedAt)
+    ReminderAction.Snooze -> putAway(reminder) { now, zone -> doses.value.snoozedReminder(reminder.dueAt, now, zone) }
+    ReminderAction.Dismiss -> putAway(reminder) { _, _ -> null }
   }
 
   suspend fun onBootCompleted() {
-    mutex.withLock {
-      val now = clock.now()
-      val zone = timeZoneProvider.current()
-      val today = now.toLocalDateTime(zone).date
+    handle { now, zone ->
       val restored = reconciler.restore(stateStore.readAll(), now, zone)
-      val trackedDueAts = restored.map { it.dueAt }.toSet()
-      val missedToday = doses.value.forDate(today, zone)
-        .filter { it.isStillDueAt(now) && it.dose.fireAt < now }
-        .groupBy { it.dose.fireAt.toLocalDateTime(zone) }
-        .filterKeys { it !in trackedDueAts }
-        .toSortedMap()
-
-      val caughtUp = missedToday.map { (dueAt, statuses) ->
-        val stillDue = statuses.map { it.dose }
-        notifier.showGroup(
-          dueAt = dueAt,
-          doses = stillDue,
-          snoozed = false,
-          alert = true,
-        )
-        ActiveReminder(
-          dueAt = dueAt,
-          phase = ReminderPhase.Silent,
-          shownDoseCount = stillDue.size,
-        )
-      }
-
+      val overdue = reconciler.overdueToday(restored, since = Instant.DISTANT_PAST, now, zone)
+      val caughtUp = reconciler.processDue(overdue, now, zone, nextRepeatAt = now)
       saveAndSchedule(restored + caughtUp, now, zone, nextScheduledFrom = now)
     }
   }
 
-  private suspend fun rescheduleLocked() {
-    val now = clock.now()
-    val zone = timeZoneProvider.current()
+  private suspend fun handle(work: suspend (now: Instant, zone: TimeZone) -> Unit) {
+    mutex.withLock {
+      val now = clock.now()
+      val zone = timeZoneProvider.current()
+      reset.reportingUnsetReminders {
+        reset.catchUp(now, zone)
+        work(now, zone)
+      }
+    }
+  }
+
+  private suspend fun handleTapOn(
+    reminder: ShownReminder,
+    work: suspend (now: Instant, zone: TimeZone) -> Unit,
+  ) = handle { now, zone ->
+    if (reminder.restoreId == stateStore.readMark().restoreId) work(now, zone) else rescheduleLocked(now, zone)
+  }
+
+  private suspend fun rescheduleLocked(now: Instant, zone: TimeZone) {
     val activeReminders = reconciler.restore(stateStore.readAll(), now, zone)
     saveAndSchedule(activeReminders, now, zone, nextScheduledFrom = now)
   }
 
   private suspend fun answerAll(
-    dueAt: LocalDateTime,
+    reminder: ShownReminder,
     toIntake: (Dose, Instant) -> Intake,
   ) {
-    val intakes = mutex.withLock {
-      val now = clock.now()
-      val zone = timeZoneProvider.current()
-      val stillDue = doses.value.reminderDosesDue(dueAt, now, zone)
-      if (stillDue.isEmpty()) {
-        rescheduleLocked()
-        emptyList()
-      } else {
-        stillDue.map { dose -> toIntake(dose, now) }
+    answering.withLock {
+      var intakes = emptyList<Intake>()
+      handleTapOn(reminder) { now, zone ->
+        intakes = doses.value.reminderDosesDue(reminder.dueAt, now, zone).map { dose -> toIntake(dose, now) }
+        if (intakes.isEmpty()) rescheduleLocked(now, zone)
       }
-    }
-    if (intakes.isNotEmpty()) {
       intakeRepository.value.recordAll(intakes)
     }
+  }
+
+  private suspend fun putAway(
+    reminder: ShownReminder,
+    comingBackAs: suspend (now: Instant, zone: TimeZone) -> ActiveReminder?,
+  ) = handleTapOn(reminder) { now, zone ->
+    notifier.cancel(reminder.dueAt)
+    val others = stateStore.readAll().filterNot { it.dueAt == reminder.dueAt }
+    saveAndSchedule(others + listOfNotNull(comingBackAs(now, zone)), now, zone)
   }
 
   private suspend fun saveAndSchedule(
@@ -183,6 +143,7 @@ class ReminderCoordinator(
   ) {
     stateStore.writeAll(activeReminders)
     scheduleNextAlarm(activeReminders, now, zone, doses.value, alarmGateway, nextScheduledFrom)
+    reset.onRemindersSet()
   }
 
   companion object {
@@ -193,6 +154,28 @@ class ReminderCoordinator(
 }
 
 private const val MILLIS_PER_MINUTE = 60_000L
+
+private fun Dose.takenAt(answeredAt: Instant): Intake =
+  Intake.Taken(
+    medicationId = medication.id,
+    dose = ref,
+    takenAt = truncateToMinute(answeredAt),
+    amount = amount,
+    recordedAt = answeredAt,
+  )
+
+private fun Dose.skippedAt(answeredAt: Instant): Intake =
+  Intake.Skipped(
+    medicationId = medication.id,
+    dose = ref,
+    skippedAt = truncateToMinute(answeredAt),
+  )
+
+private suspend fun Doses.snoozedReminder(dueAt: LocalDateTime, now: Instant, zone: TimeZone): ActiveReminder? {
+  val wakeAt = truncateToMinute(now) + ReminderCoordinator.SNOOZE_INTERVAL
+  return ActiveReminder(dueAt = dueAt, phase = ReminderPhase.Snoozed(wakeAt), isSnoozed = true)
+    .takeIf { reminderDosesDue(dueAt, now, zone).hasAnyStillDueAt(wakeAt) }
+}
 
 private suspend fun scheduleNextAlarm(
   activeReminders: List<ActiveReminder>,
