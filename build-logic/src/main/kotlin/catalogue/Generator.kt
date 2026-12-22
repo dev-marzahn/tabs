@@ -21,9 +21,7 @@ private class Lookups(release: Release) {
   }
 }
 
-private data class Generic(val name: String, val prescribingStatus: Int?, val form: Form, val recordedForm: String) {
-  val selectable = prescribingStatus == 1
-}
+private data class Generic(val name: String, val form: Form, val recordedForm: String)
 private data class Product(val generic: String, val name: String)
 private data class Pack(val generic: String, val size: String?)
 
@@ -58,7 +56,6 @@ private class Selection(private val release: Release) {
   private val productTally = Tally("Products")
   private val packTally = Tally("Packs")
   private val soldProductTally = Tally("Products with a pack")
-  private val genericNameTally = Tally("Names of generics with a pack")
 
   private val lookups = Lookups(release)
   private val generics = generics()
@@ -67,7 +64,7 @@ private class Selection(private val release: Release) {
 
   val report = CatalogueReport(
     entries(),
-    listOf(genericTally, productTally, packTally, soldProductTally, genericNameTally),
+    listOf(genericTally, productTally, packTally, soldProductTally),
   )
 
   private fun entries(): SortedMap<Presentation, Listing> {
@@ -75,15 +72,12 @@ private class Selection(private val release: Release) {
     val sold = products.filterKeys { id ->
       soldProductTally.tallyAndAdmit(if (id in packsByProduct) null else "without a surviving pack")
     }
-    sold.values.map { it.generic }.distinct().map(generics::getValue).forEach { generic ->
-      genericNameTally.tallyAndAdmit(if (generic.selectable) null else "withheld by prescribing status ${generic.prescribingStatus}")
-    }
     val entries = sortedMapOf<Presentation, Listing>(
       compareBy(Presentation::name, Presentation::strength, Presentation::form),
     )
     sold.forEach { (id, product) ->
       val generic = generics.getValue(product.generic)
-      names(product, generic).forEach { name ->
+      listOf(generic.name, product.name).distinctBy(String::lowercase).forEach { name ->
         val listing = entries.getOrPut(presentation(name, generic.form)) { Listing() }
         listing.packSizes += packsByProduct.getValue(id).mapNotNull(Pack::size)
         listing.recordedForms += generic.recordedForm
@@ -91,11 +85,6 @@ private class Selection(private val release: Release) {
     }
     return entries
   }
-
-  private fun names(product: Product, generic: Generic) = listOfNotNull(
-    generic.name.takeIf { generic.selectable },
-    product.name.takeUnless { it.equals(generic.name, ignoreCase = true) },
-  )
 
   private fun generics(): Map<String, Generic> {
     val medicines = mutableMapOf<String, Row>()
@@ -115,7 +104,6 @@ private class Selection(private val release: Release) {
       val dose = lookups.units[row["UDFS_UOMCD"]]?.lowercase()
       Generic(
         name = row.getValue("NM"),
-        prescribingStatus = row.code("PRES_STATCD"),
         form = form(labels.singleOrNull(), handling, dose, routes[id].orEmpty()),
         recordedForm = "${labels.joinToString(" + ").ifEmpty { "no form" }} (${handling ?: dose ?: "no unit"})",
       )
