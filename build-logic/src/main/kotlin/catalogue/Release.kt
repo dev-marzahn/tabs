@@ -61,7 +61,7 @@ internal class Release(private val directory: File) {
                 val key = xml.localName
                 fields[key] = xml.elementText.trim()
               }
-              if (fields["INVALID"]?.toIntOrNull() != 1) accept(path, fields)
+              accept(path, fields)
             } else {
               stack += xml.localName
             }

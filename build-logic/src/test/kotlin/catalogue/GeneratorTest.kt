@@ -24,7 +24,21 @@ class GeneratorTest {
       weekly.writeTo(zip)
     }
     val output = dir.resolve("catalogue.tsv")
-    generateCatalogue(archive, output)
+    val report = generateCatalogue(archive, output)
+    assertEquals(
+      listOf(
+        "With a separate strength: 3",
+        "With pack sizes: 3",
+        "Forms: Tablet 2, Capsule 1, Liquid 1",
+        "dm+d forms (units) listed as Other: ",
+        "Generics: 3 kept, 1 invalid, 1 not available",
+        "Products: 6 kept, 1 invalid, 2 of a dropped generic, 1 with availability restriction 2, 1 with licensing authority 2",
+        "Packs: 5 kept, 1 discontinued, 1 invalid, 1 of a dropped generic pack, 5 of a dropped product, 1 of another generic",
+        "Products with a pack: 5 kept, 1 without a surviving pack",
+        "Names of generics with a pack: 2 kept, 1 withheld by prescribing status 9",
+      ),
+      report.lines(),
+    )
     assertEquals(
       listOf(
         "Arlune 5mg / Zorala 7mg capsules\t\tCapsule",
@@ -39,16 +53,22 @@ class GeneratorTest {
   private data class Medicine(
     val name: String,
     val label: String,
-    val handling: String,
-    val dose: String = handling,
-    val route: String = "Oral",
-    val packUnit: String = handling,
+    val handling: String?,
+    val dose: String? = handling,
+    val routes: List<String> = listOf("Oral"),
+    val packUnit: String = handling ?: "ml",
   )
 
   private fun generateEntry(medicine: Medicine) = generateEntries(listOf(medicine)).single()
 
   private fun generateEntries(medicines: List<Medicine>) = withDirectory { directory ->
-    val archive = directory.resolve("release.zip")
+    val output = directory.resolve("catalogue.tsv")
+    generate(medicines, output)
+    output.readLines().map { it.split('\t') }
+  }
+
+  private fun generate(medicines: List<Medicine>, output: File): CatalogueReport {
+    val archive = output.resolveSibling("release.zip")
     ZipOutputStream(archive.outputStream()).use { zip ->
       fun xml(table: String, row: Medicine.(Int) -> String) {
         zip.putNextEntry(ZipEntry("f_${table}2_week.xml"))
@@ -58,18 +78,21 @@ class GeneratorTest {
       }
       xml("lookup") { id -> """
         <UNIT_OF_MEASURE>
-          <INFO><CD>${id}1</CD><DESC>$handling</DESC></INFO>
-          <INFO><CD>${id}2</CD><DESC>$dose</DESC></INFO>
+          ${handling?.let { "<INFO><CD>${id}1</CD><DESC>$it</DESC></INFO>" }.orEmpty()}
+          ${dose?.let { "<INFO><CD>${id}2</CD><DESC>$it</DESC></INFO>" }.orEmpty()}
           <INFO><CD>${id}3</CD><DESC>$packUnit</DESC></INFO>
         </UNIT_OF_MEASURE>
         <FORM><INFO><CD>${id}4</CD><DESC>$label</DESC></INFO></FORM>
-        <ROUTE><INFO><CD>${id}5</CD><DESC>$route</DESC></INFO></ROUTE>
+        <ROUTE>${routes.joinToString("") { "<INFO><CD>$id$it</CD><DESC>$it</DESC></INFO>" }}</ROUTE>
       """ }
       xml("vmp") { id -> """
         <VMPS><VMP><VPID>$id</VPID><NM>$name</NM><PRES_STATCD>1</PRES_STATCD>
-          <UNIT_DOSE_UOMCD>${id}1</UNIT_DOSE_UOMCD><UDFS_UOMCD>${id}2</UDFS_UOMCD></VMP></VMPS>
+          ${handling?.let { "<UNIT_DOSE_UOMCD>${id}1</UNIT_DOSE_UOMCD>" }.orEmpty()}
+          ${dose?.let { "<UDFS_UOMCD>${id}2</UDFS_UOMCD>" }.orEmpty()}</VMP></VMPS>
         <DRUG_FORM><DFORM><VPID>$id</VPID><FORMCD>${id}4</FORMCD></DFORM></DRUG_FORM>
-        <DRUG_ROUTE><DROUTE><VPID>$id</VPID><ROUTECD>${id}5</ROUTECD></DROUTE></DRUG_ROUTE>
+        <DRUG_ROUTE>
+          ${routes.joinToString("") { "<DROUTE><VPID>$id</VPID><ROUTECD>$id$it</ROUTECD></DROUTE>" }}
+        </DRUG_ROUTE>
       """ }
       xml("amp") { id -> """<AMPS><AMP><APID>${id}7</APID><VPID>$id</VPID><NM>$name</NM>
         <LIC_AUTHCD>1</LIC_AUTHCD><AVAIL_RESTRICTCD>1</AVAIL_RESTRICTCD></AMP></AMPS>""" }
@@ -77,15 +100,45 @@ class GeneratorTest {
         <QTYVAL>10</QTYVAL><QTY_UOMCD>${id}3</QTY_UOMCD></VMPP></VMPPS>""" }
       xml("ampp") { id -> "<AMPPS><AMPP><APID>${id}7</APID><VPPID>${id}8</VPPID></AMPP></AMPPS>" }
     }
-    val output = directory.resolve("catalogue.tsv")
-    generateCatalogue(archive, output)
-    output.readLines().map { it.split('\t') }
+    return generateCatalogue(archive, output)
   }
 
   @Test
-  fun tubeWeightStaysInTheName() {
-    val name = "Example cream 30g tube"
-    assertEquals(listOf(name, "", "Cream", "10 g"), generateEntry(Medicine(name, "Cream", "g")))
+  fun packWeightsStayInTheName() {
+    val names = listOf("Example cream 30g tube", "Example granules 7g sachets", "Example poultice 100g pouches")
+    val entries = generateEntries(names.map { Medicine(it, "Cream", null) })
+    assertEquals(names.map { it to "" }, entries.map { it[0] to it[1] })
+  }
+
+  @Test
+  fun aLiteralStrengthIsSeparatedInEveryForm() {
+    val strengths = mapOf(
+      "Alpha 500mg powder for solution for injection vials" to "500mg",
+      "Beta 1,000unit powder for solution for injection vials" to "1,000unit",
+      "Gamma 21mg/24hours transdermal patches" to "21mg/24hours",
+      "Iota 30million units/0.5ml solution for injection vials" to "30million units/0.5ml",
+      "Kappa 18million unit powder for solution for injection vials" to "18million unit",
+      "Lambda 150mmol/1.5litre infusion bags" to "150mmol/1.5litre",
+      "Mu 2800ppm toothpaste" to "2800ppm",
+      "Nu 2mg/application foam enema" to "2mg/application",
+      "Theta 1.5g suppositories" to "1.5g",
+      "Xi 500micrograms/actuation transdermal gel" to "500micrograms/actuation",
+    )
+    val entries = generateEntries(strengths.keys.map { Medicine(it, "Unlisted form", null) })
+    assertEquals(strengths.map { (name, strength) -> name.replace("$strength ", "") to strength }, entries.map { it[0] to it[1] })
+  }
+
+  @Test
+  fun theReportCountsTheRecordedFormsListedAsOther() = withDirectory { directory ->
+    val medicines = listOf(
+      Medicine("Alpha", "Ointment", null),
+      Medicine("Beta", "Ointment", null),
+      Medicine("Gamma", "Oral solution", "unit dose", "ml"),
+    )
+    assertEquals(
+      "dm+d forms (units) listed as Other: Ointment (no unit) 2, Oral solution (unit dose) 1",
+      generate(medicines, directory.resolve("catalogue.tsv")).lines().single { "listed as Other" in it },
+    )
   }
 
   @Test
@@ -97,9 +150,17 @@ class GeneratorTest {
   @Test
   fun handlingUnitsAndRoutesDistinguishSimilarPresentations() {
     val cases = mutableMapOf<Medicine, String>()
-    fun expect(expected: String, label: String, handling: String, dose: String = handling, route: String = "Oral") {
-      val name = "$label ($handling, $dose, $route)"
-      cases[Medicine(name, label, handling, dose, route)] = expected
+    fun expect(
+      expected: String,
+      label: String,
+      handling: String?,
+      dose: String? = handling,
+      route: String = "Oral",
+      otherRoutes: List<String> = emptyList(),
+    ) {
+      val routes = listOf(route) + otherRoutes
+      val name = "$label ($handling, $dose, $routes)"
+      cases[Medicine(name, label, handling, dose, routes)] = expected
     }
     expect("Sachet", "Oral solution", "sachet", "ml")
     expect("Drops", "Eye drops", "ml", route = "Ocular")
@@ -117,6 +178,27 @@ class GeneratorTest {
     expect("Tablet", "Muco-adhesive buccal tablet", "tablet", route = "Buccal")
     expect("Tablet", "Modified-release muco-adhesive buccal tablet", "tablet", route = "Buccal")
     expect("Sachet", "Modified-release granules", "sachet")
+    expect("Tablet", "Oral tablet", "tablet")
+    expect("Capsule", "Oral capsule", "capsule")
+    expect("Capsule", "Gastro-resistant capsule", "capsule", otherRoutes = listOf("Gastroenteral"))
+    expect("Other", "Vaginal capsule", "capsule", route = "Vaginal")
+    expect("Cream", "Cutaneous cream", null, route = "Cutaneous")
+    expect("Cream", "Nasal cream", null, route = "Nasal")
+    expect("Cream", "Rectal cream", null, route = "Rectal")
+    expect("Cream", "Transdermal cream", null, route = "Transdermal")
+    expect("Cream", "Vaginal cream", null, route = "Vaginal")
+    expect("Liquid", "Oral solution", null)
+    expect("Liquid", "Oral suspension", null)
+    expect("Liquid", "Oral liquid", null)
+    expect("Other", "Oral solution", "unit dose", "ml")
+    expect("Drops", "Modified-release drops", null, route = "Ocular")
+    expect("Injection", "Prolonged-release solution for injection", "vial", "ml", "Subcutaneous")
+    expect("Injection", "Prolonged-release suspension for injection", "vial", "ml", "Intramuscular")
+    expect("Sachet", "Oral granules", "sachet")
+    expect("Sachet", "Oral powder", "sachet")
+    expect("Sachet", "Gastro-resistant granules", "sachet")
+    expect("Sachet", "Effervescent granules", "sachet")
+    expect("Sachet", "Effervescent powder", "sachet")
 
     val entries = generateEntries(cases.keys.toList())
     assertEquals(cases.mapKeys { it.key.name }, entries.associate { it[0] to it[2] })
