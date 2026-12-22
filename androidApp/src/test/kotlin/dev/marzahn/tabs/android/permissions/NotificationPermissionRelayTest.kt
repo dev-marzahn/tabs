@@ -8,10 +8,14 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class NotificationPermissionRelayTest {
+  private val relay = NotificationPermissionRelay()
+  private val askedOn = mutableListOf<String>()
+
+  private fun bindScreen(name: String) =
+    TestLifecycleOwner().also { screen -> relay.bindTo(screen.lifecycle) { askedOn += name } }
 
   @Test
   fun resultArrivingWithNoListenerIsDeliveredWhenListenerAttaches() {
-    val relay = NotificationPermissionRelay()
     val results = mutableListOf<Boolean>()
 
     relay.deliverResult(false)
@@ -22,7 +26,6 @@ class NotificationPermissionRelayTest {
 
   @Test
   fun resultArrivingWithListenerDeliversImmediatelyWithoutBuffering() {
-    val relay = NotificationPermissionRelay()
     val firstResults = mutableListOf<Boolean>()
     val secondResults = mutableListOf<Boolean>()
 
@@ -35,11 +38,25 @@ class NotificationPermissionRelayTest {
   }
 
   @Test
+  fun resultHandedToARecreatedScreenBeforeItStartsIsKeptForTheListener() {
+    val results = mutableListOf<Boolean>()
+    val stopped = bindScreen("stopped")
+    stopped.moveTo(Lifecycle.State.CREATED)
+    stopped.moveTo(Lifecycle.State.DESTROYED)
+    val recreated = bindScreen("recreated")
+
+    relay.deliverResult(true)
+    recreated.moveTo(Lifecycle.State.RESUMED)
+    relay.setResultListener { results.add(it) }
+
+    assertEquals(listOf(true), results)
+  }
+
+  @Test
   fun stalePendingResultIsClearedOnNewRequest() {
-    val relay = NotificationPermissionRelay()
     val results = mutableListOf<Boolean>()
 
-    relay.bindLauncher { }
+    bindScreen("only").moveTo(Lifecycle.State.RESUMED)
     relay.deliverResult(true)
     assertTrue(relay.request())
     relay.setResultListener { results.add(it) }
@@ -48,61 +65,49 @@ class NotificationPermissionRelayTest {
   }
 
   @Test
-  fun stalePendingResultIsClearedWhenNewLauncherBinds() {
-    val relay = NotificationPermissionRelay()
+  fun stalePendingResultIsClearedWhenNewScreenBinds() {
     val results = mutableListOf<Boolean>()
 
     relay.deliverResult(true)
-    relay.bindLauncher { }
+    bindScreen("new")
     relay.setResultListener { results.add(it) }
 
     assertEquals(emptyList(), results)
   }
 
   @Test
-  fun unbindingOlderLauncherDoesNotClearNewerLauncher() {
-    val relay = NotificationPermissionRelay()
-    var firstCalls = 0
-    var secondCalls = 0
-    val firstLauncher: () -> Unit = { firstCalls++ }
-    val secondLauncher: () -> Unit = { secondCalls++ }
+  fun theFirstScreenAsksAgainOnceASecondOneOverItCloses() {
+    val first = bindScreen("first")
+    first.moveTo(Lifecycle.State.RESUMED)
+    first.moveTo(Lifecycle.State.CREATED)
+    val second = bindScreen("second")
+    second.moveTo(Lifecycle.State.RESUMED)
 
-    relay.bindLauncher(firstLauncher)
-    relay.bindLauncher(secondLauncher)
-    relay.unbindLauncher(firstLauncher)
+    first.moveTo(Lifecycle.State.RESUMED)
+    second.moveTo(Lifecycle.State.DESTROYED)
 
     assertTrue(relay.request())
-    assertEquals(0, firstCalls)
-    assertEquals(1, secondCalls)
+    assertEquals(listOf("first"), askedOn)
   }
 
   @Test
-  fun bindToLifecyclePreservesNewerLauncherAcrossActivityRecreation() {
-    val relay = NotificationPermissionRelay()
-    val oldOwner = TestLifecycleOwner()
-    val newOwner = TestLifecycleOwner()
-    var oldCalls = 0
-    var newCalls = 0
-
-    relay.bindTo(oldOwner.lifecycle) { oldCalls++ }
-    oldOwner.moveTo(Lifecycle.State.CREATED)
-    relay.bindTo(newOwner.lifecycle) { newCalls++ }
-    newOwner.moveTo(Lifecycle.State.CREATED)
-
-    oldOwner.moveTo(Lifecycle.State.DESTROYED)
+  fun aRecreatedScreenAsksUntilItCloses() {
+    val old = bindScreen("old")
+    old.moveTo(Lifecycle.State.RESUMED)
+    old.moveTo(Lifecycle.State.CREATED)
+    val recreated = bindScreen("recreated")
+    recreated.moveTo(Lifecycle.State.RESUMED)
+    old.moveTo(Lifecycle.State.DESTROYED)
 
     assertTrue(relay.request())
-    assertEquals(0, oldCalls)
-    assertEquals(1, newCalls)
+    assertEquals(listOf("recreated"), askedOn)
 
-    newOwner.moveTo(Lifecycle.State.DESTROYED)
+    recreated.moveTo(Lifecycle.State.DESTROYED)
     assertFalse(relay.request())
   }
 
   @Test
-  fun requestWithoutBoundLauncherReturnsFalse() {
-    val relay = NotificationPermissionRelay()
-
+  fun requestWithoutBoundScreenReturnsFalse() {
     assertFalse(relay.request())
   }
 }

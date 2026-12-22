@@ -1,34 +1,16 @@
 package dev.marzahn.tabs.android.permissions
 
-import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
+import dev.marzahn.tabs.android.LatestStarted
 
 class NotificationPermissionRelay {
-  private var launcher: (() -> Unit)? = null
+  private val launchers = LatestStarted<() -> Unit>()
   private var listener: ((Boolean) -> Unit)? = null
   private var pendingResult: Boolean? = null
 
   fun bindTo(lifecycle: Lifecycle, launcher: () -> Unit) {
-    bindLauncher(launcher)
-    lifecycle.addObserver(
-      object : DefaultLifecycleObserver {
-        override fun onDestroy(owner: LifecycleOwner) {
-          unbindLauncher(launcher)
-        }
-      },
-    )
-  }
-
-  fun bindLauncher(launcher: () -> Unit) {
-    this.launcher = launcher
     pendingResult = null
-  }
-
-  fun unbindLauncher(launcher: () -> Unit) {
-    if (this.launcher === launcher) {
-      this.launcher = null
-    }
+    launchers.follow(lifecycle, launcher)
   }
 
   fun setResultListener(listener: ((Boolean) -> Unit)?) {
@@ -44,7 +26,7 @@ class NotificationPermissionRelay {
 
   fun request(): Boolean {
     pendingResult = null
-    val activeLauncher = launcher ?: return false
+    val activeLauncher = launchers.current.value ?: return false
     activeLauncher()
     return true
   }
