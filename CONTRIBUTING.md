@@ -56,7 +56,9 @@ Use Room with the bundled SQLite driver in `sharedLogic`.
 - For each change to what stored data can hold or mean, raise `TABS_DATABASE_VERSION` and add a migration. This includes a new form or day pattern: if the tables stay the same, leave the migration empty. Without a new version, an older Tabs can call a newer [backup file](GLOSSARY.md#backups) damaged instead of saying that it comes from a newer Tabs.
 - Keep the schemas that `tabs.room` exports to `sharedLogic/schemas/` and test each migration. Never remove a migration or use `fallbackToDestructiveMigration`: older backup files go through the same migrations as an app update.
 - Store what a backup file must carry in the database, because the file holds a copy of it. Keep settings and Reminder state outside the database.
+- Give a new table a numeric `id` primary key, because `RecordPageDao` and `RestoreBackupTest` order rows by it.
 - For a new table, add its records to `RecordPageDao` and to the check in `DatabaseCopy.kt` that reads every record, so that Tabs refuses a backup file with an unreadable one.
+- You don't need restore code for a new table: `replaceEveryRow` in `DatabaseReplacement.kt` replaces the rows of every table it finds in the database. It skips names that start with `sqlite_` or `room_`, so don't use those. Add a record to `recordEveryKindOfRecord` in `BackupHarness.kt`, because `RestoreBackupTest` fails if a table is empty.
 - Don't regenerate the files in `sharedLogic/src/jvmTest/resources/backup/`. `EarlierBackupFilesTest` uses them to check that older backup files still open with every record.
 - Wrap multi-row writes in a single transaction so a crash cannot leave a partial update.
 - Store each Amount as an exact value. Don't use floating point or calculate, suggest or change an Amount for the user.
@@ -74,6 +76,21 @@ Use `AlarmManager.setAlarmClock()` with `SCHEDULE_EXACT_ALARM` for Reminders tha
 - On first run, request `POST_NOTIFICATIONS` on Android 13+ and “Alarms & reminders” access where required. If the user denies exact alarms, explain the delay and use inexact alarms.
 - Reschedule after a reboot, an app update, a time or time-zone change, or a grant of exact-alarm access.
 - Test on the emulator by advancing the clock and checking that Reminders fire in Doze.
+
+### Reminders and restoring a backup
+
+`BackupFiles.restore` replaces all records through `ReminderCoordinator.resetAfter`, which then clears every notification and the stored Reminder state and sets the Reminders for the restored data. A `RestoreMark` stored with the Reminder state holds the restore's number and the reset step still to do. If Tabs stops during a restore, the next start, alarm or Reminder action does what is left.
+
+When you change the Reminder code:
+
+- Run each new entry point of `ReminderCoordinator` through `handle`. It waits while a restore replaces the data and finishes a cut-off reset before your work runs. Keep the `reschedule()` call in `TabsApplication`, which does this at every start.
+- Send each new notification action through `handleTapOn` with the `ShownReminder` it belongs to. Every action carries the number of the last restore when its Reminder was shown. If that number differs from the mark's, the action must record nothing, because the Doses it answers may be from replaced data.
+- To record an Intake from a Reminder, hold `answering` until the Intake is saved, as `answerAll` does. A restore waits for that lock, so the answer can't end up in the restored data. Save after `handleTapOn` returns: saving reschedules, which needs the lock that `handle` holds.
+- End the reset only in `saveAndSchedule`, after the next alarm is set. Let a failure to set it leave `handle`, so that the step stays for the next try and `RemindersAfterRestore` reports that the Reminders aren't set.
+- Save the mark with `saveDurably` before the data is replaced and after old Reminders are cleared. It returns once the mark and the Reminder state are on disk. `writeMark` and `writeAll` don't wait for the disk, so a stop can lose what they wrote.
+- If a restore fails, put the earlier mark back and keep the Reminder state, so that snoozed Reminders and held alarms and actions still work.
+
+`ReminderRestoreTest` covers held alarms and actions, and failed and cut-off restores. `RestoreInstrumentedTest` checks the notifications, the next alarm and a real **Take** action on a device.
 
 ## Privacy and logging
 
