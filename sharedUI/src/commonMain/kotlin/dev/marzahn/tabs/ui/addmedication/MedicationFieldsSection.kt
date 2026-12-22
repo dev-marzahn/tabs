@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_error_form
 import dev.marzahn.tabs.ui.resources.add_medication_error_name

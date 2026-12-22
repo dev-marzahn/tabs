@@ -1,0 +1,8 @@
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_backup_section">Backup</string>
+    <string name="settings_save_backup">Save a backup</string>
+    <string name="settings_save_backup_body">Everything in Tabs, in one file you keep</string>
+    <string name="settings_nothing_to_save">Nothing to save yet. Add a medication first.</string>
+    <string name="settings_error">Tabs couldn't read your medications. Close Tabs and open it again.</string>
+</resources>

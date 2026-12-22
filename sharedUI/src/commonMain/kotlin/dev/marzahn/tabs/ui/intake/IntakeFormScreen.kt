@@ -14,12 +14,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,7 +26,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -40,11 +36,11 @@ import dev.marzahn.tabs.ui.addmedication.AmountFraction
 import dev.marzahn.tabs.ui.common.FormSaveBar
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.FormTopBar
+import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.home.formatAmountWithUnit
 import dev.marzahn.tabs.ui.resources.Res
-import dev.marzahn.tabs.ui.resources.ic_addmed_close
 import dev.marzahn.tabs.ui.resources.ic_addmed_delete
 import dev.marzahn.tabs.ui.resources.intake_close
 import dev.marzahn.tabs.ui.resources.intake_discard_body
@@ -144,20 +140,16 @@ private fun IntakeFormContent(
   actions: IntakeFormActions,
   modifier: Modifier = Modifier,
 ) {
-  val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
   val form = state as? IntakeUiState.Form
-  Scaffold(
-    modifier = modifier
-      .fillMaxSize()
-      .nestedScroll(scrollBehavior.nestedScrollConnection),
-    snackbarHost = { SnackbarHost(snackbarHostState) },
-    topBar = {
+  PinnedBarScaffold(
+    snackbarHostState = snackbarHostState,
+    modifier = modifier,
+    topBar = { scrollBehavior ->
       FormTopBar(
         title = stringResource(
           if (isEditRoute) Res.string.intake_edit_title else Res.string.intake_log_title,
         ),
         scrollBehavior = scrollBehavior,
-        navigationIcon = Res.drawable.ic_addmed_close,
         navigationContentDescription = stringResource(Res.string.intake_close),
         navigationEnabled = form?.isSaving != true,
         onNavigate = actions.onClose,
@@ -168,6 +160,7 @@ private fun IntakeFormContent(
         FormSaveBar(
           label = stringResource(Res.string.intake_save),
           enabled = !form.isSaving,
+          isWorking = false,
           onSave = actions.onSave,
         )
       }

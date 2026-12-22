@@ -1,6 +1,6 @@
 # Tabs
 
-Tabs reminds you to take your medication and keeps a log of what you took. It has no ads, no account and no network access. Your data stays on your phone, apart from Android's own device backup.
+Tabs reminds you to take your medication and keeps a log of what you took. It has no ads, no account and no network access. Your data stays on your phone, apart from Android's own device backup and the backup files you save.
 
 Tabs is for Android 8 and later.
 
@@ -16,6 +16,13 @@ Download a [signed APK](CONTRIBUTING.md#ci-and-publication) and open it on your 
 2. On **Today**, tap **Add medication**. Enter the name and select a result or use the name as typed.
 3. Check the form and unit. Choose **On a schedule**, set the time and amount, choose the days and tap **Save**.
 4. On the reminder notification, tap **Take** to log a dose you took, **Snooze** to postpone the reminder, or **Skip** to record that you skipped it. For several doses due together, the options are **Take all**, **Snooze** and **Skip all**.
+
+## Backup files
+
+A backup file holds your medications, their schedules and your history. To save one, tap the gear on **Today**, then **Save a backup**. Choose **With a password** or **No password**, tap **Choose where to save** and pick a place. You need at least one medication in Tabs.
+
+- With a password, the file is encrypted. Use at least 8 characters and type it twice. Tabs doesn't keep the password and can't recover it. If you lose it, the file can't be opened.
+- Without a password, anyone who has the file can read it.
 
 ## License
 

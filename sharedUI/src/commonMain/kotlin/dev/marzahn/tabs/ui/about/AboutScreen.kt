@@ -14,18 +14,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.LinkAnnotation
@@ -33,7 +29,9 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
+import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.ScreenTopBar
+import dev.marzahn.tabs.ui.common.SectionTitle
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.about_app_licence
 import dev.marzahn.tabs.ui.resources.about_app_name
@@ -56,14 +54,13 @@ private const val LICENCE_URL = "https://www.nationalarchives.gov.uk/doc/open-go
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun AboutScreen(version: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
-  val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
   val snackbar = remember { SnackbarHostState() }
   val spacing = TabsTheme.spacing
-  Scaffold(
-    modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+  PinnedBarScaffold(
+    snackbarHostState = snackbar,
+    topBar = { ScreenTopBar(Res.string.about_title, onBack, it) },
+    modifier = modifier,
     contentWindowInsets = WindowInsets.safeDrawing,
-    topBar = { ScreenTopBar(Res.string.about_title, onBack, scrollBehavior) },
-    snackbarHost = { SnackbarHost(snackbar) },
   ) { padding ->
     Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
       Column(
@@ -97,11 +94,7 @@ internal fun AboutScreen(version: String, onBack: () -> Unit, modifier: Modifier
 private fun LicenceGroup(title: StringResource, content: @Composable () -> Unit) {
   val spacing = TabsTheme.spacing
   Column(Modifier.padding(top = spacing.extraLarge), verticalArrangement = Arrangement.spacedBy(spacing.small)) {
-    Text(
-      stringResource(title),
-      color = MaterialTheme.colorScheme.primary,
-      style = MaterialTheme.typography.titleSmall,
-    )
+    SectionTitle(stringResource(title))
     Surface(color = TabsTheme.colors.rowContainer, shape = MaterialTheme.shapes.largeIncreased) {
       Column(
         modifier = Modifier.fillMaxWidth().padding(spacing.large),
