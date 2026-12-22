@@ -76,11 +76,15 @@ private fun SaveBackupViewModel.actions() = SaveBackupActions(
 internal fun SaveBackupScreen(viewModel: SaveBackupViewModel, modifier: Modifier = Modifier) {
   val form by viewModel.form.collectAsStateWithLifecycle()
   val save by viewModel.save.collectAsStateWithLifecycle()
+  val saveBeforeStop by viewModel.saveBeforeStop.collectAsStateWithLifecycle()
   val isLocked = save is BackupSave.InProgress || save is BackupSave.Saved
   val actions = remember(viewModel) { viewModel.actions() }
   val snackbarHostState = remember { SnackbarHostState() }
 
   SaveEffect(save, onSucceed = viewModel::close)
+  saveBeforeStop?.let {
+    BackupSaveSnackbarEffect(it, snackbarHostState, onAcknowledge = viewModel::acknowledgeResult)
+  }
   if (form.isPickerMissing) {
     PassingSnackbarEffect(
       message = stringResource(Res.string.backup_no_file_picker),
@@ -109,7 +113,7 @@ internal fun SaveBackupScreen(viewModel: SaveBackupViewModel, modifier: Modifier
     bottomBar = {
       FormSaveBar(
         label = stringResource(if (isLocked) Res.string.backup_saving else Res.string.backup_choose_place),
-        enabled = !isLocked,
+        enabled = !isLocked && !save.isBusy,
         isWorking = isLocked,
         onSave = actions.onChooseWhereToSave,
       )
@@ -123,17 +127,20 @@ internal fun SaveBackupScreen(viewModel: SaveBackupViewModel, modifier: Modifier
   val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
   val failure = save as? BackupSave.NotSaved
   if (failure != null && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)) {
-    NotSavedDialog(failure, onCancel = viewModel::dismissFailure, onChooseAnother = viewModel::chooseAnotherPlace)
+    NotSavedDialog(failure, onCancel = viewModel::acknowledgeResult, onChooseAnother = viewModel::chooseAnotherPlace)
   }
 }
 
 @Composable
-private fun SaveEffect(save: BackupSave, onSucceed: () -> Unit) {
+private fun SaveEffect(save: BackupSave.SinceStart, onSucceed: () -> Unit) {
   val announce = rememberScreenReaderAnnouncer()
   val savingText = stringResource(Res.string.backup_saving)
   SideEffect(save) {
     when (save) {
-      BackupSave.None, is BackupSave.NotSaved -> Unit
+      BackupSave.None,
+      BackupSave.CleaningUpAfterStop,
+      is BackupSave.NotSaved,
+      -> Unit
       is BackupSave.InProgress -> announce(savingText)
       is BackupSave.Saved -> onSucceed()
     }
@@ -209,7 +216,7 @@ private fun NotSavedDialog(failure: BackupSave.NotSaved, onCancel: () -> Unit, o
   AlertDialog(
     onDismissRequest = onCancel,
     title = { Text(stringResource(Res.string.backup_not_saved_title)) },
-    text = { Text(failedSaveExplanation(failure)) },
+    text = { Text(failedSaveExplanation(failure.remains)) },
     confirmButton = {
       TextButton(onClick = onChooseAnother) { Text(stringResource(Res.string.backup_not_saved_choose_another)) }
     },

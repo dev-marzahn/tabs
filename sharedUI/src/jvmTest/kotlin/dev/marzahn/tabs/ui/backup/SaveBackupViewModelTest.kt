@@ -1,7 +1,6 @@
 package dev.marzahn.tabs.ui.backup
 
 import androidx.lifecycle.ViewModelStore
-import dev.marzahn.tabs.ui.test.FakeClock
 import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.navigation.SaveBackup
 import dev.marzahn.tabs.ui.navigation.Settings
@@ -16,21 +15,20 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlin.time.Instant
 
 private const val PASSWORD = "correct horse"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SaveBackupViewModelTest {
   private val dispatcher = StandardTestDispatcher()
-  private val picker = FakeFilePicker()
+  private val harness = BackupSaveHarness(dispatcher)
+  private val picker = harness.picker
   private val files = FakeBackupFiles()
   private val navigator = TabsNavigator().apply { attach(mutableListOf(Home, Settings, SaveBackup)) }
 
@@ -109,12 +107,12 @@ class SaveBackupViewModelTest {
 
   @Test
   fun aSaveGoesOnAfterItsFormIsGoneAndAFormOpenedMeanwhileCanTryAgainWithTheSamePassword() = runTest(dispatcher) {
-    val saver = BackupSaver(files)
+    val saver = harness.saver(files)
     val firstForm = ViewModelStore()
     val viewModel = createViewModel(saver).also { firstForm.put("form", it) }
     viewModel.enterPassword(PASSWORD)
     files.gate = CompletableDeferred()
-    files.failAt = FailAt.Writing
+    files.failAt = SaveStep.Writing
     viewModel.chooseAndSaveTo(FakeDestination())
 
     firstForm.clear()
@@ -137,10 +135,10 @@ class SaveBackupViewModelTest {
 
   @Test
   fun aFormOpenedWithAnEarlierFailureStillToBeClosedLeavesItAndFollowsOnlyItsOwnSave() = runTest(dispatcher) {
-    val saver = BackupSaver(files)
+    val saver = harness.saver(files)
     val earlierForm = createViewModel(saver)
     earlierForm.selectChoice(PasswordChoice.NoPassword)
-    files.failAt = FailAt.Writing
+    files.failAt = SaveStep.Writing
     earlierForm.chooseAndSaveTo(FakeDestination())
     val failure = assertIs<BackupSave.NotSaved>(saver.save.value)
 
@@ -153,17 +151,11 @@ class SaveBackupViewModelTest {
     viewModel.chooseAndSaveTo(FakeDestination())
     assertEquals<BackupSave>(failure, viewModel.save.value)
 
-    viewModel.dismissFailure()
+    viewModel.acknowledgeResult()
     assertEquals(BackupSave.None, saver.save.value)
   }
 
-  private fun createViewModel(saver: BackupSaver = BackupSaver(files)) = SaveBackupViewModel(
-    clock = FakeClock(Instant.parse("2026-12-14T12:00:00Z")),
-    timeZoneProvider = { TimeZone.UTC },
-    filePicker = picker,
-    saver = saver,
-    navigator = navigator,
-  )
+  private fun createViewModel(saver: BackupSaver = harness.saver(files)) = harness.form(saver, navigator)
 
   context(scope: TestScope)
   private fun SaveBackupViewModel.chooseAndSaveTo(destination: FakeDestination) {
