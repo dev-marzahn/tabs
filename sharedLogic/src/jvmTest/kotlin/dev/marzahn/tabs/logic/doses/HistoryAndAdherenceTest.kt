@@ -1,6 +1,5 @@
 package dev.marzahn.tabs.logic.doses
 
-import dev.marzahn.tabs.logic.database.RoomTransactionRunner
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.DoseState
@@ -8,15 +7,7 @@ import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
-import dev.marzahn.tabs.logic.repository.IntakeRepository
-import dev.marzahn.tabs.logic.repository.MedicationRepository
-import dev.marzahn.tabs.logic.repository.ScheduleRepository
-import dev.marzahn.tabs.logic.repository.ScheduleVersioning
-import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
-import dev.marzahn.tabs.logic.test.FakeClock
-import dev.marzahn.tabs.logic.test.FakeReminderScheduler
-import dev.marzahn.tabs.logic.test.createInMemoryTabsDatabase
-import kotlinx.coroutines.runBlocking
+import dev.marzahn.tabs.logic.test.withLogicFixture
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -31,39 +22,8 @@ import kotlin.time.Instant
 class HistoryAndAdherenceTest {
   private val utc = TimeZone.UTC
 
-  private fun withFixture(
-    now: Instant = Instant.parse("2026-05-01T06:00:00Z"),
-    block: suspend Fixture.() -> Unit,
-  ) = runBlocking {
-    val db = createInMemoryTabsDatabase()
-    try {
-      val clock = FakeClock(now)
-      val scheduler = FakeReminderScheduler()
-      val timeZoneProvider = TimeZoneProvider { utc }
-      val tx = RoomTransactionRunner(db)
-      val versioning = ScheduleVersioning(db.scheduleDao())
-      val schedules = ScheduleRepository(
-        db.scheduleDao(),
-        versioning,
-        db.medicationDao(),
-        tx,
-        scheduler,
-        clock,
-        timeZoneProvider,
-      )
-      val medications = MedicationRepository(db.medicationDao(), versioning, db.intakeDao(), tx, scheduler, clock)
-      val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
-      val unscheduled = UnscheduledIntakeRepository(db.intakeDao(), db.medicationDao(), tx, clock, timeZoneProvider)
-      val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
-      val history = History(doses, medications, schedules, intakes, unscheduled, clock, timeZoneProvider)
-      Fixture(clock, medications, schedules, intakes, unscheduled, doses, history).block()
-    } finally {
-      db.close()
-    }
-  }
-
   @Test
-  fun earliestDateReturnsNullWhenEmptyAndTracksFirstDoseOrUnscheduledIntake() = withFixture(
+  fun earliestDateReturnsNullWhenEmptyAndTracksFirstDoseOrUnscheduledIntake() = withLogicFixture(
     now = Instant.parse("2026-05-10T10:00:00Z"),
   ) {
     assertNull(history.earliestDate(utc))
@@ -85,7 +45,7 @@ class HistoryAndAdherenceTest {
   }
 
   @Test
-  fun adherenceCountsTakenOutOfTakenSkippedMissedExcludesDueUpcomingArchivedAndAsNeeded() = withFixture(
+  fun adherenceCountsTakenOutOfTakenSkippedMissedExcludesDueUpcomingArchivedAndAsNeeded() = withLogicFixture(
     now = Instant.parse("2026-05-01T06:00:00Z"),
   ) {
     val examplin = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
@@ -150,7 +110,7 @@ class HistoryAndAdherenceTest {
   }
 
   @Test
-  fun adherenceCountsAcrossScheduleEditInsidePeriod() = withFixture(
+  fun adherenceCountsAcrossScheduleEditInsidePeriod() = withLogicFixture(
     now = Instant.parse("2026-05-01T06:00:00Z"),
   ) {
     val examplin = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
@@ -196,7 +156,7 @@ class HistoryAndAdherenceTest {
   }
 
   @Test
-  fun adherenceExcludesArchivedMedicationAndCountsRestoredMedicationInsidePeriod() = withFixture(
+  fun adherenceExcludesArchivedMedicationAndCountsRestoredMedicationInsidePeriod() = withLogicFixture(
     now = Instant.parse("2026-05-01T06:00:00Z"),
   ) {
     val archived = medications.add(Medication(name = "ArchivedMed", form = MedicationForm.Tablet, unit = "tablet"))
@@ -240,7 +200,7 @@ class HistoryAndAdherenceTest {
   }
 
   @Test
-  fun adherenceIgnoresExtraUnscheduledIntakeOfScheduledMedication() = withFixture(
+  fun adherenceIgnoresExtraUnscheduledIntakeOfScheduledMedication() = withLogicFixture(
     now = Instant.parse("2026-05-01T06:00:00Z"),
   ) {
     val examplin = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
@@ -266,7 +226,7 @@ class HistoryAndAdherenceTest {
   }
 
   @Test
-  fun adherenceReportsZeroCountableWhenOnlyUpcomingOrDueDosesExist() = withFixture(
+  fun adherenceReportsZeroCountableWhenOnlyUpcomingOrDueDosesExist() = withLogicFixture(
     now = Instant.parse("2026-05-10T07:00:00Z"),
   ) {
     val med = medications.add(Medication(name = "Fresh", form = MedicationForm.Tablet, unit = "tablet"))
@@ -287,14 +247,4 @@ class HistoryAndAdherenceTest {
     assertEquals(0, stats.countable)
     assertTrue(history.dayLog(LocalDate(2026, 5, 10), utc).doses.size == 1)
   }
-
-  private class Fixture(
-    val clock: FakeClock,
-    val medications: MedicationRepository,
-    val schedules: ScheduleRepository,
-    val intakes: IntakeRepository,
-    val unscheduled: UnscheduledIntakeRepository,
-    val doses: Doses,
-    val history: History,
-  )
 }

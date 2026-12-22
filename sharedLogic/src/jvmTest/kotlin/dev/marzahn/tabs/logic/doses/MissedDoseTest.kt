@@ -1,6 +1,5 @@
 package dev.marzahn.tabs.logic.doses
 
-import dev.marzahn.tabs.logic.database.RoomTransactionRunner
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.DoseRef
@@ -9,14 +8,7 @@ import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
-import dev.marzahn.tabs.logic.repository.IntakeRepository
-import dev.marzahn.tabs.logic.repository.MedicationRepository
-import dev.marzahn.tabs.logic.repository.ScheduleRepository
-import dev.marzahn.tabs.logic.repository.ScheduleVersioning
-import dev.marzahn.tabs.logic.test.FakeClock
-import dev.marzahn.tabs.logic.test.FakeReminderScheduler
-import dev.marzahn.tabs.logic.test.createInMemoryTabsDatabase
-import kotlinx.coroutines.runBlocking
+import dev.marzahn.tabs.logic.test.withLogicFixture
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -31,38 +23,8 @@ import kotlin.time.Instant
 class MissedDoseTest {
   private val utc = TimeZone.UTC
 
-  private fun withFixture(
-    now: Instant = Instant.parse("2026-05-01T06:00:00Z"),
-    timeZone: TimeZone = utc,
-    block: suspend Fixture.() -> Unit,
-  ) = runBlocking {
-    val db = createInMemoryTabsDatabase()
-    try {
-      val clock = FakeClock(now)
-      val scheduler = FakeReminderScheduler()
-      val timeZoneProvider = TimeZoneProvider { timeZone }
-      val tx = RoomTransactionRunner(db)
-      val versioning = ScheduleVersioning(db.scheduleDao())
-      val schedules = ScheduleRepository(
-        db.scheduleDao(),
-        versioning,
-        db.medicationDao(),
-        tx,
-        scheduler,
-        clock,
-        timeZoneProvider,
-      )
-      val medications = MedicationRepository(db.medicationDao(), versioning, db.intakeDao(), tx, scheduler, clock)
-      val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
-      val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
-      Fixture(clock, scheduler, medications, schedules, intakes, doses).block()
-    } finally {
-      db.close()
-    }
-  }
-
   @Test
-  fun onceADayDoseBecomesMissedAtMidnightForEveryDayPattern() = withFixture(
+  fun onceADayDoseBecomesMissedAtMidnightForEveryDayPattern() = withLogicFixture(
     now = Instant.parse("2026-05-01T06:00:00Z"),
   ) {
     val patterns = listOf(
@@ -92,7 +54,7 @@ class MissedDoseTest {
   }
 
   @Test
-  fun severalTimesADayDoseBecomesMissedAtNextDoseSameDayAndNextDay() = withFixture(
+  fun severalTimesADayDoseBecomesMissedAtNextDoseSameDayAndNextDay() = withLogicFixture(
     now = Instant.parse("2026-05-01T06:00:00Z"),
   ) {
     val med = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
@@ -120,7 +82,7 @@ class MissedDoseTest {
   }
 
   @Test
-  fun severalTimesADayLastDoseCapsAtEndOfNextDayWhenNextDayHasNoDoses() = withFixture(
+  fun severalTimesADayLastDoseCapsAtEndOfNextDayWhenNextDayHasNoDoses() = withLogicFixture(
     now = Instant.parse("2026-05-01T06:00:00Z"),
   ) {
     val everyTwo = medications.add(Medication(name = "EveryTwo", form = MedicationForm.Tablet, unit = "tablet"))
@@ -165,7 +127,7 @@ class MissedDoseTest {
   }
 
   @Test
-  fun missedDoseCanBeMarkedTakenAtEarlierRealTimeAndClearedBackToMissed() = withFixture(
+  fun missedDoseCanBeMarkedTakenAtEarlierRealTimeAndClearedBackToMissed() = withLogicFixture(
     now = Instant.parse("2026-05-01T06:00:00Z"),
   ) {
     val med = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
@@ -209,7 +171,7 @@ class MissedDoseTest {
   }
 
   @Test
-  fun recordTakenForDoseRefusesPreDoseDayWrongMedicationAndWrongAmount() = withFixture(
+  fun recordTakenForDoseRefusesPreDoseDayWrongMedicationAndWrongAmount() = withLogicFixture(
     now = Instant.parse("2026-05-01T06:00:00Z"),
   ) {
     val medA = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
@@ -251,7 +213,7 @@ class MissedDoseTest {
   }
 
   @Test
-  fun recordRefusesPreDoseDayFutureTimeWrongMedicationAndUnknownSchedule() = withFixture(
+  fun recordRefusesPreDoseDayFutureTimeWrongMedicationAndUnknownSchedule() = withLogicFixture(
     now = Instant.parse("2026-05-01T06:00:00Z"),
   ) {
     val medA = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
@@ -313,7 +275,7 @@ class MissedDoseTest {
   }
 
   @Test
-  fun stillDueBeforeAndNextMissedAtTrackYesterdayDueDosesUntilMissedAt() = withFixture(
+  fun stillDueBeforeAndNextMissedAtTrackYesterdayDueDosesUntilMissedAt() = withLogicFixture(
     now = Instant.parse("2026-05-01T06:00:00Z"),
   ) {
     val med = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
@@ -344,13 +306,4 @@ class MissedDoseTest {
     )
     assertNull(doses.nextMissedAt(from = Instant.parse("2026-05-01T07:00:00Z"), timeZone = utc))
   }
-
-  private class Fixture(
-    val clock: FakeClock,
-    val scheduler: FakeReminderScheduler,
-    val medications: MedicationRepository,
-    val schedules: ScheduleRepository,
-    val intakes: IntakeRepository,
-    val doses: Doses,
-  )
 }

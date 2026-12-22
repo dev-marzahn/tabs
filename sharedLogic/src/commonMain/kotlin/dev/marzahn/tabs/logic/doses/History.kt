@@ -72,19 +72,8 @@ class History(
       .filter { it <= today }
       .minOrNull()
     val intakesByRef = allIntakes.associateByDoseRef()
-    val allSchedules = source.loadSchedules()
-    val archiveCutoffs = archiveCutoffsByMedication(allSchedules)
-    val earliestDoseDate = allSchedules
-      .mapNotNull { (medication, schedule) ->
-        earliestVisibleDoseDate(
-          medication,
-          schedule,
-          today,
-          timeZone,
-          intakesByRef,
-          archiveCutoffs[medication.id].orEmpty(),
-        )
-      }
+    val earliestDoseDate = source.loadVersions()
+      .mapNotNull { version -> earliestVisibleDoseDate(version, today, timeZone, intakesByRef) }
       .minOrNull()
     return listOfNotNull(earliestIntakeDate, earliestDoseDate).minOrNull()
   }
@@ -116,16 +105,16 @@ class History(
     today: LocalDate,
     timeZone: TimeZone,
   ): LoadedAdherenceStatuses? {
-    val schedules = source.loadSchedules()
-    val eligibleMedications = schedules
-      .filter { (medication, _) -> !medication.isArchived && !medication.isAsNeeded }
-      .map { (medication, _) -> medication }
+    val versions = source.loadVersions()
+    val eligibleMedications = versions
+      .map { it.medication }
+      .filter { !it.isArchived && !it.isAsNeeded }
       .distinctBy { it.id }
       .sortedWith(compareBy<Medication> { it.name.lowercase() }.thenBy { it.id })
     if (eligibleMedications.isEmpty()) return null
 
     val eligibleIds = eligibleMedications.mapTo(mutableSetOf()) { it.id }
-    val eligibleSchedules = schedules.filter { (medication, _) -> medication.id in eligibleIds }
+    val eligibleVersions = versions.filter { it.medication.id in eligibleIds }
     val candidateDates = buildList {
       var cursor = startDate.minus(1, DateTimeUnit.DAY)
       while (cursor <= today) {
@@ -134,7 +123,7 @@ class History(
       }
     }
     val intakesByRef = source.loadIntakes(candidateDates.first(), candidateDates.last())
-    val statusesByMedId = dosesOn(eligibleSchedules, candidateDates, timeZone, intakesByRef)
+    val statusesByMedId = dosesOn(eligibleVersions, candidateDates, timeZone, intakesByRef)
       .mapNotNull { dose ->
         val localDate = dose.fireAt.toLocalDateTime(timeZone).date
         if (localDate in startDate..today) {

@@ -1,18 +1,12 @@
 package dev.marzahn.tabs.logic.repository
 
-import dev.marzahn.tabs.logic.database.RoomTransactionRunner
-import dev.marzahn.tabs.logic.doses.Doses
-import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.DoseState
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
-import dev.marzahn.tabs.logic.reminders.ReminderScheduler
-import dev.marzahn.tabs.logic.test.FakeClock
-import dev.marzahn.tabs.logic.test.createInMemoryTabsDatabase
-import kotlinx.coroutines.runBlocking
+import dev.marzahn.tabs.logic.test.withLogicFixture
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -25,72 +19,12 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class MedicationEditorTest {
-
-  private class FailingReminderScheduler(
-    var failure: Exception? = null,
-  ) : ReminderScheduler {
-    override val exactAlarmsAllowed: Boolean = true
-    var rescheduleCount: Int = 0
-
-    override suspend fun reschedule() {
-      rescheduleCount += 1
-      failure?.let { throw it }
-    }
-  }
-
-  private class Fixture(
-    val clock: FakeClock,
-    val scheduler: FailingReminderScheduler,
-    val medications: MedicationRepository,
-    val schedules: ScheduleRepository,
-    val intakes: IntakeRepository,
-    val editor: MedicationEditor,
-    val doses: Doses,
-  )
-
   private val utc = TimeZone.UTC
 
-  private fun withFixture(
-    now: Instant = Instant.parse("2026-03-01T07:00:00Z"),
-    block: suspend Fixture.() -> Unit,
-  ) = runBlocking {
-    val db = createInMemoryTabsDatabase()
-    try {
-      val clock = FakeClock(now)
-      val scheduler = FailingReminderScheduler()
-      val timeZoneProvider = TimeZoneProvider { utc }
-      val tx = RoomTransactionRunner(db)
-      val versioning = ScheduleVersioning(db.scheduleDao())
-      val medications = MedicationRepository(db.medicationDao(), versioning, db.intakeDao(), tx, scheduler, clock)
-      val schedules = ScheduleRepository(
-        db.scheduleDao(),
-        versioning,
-        db.medicationDao(),
-        tx,
-        scheduler,
-        clock,
-        timeZoneProvider,
-      )
-      val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
-      val editor = MedicationEditor(
-        db.medicationDao(),
-        db.scheduleDao(),
-        versioning,
-        db.intakeDao(),
-        tx,
-        scheduler,
-        clock,
-        timeZoneProvider,
-      )
-      val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
-      Fixture(clock, scheduler, medications, schedules, intakes, editor, doses).block()
-    } finally {
-      db.close()
-    }
-  }
-
   @Test
-  fun saveEditVersionsScheduleSoPastDosesKeepIntakesAndFutureFollowNewSchedule() = withFixture() {
+  fun saveEditVersionsScheduleSoPastDosesKeepIntakesAndFutureFollowNewSchedule() = withLogicFixture(
+    now = Instant.parse("2026-03-01T07:00:00Z"),
+  ) {
     val saved = schedules.addMedicationWithSchedule(
       medication = Medication(
         name = "Examplin",
@@ -146,7 +80,7 @@ class MedicationEditorTest {
   }
 
   @Test
-  fun saveEditChangesUnitAndTimesTogetherAtomicallyWhenNoIntakesExist() = withFixture(
+  fun saveEditChangesUnitAndTimesTogetherAtomicallyWhenNoIntakesExist() = withLogicFixture(
     now = Instant.parse("2026-03-10T09:00:00Z"),
   ) {
     val saved = schedules.addMedicationWithSchedule(
@@ -189,7 +123,7 @@ class MedicationEditorTest {
   }
 
   @Test
-  fun aRejectedScheduleLeavesTheSavedDetailsAndScheduleUntouched() = withFixture(
+  fun aRejectedScheduleLeavesTheSavedDetailsAndScheduleUntouched() = withLogicFixture(
     now = Instant.parse("2026-03-10T09:00:00Z"),
   ) {
     val saved = schedules.addMedicationWithSchedule(
@@ -217,7 +151,7 @@ class MedicationEditorTest {
   }
 
   @Test
-  fun saveEditReturnsGoneWhenMedicationWasArchivedOrDeleted() = withFixture(
+  fun saveEditReturnsGoneWhenMedicationWasArchivedOrDeleted() = withLogicFixture(
     now = Instant.parse("2026-03-10T09:00:00Z"),
   ) {
     val med = medications.add(
@@ -241,7 +175,7 @@ class MedicationEditorTest {
   }
 
   @Test
-  fun saveEditReturnsReminderScheduledFalseWhenRescheduleThrows() = withFixture(
+  fun saveEditReturnsReminderScheduledFalseWhenRescheduleThrows() = withLogicFixture(
     now = Instant.parse("2026-03-10T09:00:00Z"),
   ) {
     val saved = schedules.addMedicationWithSchedule(
@@ -270,7 +204,7 @@ class MedicationEditorTest {
   }
 
   @Test
-  fun saveEditRefusesUnitChangeOnceMedicationHasAnIntake() = withFixture(
+  fun saveEditRefusesUnitChangeOnceMedicationHasAnIntake() = withLogicFixture(
     now = Instant.parse("2026-03-10T07:00:00Z"),
   ) {
     val saved = schedules.addMedicationWithSchedule(

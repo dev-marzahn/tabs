@@ -15,8 +15,7 @@ internal fun Schedule.matchesDate(date: LocalDate): Boolean {
     is DayPattern.Weekdays -> date.dayOfWeek in pattern.days
     is DayPattern.EveryNDays -> {
       val anchor = patternAnchorDate ?: startDate
-      val offset = anchor.daysUntil(date)
-      offset >= 0 && offset % pattern.intervalDays == 0
+      anchor.daysUntil(date).mod(pattern.intervalDays) == 0
     }
   }
 }
@@ -32,14 +31,8 @@ internal fun Schedule.firstMatchingDateOnOrAfter(fromDate: LocalDate): LocalDate
       is DayPattern.Weekdays -> nextWeekdayOnOrAfter(start, pattern.days)
       is DayPattern.EveryNDays -> {
         val anchor = patternAnchorDate ?: startDate
-        val effectiveStart = maxOf(start, anchor)
-        val offset = anchor.daysUntil(effectiveStart)
-        val remainder = offset % pattern.intervalDays
-        if (remainder == 0) {
-          effectiveStart
-        } else {
-          effectiveStart.plus(pattern.intervalDays - remainder, DateTimeUnit.DAY)
-        }
+        val daysToNextMatch = start.daysUntil(anchor).mod(pattern.intervalDays)
+        start.plus(daysToNextMatch, DateTimeUnit.DAY)
       }
     }
   }
