@@ -22,11 +22,15 @@ data class StockQuantity internal constructor(
 
     fun of(amount: Amount): StockQuantity = parse(amount.toDecimalString())
 
-    internal fun parse(text: String): StockQuantity =
-      StockQuantity(
+    private val decimalPattern = Regex("""\d+(?:\.\d{1,$FRACTION_DIGITS})?""")
+
+    internal fun parse(text: String): StockQuantity {
+      require(decimalPattern.matches(text)) { "Invalid Stock quantity" }
+      return StockQuantity(
         whole = text.substringBefore('.').toLong(),
         fraction = text.substringAfter('.', "").padEnd(FRACTION_DIGITS, '0').toLong(),
       )
+    }
   }
 }
 

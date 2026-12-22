@@ -116,6 +116,11 @@ class BackupRefusalTest {
       "UPDATE schedule_times SET amount = 'none' WHERE schedule_id = (SELECT min(id) FROM schedules)",
       "UPDATE intakes SET kind = 'Unknown' WHERE id = (SELECT min(id) FROM intakes)",
       "UPDATE intakes SET medication_id = 99",
+      "UPDATE intakes SET stock_id = (SELECT min(id) FROM stocks) WHERE kind = 'Skipped'",
+      "UPDATE stocks SET count = 'none' WHERE id = (SELECT max(id) FROM stocks)",
+      "UPDATE stocks SET count = '-1' WHERE id = (SELECT max(id) FROM stocks)",
+      "UPDATE stocks SET count = '0.1234567890123456' WHERE id = (SELECT max(id) FROM stocks)",
+      "UPDATE refills SET quantity = '0'",
       "DROP TABLE intakes",
       "UPDATE room_master_table SET identity_hash = 'unknown'",
     )
