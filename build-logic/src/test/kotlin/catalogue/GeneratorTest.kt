@@ -29,13 +29,12 @@ class GeneratorTest {
       listOf(
         "With a separate strength: 3",
         "With pack sizes: 3",
-        "Forms: Tablet 2, Capsule 1, Liquid 1",
+        "Forms: Capsule 2, Tablet 2, Liquid 1",
         "dm+d forms (units) listed as Other: ",
-        "Generics: 3 kept, 1 invalid, 1 not available",
+        "Generics: 4 kept, 1 invalid, 1 not available",
         "Products: 6 kept, 1 invalid, 2 of a dropped generic, 1 with availability restriction 2, 1 with licensing authority 2",
         "Packs: 5 kept, 1 discontinued, 1 invalid, 1 of a dropped generic pack, 5 of a dropped product, 1 of another generic",
         "Products with a pack: 5 kept, 1 without a surviving pack",
-        "Names of generics with a pack: 2 kept, 1 withheld by prescribing status 9",
       ),
       report.lines(),
     )
@@ -45,6 +44,7 @@ class GeneratorTest {
         "Lunava modified-release tablets\t50mg\tTablet\t28 tablet\t56 tablet",
         "Lunava oral solution\t250mg/5ml\tLiquid\t125 ml",
         "Moonvale modified-release tablets\t50mg\tTablet\t28 tablet",
+        "Restricted generic\t\tCapsule",
       ),
       output.readLines(),
     )
@@ -57,6 +57,7 @@ class GeneratorTest {
     val dose: String? = handling,
     val routes: List<String> = listOf("Oral"),
     val packUnit: String = handling ?: "ml",
+    val prescribingStatus: Int? = 1,
   )
 
   private fun generateEntry(medicine: Medicine) = generateEntries(listOf(medicine)).single()
@@ -86,7 +87,8 @@ class GeneratorTest {
         <ROUTE>${routes.joinToString("") { "<INFO><CD>$id$it</CD><DESC>$it</DESC></INFO>" }}</ROUTE>
       """ }
       xml("vmp") { id -> """
-        <VMPS><VMP><VPID>$id</VPID><NM>$name</NM><PRES_STATCD>1</PRES_STATCD>
+        <VMPS><VMP><VPID>$id</VPID><NM>$name</NM>
+          ${prescribingStatus?.let { "<PRES_STATCD>$it</PRES_STATCD>" }.orEmpty()}
           ${handling?.let { "<UNIT_DOSE_UOMCD>${id}1</UNIT_DOSE_UOMCD>" }.orEmpty()}
           ${dose?.let { "<UDFS_UOMCD>${id}2</UDFS_UOMCD>" }.orEmpty()}</VMP></VMPS>
         <DRUG_FORM><DFORM><VPID>$id</VPID><FORMCD>${id}4</FORMCD></DFORM></DRUG_FORM>
@@ -101,6 +103,15 @@ class GeneratorTest {
       xml("ampp") { id -> "<AMPPS><AMPP><APID>${id}7</APID><VPPID>${id}8</VPPID></AMPP></AMPPS>" }
     }
     return generateCatalogue(archive, output)
+  }
+
+  @Test
+  fun aGenericIsListedWhateverItsPrescribingStatus() {
+    val names = mapOf(1 to "Alpha", 2 to "Beta", 4 to "Gamma", 9 to "Iota", null to "Kappa")
+    val entries = generateEntries(
+      names.map { (status, name) -> Medicine("$name 50mg tablets", "Tablet", "tablet", prescribingStatus = status) },
+    )
+    assertEquals(names.values.map { listOf("$it tablets", "50mg", "Tablet", "10 tablet") }, entries)
   }
 
   @Test
@@ -190,6 +201,9 @@ class GeneratorTest {
     expect("Liquid", "Oral solution", null)
     expect("Liquid", "Oral suspension", null)
     expect("Liquid", "Oral liquid", null)
+    expect("Liquid", "Oral solution", "spoonful", "ml")
+    expect("Liquid", "Oral suspension", "spoonful", "ml")
+    expect("Liquid", "Oral liquid", "spoonful", "ml")
     expect("Other", "Oral solution", "unit dose", "ml")
     expect("Drops", "Modified-release drops", null, route = "Ocular")
     expect("Injection", "Prolonged-release solution for injection", "vial", "ml", "Subcutaneous")
