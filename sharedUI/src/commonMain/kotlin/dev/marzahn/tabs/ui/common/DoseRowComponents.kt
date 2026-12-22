@@ -112,7 +112,7 @@ internal fun DoseRowCard(
   subtitleMaxLines: Int = 2,
   tabularSubtitle: Boolean = false,
   onClick: (() -> Unit)? = null,
-  trailingStatus: @Composable () -> Unit = {},
+  trailingStatus: @Composable (Modifier) -> Unit = {},
 ) {
   val clickModifier = if (onClick != null) {
     Modifier.clickable(role = Role.Button, onClick = onClick)
@@ -121,7 +121,7 @@ internal fun DoseRowCard(
   }
   val stackStatus = LocalDensity.current.fontScale >= STACKED_FONT_SCALE_THRESHOLD
   val currentStatus = rememberUpdatedState(trailingStatus)
-  val status = remember { movableContentOf { currentStatus.value() } }
+  val status = remember { movableContentOf<Modifier> { placement -> currentStatus.value(placement) } }
   MedicationRowCard(
     label = label,
     subtitle = subtitle,
@@ -134,8 +134,8 @@ internal fun DoseRowCard(
       .clip(shape)
       .semantics(mergeDescendants = true) { contentDescription = description }
       .then(clickModifier),
-    belowSubtitle = { if (stackStatus) status() },
-    trailing = { if (!stackStatus) status() },
+    belowSubtitle = { if (stackStatus) status(Modifier) },
+    trailing = { if (!stackStatus) status(Modifier.padding(start = TabsTheme.spacing.medium)) },
   )
 }
 

@@ -26,12 +26,14 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.marzahn.tabs.android.MainActivity
+import dev.marzahn.tabs.android.assertStatusDirectlyBelowAmount
 import dev.marzahn.tabs.logic.database.RoomTransactionRunner
 import dev.marzahn.tabs.logic.database.TabsDatabase
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
+import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
@@ -118,18 +120,7 @@ class MissedDoseAndIntakeInstrumentedTest {
   @Test
   fun todayShowsTheMissedDoseAndItsSheetInLightDarkAndLargeFont() {
     FontScale.entries.forEach { fontScale ->
-      val viewModel = fixture.homeViewModel()
-      show(viewModel, fontScale, {
-        HomeScreen(
-          onAddMedication = {},
-          onOpenHistory = {},
-          onOpenMedications = {},
-          intakeNavigation = IntakeNavigation(onLogIntake = {}, onEditIntake = {}),
-          viewModel = viewModel,
-          savedNoticeHolder = SavedMedicationNoticeHolder(),
-          intakeNoticeHolder = IntakeNoticeHolder(),
-        )
-      }) { capture ->
+      showToday(fontScale) { capture ->
         compose.onNodeWithText("Missed").assertIsDisplayed()
         capture("today")
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("not scheduled", substring = true))
@@ -144,6 +135,35 @@ class MissedDoseAndIntakeInstrumentedTest {
         capture("missed-sheet")
       }
     }
+  }
+
+  @Test
+  fun atLargeFontScalesTodaysStatusSitsDirectlyBelowTheAmount() {
+    fixture.skipTheDueDose()
+    listOf(FontScale.OneAndAHalf, FontScale.Double).forEach { fontScale ->
+      showToday(fontScale) { capture ->
+        compose.assertStatusDirectlyBelowAmount("Examplin 10 mg", amount = "1 tablet", status = "Missed")
+        compose.assertStatusDirectlyBelowAmount("Demoxil 250 mg", amount = "1 capsule", status = "Taken")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Skipped"))
+        compose.assertStatusDirectlyBelowAmount("Examplin 10 mg", amount = "1 tablet", status = "Skipped")
+        capture("today-answered")
+      }
+    }
+  }
+
+  private fun showToday(fontScale: FontScale, verify: ((String) -> Unit) -> Unit) {
+    val viewModel = fixture.homeViewModel()
+    show(viewModel, fontScale, {
+      HomeScreen(
+        onAddMedication = {},
+        onOpenHistory = {},
+        onOpenMedications = {},
+        intakeNavigation = IntakeNavigation(onLogIntake = {}, onEditIntake = {}),
+        viewModel = viewModel,
+        savedNoticeHolder = SavedMedicationNoticeHolder(),
+        intakeNoticeHolder = IntakeNoticeHolder(),
+      )
+    }, verify)
   }
 
   @Test
@@ -221,6 +241,7 @@ class MissedDoseAndIntakeInstrumentedTest {
 
   private enum class FontScale(val value: Float, val suffix: String) {
     Default(1f, ""),
+    OneAndAHalf(1.5f, "-150"),
     Double(2f, "-200"),
   }
 
@@ -308,6 +329,11 @@ class MissedDoseAndIntakeInstrumentedTest {
         startDate = LocalDate(2026, 12, 14),
       )
       return medication
+    }
+
+    fun skipTheDueDose() = runBlocking {
+      val due = doses.dueAt(Instant.parse("2026-12-15T18:00:00Z"), utc).single()
+      intakes.record(Intake.Skipped(medicationId = due.medication.id, dose = due.ref, skippedAt = clock.current))
     }
 
     fun homeViewModel(): HomeViewModel = HomeViewModel(

@@ -1,26 +1,36 @@
 package dev.marzahn.tabs.android.history
 
+import android.content.res.Configuration
 import android.graphics.Color
+import android.view.ContextThemeWrapper
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.v2.runEmptyComposeUiTest
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
+import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.unit.Density
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ActivityScenario
@@ -28,6 +38,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.assertListDisplaysText
+import dev.marzahn.tabs.android.assertStatusDirectlyBelowAmount
 import dev.marzahn.tabs.logic.database.RoomTransactionRunner
 import dev.marzahn.tabs.logic.database.TabsDatabase
 import dev.marzahn.tabs.logic.doses.Doses
@@ -55,6 +66,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -207,6 +219,102 @@ class HistoryScreenInstrumentedTest {
     }
   }
 
+  @Test
+  fun atLargeFontScalesAStatusSitsDirectlyBelowTheAmount() = atEachLargeFontScale {
+    assertStatusDirectlyBelowAmount("Examplin 10 mg", amount = "1 tablet", status = "Missed")
+    assertStatusDirectlyBelowAmount("Samplex 200 mg", amount = "2 tablets · not scheduled", status = "Taken")
+    assertListDisplaysText("Demoxil 250 mg")
+    assertStatusDirectlyBelowAmount("Demoxil 250 mg", amount = "1 capsule", status = "Taken")
+    assertListDisplaysText("Testorin 20 mg")
+    assertStatusDirectlyBelowAmount("Testorin 20 mg", amount = "1 capsule", status = "Skipped")
+  }
+
+  @Test
+  fun atLargeFontScalesTheMissedSheetOpensWithItsFootWholeOnScreen() = atEachLargeFontScale { navigationBarTop ->
+    onNodeWithText("Examplin 10 mg").performClick()
+    waitUntilExactlyOneExists(hasText("Mark as taken"), WINDOW_UPDATE_TIMEOUT_MS)
+    assertWholeAbove(navigationBarTop, "Mark as taken")
+
+    onNodeWithText("Mark as taken").performClick()
+    waitUntilDoesNotExist(hasText("Mark as taken"), WINDOW_UPDATE_TIMEOUT_MS)
+    onNodeWithText("Examplin 10 mg").performClick()
+    waitUntilExactlyOneExists(hasText("Clear answer"), WINDOW_UPDATE_TIMEOUT_MS)
+    assertWholeAbove(navigationBarTop, "Clear answer")
+    assertWholeAbove(navigationBarTop, "Clearing it makes it missed again.")
+  }
+
+  @Test
+  fun atLargeFontScalesTheMissedSheetsFootStaysInPlaceWhileItsContentScrolls() =
+    atEachLargeFontScale(missedMedicationName = LONG_MEDICATION_NAME) { navigationBarTop ->
+      onNodeWithText("$LONG_MEDICATION_NAME 10 mg").performClick()
+      waitUntilExactlyOneExists(hasText("Mark as taken"), WINDOW_UPDATE_TIMEOUT_MS)
+      onNodeWithText("Any time from its day until now.").assertIsNotDisplayed()
+      assertWholeAbove(navigationBarTop, "Mark as taken")
+      val positionAsTheSheetOpens = positionOnScreen("Mark as taken")
+
+      onNodeWithText("Any time from its day until now.").performScrollTo().assertIsDisplayed()
+      assertWholeAbove(navigationBarTop, "Mark as taken")
+      assertEquals(positionAsTheSheetOpens, positionOnScreen("Mark as taken"))
+    }
+
+  private fun atEachLargeFontScale(
+    missedMedicationName: String = "Examplin",
+    verify: ComposeUiTest.(navigationBarTop: Int) -> Unit,
+  ) {
+    listOf(1.5f, 2f).forEach { fontScale ->
+      runEmptyComposeUiTest {
+        val fixture = createPopulatedFixture(missedMedicationName)
+        try {
+          val viewModel = fixture.createViewModel()
+          viewModel.selectDate(LocalDate(2026, 12, 8))
+          ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            mountHistoryScreenAndItsWindows(scenario, viewModel, fontScale)
+            waitUntilExactlyOneExists(hasText("Tuesday 8 December"), WINDOW_UPDATE_TIMEOUT_MS)
+            verify(navigationBarTop(scenario))
+          }
+        } finally {
+          fixture.close()
+        }
+      }
+    }
+  }
+
+  private fun mountHistoryScreenAndItsWindows(
+    scenario: ActivityScenario<MainActivity>,
+    viewModel: HistoryViewModel,
+    fontScale: Float,
+  ) {
+    scenario.onActivity { activity ->
+      val scaledContext = ContextThemeWrapper(activity, activity.theme).apply {
+        applyOverrideConfiguration(Configuration().also { it.fontScale = fontScale })
+      }
+      val view = ComposeView(scaledContext).apply {
+        setContent { TabsTheme { HistoryScreen(onBack = {}, viewModel = viewModel) } }
+      }
+      activity.setContentView(view)
+    }
+  }
+
+  private fun navigationBarTop(scenario: ActivityScenario<MainActivity>): Int {
+    var top = 0
+    scenario.onActivity { activity ->
+      val window = activity.window.decorView
+      val insets = checkNotNull(ViewCompat.getRootWindowInsets(window))
+      top = window.height - insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+    }
+    return top
+  }
+
+  private fun ComposeUiTest.assertWholeAbove(navigationBarTop: Int, text: String) {
+    val node = onNodeWithText(text).fetchSemanticsNode()
+    val bottom = node.positionOnScreen.y + node.size.height
+    assertEquals("Visible height of \"$text\"", node.size.height.toFloat(), node.boundsInRoot.height)
+    assertTrue("\"$text\" ends at $bottom, the navigation bar starts at $navigationBarTop", bottom <= navigationBarTop)
+  }
+
+  private fun ComposeUiTest.positionOnScreen(text: String): Offset =
+    onNodeWithText(text).fetchSemanticsNode().positionOnScreen
+
   private fun mountHistoryScreen(
     scenario: ActivityScenario<MainActivity>,
     viewModel: HistoryViewModel,
@@ -258,10 +366,10 @@ class HistoryScreenInstrumentedTest {
     return Fixture(db, history, medications, schedules, intakes, unscheduled, doses, clock, timeZoneProvider)
   }
 
-  private fun createPopulatedFixture(): Fixture {
+  private fun createPopulatedFixture(missedMedicationName: String = "Examplin"): Fixture {
     val fixture = createBaseFixture(Instant.parse("2026-12-01T06:00:00Z"))
     runBlocking {
-      val seeded = seedMedications(fixture.medications, fixture.schedules)
+      val seeded = seedMedications(fixture.medications, fixture.schedules, missedMedicationName)
       seedIntakes(
         seeded,
         fixture.doses,
@@ -321,6 +429,7 @@ class HistoryScreenInstrumentedTest {
   private suspend fun seedMedications(
     medications: MedicationRepository,
     schedules: ScheduleRepository,
+    missedMedicationName: String,
   ): SeededMedications {
     val demoxil = medications.add(
       Medication(name = "Demoxil", strength = "250 mg", form = MedicationForm.Capsule, unit = "capsule"),
@@ -332,7 +441,7 @@ class HistoryScreenInstrumentedTest {
       startDate = LocalDate(2026, 12, 1),
     )
     val examplin = medications.add(
-      Medication(name = "Examplin", strength = "10 mg", form = MedicationForm.Tablet, unit = "tablet"),
+      Medication(name = missedMedicationName, strength = "10 mg", form = MedicationForm.Tablet, unit = "tablet"),
     )
     schedules.add(
       medicationId = examplin.id,
@@ -498,6 +607,7 @@ class HistoryScreenInstrumentedTest {
 
   private companion object {
     const val WINDOW_UPDATE_TIMEOUT_MS = 5_000L
+    val LONG_MEDICATION_NAME = List(40) { "Examplin" }.joinToString(" ")
     const val PIXEL_SAMPLE_STEP = 40
     const val LIGHT_LUMINANCE_MIN = 180.0
     const val DARK_LUMINANCE_MAX = 80.0
