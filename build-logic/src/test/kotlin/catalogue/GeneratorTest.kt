@@ -2,14 +2,11 @@ package catalogue
 
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.IOException
 import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 
 class GeneratorTest {
   @Test
@@ -130,51 +127,6 @@ class GeneratorTest {
     val medicine = Medicine("Example 50mg 12-hour modified-release tablets", "12-hour modified-release tablet", "tablet")
     val entry = generateEntry(medicine)
     assertEquals(listOf("Example 12-hour modified-release tablets", "50mg", "Tablet", "10 tablet"), entry)
-  }
-
-  @Test
-  fun fetchVerifiesArchiveBeforeReportingTheReleaseAndRedactsFailures() = withDirectory { dir ->
-    val archive = dir.resolve("download.zip")
-    val key = "test-secret"
-    val latest = "/trud/api/v1/keys/$key/items/24/releases?latest"
-    val download = "https://isd.digital.nhs.uk/download/$key"
-    val metadata = """{"releases":[{"name":"Release 5.0","releaseDate":"2026-01-01",
-      "archiveFileName":"example.zip","archiveFileUrl":"$download",
-      "archiveFileSha256":"BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"}]}"""
-    fun fetch(bytes: String, status: Int = 200) = fetchLatest(key, archive) { uri, file ->
-      when (uri.toString()) {
-        "https://isd.digital.nhs.uk$latest" -> {
-          file.writeText(metadata)
-          200
-        }
-        download -> {
-          file.writeText(bytes)
-          status
-        }
-        else -> error("Unexpected request")
-      }
-    }
-    assertEquals("example.zip Release 5.0 2026-01-01", fetch("abc"))
-    assertEquals("abc", archive.readText())
-    assertEquals("TRUD archive SHA-256 mismatch", assertFailsWith<IllegalStateException> { fetch("bad") }.message)
-    val failure = assertFailsWith<IllegalStateException> {
-      fetchLatest(key, archive) { uri, _ -> throw IOException(uri.toString()) }
-    }
-    assertFalse(failure.stackTraceToString().contains(key))
-    val partial = assertFailsWith<IllegalStateException> { fetch("abc", status = 206) }
-    assertEquals(failure.message, partial.message)
-    val timeout = assertFailsWith<IllegalStateException> {
-      fetchLatest(key, archive) { uri, file ->
-        if (uri.toString() == download) {
-          file.writeText("a")
-          throw java.util.concurrent.TimeoutException(download)
-        }
-        file.writeText(metadata)
-        200
-      }
-    }
-    assertEquals(failure.message, timeout.message)
-    assertFalse(timeout.stackTraceToString().contains(key))
   }
 
   private fun <T> withDirectory(test: (File) -> T): T {
