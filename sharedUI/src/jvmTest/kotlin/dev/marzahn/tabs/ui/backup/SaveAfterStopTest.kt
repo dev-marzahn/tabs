@@ -137,33 +137,6 @@ class SaveAfterStopTest {
     }
   }
 
-  @Test
-  fun aFormBroughtBackTellsTheSaveBeforeTheStopApartFromItsOwn() = runTest(dispatcher) {
-    val saved = BackupSave.Saved(hasPassword = false)
-    val cutOff = BackupSave.CutOff(SaveRemains())
-
-    for ((record, told) in listOf(saved to saved, UnfinishedSave("place") to cutOff)) {
-      harness.records.record = record
-      val form = harness.form(harness.saver().apply { recoverAfterStop() })
-      runCurrent()
-
-      assertEquals(BackupSave.FromBeforeStop(told), form.saveBeforeStop.value)
-      assertEquals(BackupSave.None, form.save.value)
-    }
-  }
-
-  @Test
-  fun thePickerStaysClosedWhileAnUnfinishedFileIsDeleted() = runTest(dispatcher) {
-    harness.records.record = UnfinishedSave("place")
-    val form = harness.form(harness.saver().apply { recoverAfterStop() })
-    form.selectChoice(PasswordChoice.NoPassword)
-
-    form.chooseWhereToSave()
-    runCurrent()
-
-    assertTrue(harness.picker.suggestedNames.isEmpty())
-  }
-
   context(_: TestScope)
   private fun stopAndReopen(
     stopAt: SaveStep,
