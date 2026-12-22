@@ -27,8 +27,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
@@ -38,46 +36,20 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-@Serializable
-private data class RoomSchemaFile(
-  val database: RoomSchemaDatabase,
-)
-
-@Serializable
-private data class RoomSchemaDatabase(
-  val entities: List<RoomSchemaEntity>,
-  val setupQueries: List<String> = emptyList(),
-)
-
-@Serializable
-private data class RoomSchemaEntity(
-  val tableName: String,
-  val createSql: String,
-  val indices: List<RoomSchemaIndex> = emptyList(),
-)
-
-@Serializable
-private data class RoomSchemaIndex(
-  val createSql: String,
-)
-
 class TabsDatabaseMigrationTest {
-  private val json = Json { ignoreUnknownKeys = true }
-
   @Test
   fun everyEarlierVersionMigratesWithEveryMedicationScheduleAndIntakeUnchanged() = runBlocking {
-    for (version in 1..3) {
+    for (version in 1..<TABS_DATABASE_VERSION) {
       assertMigratesUnchangedFrom(version)
     }
   }
 
   private suspend fun assertMigratesUnchangedFrom(version: Int) {
-    val statements = parseSchemaSqlStatements(locateSchemaFile(version).readText())
     val tempDir = Files.createTempDirectory("tabs-migration-test").toFile()
     val dbFile = File(tempDir, "tabs-v$version.db")
 
     try {
-      seedDatabase(dbFile, version, statements)
+      seedDatabase(dbFile, version)
 
       val migratedDb = buildTabsDatabase(Room.databaseBuilder<TabsDatabase>(name = dbFile.absolutePath))
       try {
@@ -272,20 +244,15 @@ class TabsDatabaseMigrationTest {
     assertEquals(StockLevel.Left(StockQuantity.parse("9.5")), stocks.observe(medicationId).first()?.level)
   }
 
-  private fun seedDatabase(dbFile: File, version: Int, statements: List<String>) {
-    val connection = BundledSQLiteDriver().open(dbFile.absolutePath)
-    try {
-      for (sql in statements) {
-        connection.execSQL(sql)
-      }
-      connection.execSQL("PRAGMA user_version = $version")
-      connection.execSQL(
+  private fun seedDatabase(dbFile: File, version: Int) {
+    createDatabaseOfVersion(version, dbFile) {
+      execSQL(
         """
         INSERT INTO medications (id, name, strength, form, unit)
         VALUES (1, 'Examplin', '50 mg', 'Tablet', 'tablet')
         """.trimIndent(),
       )
-      connection.execSQL(
+      execSQL(
         """
         INSERT INTO schedules (
           id, medication_id, day_pattern_type, weekdays_iso, interval_days,
@@ -296,13 +263,13 @@ class TabsDatabaseMigrationTest {
         )
         """.trimIndent(),
       )
-      connection.execSQL(
+      execSQL(
         """
         INSERT INTO schedule_times (id, schedule_id, hour, minute, amount)
         VALUES (100, 10, 8, 0, '0.5'), (101, 10, 20, 0, '1')
         """.trimIndent(),
       )
-      connection.execSQL(
+      execSQL(
         """
         INSERT INTO intakes (
           id, medication_id, schedule_id, scheduled_at, kind, recorded_at_epoch_millis, amount
@@ -311,29 +278,6 @@ class TabsDatabaseMigrationTest {
         )
         """.trimIndent(),
       )
-    } finally {
-      connection.close()
-    }
-  }
-
-  private fun locateSchemaFile(version: Int): File {
-    val relative = "schemas/dev.marzahn.tabs.logic.database.TabsDatabase/$version.json"
-    val candidates = listOf(File(relative), File("sharedLogic/$relative"))
-    return requireNotNull(candidates.firstOrNull { it.isFile }) {
-      "Exported schema $version not found"
-    }
-  }
-
-  private fun parseSchemaSqlStatements(schemaJson: String): List<String> {
-    val parsed = json.decodeFromString<RoomSchemaFile>(schemaJson)
-    return buildList {
-      for (entity in parsed.database.entities) {
-        add(entity.createSql.replace("\${TABLE_NAME}", entity.tableName))
-        for (index in entity.indices) {
-          add(index.createSql.replace("\${TABLE_NAME}", entity.tableName))
-        }
-      }
-      addAll(parsed.database.setupQueries)
     }
   }
 }
