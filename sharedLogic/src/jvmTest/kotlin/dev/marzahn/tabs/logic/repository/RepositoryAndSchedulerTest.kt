@@ -51,7 +51,8 @@ class RepositoryAndSchedulerTest {
         clock,
         timeZoneProvider,
       )
-      val medications = MedicationRepository(db.medicationDao(), versioning, db.intakeDao(), tx, scheduler, clock)
+      val medications =
+        MedicationRepository(db.medicationDao(), db.stockDao(), versioning, db.intakeDao(), tx, scheduler, clock)
       val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
       val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
       TestFixture(
@@ -170,7 +171,7 @@ class RepositoryAndSchedulerTest {
   }
 
   @Test
-  fun recordAndRecordAllStampRecordedAtFromClock() = withDatabase {
+  fun recordAndRecordAllKeepTheMomentOfTheAnswer() = withDatabase {
     val medA = medications.add(Medication(name = "Med A", form = MedicationForm.Tablet, unit = "tablet"))
     val medB = medications.add(Medication(name = "Med B", form = MedicationForm.Tablet, unit = "tablet"))
     val schedA = schedules.add(
@@ -187,6 +188,7 @@ class RepositoryAndSchedulerTest {
     )
     val eightAm = LocalDateTime(2026, 5, 1, 8, 0)
     val earlierTakenAt = Instant.parse("2026-05-01T08:05:00Z")
+    val answeredAt = Instant.parse("2026-05-01T10:14:59Z")
 
     clock.current = Instant.parse("2026-05-01T10:15:00Z")
     val savedSingle = intakes.record(
@@ -195,13 +197,12 @@ class RepositoryAndSchedulerTest {
         dose = DoseRef(schedA.id, eightAm),
         takenAt = earlierTakenAt,
         amount = Amount.parse("1"),
-        recordedAt = earlierTakenAt,
+        recordedAt = answeredAt,
       ),
     ) as Intake.Taken
-    assertEquals(clock.current, savedSingle.recordedAt)
-    assertEquals(clock.current, (intakes.getForDose(DoseRef(schedA.id, eightAm)) as Intake.Taken).recordedAt)
+    assertEquals(answeredAt, savedSingle.recordedAt)
+    assertEquals(answeredAt, (intakes.getForDose(DoseRef(schedA.id, eightAm)) as Intake.Taken).recordedAt)
 
-    clock.current = Instant.parse("2026-05-01T10:20:00Z")
     val savedBatch = intakes.recordAll(
       listOf(
         Intake.Taken(
@@ -209,12 +210,12 @@ class RepositoryAndSchedulerTest {
           dose = DoseRef(schedB.id, eightAm),
           takenAt = earlierTakenAt,
           amount = Amount.parse("1"),
-          recordedAt = earlierTakenAt,
+          recordedAt = answeredAt,
         ),
       ),
     )
-    assertEquals(clock.current, (savedBatch.single() as Intake.Taken).recordedAt)
-    assertEquals(clock.current, (intakes.getForDose(DoseRef(schedB.id, eightAm)) as Intake.Taken).recordedAt)
+    assertEquals(answeredAt, (savedBatch.single() as Intake.Taken).recordedAt)
+    assertEquals(answeredAt, (intakes.getForDose(DoseRef(schedB.id, eightAm)) as Intake.Taken).recordedAt)
   }
 
   @Test
@@ -472,6 +473,7 @@ class MedicationWithScheduleFailureTest {
       )
       val medications = MedicationRepository(
         db.medicationDao(),
+        db.stockDao(),
         versioning,
         db.intakeDao(),
         tx,

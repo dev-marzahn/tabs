@@ -65,12 +65,12 @@ class ReminderCoordinator(
 
   suspend fun onTakeAll(dueAt: LocalDateTime) {
     answerAll(dueAt) { dose, answeredAt ->
-      Intake.Taken.recordedNow(
-        clock = clock,
+      Intake.Taken(
         medicationId = dose.medication.id,
         dose = dose.ref,
-        takenAt = answeredAt,
+        takenAt = truncateToMinute(answeredAt),
         amount = dose.amount,
+        recordedAt = answeredAt,
       )
     }
   }
@@ -80,7 +80,7 @@ class ReminderCoordinator(
       Intake.Skipped(
         medicationId = dose.medication.id,
         dose = dose.ref,
-        skippedAt = answeredAt,
+        skippedAt = truncateToMinute(answeredAt),
       )
     }
   }
@@ -167,8 +167,7 @@ class ReminderCoordinator(
         rescheduleLocked()
         emptyList()
       } else {
-        val answeredAt = truncateToMinute(now)
-        stillDue.map { dose -> toIntake(dose, answeredAt) }
+        stillDue.map { dose -> toIntake(dose, now) }
       }
     }
     if (intakes.isNotEmpty()) {

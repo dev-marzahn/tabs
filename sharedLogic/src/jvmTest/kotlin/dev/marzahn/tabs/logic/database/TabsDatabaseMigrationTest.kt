@@ -14,9 +14,14 @@ import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
+import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
+import dev.marzahn.tabs.logic.stock.StockLevel
+import dev.marzahn.tabs.logic.stock.StockQuantity
+import dev.marzahn.tabs.logic.stock.StockRepository
 import dev.marzahn.tabs.logic.test.FakeClock
 import dev.marzahn.tabs.logic.test.FakeReminderScheduler
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -60,14 +65,19 @@ class TabsDatabaseMigrationTest {
   private val json = Json { ignoreUnknownKeys = true }
 
   @Test
-  fun milestone1SchemaMigratesToCurrentVersionWithEveryMedicationScheduleAndIntakeUnchanged() = runBlocking {
-    val schemaFile = locateVersion1SchemaFile()
-    val v1Statements = parseSchemaSqlStatements(schemaFile.readText())
+  fun everyEarlierVersionMigratesWithEveryMedicationScheduleAndIntakeUnchanged() = runBlocking {
+    for (version in 1..3) {
+      assertMigratesUnchangedFrom(version)
+    }
+  }
+
+  private suspend fun assertMigratesUnchangedFrom(version: Int) {
+    val statements = parseSchemaSqlStatements(locateSchemaFile(version).readText())
     val tempDir = Files.createTempDirectory("tabs-migration-test").toFile()
-    val dbFile = File(tempDir, "tabs-v1.db")
+    val dbFile = File(tempDir, "tabs-v$version.db")
 
     try {
-      seedVersion1Database(dbFile, v1Statements)
+      seedDatabase(dbFile, version, statements)
 
       val migratedDb = buildTabsDatabase(Room.databaseBuilder<TabsDatabase>(name = dbFile.absolutePath))
       try {
@@ -80,7 +90,7 @@ class TabsDatabaseMigrationTest {
 
       val reopenedDb = buildTabsDatabase(Room.databaseBuilder<TabsDatabase>(name = dbFile.absolutePath))
       try {
-        assertMigratedDataAndM2Operations(reopenedDb)
+        assertMigratedDataAndLaterOperations(reopenedDb)
       } finally {
         reopenedDb.close()
       }
@@ -178,7 +188,7 @@ class TabsDatabaseMigrationTest {
     }
   }
 
-  private suspend fun assertMigratedDataAndM2Operations(migratedDb: TabsDatabase) {
+  private suspend fun assertMigratedDataAndLaterOperations(migratedDb: TabsDatabase) {
     val clock = FakeClock(Instant.parse("2026-05-02T12:00:00Z"))
     val scheduler = FakeReminderScheduler()
     val timeZoneProvider = TimeZoneProvider { TimeZone.UTC }
@@ -195,6 +205,7 @@ class TabsDatabaseMigrationTest {
     )
     val medications = MedicationRepository(
       migratedDb.medicationDao(),
+      migratedDb.stockDao(),
       versioning,
       migratedDb.intakeDao(),
       tx,
@@ -237,19 +248,37 @@ class TabsDatabaseMigrationTest {
     assertEquals(Instant.parse("2026-05-01T08:05:00Z"), intake.recordedAt)
     assertEquals(Amount.parse("0.5"), intake.amount)
 
-    val extra = unscheduled.record(med.id, Amount.parse("0.5"), Instant.parse("2026-05-02T11:00:00Z"))
-    assertNull(extra.dose)
+    assertStockStartsEmptyAndCountsDown(migratedDb, clock, unscheduled, med.id)
     assertEquals(2, doses.forDate(LocalDate(2026, 5, 2), TimeZone.UTC).size)
     assertTrue(medications.archive(med.id).medication.isArchived)
   }
 
-  private fun seedVersion1Database(dbFile: File, statements: List<String>) {
+  private suspend fun assertStockStartsEmptyAndCountsDown(
+    migratedDb: TabsDatabase,
+    clock: FakeClock,
+    unscheduled: UnscheduledIntakeRepository,
+    medicationId: Long,
+  ) {
+    val stocks =
+      StockRepository(migratedDb.medicationDao(), migratedDb.stockDao(), RoomTransactionRunner(migratedDb), clock)
+    assertNull(stocks.observe(medicationId).first())
+    stocks.setCount(medicationId, StockQuantity.parse("10"))
+
+    val extra = unscheduled.record(
+      medicationId,
+      UnscheduledIntakeEntry(Amount.parse("0.5"), clock.current, clock.current, TimeZone.UTC),
+    )
+    assertNull(extra.dose)
+    assertEquals(StockLevel.Left(StockQuantity.parse("9.5")), stocks.observe(medicationId).first()?.level)
+  }
+
+  private fun seedDatabase(dbFile: File, version: Int, statements: List<String>) {
     val connection = BundledSQLiteDriver().open(dbFile.absolutePath)
     try {
       for (sql in statements) {
         connection.execSQL(sql)
       }
-      connection.execSQL("PRAGMA user_version = 1")
+      connection.execSQL("PRAGMA user_version = $version")
       connection.execSQL(
         """
         INSERT INTO medications (id, name, strength, form, unit)
@@ -287,11 +316,11 @@ class TabsDatabaseMigrationTest {
     }
   }
 
-  private fun locateVersion1SchemaFile(): File {
-    val relative = "schemas/dev.marzahn.tabs.logic.database.TabsDatabase/1.json"
+  private fun locateSchemaFile(version: Int): File {
+    val relative = "schemas/dev.marzahn.tabs.logic.database.TabsDatabase/$version.json"
     val candidates = listOf(File(relative), File("sharedLogic/$relative"))
     return requireNotNull(candidates.firstOrNull { it.isFile }) {
-      "Exported v1 schema not found"
+      "Exported schema $version not found"
     }
   }
 

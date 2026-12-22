@@ -42,6 +42,7 @@ class ScheduleEditTest {
       medicationId = med.id,
       amount = Amount.parse("1"),
       takenAt = clock.current,
+      recordedAt = clock.current,
     )
 
     clock.current = Instant.parse("2026-03-10T08:05:00Z")
@@ -91,6 +92,7 @@ class ScheduleEditTest {
       medicationId = med.id,
       amount = Amount.parse("1"),
       takenAt = clock.current,
+      recordedAt = clock.current,
     )
 
     clock.current = Instant.parse("2026-03-10T07:50:00Z")

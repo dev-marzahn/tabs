@@ -3,12 +3,15 @@ package dev.marzahn.tabs.logic.repository
 import dev.marzahn.tabs.logic.database.IntakeDao
 import dev.marzahn.tabs.logic.database.MedicationDao
 import dev.marzahn.tabs.logic.database.TransactionRunner
+import dev.marzahn.tabs.logic.database.requireMedication
 import dev.marzahn.tabs.logic.database.toDomain
 import dev.marzahn.tabs.logic.database.toEntity
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.doses.startOfDay
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.Intake
+import dev.marzahn.tabs.logic.model.Medication
+import dev.marzahn.tabs.logic.stock.countedAgainstStock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -16,6 +19,13 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
+
+data class UnscheduledIntakeEntry(
+  val amount: Amount,
+  val takenAt: Instant,
+  val recordedAt: Instant,
+  val timeZone: TimeZone,
+)
 
 class UnscheduledIntakeRepository(
   private val intakeDao: IntakeDao,
@@ -26,48 +36,42 @@ class UnscheduledIntakeRepository(
 ) {
   suspend fun record(
     medicationId: Long,
-    amount: Amount,
-    takenAt: Instant = clock.now(),
-    timeZone: TimeZone = timeZoneProvider.current(),
-    expectedMedication: dev.marzahn.tabs.logic.model.Medication? = null,
+    entry: UnscheduledIntakeEntry,
+    expectedMedication: Medication? = null,
   ): Intake.Taken = transactionRunner.runInTransaction {
-    val now = clock.now()
-    validateUnscheduledTime(takenAt, now, timeZone)
-    val medication = requireNotNull(medicationDao.getById(medicationId)) {
-      "Medication $medicationId not found"
-    }
-    require(expectedMedication == null || medication.toDomain() == expectedMedication)
-    require(medication.archivedAtEpochMillis == null) {
+    validateUnscheduledTime(entry.takenAt, clock.now(), entry.timeZone)
+    val medication = medicationDao.requireMedication(medicationId)
+    require(expectedMedication == null || medication == expectedMedication)
+    require(!medication.isArchived) {
       "Cannot record an unscheduled intake for an archived medication"
     }
     val intake = Intake.Taken(
       medicationId = medicationId,
       dose = null,
-      takenAt = takenAt,
-      amount = amount,
-      recordedAt = now,
+      takenAt = entry.takenAt,
+      amount = entry.amount,
+      recordedAt = entry.recordedAt,
     )
-    val id = intakeDao.insert(intake.toEntity())
+    val id = intakeDao.insert(intakeDao.countedAgainstStock(intake.toEntity(), previous = null))
     intake.copy(id = id)
   }
 
   suspend fun update(
     id: Long,
-    amount: Amount,
-    takenAt: Instant,
-    timeZone: TimeZone = timeZoneProvider.current(),
+    entry: UnscheduledIntakeEntry,
   ): Intake.Taken = transactionRunner.runInTransaction {
-    val existing = requireNotNull(intakeDao.getById(id)?.toDomain()) {
+    val previous = requireNotNull(intakeDao.getById(id)) {
       "Intake $id not found"
     }
+    val existing = previous.toDomain()
     require(existing is Intake.Taken && existing.dose == null) {
       "Only an unscheduled intake can be updated"
     }
     val now = clock.now()
-    validateUnscheduledTime(existing.takenAt, now, timeZone)
-    validateUnscheduledTime(takenAt, now, timeZone)
-    val updated = existing.copy(amount = amount, takenAt = takenAt)
-    intakeDao.update(updated.toEntity())
+    validateUnscheduledTime(existing.takenAt, now, entry.timeZone)
+    validateUnscheduledTime(entry.takenAt, now, entry.timeZone)
+    val updated = existing.copy(amount = entry.amount, takenAt = entry.takenAt, recordedAt = entry.recordedAt)
+    intakeDao.update(intakeDao.countedAgainstStock(updated.toEntity(), previous))
     updated
   }
 

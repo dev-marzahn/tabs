@@ -71,14 +71,12 @@ class AsNeededAndUnscheduledIntakeTest {
     val reschedulesBefore = scheduler.rescheduleCount
 
     val extra = unscheduled.record(
-      medicationId = examplin.id,
-      amount = Amount.parse("0.5"),
-      takenAt = Instant.parse("2026-05-01T14:00:00Z"),
+      examplin.id,
+      UnscheduledIntakeEntry(Amount.parse("0.5"), Instant.parse("2026-05-01T14:00:00Z"), clock.current, utc),
     )
     val asNeeded = unscheduled.record(
-      medicationId = samplex.id,
-      amount = Amount.parse("2"),
-      takenAt = Instant.parse("2026-05-01T11:15:00Z"),
+      samplex.id,
+      UnscheduledIntakeEntry(Amount.parse("2"), Instant.parse("2026-05-01T11:15:00Z"), clock.current, utc),
     )
 
     assertNull(extra.dose)
@@ -106,13 +104,22 @@ class AsNeededAndUnscheduledIntakeTest {
     medications.archive(archived.id)
 
     assertFailsWith<IllegalArgumentException> {
-      unscheduled.record(archived.id, Amount.parse("1"), Instant.parse("2026-05-01T12:00:00Z"))
+      unscheduled.record(
+        archived.id,
+        UnscheduledIntakeEntry(Amount.parse("1"), Instant.parse("2026-05-01T12:00:00Z"), clock.current, utc),
+      )
     }
     assertFailsWith<IllegalArgumentException> {
-      unscheduled.record(active.id, Amount.parse("1"), Instant.parse("2026-05-01T14:01:00Z"))
+      unscheduled.record(
+        active.id,
+        UnscheduledIntakeEntry(Amount.parse("1"), Instant.parse("2026-05-01T14:01:00Z"), clock.current, utc),
+      )
     }
     assertFailsWith<IllegalArgumentException> {
-      unscheduled.record(active.id, Amount.parse("1"), Instant.parse("2026-04-30T23:59:59Z"))
+      unscheduled.record(
+        active.id,
+        UnscheduledIntakeEntry(Amount.parse("1"), Instant.parse("2026-04-30T23:59:59Z"), clock.current, utc),
+      )
     }
   }
 
@@ -124,15 +131,13 @@ class AsNeededAndUnscheduledIntakeTest {
       Medication(name = "Samplex", form = MedicationForm.Tablet, unit = "tablet", isAsNeeded = true),
     )
     val saved = unscheduled.record(
-      medicationId = samplex.id,
-      amount = Amount.parse("1"),
-      takenAt = Instant.parse("2026-05-01T11:00:00Z"),
+      samplex.id,
+      UnscheduledIntakeEntry(Amount.parse("1"), Instant.parse("2026-05-01T11:00:00Z"), clock.current, utc),
     )
 
     val updated = unscheduled.update(
-      id = saved.id,
-      amount = Amount.parse("2"),
-      takenAt = Instant.parse("2026-05-01T12:30:00Z"),
+      saved.id,
+      UnscheduledIntakeEntry(Amount.parse("2"), Instant.parse("2026-05-01T12:30:00Z"), clock.current, utc),
     )
     assertEquals(Amount.parse("2"), updated.amount)
     assertEquals(Instant.parse("2026-05-01T12:30:00Z"), updated.takenAt)
@@ -150,17 +155,15 @@ class AsNeededAndUnscheduledIntakeTest {
       Medication(name = "Samplex", form = MedicationForm.Tablet, unit = "tablet", isAsNeeded = true),
     )
     val saved = unscheduled.record(
-      medicationId = samplex.id,
-      amount = Amount.parse("2"),
-      takenAt = Instant.parse("2026-03-07T11:15:00Z"),
+      samplex.id,
+      UnscheduledIntakeEntry(Amount.parse("2"), Instant.parse("2026-03-07T11:15:00Z"), clock.current, utc),
     )
 
     clock.current = Instant.parse("2026-03-10T12:00:00Z")
     assertFailsWith<IllegalArgumentException> {
       unscheduled.update(
-        id = saved.id,
-        amount = Amount.parse("1"),
-        takenAt = Instant.parse("2026-03-10T11:00:00Z"),
+        saved.id,
+        UnscheduledIntakeEntry(Amount.parse("1"), Instant.parse("2026-03-10T11:00:00Z"), clock.current, utc),
       )
     }
     assertFailsWith<IllegalArgumentException> {

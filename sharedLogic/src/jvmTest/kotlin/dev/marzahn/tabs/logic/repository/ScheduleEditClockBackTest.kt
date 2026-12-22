@@ -187,7 +187,7 @@ private suspend fun LogicFixture.editToHours(schedule: Schedule, vararg hours: I
 
 private suspend fun LogicFixture.takeDoseDueAt(fireAt: Instant): Intake.Taken {
   val dose = doses.dueAt(fireAt).single()
-  return intakes.recordTakenForDose(dose.ref, dose.medication.id, dose.amount)
+  return intakes.recordTakenForDose(dose.ref, dose.medication.id, dose.amount, clock.current, clock.current)
 }
 
 private suspend fun LogicFixture.plannedHoursOn(date: LocalDate): List<Int> =

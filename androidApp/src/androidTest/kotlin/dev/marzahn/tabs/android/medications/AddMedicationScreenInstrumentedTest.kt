@@ -49,7 +49,8 @@ class AddMedicationScreenInstrumentedTest {
     val failingDao = object : MedicationDao by koin.get<MedicationDao>() {
       override suspend fun insert(entity: MedicationEntity): Long = error("Disk full")
     }
-    val repository = MedicationRepository(failingDao, koin.get(), koin.get(), koin.get(), koin.get(), koin.get())
+    val repository =
+      MedicationRepository(failingDao, koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get())
     val model = AddMedicationViewModel(repository, koin.get(), koin.get(), koin.get(), koin.get(), koin.get())
     ActivityScenario.launch(MainActivity::class.java).use { scenario ->
       scenario.onActivity { activity ->

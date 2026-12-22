@@ -19,6 +19,7 @@ import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
 import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
 import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
 import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
+import dev.marzahn.tabs.ui.test.NoStockDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -165,6 +166,7 @@ class EditMedicationViewModelTest {
       medicationId = saved.medication.id,
       amount = Amount.parse("0.5"),
       takenAt = harness.clock.now,
+      recordedAt = harness.clock.now,
     )
     harness.clock.now = fixedNow
 
@@ -525,6 +527,7 @@ class EditMedicationViewModelTest {
       medicationId = saved.medication.id,
       amount = Amount.parse("1"),
       takenAt = fixedNow,
+      recordedAt = harness.clock.now,
     )
     openEditor.onResume()
     vm.onEvent(AddMedicationEvent.ConfirmDelete)
@@ -617,13 +620,13 @@ class EditMedicationViewModelTest {
       scheduleDao, versioning, medicationDao, tx, reminderScheduler, clock, timeZoneProvider,
     )
     val medicationRepository = MedicationRepository(
-      medicationDao, versioning, intakeDao, tx, reminderScheduler, clock,
+      medicationDao, NoStockDao, versioning, intakeDao, tx, reminderScheduler, clock,
     )
     val intakeRepository = IntakeRepository(
       intakeDao, scheduleDao, reminderScheduler, clock, timeZoneProvider,
     )
     val medicationEditor = MedicationEditor(
-      medicationDao, scheduleDao, versioning, intakeDao, tx, reminderScheduler, clock, timeZoneProvider,
+      medicationDao, NoStockDao, scheduleDao, versioning, intakeDao, tx, reminderScheduler, clock, timeZoneProvider,
     )
     val doses = Doses(medicationRepository, scheduleRepository, intakeRepository, clock, timeZoneProvider)
     return EditHarness(

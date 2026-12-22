@@ -29,6 +29,8 @@ class ReminderScheduleEditTest {
       dose = DoseRef(first.id, eightAm),
       medicationId = first.medicationId,
       amount = Amount.parse("1"),
+      takenAt = harness.clock.current,
+      recordedAt = harness.clock.current,
     )
     assertTrue(harness.notifier.shown.isEmpty())
     harness.fireAlarmAt("2026-12-15T08:00:00Z")
@@ -47,6 +49,8 @@ class ReminderScheduleEditTest {
       dose = DoseRef(scheduleId = schedule.id, scheduledAt = eightAm),
       medicationId = schedule.medicationId,
       amount = Amount.parse("1"),
+      takenAt = harness.clock.current,
+      recordedAt = harness.clock.current,
     )
 
     harness.clock.current = Instant.parse("2026-12-15T07:50:00Z")

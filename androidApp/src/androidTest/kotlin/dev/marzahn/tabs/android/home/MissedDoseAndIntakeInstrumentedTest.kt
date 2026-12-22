@@ -40,6 +40,7 @@ import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
+import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
 import dev.marzahn.tabs.ui.addmedication.AmountFraction
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationNoticeHolder
@@ -258,7 +259,7 @@ class MissedDoseAndIntakeInstrumentedTest {
       timeZoneProvider,
     )
     private val medications =
-      MedicationRepository(db.medicationDao(), versioning, db.intakeDao(), tx, scheduler, clock)
+      MedicationRepository(db.medicationDao(), db.stockDao(), versioning, db.intakeDao(), tx, scheduler, clock)
     private val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
     private val unscheduled =
       UnscheduledIntakeRepository(db.intakeDao(), db.medicationDao(), tx, clock, timeZoneProvider)
@@ -287,9 +288,12 @@ class MissedDoseAndIntakeInstrumentedTest {
       )
       clock.current = Instant.parse("2026-12-15T09:04:00Z")
       val demoxilDose = doses.forDate(today, utc).first { it.dose.medication.id == demoxil.id }
-      intakes.recordTakenForDose(demoxilDose.dose.ref, demoxil.id, Amount.parse("1"), clock.current)
+      intakes.recordTakenForDose(demoxilDose.dose.ref, demoxil.id, Amount.parse("1"), clock.current, clock.current)
       clock.current = Instant.parse("2026-12-15T19:05:00Z")
-      unscheduled.record(samplex.id, Amount.parse("1"), Instant.parse("2026-12-15T11:15:00Z"))
+      unscheduled.record(
+        samplex.id,
+        UnscheduledIntakeEntry(Amount.parse("1"), Instant.parse("2026-12-15T11:15:00Z"), clock.current, utc),
+      )
       return samplex.id
     }
 

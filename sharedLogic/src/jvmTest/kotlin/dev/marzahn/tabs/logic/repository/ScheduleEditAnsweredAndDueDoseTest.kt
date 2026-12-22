@@ -51,7 +51,13 @@ class ScheduleEditAnsweredAndDueDoseTest {
   fun earlyAnsweredDoseKeptAtSameTimeByEditIsNotDueAgainAnywhere() = withLogicFixture(now = at(7, 40)) {
     val (med, original) = addExamplin(8)
     val early = doses.forDate(day, utc).single().dose
-    intakes.recordTakenForDose(dose = early.ref, medicationId = med.id, amount = early.amount, takenAt = at(7, 40))
+    intakes.recordTakenForDose(
+      dose = early.ref,
+      medicationId = med.id,
+      amount = early.amount,
+      takenAt = at(7, 40),
+      recordedAt = clock.current,
+    )
 
     clock.current = at(7, 50)
     editToHours(original, 8, 18)
@@ -73,7 +79,13 @@ class ScheduleEditAnsweredAndDueDoseTest {
   fun earlyAnsweredDoseKeptByEditLeavesNoNextDoseForTheDayWhenNothingElseIsLeft() = withLogicFixture(now = at(7, 40)) {
     val (med, original) = addExamplin(8)
     val early = doses.forDate(day, utc).single().dose
-    intakes.recordTakenForDose(dose = early.ref, medicationId = med.id, amount = early.amount, takenAt = at(7, 40))
+    intakes.recordTakenForDose(
+      dose = early.ref,
+      medicationId = med.id,
+      amount = early.amount,
+      takenAt = at(7, 40),
+      recordedAt = clock.current,
+    )
 
     clock.current = at(7, 50)
     editToHours(original, 8)
@@ -96,7 +108,13 @@ class ScheduleEditAnsweredAndDueDoseTest {
     assertEquals(at(9), doses.nextReminder(from = at(8, 5), timeZone = utc)?.fireAt)
 
     clock.current = at(8, 10)
-    intakes.recordTakenForDose(dose = due.ref, medicationId = med.id, amount = due.amount, takenAt = at(8, 10))
+    intakes.recordTakenForDose(
+      dose = due.ref,
+      medicationId = med.id,
+      amount = due.amount,
+      takenAt = at(8, 10),
+      recordedAt = clock.current,
+    )
     assertEquals(emptyList(), stillDueAt(at(8, 10)))
     assertNull(doses.nextMissedAt(from = at(8, 10), timeZone = utc))
   }

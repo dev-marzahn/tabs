@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.android.reminders
 
+import dev.marzahn.tabs.android.NoStockDao
 import dev.marzahn.tabs.logic.database.TransactionRunner
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
@@ -26,6 +27,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class ReminderCoordinatorTest {
@@ -94,6 +96,7 @@ class ReminderCoordinatorTest {
     assertEquals(2, harness.notifier.shown.last().group.doses.size)
 
     harness.clock.current = Instant.parse("2026-12-15T08:03:45Z")
+    harness.clock.advancePerRead = 1.minutes
     harness.coordinator.onTakeAll(dueAt)
 
     val intakes = harness.intakeRepository.getAll()
@@ -591,6 +594,7 @@ class ReminderCoordinatorTest {
       )
       val medicationRepository = MedicationRepository(
         medicationDao,
+        NoStockDao,
         versioning,
         intakeDao,
         tx,

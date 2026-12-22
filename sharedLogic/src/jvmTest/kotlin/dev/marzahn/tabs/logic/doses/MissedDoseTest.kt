@@ -151,6 +151,7 @@ class MissedDoseTest {
         medicationId = med.id,
         amount = evening.dose.amount,
         takenAt = Instant.parse("2026-05-02T19:01:00Z"),
+        recordedAt = clock.current,
       )
     }
 
@@ -160,6 +161,7 @@ class MissedDoseTest {
       medicationId = med.id,
       amount = evening.dose.amount,
       takenAt = realTime,
+      recordedAt = clock.current,
     )
     val afterMark = doses.forDate(LocalDate(2026, 5, 1), utc)[1]
     val takenState = afterMark.stateAt(clock.current) as DoseState.Taken
@@ -192,6 +194,7 @@ class MissedDoseTest {
         medicationId = medA.id,
         amount = dose.amount,
         takenAt = Instant.parse("2026-04-30T23:59:59Z"),
+        recordedAt = clock.current,
       )
     }
     assertFailsWith<IllegalArgumentException> {
@@ -200,6 +203,7 @@ class MissedDoseTest {
         medicationId = medB.id,
         amount = dose.amount,
         takenAt = Instant.parse("2026-05-01T08:05:00Z"),
+        recordedAt = clock.current,
       )
     }
     assertFailsWith<IllegalArgumentException> {
@@ -208,6 +212,7 @@ class MissedDoseTest {
         medicationId = medA.id,
         amount = Amount.parse("2"),
         takenAt = Instant.parse("2026-05-01T08:05:00Z"),
+        recordedAt = clock.current,
       )
     }
   }
