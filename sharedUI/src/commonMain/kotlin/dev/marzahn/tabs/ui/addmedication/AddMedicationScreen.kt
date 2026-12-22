@@ -119,6 +119,9 @@ internal fun AddMedicationFormBody(
   onEvent: (AddMedicationEvent) -> Unit,
 ) {
   FormScrollColumn(innerPadding = innerPadding) {
+    (state.mode as? MedicationFormMode.Edit)?.let { edit ->
+      StockSection(edit, state.isUnitChanged, onOpen = { onEvent(AddMedicationEvent.OpenStock) })
+    }
     MedicationSection(state, focusRegistry, onEvent)
     if (!state.isEditMode) {
       WhenSection(
@@ -205,7 +208,8 @@ internal fun EditMedicationActionDialogs(
   state: AddMedicationUiState,
   onEvent: (AddMedicationEvent) -> Unit,
 ) {
-  val savedName = state.savedMedicationName ?: return
+  val edit = state.mode as? MedicationFormMode.Edit ?: return
+  val savedName = edit.savedMedication.name
   when (state.pendingAction) {
     EditMedicationPendingAction.Archive -> ArchiveMedicationDialog(
       medicationName = savedName,
@@ -216,6 +220,7 @@ internal fun EditMedicationActionDialogs(
       medicationName = savedName,
       onCancel = { onEvent(AddMedicationEvent.DismissActionDialog) },
       onConfirm = { onEvent(AddMedicationEvent.ConfirmDelete) },
+      body = deleteDialogBody(edit.savedMedication.isAsNeeded, hasStock = edit.stockLevel != null),
     )
     null -> Unit
   }

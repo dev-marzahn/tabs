@@ -12,7 +12,7 @@ import org.koin.dsl.navigation3.navigation
 internal val aboutUiModule = module {
   navigation<About> {
     val navigator = koinInject<TabsNavigator>()
-    AboutScreen(version = installedVersionName(), onBack = navigator::pop)
+    AboutScreen(version = installedVersionName(), onBack = { navigator.leave(About) })
   }
 }
 

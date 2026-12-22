@@ -10,10 +10,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -21,10 +19,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.marzahn.tabs.ui.common.CollectEffects
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_save_error
 import dev.marzahn.tabs.ui.resources.edit_medication_read_error
 import dev.marzahn.tabs.ui.resources.edit_medication_title
+import dev.marzahn.tabs.ui.stock.StockNoticePlace
+import dev.marzahn.tabs.ui.stock.StockNoticeSnackbarEffect
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
 import kotlinx.coroutines.launch
@@ -37,6 +38,8 @@ fun EditMedicationScreen(
   medicationId: Long,
   onClose: () -> Unit,
   onFinish: () -> Unit,
+  onSetStock: () -> Unit,
+  onShowStock: () -> Unit,
   modifier: Modifier = Modifier,
   viewModel: EditMedicationViewModel = koinViewModel(
     key = "edit-medication-$medicationId",
@@ -44,8 +47,6 @@ fun EditMedicationScreen(
   ),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  val currentOnClose by rememberUpdatedState(onClose)
-  val currentOnFinish by rememberUpdatedState(onFinish)
   val snackbarHostState = remember { SnackbarHostState() }
   val saveErrorText = stringResource(Res.string.add_medication_save_error)
   val is24Hour = rememberIs24HourFormat()
@@ -62,15 +63,16 @@ fun EditMedicationScreen(
     onPauseOrDispose { }
   }
 
-  LaunchedEffect(viewModel) {
-    viewModel.effects.collect { effect ->
-      when (effect) {
-        EditMedicationEffect.Finished -> currentOnFinish()
-        EditMedicationEffect.Dismissed -> currentOnClose()
-        EditMedicationEffect.SaveFailed -> launch { snackbarHostState.showSnackbar(saveErrorText) }
-      }
+  CollectEffects(viewModel.effects) { effect ->
+    when (effect) {
+      EditMedicationEffect.Finished -> onFinish()
+      EditMedicationEffect.Dismissed -> onClose()
+      EditMedicationEffect.SaveFailed -> launch { snackbarHostState.showSnackbar(saveErrorText) }
+      EditMedicationEffect.SetStock -> onSetStock()
+      EditMedicationEffect.ShowStock -> onShowStock()
     }
   }
+  StockNoticeSnackbarEffect(StockNoticePlace.EditMedication, snackbarHostState)
 
   EditMedicationContent(
     uiState = uiState,

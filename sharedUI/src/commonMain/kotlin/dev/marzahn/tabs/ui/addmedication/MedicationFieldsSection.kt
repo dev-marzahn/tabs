@@ -81,6 +81,10 @@ internal fun MedicationSection(
     )
     MedicationFormField(state, focusRegistry, onEvent)
     MedicationUnitField(state, focusRegistry, onEvent)
+    val edit = state.mode as? MedicationFormMode.Edit
+    if (state.isUnitChanged && edit?.stockLevel != null) {
+      UnitStopsStockCard(savedUnit = edit.savedMedication.unit, typedUnit = state.unit)
+    }
   }
 }
 

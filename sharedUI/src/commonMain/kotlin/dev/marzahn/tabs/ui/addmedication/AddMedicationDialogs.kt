@@ -19,12 +19,15 @@ import dev.marzahn.tabs.ui.resources.edit_medication_archive_dialog_body
 import dev.marzahn.tabs.ui.resources.edit_medication_archive_dialog_confirm
 import dev.marzahn.tabs.ui.resources.edit_medication_archive_dialog_title
 import dev.marzahn.tabs.ui.resources.edit_medication_delete_dialog_body
+import dev.marzahn.tabs.ui.resources.edit_medication_delete_dialog_body_as_needed_stock
+import dev.marzahn.tabs.ui.resources.edit_medication_delete_dialog_body_stock
 import dev.marzahn.tabs.ui.resources.edit_medication_delete_dialog_confirm
 import dev.marzahn.tabs.ui.resources.edit_medication_delete_dialog_title
 import dev.marzahn.tabs.ui.resources.edit_medication_discard_body
 import dev.marzahn.tabs.ui.resources.edit_medication_discard_title
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val DEFAULT_PICKER_HOUR = 8
@@ -71,17 +74,27 @@ internal fun DiscardMedicationDialog(
 ) {
   if (!state.showDiscardDialog) return
   val isEditMode = state.isEditMode
-  MedicationConfirmation(
+  DiscardConfirmation(
     title = stringResource(
       if (isEditMode) Res.string.edit_medication_discard_title else Res.string.add_medication_discard_title,
     ),
     body = stringResource(
       if (isEditMode) Res.string.edit_medication_discard_body else Res.string.add_medication_discard_body,
     ),
+    onKeepEditing = { onEvent(AddMedicationEvent.DismissDiscard) },
+    onDiscard = { onEvent(AddMedicationEvent.ConfirmDiscard) },
+  )
+}
+
+@Composable
+internal fun DiscardConfirmation(title: String, body: String, onKeepEditing: () -> Unit, onDiscard: () -> Unit) {
+  MedicationConfirmation(
+    title = title,
+    body = body,
     confirm = stringResource(Res.string.add_medication_discard_confirm),
     cancel = stringResource(Res.string.add_medication_discard_keep),
-    onCancel = { onEvent(AddMedicationEvent.DismissDiscard) },
-    onConfirm = { onEvent(AddMedicationEvent.ConfirmDiscard) },
+    onCancel = onKeepEditing,
+    onConfirm = onDiscard,
   )
 }
 
@@ -97,18 +110,29 @@ internal fun ArchiveMedicationDialog(medicationName: String, onCancel: () -> Uni
 }
 
 @Composable
-internal fun DeleteMedicationDialog(medicationName: String, onCancel: () -> Unit, onConfirm: () -> Unit) {
+internal fun DeleteMedicationDialog(
+  medicationName: String,
+  body: StringResource,
+  onCancel: () -> Unit,
+  onConfirm: () -> Unit,
+) {
   MedicationConfirmation(
     title = stringResource(Res.string.edit_medication_delete_dialog_title, medicationName),
-    body = stringResource(Res.string.edit_medication_delete_dialog_body),
+    body = stringResource(body),
     confirm = stringResource(Res.string.edit_medication_delete_dialog_confirm),
     onCancel = onCancel,
     onConfirm = onConfirm,
   )
 }
 
+internal fun deleteDialogBody(isAsNeeded: Boolean, hasStock: Boolean): StringResource = when {
+  !hasStock -> Res.string.edit_medication_delete_dialog_body
+  isAsNeeded -> Res.string.edit_medication_delete_dialog_body_as_needed_stock
+  else -> Res.string.edit_medication_delete_dialog_body_stock
+}
+
 @Composable
-private fun MedicationConfirmation(
+internal fun MedicationConfirmation(
   title: String,
   body: String,
   confirm: String,

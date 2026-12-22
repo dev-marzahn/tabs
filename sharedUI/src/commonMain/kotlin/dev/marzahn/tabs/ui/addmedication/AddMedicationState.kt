@@ -3,6 +3,7 @@ package dev.marzahn.tabs.ui.addmedication
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.Schedule
+import dev.marzahn.tabs.logic.stock.StockLevel
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -52,6 +53,7 @@ sealed interface MedicationFormMode {
     val savedSchedule: Schedule?,
     val baseline: FormSnapshot,
     val hasIntakes: Boolean,
+    val stockLevel: StockLevel? = null,
     val unitChangedClearedAmounts: Boolean = false,
     val pendingAction: EditMedicationPendingAction? = null,
   ) : MedicationFormMode
@@ -165,8 +167,8 @@ data class AddMedicationUiState(
   val unitChangedClearedAmounts: Boolean
     get() = (mode as? MedicationFormMode.Edit)?.unitChangedClearedAmounts == true
 
-  val savedMedicationName: String?
-    get() = (mode as? MedicationFormMode.Edit)?.savedMedication?.name
+  val isUnitChanged: Boolean
+    get() = mode is MedicationFormMode.Edit && unit.trim() != mode.savedMedication.unit
 
   val pendingAction: EditMedicationPendingAction?
     get() = (mode as? MedicationFormMode.Edit)?.pendingAction
@@ -229,6 +231,7 @@ sealed interface AddMedicationEvent {
   data object RequestDelete : MedicationLifecycleEvent
   data object ConfirmDelete : MedicationLifecycleEvent
   data object DismissActionDialog : MedicationLifecycleEvent
+  data object OpenStock : MedicationLifecycleEvent
 }
 
 sealed interface MedicationFormEvent : AddMedicationEvent
@@ -253,6 +256,8 @@ sealed interface EditMedicationEffect {
   data object Finished : EditMedicationEffect
   data object Dismissed : EditMedicationEffect
   data object SaveFailed : EditMedicationEffect
+  data object SetStock : EditMedicationEffect
+  data object ShowStock : EditMedicationEffect
 }
 
 internal sealed interface ActivePicker {

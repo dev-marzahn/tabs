@@ -62,6 +62,8 @@ import dev.marzahn.tabs.ui.resources.medications_empty_body
 import dev.marzahn.tabs.ui.resources.medications_empty_title
 import dev.marzahn.tabs.ui.resources.medications_error_message
 import dev.marzahn.tabs.ui.resources.medications_title
+import dev.marzahn.tabs.ui.stock.StockNoticePlace
+import dev.marzahn.tabs.ui.stock.StockNoticeSnackbarEffect
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
 import org.jetbrains.compose.resources.painterResource
@@ -119,6 +121,7 @@ internal fun MedicationsScreenContent(
   val snackbarHostState = remember { SnackbarHostState() }
 
   EditMedicationSnackbarEffect(koinInject<EditMedicationNoticeHolder>(), snackbarHostState, is24Hour)
+  StockNoticeSnackbarEffect(StockNoticePlace.Medications, snackbarHostState)
   RestoreNoticeSnackbarEffect(
     notice = restoreNotice,
     is24Hour = is24Hour,

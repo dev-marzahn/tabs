@@ -1,0 +1,36 @@
+<resources>
+    <string name="stock_title">Stock</string>
+    <string name="stock_set_title">Set stock</string>
+    <string name="stock_new_count">Enter a new count</string>
+    <string name="stock_left">%1$s left</string>
+    <string name="stock_none_left">None left</string>
+    <string name="stock_none_left_spoken">none left</string>
+    <string name="stock_excess">%1$s more taken than counted</string>
+    <string name="stock_excess_explained">%1$s more taken than counted, which comes off your next refill. If your count was wrong, enter a new one.</string>
+    <string name="stock_level_with_excess">%1$s · %2$s</string>
+    <string name="stock_level_with_excess_spoken">%1$s, %2$s</string>
+    <string name="stock_level_in_tabs">%1$s in Tabs</string>
+    <string name="stock_counted">Counted %1$s on %2$s, %3$s</string>
+    <string name="stock_counted_none">Counted none on %1$s, %2$s</string>
+    <string name="stock_counted_spoken">counted %1$s on %2$s at %3$s</string>
+    <string name="stock_counted_none_spoken">counted none on %1$s at %2$s</string>
+    <string name="stock_card_spoken">%1$s, %2$s, %3$s</string>
+    <string name="stock_card_with_excess_spoken">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="stock_stop">Stop keeping stock</string>
+    <string name="stock_stop_dialog_title">Stop keeping stock?</string>
+    <string name="stock_stop_dialog_body">The count of %1$s and its refills are deleted, and this can't be undone. Your intakes stay. To start again, enter a new count.</string>
+    <string name="stock_stop_dialog_confirm">Stop</string>
+    <string name="stock_stop_failed">Tabs couldn't stop keeping stock. Nothing was deleted.</string>
+    <string name="stock_read_error">Tabs couldn't read this medication's stock. Close Tabs and open it again.</string>
+    <string name="stock_count_label">How much you have now</string>
+    <string name="stock_count_label_spoken">How much you have now, in %1$s</string>
+    <string name="stock_count_help">Count opened packs too. Enter 0 if you have none.</string>
+    <string name="stock_count_error">Enter how much you have. It can be 0.</string>
+    <string name="stock_set_info">Each amount you take from now on comes off this count. What you took before now doesn't.</string>
+    <string name="stock_new_count_info">This replaces the old count and the refills added to it. Each amount you take from now on comes off the new one. What you took before now doesn't.</string>
+    <string name="stock_count_save_failed">Tabs couldn't save this count. Nothing changed. The phone's storage may be full.</string>
+    <string name="stock_count_discard_title">Discard this count?</string>
+    <string name="stock_count_saved">Stock set: %1$s.</string>
+    <string name="stock_stopped">Tabs no longer keeps stock of %1$s.</string>
+    <string name="stock_medication_gone">This medication was archived or deleted, so its stock wasn't changed.</string>
+</resources>
