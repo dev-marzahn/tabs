@@ -8,6 +8,7 @@ import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.ReminderGroup
 import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
+import dev.marzahn.tabs.logic.reminders.ShownReminders
 import dev.marzahn.tabs.logic.reminders.earliestMissedAt
 import dev.marzahn.tabs.logic.reminders.hasAnyStillDueAt
 import dev.marzahn.tabs.logic.reminders.reminderDosesDue
@@ -40,6 +41,13 @@ class ReminderCoordinator(
   private val answering = Mutex()
   private val reconciler = ReminderReconciler(doses, notifier)
   private val reset = RestoreReset(stateStore, notifier, reconciler)
+
+  val shownReminders = ShownReminders {
+    handle { now, zone ->
+      val hasUnfinishedReset = stateStore.readMark().resetStep != null
+      if (hasUnfinishedReset) rescheduleLocked(now, zone) else reconciler.refreshShown(stateStore.readAll(), now, zone)
+    }
+  }
 
   override val exactAlarmsAllowed: Boolean
     get() = alarmGateway.exactAlarmsAllowed

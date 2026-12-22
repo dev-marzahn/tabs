@@ -25,6 +25,14 @@ internal class ReminderReconciler(
     reconcileKept(active, stillDue) { it.reminder.phase.isVisible }
   }
 
+  suspend fun refreshShown(reminders: List<ActiveReminder>, now: Instant, zone: TimeZone) {
+    val showing = reminders.filter { it.phase.isVisible && notifier.isShowing(it.dueAt) }
+    reconcileEach(showing, now, zone) { active, stillDue ->
+      notifier.showGroup(active.dueAt, stillDue, active.isSnoozed, alert = false)
+      active
+    }
+  }
+
   suspend fun processDue(
     reminders: List<ActiveReminder>,
     now: Instant,

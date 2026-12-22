@@ -719,7 +719,7 @@ class EditMedicationViewModelTest {
       intakeDao, scheduleDao, reminderScheduler, clock, timeZoneProvider,
     )
     val medicationEditor = MedicationEditor(
-      medicationDao, stockDao, scheduleDao, versioning, intakeDao, tx, reminderScheduler, clock, timeZoneProvider,
+      medicationDao, stockDao, scheduleDao, {}, versioning, intakeDao, tx, reminderScheduler, clock, timeZoneProvider,
     )
     val doses = Doses(medicationRepository, scheduleRepository, intakeRepository, clock, timeZoneProvider)
     return EditHarness(
