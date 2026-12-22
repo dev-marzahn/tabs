@@ -22,7 +22,7 @@ class Doses(
   private val clock: Clock,
   private val timeZoneProvider: TimeZoneProvider,
 ) {
-  private val source = DoseSource(medicationRepository, scheduleRepository, intakeRepository)
+  internal val source = DoseSource(medicationRepository, scheduleRepository, intakeRepository, clock)
 
   suspend fun dueAt(
     instant: Instant,

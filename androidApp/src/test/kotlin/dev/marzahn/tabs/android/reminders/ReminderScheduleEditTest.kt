@@ -93,4 +93,26 @@ class ReminderScheduleEditTest {
       harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
     )
   }
+
+  @Test
+  fun alarmIsSetForTheNextDoseOfTheEarlierTimesWhenTheClockGoesBackBeforeAnEdit() = runBlocking {
+    val harness = ReminderCoordinatorTest.createHarness(Instant.parse("2026-12-15T07:00:00Z"))
+    harness.addDailyMedication(name = "Examplin", strength = "10 mg", time = LocalTime(20, 0), amount = "1")
+    val schedule = harness.scheduleRepository.getAll().single()
+    harness.clock.current = Instant.parse("2026-12-20T12:00:00Z")
+    harness.scheduleRepository.edit(
+      scheduleId = schedule.id,
+      times = listOf(ScheduleTime(LocalTime(21, 0), Amount.parse("1"))),
+      dayPattern = DayPattern.Daily,
+      startDate = schedule.startDate,
+    )
+
+    harness.clock.current = Instant.parse("2026-12-18T12:00:00Z")
+    harness.coordinator.reschedule()
+
+    assertEquals(
+      Instant.parse("2026-12-18T20:00:00Z").toEpochMilliseconds(),
+      harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
+    )
+  }
 }
