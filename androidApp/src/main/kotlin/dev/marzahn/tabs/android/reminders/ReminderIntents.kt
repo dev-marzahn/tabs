@@ -10,6 +10,8 @@ import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.navigation.TabsRoute
 import kotlinx.datetime.LocalDateTime
 
+data class ShownReminder(val dueAt: LocalDateTime, val restoreId: Int)
+
 object ReminderIntents {
   const val ACTION_ALARM_FIRED = "dev.marzahn.tabs.android.reminders.ACTION_ALARM_FIRED"
   const val ACTION_TAKE_ALL = "dev.marzahn.tabs.android.reminders.ACTION_TAKE_ALL"
@@ -19,6 +21,7 @@ object ReminderIntents {
 
   const val EXTRA_SCHEDULED_FIRE_AT_MILLIS = "extra_scheduled_fire_at_millis"
   const val EXTRA_DUE_AT_ISO = "extra_due_at_iso"
+  const val EXTRA_RESTORE_ID = "extra_restore_id"
 
   private const val ALARM_REQUEST_CODE = 100
   private const val SHOW_APP_REQUEST_CODE = 101
@@ -91,7 +94,7 @@ object ReminderIntents {
   fun actionPendingIntent(
     context: Context,
     action: String,
-    dueAt: LocalDateTime,
+    reminder: ShownReminder,
   ): PendingIntent {
     val offset = when (action) {
       ACTION_TAKE_ALL -> OFFSET_TAKE_ALL
@@ -102,11 +105,12 @@ object ReminderIntents {
     }
     val intent = Intent(context, ReminderActionReceiver::class.java).apply {
       this.action = action
-      putExtra(EXTRA_DUE_AT_ISO, dueAt.toString())
+      putExtra(EXTRA_DUE_AT_ISO, reminder.dueAt.toString())
+      putExtra(EXTRA_RESTORE_ID, reminder.restoreId)
     }
     return PendingIntent.getBroadcast(
       context,
-      requestCode(dueAt, offset),
+      requestCode(reminder.dueAt, offset),
       intent,
       PENDING_INTENT_FLAGS,
     )

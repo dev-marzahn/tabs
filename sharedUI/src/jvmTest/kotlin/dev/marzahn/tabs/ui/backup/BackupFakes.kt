@@ -5,6 +5,8 @@ import dev.marzahn.tabs.logic.backup.BackupNotSavedException
 import dev.marzahn.tabs.logic.backup.BackupOpenResult
 import dev.marzahn.tabs.logic.backup.BackupSink
 import dev.marzahn.tabs.logic.backup.BackupSource
+import dev.marzahn.tabs.logic.backup.OpenedBackup
+import dev.marzahn.tabs.logic.backup.RestoreResult
 import kotlinx.coroutines.CompletableDeferred
 import java.io.ByteArrayOutputStream
 
@@ -24,6 +26,8 @@ internal class FakeBackupFiles : BackupFiles {
   }
 
   override suspend fun open(from: BackupSource, password: String?): BackupOpenResult = error("Not opened here")
+
+  override suspend fun restore(backup: OpenedBackup): RestoreResult = error("Not restored here")
 }
 
 internal class FakeDestination(private val size: Long? = 0, private val canDelete: Boolean = true) : BackupDestination {

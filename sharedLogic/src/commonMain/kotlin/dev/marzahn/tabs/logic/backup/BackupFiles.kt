@@ -6,6 +6,8 @@ interface BackupFiles {
   suspend fun create(password: String?, to: BackupSink)
 
   suspend fun open(from: BackupSource, password: String?): BackupOpenResult
+
+  suspend fun restore(backup: OpenedBackup): RestoreResult
 }
 
 expect interface BackupSink
@@ -28,6 +30,8 @@ enum class BackupRefusal {
   NeedsPassword,
   WrongPassword,
 }
+
+enum class RestoreResult { Restored, RestoredWithoutReminders, NothingRestored }
 
 class OpenedBackup(
   val savedAt: Instant,

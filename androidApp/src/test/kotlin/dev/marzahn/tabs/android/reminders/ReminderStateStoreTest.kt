@@ -1,9 +1,11 @@
 package dev.marzahn.tabs.android.reminders
 
 import dev.marzahn.tabs.logic.reminders.ReminderPhase
+import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -134,17 +136,38 @@ class ReminderStateStoreTest {
     assertEquals(ReminderPhase.Silent, afterRepeat3.advanceAfterFire(t4, maxRepeats = 3))
   }
 
-  private class InMemoryReminderStateStorage(
-    var raw: String? = null,
-  ) : ReminderStateStorage {
-    override fun readRaw(): String? = raw
+  @Test
+  fun anUnreadableRestoreMarkIsReportedOnceAndLeavesTheWholeResetToDo() {
+    val storage = InMemoryReminderStateStorage(
+      rawMark = """{"restoreId":7,"resetStep":{"type":"set","caughtUpTo":"bad-instant"}}""",
+    )
+    var corruptCount = 0
+    val store = SharedPreferencesReminderStateStore(storage = storage, onCorruptState = { corruptCount += 1 })
 
-    override fun writeRaw(value: String) {
-      raw = value
-    }
+    val mark = store.readMark()
 
-    override fun clear() {
-      raw = null
+    assertEquals(ResetStep.ClearOldReminders, mark.resetStep)
+    assertEquals(mark, store.readMark())
+    assertEquals(1, corruptCount)
+  }
+
+  @Test
+  fun aRestoreMarkIsReadBackAtTheNextStartAndOneThatCantBeSavedIsRefused() = runBlocking<Unit> {
+    val storage = InMemoryReminderStateStorage()
+    val store = SharedPreferencesReminderStateStore(storage = storage, onCorruptState = {})
+    val steps = listOf(
+      ResetStep.ClearOldReminders,
+      ResetStep.SetReminders(caughtUpTo = Instant.parse("2026-12-15T08:00:30Z")),
+      null,
+    )
+
+    for (step in steps) {
+      store.saveDurably(RestoreMark(restoreId = 7, resetStep = step), emptyList())
+
+      val nextStart = SharedPreferencesReminderStateStore(storage = storage, onCorruptState = {})
+      assertEquals(RestoreMark(restoreId = 7, resetStep = step), nextStart.readMark())
     }
+    storage.isFull = true
+    assertFailsWith<IllegalStateException> { store.saveDurably(RestoreMark(restoreId = 8), emptyList()) }
   }
 }

@@ -10,6 +10,7 @@ import dev.marzahn.tabs.logic.reminders.reminderDosesDue
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 internal class ReminderReconciler(
@@ -49,6 +50,25 @@ internal class ReminderReconciler(
       )
     }
   }
+
+  suspend fun overdueToday(
+    tracked: List<ActiveReminder>,
+    since: Instant,
+    now: Instant,
+    zone: TimeZone,
+  ): List<ActiveReminder> = doses.value.forDate(now.toLocalDateTime(zone).date, zone)
+    .filter { it.isStillDueAt(now) && it.dose.fireAt >= since && it.dose.fireAt < now }
+    .map { it.dose.fireAt.toLocalDateTime(zone) }
+    .distinct()
+    .filter { dueAt -> tracked.none { it.dueAt == dueAt } }
+    .sorted()
+    .map { dueAt ->
+      val lastRepeat = ReminderPhase.Repeating(
+        repeatsSent = ReminderCoordinator.MAX_REPEATS - 1,
+        nextRepeatAt = now,
+      )
+      ActiveReminder(dueAt = dueAt, phase = lastRepeat)
+    }
 
   suspend fun fireNewlyDue(
     trackedDueAts: Set<LocalDateTime>,

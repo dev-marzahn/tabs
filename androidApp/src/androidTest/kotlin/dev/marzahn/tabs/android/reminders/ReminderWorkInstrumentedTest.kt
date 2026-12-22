@@ -99,7 +99,7 @@ class ReminderWorkInstrumentedTest {
       intakeRepository = lazy { intakeRepository },
       clock = clock,
       timeZoneProvider = zoneProvider,
-      stateStore = MemoryStateStore(),
+      stateStore = InMemoryReminderStateStore(),
       alarmGateway = NoOpAlarmGateway(),
       notifier = notifier,
     )
@@ -153,16 +153,8 @@ class ReminderWorkInstrumentedTest {
     override fun cancel(dueAt: LocalDateTime) {
       cancelled.trySend(dueAt)
     }
-  }
 
-  private class MemoryStateStore : ReminderStateStore {
-    private var reminders: List<ActiveReminder> = emptyList()
-
-    override fun readAll(): List<ActiveReminder> = reminders
-
-    override fun writeAll(reminders: List<ActiveReminder>) {
-      this.reminders = reminders
-    }
+    override fun cancelAll() = Unit
   }
 
   private class NoOpAlarmGateway : ReminderAlarmGateway {

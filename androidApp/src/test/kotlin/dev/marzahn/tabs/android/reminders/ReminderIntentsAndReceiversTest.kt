@@ -17,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -174,51 +175,31 @@ class ReminderIntentsAndReceiversTest {
   }
 
   @Test
-  fun actionReceiverDispatchesTakeSkipSnoozeDismissAndRejectsMissingDueAt() = runBlocking {
+  fun eachActionNameGivesItsAnswerAndAnUnknownNameOrAnUnreadableDueAtGivesNone() = runBlocking {
     val harness = ReminderCoordinatorTest.createHarness(Instant.parse("2026-12-15T07:50:00Z"))
     harness.addDailyMedication("Examplin", "10 mg", LocalTime(8, 0), "1")
-    val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
+    val reminder = shownBeforeAnyRestore(LocalDateTime(2026, 12, 15, 8, 0))
     harness.fireAlarmAt("2026-12-15T08:00:00Z")
 
-    assertFalse(dispatchReminderAction(ReminderIntents.ACTION_SNOOZE, null, harness.coordinator))
-    assertFalse(dispatchReminderAction(ReminderIntents.ACTION_SNOOZE, "bad", harness.coordinator))
+    assertNull(ReminderIntents.parseDueAt(null))
+    assertNull(ReminderIntents.parseDueAt("bad"))
+
+    assertNull(resolveReminderAction("android.intent.action.UNKNOWN"))
+    suspend fun tap(action: String) =
+      harness.coordinator.onAction(reminder, assertNotNull(resolveReminderAction(action)))
 
     harness.clock.current = Instant.parse("2026-12-15T08:02:00Z")
-    assertTrue(
-      dispatchReminderAction(
-        ReminderIntents.ACTION_SNOOZE,
-        dueAt.toString(),
-        harness.coordinator,
-      ),
-    )
+    tap(ReminderIntents.ACTION_SNOOZE)
     assertIs<ReminderPhase.Snoozed>(harness.stateStore.reminders.single().phase)
 
-    assertTrue(
-      dispatchReminderAction(
-        ReminderIntents.ACTION_DISMISSED,
-        dueAt.toString(),
-        harness.coordinator,
-      ),
-    )
+    tap(ReminderIntents.ACTION_DISMISSED)
     assertTrue(harness.stateStore.reminders.isEmpty())
 
-    assertTrue(
-      dispatchReminderAction(
-        ReminderIntents.ACTION_TAKE_ALL,
-        dueAt.toString(),
-        harness.coordinator,
-      ),
-    )
+    tap(ReminderIntents.ACTION_TAKE_ALL)
     assertIs<Intake.Taken>(harness.intakeRepository.getAll().single())
 
     harness.intakeRepository.clearForDose(harness.intakeRepository.getAll().single().dose!!)
-    assertTrue(
-      dispatchReminderAction(
-        ReminderIntents.ACTION_SKIP_ALL,
-        dueAt.toString(),
-        harness.coordinator,
-      ),
-    )
+    tap(ReminderIntents.ACTION_SKIP_ALL)
     assertIs<Intake.Skipped>(harness.intakeRepository.getAll().single())
   }
 }

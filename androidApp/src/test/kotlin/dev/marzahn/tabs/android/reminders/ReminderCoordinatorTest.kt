@@ -612,6 +612,7 @@ class ReminderCoordinatorTest {
         medicationRepository = medicationRepository,
         scheduleRepository = scheduleRepository,
         intakeRepository = intakeRepository,
+        intakeDao = intakeDao,
         coordinator = coordinator,
       )
     }
@@ -625,6 +626,7 @@ class ReminderCoordinatorTest {
     val medicationRepository: MedicationRepository,
     val scheduleRepository: ScheduleRepository,
     val intakeRepository: IntakeRepository,
+    val intakeDao: FakeIntakeDao,
     val coordinator: ReminderCoordinator,
   ) {
     suspend fun addDailyMedication(

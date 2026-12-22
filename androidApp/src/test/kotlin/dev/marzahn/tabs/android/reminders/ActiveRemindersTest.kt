@@ -37,18 +37,4 @@ class ActiveRemindersTest {
 
     assertEquals(setOf(visibleRepeating, visibleSilent), store.showingDueTimes())
   }
-
-  private class InMemoryReminderStateStorage : ReminderStateStorage {
-    private var raw: String? = null
-
-    override fun readRaw(): String? = raw
-
-    override fun writeRaw(value: String) {
-      raw = value
-    }
-
-    override fun clear() {
-      raw = null
-    }
-  }
 }

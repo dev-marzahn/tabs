@@ -19,6 +19,7 @@ import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
 import dev.marzahn.tabs.logic.stock.quantity
 import dev.marzahn.tabs.logic.test.LogicFixture
 import dev.marzahn.tabs.logic.test.createInMemoryTabsDatabase
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -47,11 +48,24 @@ internal suspend fun TabsDatabase.records() =
 
 internal fun databaseBuilderAt(path: String): RoomDatabase.Builder<TabsDatabase> = Room.databaseBuilder(path)
 
-internal class BackupHarness {
+internal class FakeReminderReset : ReminderReset {
+  override val restoreWithUnsetReminders = MutableStateFlow<Int?>(null)
+  var canSetReminders = true
+  private var restores = 0
+
+  override suspend fun resetAfter(replaceData: suspend (restoreId: Int) -> Unit): Boolean {
+    restores += 1
+    replaceData(restores)
+    if (!canSetReminders) restoreWithUnsetReminders.value = restores
+    return canSetReminders
+  }
+}
+
+internal class BackupHarness(val database: TabsDatabase = createInMemoryTabsDatabase()) {
   val temporaryDirectory: File = Files.createTempDirectory("tabs-backup-test").toFile()
-  val database = createInMemoryTabsDatabase()
+  val reminders = FakeReminderReset()
   private val stagingDirectory = File(temporaryDirectory, "staging")
-  private val logic = LogicFixture(database, savedAt)
+  val logic = LogicFixture(database, savedAt)
   val staging = stagingWith(::databaseBuilderAt)
   val backups = backupsWith(staging)
 
@@ -61,7 +75,7 @@ internal class BackupHarness {
   fun stagingWith(databaseBuilder: (path: String) -> RoomDatabase.Builder<TabsDatabase>) =
     BackupStaging(stagingDirectory, databaseBuilder)
 
-  fun backupsWith(staging: BackupStaging): BackupFiles = StagedBackupFiles(database, logic.clock, staging)
+  fun backupsWith(staging: BackupStaging): BackupFiles = StagedBackupFiles(database, logic.clock, staging, reminders)
 
   suspend fun save(password: String? = null): ByteArray =
     ByteArrayOutputStream().also { backups.create(password) { it } }.toByteArray()
@@ -131,8 +145,11 @@ internal class BackupHarness {
   }
 }
 
-internal fun withBackupHarness(block: suspend BackupHarness.() -> Unit) = runBlocking {
-  val harness = BackupHarness()
+internal fun withBackupHarness(
+  database: TabsDatabase = createInMemoryTabsDatabase(),
+  block: suspend BackupHarness.() -> Unit,
+) = runBlocking {
+  val harness = BackupHarness(database)
   try {
     harness.recordEveryKindOfRecord()
     harness.block()

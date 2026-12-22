@@ -11,6 +11,7 @@ import dev.marzahn.tabs.logic.database.ScheduleWithTimes
 import dev.marzahn.tabs.logic.database.StockEntity
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ReminderGroup
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -40,13 +41,46 @@ internal class FakeClock(var current: Instant) : Clock {
   override fun now(): Instant = current.also { current += advancePerRead }
 }
 
-internal class InMemoryReminderStateStore : ReminderStateStore {
-  var reminders: List<ActiveReminder> = emptyList()
+internal fun shownBeforeAnyRestore(dueAt: LocalDateTime) = ShownReminder(dueAt, restoreId = 0)
 
-  override fun readAll(): List<ActiveReminder> = reminders
+internal suspend fun ReminderCoordinator.onTakeAll(dueAt: LocalDateTime) =
+  onAction(shownBeforeAnyRestore(dueAt), ReminderAction.TakeAll)
 
-  override fun writeAll(reminders: List<ActiveReminder>) {
-    this.reminders = reminders.toList()
+internal suspend fun ReminderCoordinator.onSkipAll(dueAt: LocalDateTime) =
+  onAction(shownBeforeAnyRestore(dueAt), ReminderAction.SkipAll)
+
+internal suspend fun ReminderCoordinator.onSnooze(dueAt: LocalDateTime) =
+  onAction(shownBeforeAnyRestore(dueAt), ReminderAction.Snooze)
+
+internal suspend fun ReminderCoordinator.onDismissed(dueAt: LocalDateTime) =
+  onAction(shownBeforeAnyRestore(dueAt), ReminderAction.Dismiss)
+
+internal class InMemoryReminderStateStorage(
+  var raw: String? = null,
+  private var rawMark: String? = null,
+) : ReminderStateStorage {
+  var isFull = false
+
+  override fun readRaw(): String? = raw
+
+  override fun writeRaw(value: String) {
+    raw = value
+  }
+
+  override fun clear() {
+    raw = null
+  }
+
+  override fun readRawMark(): String? = rawMark
+
+  override fun writeRawMark(value: String) {
+    rawMark = value
+  }
+
+  override fun commit(rawMark: String, rawReminders: String): Boolean {
+    writeRawMark(rawMark)
+    writeRaw(rawReminders)
+    return !isFull
   }
 }
 
@@ -59,8 +93,10 @@ internal class FakeAlarmGateway(
 ) : ReminderAlarmGateway {
   var scheduledAlarm: ScheduledAlarmCall? = null
   var cancelCount: Int = 0
+  var isRefusing: Boolean = false
 
   override fun schedule(triggerAtMillis: Long) {
+    check(!isRefusing) { "The alarm was refused" }
     scheduledAlarm = ScheduledAlarmCall(triggerAtMillis)
   }
 
@@ -98,7 +134,11 @@ internal class FakeReminderNotifier(
     activeInShade.remove(dueAt)
   }
 
+  override fun cancelAll() = clearShade()
+
   fun isShowing(dueAt: LocalDateTime): Boolean = dueAt in activeInShade
+
+  fun showing(): Set<LocalDateTime> = activeInShade.keys.toSet()
 
   fun clearShade() {
     activeInShade.clear()
@@ -251,8 +291,10 @@ internal class FakeIntakeDao : IntakeDao {
   private var nextId = 1L
   private val items = mutableListOf<IntakeEntity>()
   private val state = MutableStateFlow<List<IntakeEntity>>(emptyList())
+  var insertGate: CompletableDeferred<Unit>? = null
 
   override suspend fun insert(entity: IntakeEntity): Long {
+    insertGate?.await()
     val id = nextId++
     items.add(entity.copy(id = id))
     state.value = items.toList()
