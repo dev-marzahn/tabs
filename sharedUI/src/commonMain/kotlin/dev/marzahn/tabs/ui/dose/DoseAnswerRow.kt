@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
 import dev.marzahn.tabs.ui.common.AnswerLabel
 import dev.marzahn.tabs.ui.common.LabelledRowText
+import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.common_status_skipped
@@ -125,6 +127,7 @@ private fun DoseRowHeader(
   onEditAmount: () -> Unit,
 ) {
   val amountText = formatAmountWithUnit(item.effectiveAmount, item.unit)
+  val stackStatus = LocalDensity.current.fontScale >= STACKED_FONT_SCALE_THRESHOLD
   val rowDescription = doseRowAccessibilityDescription(item, amountText, is24Hour)
 
   Row(
@@ -147,8 +150,17 @@ private fun DoseRowHeader(
           Modifier
         },
       )
+      if (stackStatus) {
+        DoseAnswerStatus(answer = item.answer, is24Hour = is24Hour)
+      }
     }
-    DoseTrailingStatus(answer = item.answer, is24Hour = is24Hour)
+    if (!stackStatus) {
+      DoseAnswerStatus(
+        answer = item.answer,
+        is24Hour = is24Hour,
+        modifier = Modifier.padding(start = TabsTheme.spacing.small),
+      )
+    }
   }
 }
 
@@ -220,9 +232,10 @@ private fun SkippedStatusBadge() {
 }
 
 @Composable
-private fun DoseTrailingStatus(
+private fun DoseAnswerStatus(
   answer: DoseItemAnswer,
   is24Hour: Boolean,
+  modifier: Modifier = Modifier,
 ) {
   val text = when (answer) {
     DoseItemAnswer.Unanswered -> return
@@ -233,7 +246,7 @@ private fun DoseTrailingStatus(
   AnswerLabel(
     text = text,
     isTaken = answer is DoseItemAnswer.Taken,
-    modifier = Modifier.padding(start = TabsTheme.spacing.small),
+    modifier = modifier,
   )
 }
 
