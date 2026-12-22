@@ -91,8 +91,12 @@ class ExpandedReminderFitInstrumentedTest {
   @Suppress("DEPRECATION")
   private fun expandedIn(phone: Context, notification: Notification): View {
     val systemUi = phone.createPackageContext("com.android.systemui", 0).resources
-    val hasSideMargins = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-    val sideMargin = if (hasSideMargins) systemUi.systemUiDimension("notification_side_paddings") else 0f
+    val sideMargin = when {
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN ->
+        systemUi.systemUiDimension("notification_side_paddings_single")
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.P -> systemUi.systemUiDimension("notification_side_paddings")
+      else -> 0f
+    }
     val maxHeight = systemUi.systemUiDimension("notification_max_height") * max(1f, phone.fontScale)
     val width = NARROW_SCREEN_DP * phone.resources.displayMetrics.density - 2 * sideMargin
     val shade = FrameLayout(phone)
