@@ -10,7 +10,6 @@ import dev.marzahn.tabs.logic.model.MedicationAdherencePair
 import dev.marzahn.tabs.logic.model.UnscheduledIntake
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
-import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -24,13 +23,12 @@ import kotlin.time.Instant
 class History(
   private val doses: Doses,
   private val medicationRepository: MedicationRepository,
-  scheduleRepository: ScheduleRepository,
   private val intakeRepository: IntakeRepository,
   private val unscheduledIntakeRepository: UnscheduledIntakeRepository,
   private val clock: Clock,
   private val timeZoneProvider: TimeZoneProvider,
 ) {
-  private val source = DoseSource(medicationRepository, scheduleRepository, intakeRepository)
+  private val source = doses.source
 
   suspend fun dayLog(
     date: LocalDate,

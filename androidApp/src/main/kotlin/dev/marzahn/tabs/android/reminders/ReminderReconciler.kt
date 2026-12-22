@@ -6,7 +6,7 @@ import dev.marzahn.tabs.logic.model.ReminderGroup
 import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import dev.marzahn.tabs.logic.reminders.cappedByMissedAt
 import dev.marzahn.tabs.logic.reminders.reconcileWith
-import dev.marzahn.tabs.logic.reminders.stillDueAt
+import dev.marzahn.tabs.logic.reminders.reminderDosesDue
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -92,7 +92,7 @@ internal class ReminderReconciler(
     zone: TimeZone,
     handle: (ActiveReminder, List<Dose>) -> ActiveReminder?,
   ): List<ActiveReminder> = reminders.mapNotNull { active ->
-    val stillDue = doses.value.stillDueAt(active.dueAt, now, zone)
+    val stillDue = doses.value.reminderDosesDue(active.dueAt, now, zone)
     if (stillDue.isEmpty()) {
       notifier.cancel(active.dueAt)
       null

@@ -9,29 +9,41 @@ internal data class ScheduleVersion(
   val medication: Medication,
   val schedule: Schedule,
   val endsAt: Instant?,
-  val archivedAt: List<Instant>,
+  val dropsUnansweredAt: List<Instant>,
 ) {
-  val isScheduledAndActive: Boolean
-    get() = !medication.isArchived && !medication.isAsNeeded && schedule.isActive
+  val hasReminders: Boolean
+    get() = !medication.isArchived && !medication.isAsNeeded
 
   fun showsUnansweredDose(fireAt: Instant, missedAt: Instant): Boolean =
     fireAt >= schedule.effectiveFrom &&
       (endsAt == null || fireAt < endsAt) &&
-      archivedAt.none { fireAt <= it && it < missedAt }
+      dropsUnansweredAt.none { fireAt <= it && it < missedAt }
 }
 
-internal fun scheduleVersionsOf(medication: Medication, schedules: List<Schedule>): List<ScheduleVersion> {
+internal fun scheduleVersionsOf(
+  medication: Medication,
+  schedules: List<Schedule>,
+  now: Instant,
+): List<ScheduleVersion> {
   val inSavedOrder = schedules.sortedBy { it.id }
+  val archivedNoLaterThanNow = medication.archivedAt?.let { minOf(it, now) }
   return inSavedOrder.mapIndexed { index, schedule ->
-    val savedLater = inSavedOrder.drop(index + 1)
+    val savedSince = inSavedOrder.drop(index)
+    val archivedAt = savedSince.archiveInstants() + listOfNotNull(archivedNoLaterThanNow)
+    val replacedAt = savedSince.drop(1).map { it.effectiveFrom }
     ScheduleVersion(
       medication = medication,
       schedule = schedule,
-      endsAt = schedule.closed?.let { closed -> (savedLater.map { it.effectiveFrom } + closed.at).min() },
-      archivedAt = listOfNotNull(medication.archivedAt) + (savedLater + schedule).archiveInstants(),
+      endsAt = schedule.closed?.let { closed -> (replacedAt + archivedAt + closed.at).min() },
+      dropsUnansweredAt = archivedAt + savedSince.restoreInstants(),
     )
   }
 }
 
 private fun List<Schedule>.archiveInstants(): List<Instant> =
   mapNotNull { it.closed }.filterIsInstance<ScheduleClosed.ByArchive>().map { it.at }
+
+private fun List<Schedule>.restoreInstants(): List<Instant> =
+  zipWithNext()
+    .filter { (previous, _) -> previous.closed is ScheduleClosed.ByArchive }
+    .map { (_, restored) -> restored.effectiveFrom }

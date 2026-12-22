@@ -7,13 +7,13 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
-suspend fun Doses.stillDueAt(
+suspend fun Doses.reminderDosesDue(
   dueAt: LocalDateTime,
   now: Instant,
   timeZone: TimeZone,
 ): List<Dose> =
   forDate(dueAt.date, timeZone)
-    .filter { it.isStillDueAt(now) && it.dose.fireAt.toLocalDateTime(timeZone) == dueAt }
+    .filter { it.isDueAt(now) && it.dose.fireAt.toLocalDateTime(timeZone) == dueAt }
     .map { it.dose }
 
 fun List<Dose>.hasAnyStillDueAt(instant: Instant): Boolean = any { it.isStillDueAt(instant) }

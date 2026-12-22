@@ -98,9 +98,8 @@ class ScheduleVersioning(
     medicationId: Long,
     archivedAt: Instant,
   ): Boolean {
-    val active = scheduleDao.getActiveForMedication(medicationId)?.toDomain() ?: return false
-    val effectiveUntil = maxOf(archivedAt, active.effectiveFrom)
-    scheduleDao.closeActiveForArchive(medicationId, effectiveUntil.toEpochMilliseconds())
+    scheduleDao.getActiveForMedication(medicationId) ?: return false
+    scheduleDao.closeActiveForArchive(medicationId, archivedAt.toEpochMilliseconds())
     return true
   }
 

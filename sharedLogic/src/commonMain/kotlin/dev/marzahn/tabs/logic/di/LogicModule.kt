@@ -34,5 +34,5 @@ val logicModule = module {
   single { IntakeRepository(get(), get(), get(), get(), get()) }
   single { UnscheduledIntakeRepository(get(), get(), get(), get(), get()) }
   single { Doses(get(), get(), get(), get(), get()) }
-  single { History(get(), get(), get(), get(), get(), get(), get()) }
+  single { History(get(), get(), get(), get(), get(), get()) }
 }

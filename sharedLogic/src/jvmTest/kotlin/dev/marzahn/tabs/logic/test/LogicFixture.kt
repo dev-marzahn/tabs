@@ -47,7 +47,7 @@ internal class LogicFixture(db: TabsDatabase, now: Instant) {
   val unscheduled =
     UnscheduledIntakeRepository(db.intakeDao(), db.medicationDao(), transactions, clock, timeZoneProvider)
   val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
-  val history = History(doses, medications, schedules, intakes, unscheduled, clock, timeZoneProvider)
+  val history = History(doses, medications, intakes, unscheduled, clock, timeZoneProvider)
 }
 
 internal fun withLogicFixture(now: Instant, block: suspend LogicFixture.() -> Unit) = runBlocking {

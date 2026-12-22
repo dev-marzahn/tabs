@@ -63,8 +63,5 @@ data class Schedule(
     require(endDate == null || endDate >= startDate) {
       "End date must not precede start date"
     }
-    require(closed == null || closed.at >= effectiveFrom) {
-      "Effective end must not precede effective start"
-    }
   }
 }

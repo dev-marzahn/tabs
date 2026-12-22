@@ -85,7 +85,7 @@ class HistoryViewModelTest {
     val intakeRepo = IntakeRepository(intakeDao, schedDao, scheduler, clock, timeZoneProvider)
     val unscheduledRepo = UnscheduledIntakeRepository(intakeDao, medDao, tx, clock, timeZoneProvider)
     val doses = Doses(medRepo, scheduleRepo, intakeRepo, clock, timeZoneProvider)
-    val history = History(doses, medRepo, scheduleRepo, intakeRepo, unscheduledRepo, clock, timeZoneProvider)
+    val history = History(doses, medRepo, intakeRepo, unscheduledRepo, clock, timeZoneProvider)
     val fixture = Fixture(
       testScope = this,
       clock = clock,
