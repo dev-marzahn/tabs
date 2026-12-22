@@ -3,6 +3,7 @@ package dev.marzahn.tabs.ui.home
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.ScheduleTime
+import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
 import dev.marzahn.tabs.ui.common.DoseDisplayState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -131,8 +132,8 @@ class HomeMissedAndIntakesTest {
   fun unscheduledIntakesJoinTheDoseGroupOfTheirMinuteOrFormTheirOwn() = withHarness {
     val examplin = addDailyMed("Examplin", morningAnd(LocalTime(21, 0)))
     val samplex = addAsNeededMed("Samplex")
-    unscheduled.record(samplex.id, Amount.parse("2"), at(LocalTime(8, 0, 40)), utc)
-    unscheduled.record(examplin.id, Amount.parse("0.5"), at(LocalTime(11, 15)), utc)
+    unscheduled.record(samplex.id, UnscheduledIntakeEntry(Amount.parse("2"), at(LocalTime(8, 0, 40)), clock.now, utc))
+    unscheduled.record(examplin.id, UnscheduledIntakeEntry(Amount.parse("0.5"), at(LocalTime(11, 15)), clock.now, utc))
 
     val viewModel = createViewModel()
     val groups = assertIs<HomeBody.Schedule>(awaitContent(viewModel).body).groups

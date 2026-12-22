@@ -2,7 +2,6 @@ package dev.marzahn.tabs.ui.addmedication
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,8 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_when_as_needed
 import dev.marzahn.tabs.ui.resources.add_medication_when_as_needed_info
@@ -57,26 +56,7 @@ private val ConnectedButtonHeight = 44.dp
 private val InfoCardIconSize = 20.dp
 private val ActionButtonHeight = 40.dp
 private val ActionIconSize = 18.dp
-
-@Composable
-internal fun FormSection(
-  title: String,
-  modifier: Modifier = Modifier,
-  spacing: Dp = TabsTheme.spacing.medium,
-  content: @Composable ColumnScope.() -> Unit,
-) {
-  Column(
-    modifier = modifier.fillMaxWidth(),
-    verticalArrangement = Arrangement.spacedBy(spacing),
-  ) {
-    Text(
-      text = title,
-      style = MaterialTheme.typography.titleSmall,
-      color = MaterialTheme.colorScheme.primary,
-    )
-    content()
-  }
-}
+private const val DISABLED_SELECTION_ALPHA = 0.24f
 
 internal enum class ToggleSegmentPosition {
   Leading,
@@ -96,6 +76,7 @@ internal fun <T> ConnectedToggleGroup(
   options: List<T>,
   selected: T,
   label: @Composable (T) -> String,
+  enabled: Boolean,
   onSelect: (T) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -105,6 +86,10 @@ internal fun <T> ConnectedToggleGroup(
     contentColor = MaterialTheme.colorScheme.onSurface,
     checkedContainerColor = MaterialTheme.colorScheme.primary,
     checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+  )
+  val selectedOptionColors = colors.copy(
+    disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = DISABLED_SELECTION_ALPHA),
+    disabledContentColor = MaterialTheme.colorScheme.onSurface,
   )
   val padding = PaddingValues(horizontal = spacing.small, vertical = spacing.small)
   Row(
@@ -122,8 +107,9 @@ internal fun <T> ConnectedToggleGroup(
       ToggleButton(
         checked = selected == option,
         onCheckedChange = { onSelect(option) },
+        enabled = enabled,
         shapes = shapes,
-        colors = colors,
+        colors = if (selected == option) selectedOptionColors else colors,
         contentPadding = padding,
         modifier = Modifier
           .weight(1f)
@@ -223,6 +209,7 @@ internal fun WhenSection(
         options = ScheduleKind.entries,
         selected = if (isAsNeeded) ScheduleKind.AsNeeded else ScheduleKind.OnSchedule,
         label = { kind -> stringResource(scheduleKindLabelRes(kind)) },
+        enabled = true,
         onSelect = { kind -> onSelect(kind == ScheduleKind.AsNeeded) },
       )
       Text(

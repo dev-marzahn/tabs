@@ -7,6 +7,8 @@ import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
+import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
+import dev.marzahn.tabs.logic.test.LogicFixture
 import dev.marzahn.tabs.logic.test.withLogicFixture
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -40,7 +42,10 @@ class HistoryAndAdherenceTest {
     val samplex = medications.add(
       Medication(name = "Samplex", form = MedicationForm.Tablet, unit = "tablet", isAsNeeded = true),
     )
-    unscheduled.record(samplex.id, Amount.parse("1"), Instant.parse("2026-05-10T09:00:00Z"))
+    unscheduled.record(
+      samplex.id,
+      UnscheduledIntakeEntry(Amount.parse("1"), Instant.parse("2026-05-10T09:00:00Z"), clock.current, utc),
+    )
     assertEquals(LocalDate(2026, 5, 10), history.earliestDate(utc))
   }
 
@@ -48,20 +53,8 @@ class HistoryAndAdherenceTest {
   fun adherenceCountsTakenOutOfTakenSkippedMissedExcludesDueUpcomingArchivedAndAsNeeded() = withLogicFixture(
     now = Instant.parse("2026-05-01T06:00:00Z"),
   ) {
-    val examplin = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
-    schedules.add(
-      medicationId = examplin.id,
-      times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("1"))),
-      dayPattern = DayPattern.Daily,
-      startDate = LocalDate(2026, 5, 1),
-    )
-    val archivedMed = medications.add(Medication(name = "ArchivedMed", form = MedicationForm.Tablet, unit = "tablet"))
-    schedules.add(
-      medicationId = archivedMed.id,
-      times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("1"))),
-      dayPattern = DayPattern.Daily,
-      startDate = LocalDate(2026, 5, 1),
-    )
+    val examplin = addDailyTablet("Examplin")
+    val archivedMed = addDailyTablet("ArchivedMed")
     val samplex = medications.add(
       Medication(name = "Samplex", form = MedicationForm.Tablet, unit = "tablet", isAsNeeded = true),
     )
@@ -71,12 +64,15 @@ class HistoryAndAdherenceTest {
       val day = day1.plus(offset, DateTimeUnit.DAY)
       clock.current = Instant.parse("${day}T08:05:00Z")
       val dose = doses.forDate(day, utc).first { it.dose.medication.id == examplin.id }
-      intakes.recordTakenForDose(dose.dose.ref, examplin.id, Amount.parse("1"), clock.current)
+      intakes.recordTakenForDose(dose.dose.ref, examplin.id, Amount.parse("1"), clock.current, clock.current)
     }
     clock.current = Instant.parse("2026-05-06T08:05:00Z")
     val day6Dose = doses.forDate(LocalDate(2026, 5, 6), utc).first { it.dose.medication.id == examplin.id }
     intakes.record(Intake.Skipped(medicationId = examplin.id, dose = day6Dose.dose.ref, skippedAt = clock.current))
-    unscheduled.record(samplex.id, Amount.parse("2"), Instant.parse("2026-05-06T07:30:00Z"))
+    unscheduled.record(
+      samplex.id,
+      UnscheduledIntakeEntry(Amount.parse("2"), Instant.parse("2026-05-06T07:30:00Z"), clock.current, utc),
+    )
     medications.archive(archivedMed.id)
 
     clock.current = Instant.parse("2026-05-08T09:00:00Z")
@@ -98,6 +94,7 @@ class HistoryAndAdherenceTest {
       medicationId = examplin.id,
       amount = Amount.parse("1"),
       takenAt = Instant.parse("2026-05-07T09:30:00Z"),
+      recordedAt = clock.current,
     )
     val afterLateMark = history
       .adherenceWindows(shortDays = 7, longDays = 30, now = clock.current, timeZone = utc)
@@ -123,7 +120,7 @@ class HistoryAndAdherenceTest {
 
     clock.current = Instant.parse("2026-05-01T08:05:00Z")
     val day1Dose = doses.forDate(LocalDate(2026, 5, 1), utc).single()
-    intakes.recordTakenForDose(day1Dose.dose.ref, examplin.id, Amount.parse("1"), clock.current)
+    intakes.recordTakenForDose(day1Dose.dose.ref, examplin.id, Amount.parse("1"), clock.current, clock.current)
 
     clock.current = Instant.parse("2026-05-02T10:00:00Z")
     val day2Dose = doses.forDate(LocalDate(2026, 5, 2), utc).single()
@@ -142,7 +139,7 @@ class HistoryAndAdherenceTest {
     val day3EveningDose = doses
       .forDate(LocalDate(2026, 5, 3), utc)
       .single { it.dose.scheduledAt.time == LocalTime(20, 0) }
-    intakes.recordTakenForDose(day3EveningDose.dose.ref, examplin.id, Amount.parse("2"), clock.current)
+    intakes.recordTakenForDose(day3EveningDose.dose.ref, examplin.id, Amount.parse("2"), clock.current, clock.current)
 
     clock.current = Instant.parse("2026-05-05T10:00:00Z")
     val stats = history
@@ -176,7 +173,9 @@ class HistoryAndAdherenceTest {
 
     clock.current = Instant.parse("2026-05-01T08:05:00Z")
     for (status in doses.forDate(LocalDate(2026, 5, 1), utc)) {
-      intakes.recordTakenForDose(status.dose.ref, status.dose.medication.id, Amount.parse("1"), clock.current)
+      intakes.recordTakenForDose(
+        status.dose.ref, status.dose.medication.id, Amount.parse("1"), clock.current, clock.current,
+      )
     }
 
     clock.current = Instant.parse("2026-05-02T07:00:00Z")
@@ -212,7 +211,7 @@ class HistoryAndAdherenceTest {
     )
 
     clock.current = Instant.parse("2026-05-01T11:00:00Z")
-    unscheduled.record(examplin.id, Amount.parse("1"), clock.current)
+    unscheduled.record(examplin.id, UnscheduledIntakeEntry(Amount.parse("1"), clock.current, clock.current, utc))
 
     clock.current = Instant.parse("2026-05-02T07:00:00Z")
     val stats = history
@@ -246,5 +245,16 @@ class HistoryAndAdherenceTest {
     assertEquals(0, stats.missed)
     assertEquals(0, stats.countable)
     assertTrue(history.dayLog(LocalDate(2026, 5, 10), utc).doses.size == 1)
+  }
+
+  private suspend fun LogicFixture.addDailyTablet(name: String): Medication {
+    val medication = medications.add(Medication(name = name, form = MedicationForm.Tablet, unit = "tablet"))
+    schedules.add(
+      medicationId = medication.id,
+      times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("1"))),
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 5, 1),
+    )
+    return medication
   }
 }

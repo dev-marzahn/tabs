@@ -2,6 +2,8 @@ package dev.marzahn.tabs.logic.di
 
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import dev.marzahn.tabs.logic.backup.BackupFiles
+import dev.marzahn.tabs.logic.backup.BackupStaging
 import dev.marzahn.tabs.logic.database.TabsDatabase
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.History
@@ -13,6 +15,7 @@ import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
 import dev.marzahn.tabs.logic.test.FakeReminderScheduler
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 
@@ -25,6 +28,7 @@ class LogicModuleTest {
         module {
           single<RoomDatabase.Builder<TabsDatabase>> { Room.inMemoryDatabaseBuilder<TabsDatabase>() }
           single<ReminderScheduler> { FakeReminderScheduler() }
+          single { BackupStaging(File("unused")) { path -> Room.databaseBuilder<TabsDatabase>(path) } }
         },
       )
     }
@@ -36,6 +40,7 @@ class LogicModuleTest {
       assertNotNull(app.koin.get<UnscheduledIntakeRepository>())
       assertNotNull(app.koin.get<Doses>())
       assertNotNull(app.koin.get<History>())
+      assertNotNull(app.koin.get<BackupFiles>())
     } finally {
       app.koin.get<TabsDatabase>().close()
       app.close()

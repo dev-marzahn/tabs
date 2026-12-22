@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
 import dev.marzahn.tabs.ui.common.AnswerLabel
+import dev.marzahn.tabs.ui.common.LabelledRowText
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.common_status_skipped
@@ -123,7 +124,6 @@ private fun DoseRowHeader(
   is24Hour: Boolean,
   onEditAmount: () -> Unit,
 ) {
-  val spacing = TabsTheme.spacing
   val amountText = formatAmountWithUnit(item.effectiveAmount, item.unit)
   val rowDescription = doseRowAccessibilityDescription(item, amountText, is24Hour)
 
@@ -136,15 +136,7 @@ private fun DoseRowHeader(
       },
   ) {
     DoseStatusBadge(answer = item.answer)
-    Spacer(modifier = Modifier.width(spacing.large))
-    Column(modifier = Modifier.weight(1f)) {
-      Text(
-        text = item.medicationTitle,
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-      )
+    LabelledRowText(item.medicationTitle) {
       Text(
         text = amountText,
         style = MaterialTheme.typography.bodyMedium,

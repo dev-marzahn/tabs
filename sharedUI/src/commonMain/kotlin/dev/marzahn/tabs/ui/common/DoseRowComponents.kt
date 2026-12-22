@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -149,6 +150,7 @@ internal fun MedicationRowCard(
   modifier: Modifier = Modifier,
   subtitleMaxLines: Int = 2,
   tabularSubtitle: Boolean = false,
+  labelColor: Color = MaterialTheme.colorScheme.onSurface,
   belowSubtitle: @Composable () -> Unit = {},
   trailing: @Composable () -> Unit = {},
 ) {
@@ -172,15 +174,7 @@ internal fun MedicationRowCard(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       leadingIcon()
-      Spacer(modifier = Modifier.width(spacing.large))
-      Column(modifier = Modifier.weight(1f)) {
-        Text(
-          text = label,
-          style = MaterialTheme.typography.bodyLarge,
-          color = MaterialTheme.colorScheme.onSurface,
-          maxLines = 2,
-          overflow = TextOverflow.Ellipsis,
-        )
+      LabelledRowText(label, labelColor) {
         Text(
           text = subtitle,
           style = subtitleStyle,
@@ -193,6 +187,30 @@ internal fun MedicationRowCard(
       trailing()
     }
   }
+}
+
+@Composable
+internal fun RowScope.LabelledRowText(
+  label: String,
+  labelColor: Color = MaterialTheme.colorScheme.onSurface,
+  belowLabel: @Composable () -> Unit,
+) {
+  Spacer(modifier = Modifier.width(TabsTheme.spacing.large))
+  Column(modifier = Modifier.weight(1f)) {
+    RowLabel(label, labelColor)
+    belowLabel()
+  }
+}
+
+@Composable
+internal fun RowLabel(text: String, color: Color = MaterialTheme.colorScheme.onSurface) {
+  Text(
+    text = text,
+    style = MaterialTheme.typography.bodyLarge,
+    color = color,
+    maxLines = 2,
+    overflow = TextOverflow.Ellipsis,
+  )
 }
 
 @Composable

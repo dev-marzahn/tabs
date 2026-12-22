@@ -3,6 +3,7 @@ package dev.marzahn.tabs.logic.repository
 import dev.marzahn.tabs.logic.database.MedicationDao
 import dev.marzahn.tabs.logic.database.ScheduleDao
 import dev.marzahn.tabs.logic.database.TransactionRunner
+import dev.marzahn.tabs.logic.database.requireMedication
 import dev.marzahn.tabs.logic.database.toDomain
 import dev.marzahn.tabs.logic.database.toEntity
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
@@ -24,6 +25,11 @@ data class SavedMedicationWithSchedule(
   val reminderScheduled: Boolean,
 )
 
+private fun requireSchedulable(medication: Medication) {
+  require(!medication.isAsNeeded) { "As-needed medication cannot have a schedule" }
+  require(!medication.isArchived) { "Archived medication schedule cannot be added or edited" }
+}
+
 class ScheduleRepository(
   private val scheduleDao: ScheduleDao,
   private val scheduleVersioning: ScheduleVersioning,
@@ -40,8 +46,7 @@ class ScheduleRepository(
     startDate: LocalDate,
     endDate: LocalDate? = null,
   ): SavedMedicationWithSchedule {
-    require(!medication.isAsNeeded) { "As-needed medication cannot have a schedule" }
-    require(!medication.isArchived) { "Archived medication cannot have a schedule" }
+    requireSchedulable(medication)
     val payload = scheduleVersioning.buildPayload(
       medicationId = 0,
       times = times,
@@ -70,13 +75,8 @@ class ScheduleRepository(
     startDate: LocalDate,
     endDate: LocalDate? = null,
   ): Schedule {
-    val medication = requireNotNull(medicationDao.getById(medicationId)) {
-      "Medication $medicationId not found"
-    }
-    require(!medication.isAsNeeded) { "As-needed medication cannot have a schedule" }
-    require(medication.archivedAtEpochMillis == null) {
-      "Archived medication cannot have a new schedule"
-    }
+    val medication = medicationDao.requireMedication(medicationId)
+    requireSchedulable(medication)
     val payload = scheduleVersioning.buildPayload(
       medicationId = medicationId,
       times = times,
@@ -101,13 +101,7 @@ class ScheduleRepository(
       "Schedule $scheduleId not found"
     }.toDomain()
     require(existing.isActive) { "Only an active schedule can be edited" }
-    val medication = requireNotNull(medicationDao.getById(existing.medicationId)) {
-      "Medication ${existing.medicationId} not found"
-    }
-    require(!medication.isAsNeeded) { "As-needed medication cannot have a schedule" }
-    require(medication.archivedAtEpochMillis == null) {
-      "Archived medication schedule cannot be edited"
-    }
+    requireSchedulable(medicationDao.requireMedication(existing.medicationId))
     val now = clock.now()
     val today = now.toLocalDateTime(timeZoneProvider.current()).date
     val patternAnchorDate = validateAndAnchorScheduleEdit(

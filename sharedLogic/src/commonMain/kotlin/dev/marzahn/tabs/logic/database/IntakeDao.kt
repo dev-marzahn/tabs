@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import dev.marzahn.tabs.logic.stock.countedAgainstStock
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -19,7 +20,7 @@ interface IntakeDao {
   @Transaction
   suspend fun upsertForDose(entity: IntakeEntity, dose: DoseRefColumns): Long {
     val existing = getForDose(dose.scheduleId, dose.scheduledAt)
-    val toSave = entity.copy(id = existing?.id ?: 0, dose = dose)
+    val toSave = countedAgainstStock(entity.copy(id = existing?.id ?: 0, dose = dose), previous = existing)
     return if (existing != null) {
       update(toSave)
       existing.id
@@ -31,6 +32,9 @@ interface IntakeDao {
   @Transaction
   suspend fun upsertAllForDose(entries: List<Pair<IntakeEntity, DoseRefColumns>>): List<Long> =
     entries.map { (entity, dose) -> upsertForDose(entity, dose) }
+
+  @Query("SELECT * FROM stocks WHERE medication_id = :medicationId")
+  suspend fun getStock(medicationId: Long): StockEntity?
 
   @Query("DELETE FROM intakes WHERE id = :id")
   suspend fun deleteById(id: Long)

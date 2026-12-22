@@ -41,6 +41,12 @@ data class EditIntake(val intakeId: Long) : TabsRoute
 @Serializable
 data object History : TabsRoute
 
+@Serializable
+data object Settings : TabsRoute
+
+@Serializable
+data object SaveBackup : TabsRoute
+
 val tabsBackStackConfiguration: SavedStateConfiguration = SavedStateConfiguration {
   serializersModule = SerializersModule {
     polymorphic(NavKey::class) {
@@ -54,6 +60,8 @@ val tabsBackStackConfiguration: SavedStateConfiguration = SavedStateConfiguratio
       subclass(LogIntake::class)
       subclass(EditIntake::class)
       subclass(History::class)
+      subclass(Settings::class)
+      subclass(SaveBackup::class)
     }
   }
 }

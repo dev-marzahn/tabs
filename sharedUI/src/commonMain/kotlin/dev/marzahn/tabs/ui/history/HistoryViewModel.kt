@@ -154,7 +154,12 @@ class HistoryViewModel(
     val sheet = (_uiState.value as? HistoryUiState.Content)?.missedSheet as? MissedDoseSheetState.MarkTaken
     if (sheet == null || sheet.isLaterThanNow) return
     val timeZone = timeZoneProvider.current()
-    val takenAt = LocalDateTime(sheet.selectedDate, sheet.selectedTime).toInstant(timeZone)
+    val answeredAt = clock.now()
+    val takenAt = if (sheet.isNow) {
+      answeredAt
+    } else {
+      LocalDateTime(sheet.selectedDate, sheet.selectedTime).toInstant(timeZone)
+    }
     saveMissedAnswer {
       intakeRepository.recordTakenForDose(
         dose = sheet.dose.ref,
@@ -162,6 +167,7 @@ class HistoryViewModel(
         amount = sheet.dose.amount,
         takenAt = takenAt,
         timeZone = timeZone,
+        recordedAt = answeredAt,
       )
     }
   }

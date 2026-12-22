@@ -1,12 +1,8 @@
 package dev.marzahn.tabs.ui.addmedication
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,9 +11,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import dev.marzahn.tabs.ui.common.FormSaveBar
 import dev.marzahn.tabs.ui.common.FormTopBar
+import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_back
 import dev.marzahn.tabs.ui.resources.add_medication_close
@@ -41,7 +37,6 @@ internal fun MedicationFormHost(
     onOpenPicker: (ActivePicker) -> Unit,
   ) -> Unit,
 ) {
-  val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
   val focusRegistry = remember { AddMedicationFocusRegistry() }
   val currentOnEvent by rememberUpdatedState(onEvent)
   var activePicker by remember { mutableStateOf<ActivePicker?>(null) }
@@ -52,12 +47,10 @@ internal fun MedicationFormHost(
     currentOnEvent(AddMedicationEvent.FocusHandled)
   }
 
-  Scaffold(
-    modifier = modifier
-      .fillMaxSize()
-      .nestedScroll(scrollBehavior.nestedScrollConnection),
-    snackbarHost = { SnackbarHost(snackbarHostState) },
-    topBar = {
+  PinnedBarScaffold(
+    snackbarHostState = snackbarHostState,
+    modifier = modifier,
+    topBar = { scrollBehavior ->
       val showBack = form?.mode == MedicationFormMode.Add
       FormTopBar(
         title = title,
@@ -75,6 +68,7 @@ internal fun MedicationFormHost(
         FormSaveBar(
           label = stringResource(Res.string.add_medication_save),
           enabled = !form.isSaving,
+          isWorking = false,
           onSave = { onEvent(AddMedicationEvent.Save) },
         )
       }

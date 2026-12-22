@@ -55,6 +55,7 @@ import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
+import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
 import dev.marzahn.tabs.ui.history.HistoryScreen
 import dev.marzahn.tabs.ui.history.HistoryTab
@@ -358,7 +359,8 @@ class HistoryScreenInstrumentedTest {
       clock,
       timeZoneProvider,
     )
-    val medications = MedicationRepository(db.medicationDao(), versioning, db.intakeDao(), tx, scheduler, clock)
+    val medications =
+      MedicationRepository(db.medicationDao(), db.stockDao(), versioning, db.intakeDao(), tx, scheduler, clock)
     val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
     val unscheduled = UnscheduledIntakeRepository(db.intakeDao(), db.medicationDao(), tx, clock, timeZoneProvider)
     val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
@@ -500,22 +502,28 @@ class HistoryScreenInstrumentedTest {
           Intake.Skipped(medicationId = seeded.demoxilId, dose = demoxilDose.dose.ref, skippedAt = clock.current),
         )
       } else {
-        intakes.recordTakenForDose(demoxilDose.dose.ref, seeded.demoxilId, Amount.parse("1"), clock.current)
+        intakes.recordTakenForDose(
+          demoxilDose.dose.ref, seeded.demoxilId, Amount.parse("1"), clock.current, clock.current,
+        )
       }
       val examplinDose = dayDoses.first { it.dose.medication.id == seeded.examplinId }
       if (day != LocalDate(2026, 12, 8)) {
         clock.current = Instant.parse("${day}T08:03:00Z")
-        intakes.recordTakenForDose(examplinDose.dose.ref, seeded.examplinId, Amount.parse("1"), clock.current)
+        intakes.recordTakenForDose(
+          examplinDose.dose.ref, seeded.examplinId, Amount.parse("1"), clock.current, clock.current,
+        )
       }
     }
 
     clock.current = Instant.parse("2026-12-08T11:15:00Z")
-    unscheduled.record(seeded.samplexId, Amount.parse("2"), clock.current)
+    unscheduled.record(seeded.samplexId, UnscheduledIntakeEntry(Amount.parse("2"), clock.current, clock.current, utc))
 
     clock.current = Instant.parse("2026-12-08T21:04:00Z")
     val dec8Doses = doses.forDate(LocalDate(2026, 12, 8), utc)
     val placebrinDec8 = dec8Doses.first { it.dose.medication.id == seeded.placebrinId }
-    intakes.recordTakenForDose(placebrinDec8.dose.ref, seeded.placebrinId, Amount.parse("0.5"), clock.current)
+    intakes.recordTakenForDose(
+      placebrinDec8.dose.ref, seeded.placebrinId, Amount.parse("0.5"), clock.current, clock.current,
+    )
     val testorinDec8 = dec8Doses.first { it.dose.medication.id == seeded.testorinId }
     intakes.record(
       Intake.Skipped(medicationId = seeded.testorinId, dose = testorinDec8.dose.ref, skippedAt = clock.current),

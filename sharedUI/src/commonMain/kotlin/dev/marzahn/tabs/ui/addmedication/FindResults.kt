@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
 import dev.marzahn.tabs.logic.catalogue.CatalogueSearch
 import dev.marzahn.tabs.ui.common.FilledStatusCircle
+import dev.marzahn.tabs.ui.common.SectionTitle
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.find_as_typed
@@ -72,10 +73,8 @@ internal fun FindResults(
         )
       }
       item {
-        Text(
+        SectionTitle(
           text = stringResource(Res.string.find_not_listed),
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.primary,
           modifier = Modifier.padding(top = spacing.extraLarge, bottom = spacing.small, start = spacing.extraSmall),
         )
       }

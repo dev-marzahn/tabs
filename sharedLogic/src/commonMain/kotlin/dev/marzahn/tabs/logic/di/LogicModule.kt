@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.logic.di
 
+import dev.marzahn.tabs.logic.backup.backupModule
 import dev.marzahn.tabs.logic.catalogue.Catalogue
 import dev.marzahn.tabs.logic.database.RoomTransactionRunner
 import dev.marzahn.tabs.logic.database.TabsDatabase
@@ -14,11 +15,14 @@ import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
+import dev.marzahn.tabs.logic.stock.StockRepository
 import kotlinx.datetime.TimeZone
+import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 import kotlin.time.Clock
 
 val logicModule = module {
+  includes(backupModule)
   single { Catalogue() }
   single<Clock> { Clock.System }
   single<TimeZoneProvider> { TimeZoneProvider(TimeZone::currentSystemDefault) }
@@ -27,12 +31,14 @@ val logicModule = module {
   single { get<TabsDatabase>().medicationDao() }
   single { get<TabsDatabase>().scheduleDao() }
   single { get<TabsDatabase>().intakeDao() }
-  single { ScheduleVersioning(get()) }
-  single { ScheduleRepository(get(), get(), get(), get(), get(), get(), get()) }
-  single { MedicationRepository(get(), get(), get(), get(), get(), get()) }
-  single { MedicationEditor(get(), get(), get(), get(), get(), get(), get(), get()) }
-  single { IntakeRepository(get(), get(), get(), get(), get()) }
-  single { UnscheduledIntakeRepository(get(), get(), get(), get(), get()) }
-  single { Doses(get(), get(), get(), get(), get()) }
-  single { History(get(), get(), get(), get(), get(), get()) }
+  single { get<TabsDatabase>().stockDao() }
+  singleOf(::ScheduleVersioning)
+  singleOf(::ScheduleRepository)
+  singleOf(::MedicationRepository)
+  singleOf(::MedicationEditor)
+  singleOf(::IntakeRepository)
+  singleOf(::UnscheduledIntakeRepository)
+  singleOf(::StockRepository)
+  singleOf(::Doses)
+  singleOf(::History)
 }

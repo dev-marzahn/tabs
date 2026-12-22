@@ -42,10 +42,17 @@ internal fun DoseRef.toColumns(): DoseRefColumns =
       childColumns = ["schedule_id"],
       onDelete = ForeignKey.SET_NULL,
     ),
+    ForeignKey(
+      entity = StockEntity::class,
+      parentColumns = ["id"],
+      childColumns = ["stock_id"],
+      onDelete = ForeignKey.SET_NULL,
+    ),
   ],
   indices = [
     Index(value = ["medication_id"]),
     Index(value = ["schedule_id"]),
+    Index(value = ["stock_id"]),
     Index(value = ["scheduled_at"]),
     Index(value = ["schedule_id", "scheduled_at"], unique = true),
   ],
@@ -63,6 +70,8 @@ data class IntakeEntity(
   @ColumnInfo(name = "logged_at_epoch_millis")
   val loggedAtEpochMillis: Long?,
   val amount: String?,
+  @ColumnInfo(name = "stock_id")
+  val stockId: Long? = null,
 )
 
 internal fun IntakeEntity.toDomain(): Intake {
@@ -81,12 +90,15 @@ internal fun IntakeEntity.toDomain(): Intake {
         recordedAt = loggedAtEpochMillis.toRecordedAtOrPreMigrationFallback(takenAt),
       )
     }
-    IntakeKind.Skipped -> Intake.Skipped(
-      id = id,
-      medicationId = medicationId,
-      dose = domainDose,
-      skippedAt = Instant.fromEpochMilliseconds(recordedAtEpochMillis),
-    )
+    IntakeKind.Skipped -> {
+      require(stockId == null) { "Skipped intake $id counts against Stock" }
+      Intake.Skipped(
+        id = id,
+        medicationId = medicationId,
+        dose = domainDose,
+        skippedAt = Instant.fromEpochMilliseconds(recordedAtEpochMillis),
+      )
+    }
   }
 }
 

@@ -28,6 +28,8 @@ class TabsRouteTest {
       LogIntake(medicationId = 42L),
       EditIntake(intakeId = 7L),
       History,
+      Settings,
+      SaveBackup,
     )
 
     for (route in routes) {

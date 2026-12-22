@@ -40,6 +40,9 @@ import dev.marzahn.tabs.ui.addmedication.SavedMedicationNotice
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationNoticeHolder
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationSnackbarCallbacks
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationSnackbarEffect
+import dev.marzahn.tabs.ui.backup.BackupSave
+import dev.marzahn.tabs.ui.backup.BackupSaveSnackbarEffect
+import dev.marzahn.tabs.ui.backup.BackupSaver
 import dev.marzahn.tabs.ui.intake.IntakeNotice
 import dev.marzahn.tabs.ui.intake.IntakeNoticeHolder
 import dev.marzahn.tabs.ui.resources.Res
@@ -57,17 +60,18 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun HomeScreen(
   onAddMedication: () -> Unit,
-  onOpenHistory: () -> Unit,
-  onOpenMedications: () -> Unit,
+  topBarNavigation: TodayTopBarNavigation,
   intakeNavigation: IntakeNavigation,
   modifier: Modifier = Modifier,
   viewModel: HomeViewModel = koinViewModel(),
   savedNoticeHolder: SavedMedicationNoticeHolder = koinInject(),
   intakeNoticeHolder: IntakeNoticeHolder = koinInject(),
+  backupSaver: BackupSaver = koinInject(),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val savedNotice by savedNoticeHolder.notice.collectAsStateWithLifecycle()
   val intakeNotice by intakeNoticeHolder.notice.collectAsStateWithLifecycle()
+  val backupSave by backupSaver.save.collectAsStateWithLifecycle()
   val savedNoticeCallbacks = remember(savedNoticeHolder, viewModel) {
     SavedMedicationSnackbarCallbacks(
       onRetryReminder = viewModel::retryReminderScheduling,
@@ -85,8 +89,7 @@ fun HomeScreen(
     uiState = uiState,
     is24Hour = is24Hour,
     onAddMedication = onAddMedication,
-    onOpenHistory = onOpenHistory,
-    onOpenMedications = onOpenMedications,
+    topBarNavigation = topBarNavigation,
     intakeNavigation = intakeNavigation,
     onTurnOnNotifications = viewModel::onTurnOnNotifications,
     onAllowExactAlarms = viewModel::onAllowExactAlarms,
@@ -96,10 +99,18 @@ fun HomeScreen(
       savedCallbacks = savedNoticeCallbacks,
       intake = intakeNotice,
       onIntakeConsume = intakeNoticeHolder::consume,
+      backup = backupSave,
+      onBackupAcknowledge = backupSaver::acknowledgeResult,
     ),
     modifier = modifier,
   )
 }
+
+data class TodayTopBarNavigation(
+  val onOpenHistory: () -> Unit,
+  val onOpenMedications: () -> Unit,
+  val onOpenSettings: () -> Unit,
+)
 
 data class IntakeNavigation(
   val onLogIntake: (medicationId: Long?) -> Unit,
@@ -111,6 +122,8 @@ internal data class HomeSnackbarNotices(
   val savedCallbacks: SavedMedicationSnackbarCallbacks,
   val intake: IntakeNotice?,
   val onIntakeConsume: (Long) -> Unit,
+  val backup: BackupSave,
+  val onBackupAcknowledge: () -> Unit,
 )
 
 @Suppress("LongParameterList")
@@ -120,8 +133,7 @@ internal fun HomeScreenContent(
   uiState: HomeUiState,
   is24Hour: Boolean,
   onAddMedication: () -> Unit,
-  onOpenHistory: () -> Unit,
-  onOpenMedications: () -> Unit,
+  topBarNavigation: TodayTopBarNavigation,
   intakeNavigation: IntakeNavigation,
   onTurnOnNotifications: () -> Unit,
   onAllowExactAlarms: () -> Unit,
@@ -154,7 +166,7 @@ internal fun HomeScreenContent(
     contentWindowInsets = WindowInsets.safeDrawing,
     topBar = {
       if (uiState is HomeUiState.Content) {
-        TodayTopBar(uiState.today, scrollBehavior, onOpenHistory, onOpenMedications)
+        TodayTopBar(uiState.today, scrollBehavior, topBarNavigation)
       }
     },
     snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -213,6 +225,8 @@ private fun HomeSnackbarEffects(
     snackbarHostState = snackbarHostState,
     onConsume = notices.onIntakeConsume,
   )
+
+  BackupSaveSnackbarEffect(notices.backup, snackbarHostState, onAcknowledge = notices.onBackupAcknowledge)
 }
 
 @Composable

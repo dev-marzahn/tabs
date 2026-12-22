@@ -10,6 +10,7 @@ import dev.marzahn.tabs.logic.database.ScheduleDao
 import dev.marzahn.tabs.logic.database.ScheduleEntity
 import dev.marzahn.tabs.logic.database.ScheduleTimeEntity
 import dev.marzahn.tabs.logic.database.ScheduleWithTimes
+import dev.marzahn.tabs.logic.database.StockEntity
 import dev.marzahn.tabs.logic.database.TransactionRunner
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
@@ -297,4 +298,6 @@ internal class InMemoryIntakeDao : IntakeDao {
     writeFailure?.let { throw it }
     return super.upsertForDose(entity, dose)
   }
+
+  override suspend fun getStock(medicationId: Long): StockEntity? = null
 }

@@ -61,3 +61,9 @@ _Avoid_: Extra dose, ad-hoc dose
 **Adherence**:
 For one Medication over a period, Taken ÷ (Taken + Skipped + Missed). Only scheduled Doses count. Due and Upcoming Doses do not count.
 _Avoid_: Compliance, score
+
+## Backups
+
+**Backup file**:
+A file the user saves from Tabs with every Medication, Schedule and Intake, with or without a password. The app calls it a backup. Android's device backup is separate.
+_Avoid_: Export, archive

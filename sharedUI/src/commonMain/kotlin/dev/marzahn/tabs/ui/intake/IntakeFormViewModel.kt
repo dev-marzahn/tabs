@@ -3,9 +3,9 @@ package dev.marzahn.tabs.ui.intake
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
-import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.repository.MedicationRepository
+import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
 import dev.marzahn.tabs.ui.addmedication.AmountFraction
 import dev.marzahn.tabs.ui.common.minuteTickerFlow
@@ -188,21 +188,16 @@ private class IntakeFormSession(
         else -> LocalDateTime(local.date, draft.selectedTime).toInstant(zone)
       }
       publish(current.copy(isSaving = true, errors = errors), zone, local)
-      scope.launch { persist(current.editing, medication, amount, takenAt, zone) }
+      val entry = UnscheduledIntakeEntry(amount, takenAt, recordedAt = now, zone)
+      scope.launch { persist(current.editing, medication, entry) }
     }
   }
 
-  private suspend fun persist(
-    editing: EditedIntake?,
-    medication: Medication,
-    amount: Amount,
-    takenAt: Instant,
-    zone: TimeZone,
-  ) {
-    val saved = store.save(editing, medication, amount, takenAt, zone).getOrNull()
+  private suspend fun persist(editing: EditedIntake?, medication: Medication, entry: UnscheduledIntakeEntry) {
+    val saved = store.save(editing, medication, entry).getOrNull()
     when {
       saved != null && editing == null -> finish(
-        IntakeOutcome.Logged(medication.name, saved.takenAt.toLocalDateTime(zone).time),
+        IntakeOutcome.Logged(medication.name, saved.takenAt.toLocalDateTime(entry.timeZone).time),
       )
       saved != null -> finish(IntakeOutcome.Saved)
       editing != null && store.isIntakeGone(editing) -> finish(IntakeOutcome.Gone)
@@ -245,14 +240,12 @@ private class IntakeFormSession(
     suspend fun save(
       editing: EditedIntake?,
       medication: Medication,
-      amount: Amount,
-      takenAt: Instant,
-      zone: TimeZone,
+      entry: UnscheduledIntakeEntry,
     ) = runCatchingNonCancellation {
       if (editing == null) {
-        unscheduledIntakeRepository.record(medication.id, amount, takenAt, zone, medication)
+        unscheduledIntakeRepository.record(medication.id, entry, medication)
       } else {
-        unscheduledIntakeRepository.update(editing.id, amount, takenAt, zone)
+        unscheduledIntakeRepository.update(editing.id, entry)
       }
     }
 
