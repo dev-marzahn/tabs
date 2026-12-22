@@ -11,9 +11,7 @@ data class CatalogueEntry(
   internal val searchable = name.lowercase() + " " + strength.orEmpty().lowercase()
 }
 
-class Catalogue {
-  private val entries = bundledEntries()
-
+class Catalogue(internal val entries: List<CatalogueEntry> = bundledEntries()) {
   fun search(query: String): List<CatalogueEntry> {
     if (query.isBlank()) return emptyList()
     val terms = query.trim().lowercase().split(whitespace)
