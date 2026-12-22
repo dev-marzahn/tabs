@@ -6,6 +6,7 @@ import dev.marzahn.tabs.ui.navigation.History
 import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.navigation.LogIntake
 import dev.marzahn.tabs.ui.navigation.Medications
+import dev.marzahn.tabs.ui.navigation.Settings
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import org.koin.compose.koinInject
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -38,8 +39,11 @@ val homeUiModule = module {
     val navigator = koinInject<TabsNavigator>()
     HomeScreen(
       onAddMedication = { navigator.navigate(AddMedication) },
-      onOpenHistory = { navigator.navigate(History) },
-      onOpenMedications = { navigator.navigate(Medications) },
+      topBarNavigation = TodayTopBarNavigation(
+        onOpenHistory = { navigator.navigate(History) },
+        onOpenMedications = { navigator.navigate(Medications) },
+        onOpenSettings = { navigator.navigate(Settings) },
+      ),
       intakeNavigation = IntakeNavigation(
         onLogIntake = { medicationId -> navigator.navigate(LogIntake(medicationId)) },
         onEditIntake = { intakeId -> navigator.navigate(EditIntake(intakeId)) },

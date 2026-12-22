@@ -20,8 +20,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import dev.marzahn.tabs.logic.model.MedicationAdherence
+import dev.marzahn.tabs.ui.common.RowLabel
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.segmentedItemShape
@@ -120,13 +120,7 @@ private fun AdherenceCard(
         .fillMaxWidth()
         .padding(spacing.large),
     ) {
-      Text(
-        text = label,
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-      )
+      RowLabel(label)
       if (!item.hasAnyCountable) {
         Spacer(modifier = Modifier.height(spacing.small))
         Text(
