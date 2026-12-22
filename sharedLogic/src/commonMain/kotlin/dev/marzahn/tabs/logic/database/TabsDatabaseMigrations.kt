@@ -4,6 +4,38 @@ import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
+internal val MIGRATION_4_5 = object : Migration(4, 5) {
+  override fun migrate(connection: SQLiteConnection) {
+    connection.execSQL(
+      """
+      WITH `versions` AS (
+        SELECT
+          `id`,
+          `medication_id`,
+          LAG(`closed_by_archive`, 1, 0) OVER `earlier_first`
+            AND `retained_unit` IS NOT LAG(`retained_unit`) OVER `earlier_first`
+            AS `added_by_unit_change_while_archived`
+        FROM `schedules`
+        WINDOW `earlier_first` AS (PARTITION BY `medication_id` ORDER BY `id`)
+      ),
+      `closed_by_latest_archive` AS (
+        SELECT MAX(`id`) AS `id`
+        FROM `versions`
+        WHERE NOT `added_by_unit_change_while_archived`
+        GROUP BY `medication_id`
+      )
+      UPDATE `schedules`
+      SET `effective_until_epoch_millis` = `medications`.`archived_at_epoch_millis`
+      FROM `medications`
+      WHERE `medications`.`id` = `schedules`.`medication_id`
+        AND `schedules`.`id` IN (SELECT `id` FROM `closed_by_latest_archive`)
+        AND `schedules`.`effective_until_epoch_millis` = `schedules`.`effective_from_epoch_millis`
+        AND `schedules`.`effective_until_epoch_millis` > `medications`.`archived_at_epoch_millis`
+      """.trimIndent(),
+    )
+  }
+}
+
 internal val MIGRATION_3_4 = object : Migration(3, 4) {
   override fun migrate(connection: SQLiteConnection) {
     connection.execSQL(

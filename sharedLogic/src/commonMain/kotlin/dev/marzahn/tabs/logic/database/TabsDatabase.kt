@@ -8,7 +8,7 @@ import androidx.room.TypeConverters
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 
-internal const val TABS_DATABASE_VERSION = 4
+internal const val TABS_DATABASE_VERSION = 5
 
 @Database(
   entities = [
@@ -39,7 +39,7 @@ expect object TabsDatabaseConstructor : RoomDatabaseConstructor<TabsDatabase> {
 
 fun buildTabsDatabase(builder: RoomDatabase.Builder<TabsDatabase>): TabsDatabase =
   builder
-    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
     .setDriver(BundledSQLiteDriver())
     .setQueryCoroutineContext(Dispatchers.IO)
     .build()
