@@ -8,10 +8,11 @@ import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
 import androidx.sqlite.execSQL
 import dev.marzahn.tabs.logic.database.IntakeEntity
 import dev.marzahn.tabs.logic.database.MedicationEntity
+import dev.marzahn.tabs.logic.database.RefillEntity
 import dev.marzahn.tabs.logic.database.ScheduleWithTimes
-import dev.marzahn.tabs.logic.database.StockWithChanges
 import dev.marzahn.tabs.logic.database.TabsDatabase
 import dev.marzahn.tabs.logic.database.toDomain
+import dev.marzahn.tabs.logic.stock.StockQuantity
 import kotlinx.coroutines.CancellationException
 import java.io.IOException
 
@@ -84,7 +85,8 @@ private suspend fun TabsDatabase.decodeEveryRecordAndCountMedications(): Int =
     val pages = recordPageDao()
     decodeEveryPage(pages::schedulesAfter, ScheduleWithTimes::toDomain) { it.schedule.id }
     decodeEveryPage(pages::intakesAfter, IntakeEntity::toDomain) { it.id }
-    decodeEveryPage(pages::stocksAfter, StockWithChanges::toDomain) { it.stock.id }
+    decodeEveryPage(pages::stocksAfter, { StockQuantity.parse(it.count) }) { it.id }
+    decodeEveryPage(pages::refillsAfter, RefillEntity::toDomain) { it.id }
     decodeEveryPage(pages::medicationsAfter, MedicationEntity::toDomain) { it.id }
   } catch (cancelled: CancellationException) {
     throw cancelled

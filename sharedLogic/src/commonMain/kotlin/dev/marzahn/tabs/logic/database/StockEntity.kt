@@ -73,7 +73,7 @@ internal fun StockWithChanges.toDomain(): Stock {
   )
 }
 
-private fun RefillEntity.toDomain(): Refill =
+internal fun RefillEntity.toDomain(): Refill =
   Refill(
     id = id,
     quantity = Amount.parse(quantity),

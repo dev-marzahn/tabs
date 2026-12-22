@@ -90,12 +90,15 @@ internal fun IntakeEntity.toDomain(): Intake {
         recordedAt = loggedAtEpochMillis.toRecordedAtOrPreMigrationFallback(takenAt),
       )
     }
-    IntakeKind.Skipped -> Intake.Skipped(
-      id = id,
-      medicationId = medicationId,
-      dose = domainDose,
-      skippedAt = Instant.fromEpochMilliseconds(recordedAtEpochMillis),
-    )
+    IntakeKind.Skipped -> {
+      require(stockId == null) { "Skipped intake $id counts against Stock" }
+      Intake.Skipped(
+        id = id,
+        medicationId = medicationId,
+        dose = domainDose,
+        skippedAt = Instant.fromEpochMilliseconds(recordedAtEpochMillis),
+      )
+    }
   }
 }
 
