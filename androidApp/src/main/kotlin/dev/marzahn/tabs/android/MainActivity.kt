@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import dev.marzahn.tabs.android.backup.SystemFilePicker
 import dev.marzahn.tabs.android.permissions.NotificationPermissionRelay
 import dev.marzahn.tabs.android.reminders.ReminderIntents
 import dev.marzahn.tabs.ui.App
@@ -18,6 +19,7 @@ import org.koin.android.ext.android.inject
 class MainActivity : ComponentActivity() {
   private val firstRunStorage: FirstRunStorage by inject()
   private val notificationRelay: NotificationPermissionRelay by inject()
+  private val filePicker: SystemFilePicker by inject()
   private val navigator: TabsNavigator by inject()
 
   private val notificationPermissionLauncher = registerForActivityResult(
@@ -36,6 +38,7 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     notificationRelay.bindTo(lifecycle, launchNotificationPermission)
+    filePicker.bindTo(this)
     val initialRoute = ReminderIntents.resolveInitialRoute(
       dueAtIso = intent?.getStringExtra(ReminderIntents.EXTRA_DUE_AT_ISO),
       firstRunCompleted = firstRunStorage.isCompleted(),

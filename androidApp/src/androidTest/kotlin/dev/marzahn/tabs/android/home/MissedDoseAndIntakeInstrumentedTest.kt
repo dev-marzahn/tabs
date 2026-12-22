@@ -49,6 +49,7 @@ import dev.marzahn.tabs.ui.home.HomeScheduleLoader
 import dev.marzahn.tabs.ui.home.HomeScreen
 import dev.marzahn.tabs.ui.home.HomeViewModel
 import dev.marzahn.tabs.ui.home.IntakeNavigation
+import dev.marzahn.tabs.ui.home.TodayTopBarNavigation
 import dev.marzahn.tabs.ui.intake.IntakeFormScreen
 import dev.marzahn.tabs.ui.intake.IntakeFormViewModel
 import dev.marzahn.tabs.ui.intake.IntakeNoticeHolder
@@ -122,8 +123,7 @@ class MissedDoseAndIntakeInstrumentedTest {
       show(viewModel, fontScale, {
         HomeScreen(
           onAddMedication = {},
-          onOpenHistory = {},
-          onOpenMedications = {},
+          topBarNavigation = TodayTopBarNavigation({}, {}, {}),
           intakeNavigation = IntakeNavigation(onLogIntake = {}, onEditIntake = {}),
           viewModel = viewModel,
           savedNoticeHolder = SavedMedicationNoticeHolder(),

@@ -25,6 +25,7 @@ import dev.marzahn.tabs.ui.addmedication.AmountFraction
 import dev.marzahn.tabs.ui.addmedication.AmountInputRow
 import dev.marzahn.tabs.ui.common.FieldSupportingText
 import dev.marzahn.tabs.ui.common.PickerField
+import dev.marzahn.tabs.ui.common.SectionTitle
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
@@ -58,11 +59,7 @@ internal fun IntakeSection(
   content: @Composable () -> Unit,
 ) {
   Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.small)) {
-    Text(
-      text = stringResource(title),
-      style = MaterialTheme.typography.titleSmall,
-      color = MaterialTheme.colorScheme.primary,
-    )
+    SectionTitle(stringResource(title))
     content()
   }
 }
