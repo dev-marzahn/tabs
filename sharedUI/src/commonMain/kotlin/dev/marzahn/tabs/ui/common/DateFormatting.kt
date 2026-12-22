@@ -3,6 +3,7 @@ package dev.marzahn.tabs.ui.common
 import androidx.compose.runtime.Composable
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.common_date_day_month
+import dev.marzahn.tabs.ui.resources.common_date_long
 import dev.marzahn.tabs.ui.resources.common_date_short
 import dev.marzahn.tabs.ui.resources.common_month_full_apr
 import dev.marzahn.tabs.ui.resources.common_month_full_aug
@@ -121,6 +122,14 @@ fun formatShortDate(date: LocalDate): String = stringResource(
   Res.string.common_date_short,
   date.day,
   stringResource(shortMonthRes(date.month)),
+  date.year,
+)
+
+@Composable
+fun formatLongDate(date: LocalDate): String = stringResource(
+  Res.string.common_date_long,
+  date.day,
+  stringResource(fullMonthRes(date.month)),
   date.year,
 )
 

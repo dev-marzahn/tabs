@@ -9,6 +9,8 @@ import dev.marzahn.tabs.logic.repository.MedicationEditor
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.SaveMedicationEditResult
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
+import dev.marzahn.tabs.logic.stock.StockLevel
+import dev.marzahn.tabs.logic.stock.StockRepository
 import dev.marzahn.tabs.ui.addmedication.EditMedicationNoticeKind.ChangedReminders
 import dev.marzahn.tabs.ui.common.runCatchingNonCancellation
 import kotlinx.coroutines.channels.Channel
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -29,6 +32,7 @@ class EditMedicationViewModel(
   private val medicationRepository: MedicationRepository,
   private val scheduleRepository: ScheduleRepository,
   private val medicationEditor: MedicationEditor,
+  private val stockRepository: StockRepository,
   private val doses: Doses,
   private val clock: Clock,
   private val timeZoneProvider: TimeZoneProvider,
@@ -47,9 +51,7 @@ class EditMedicationViewModel(
   fun onEvent(event: AddMedicationEvent) {
     when (event) {
       AddMedicationEvent.RequestClose -> requestClose()
-      AddMedicationEvent.DismissDiscard -> _uiState.updateReady {
-        if (it.isSaving) it else it.copy(showDiscardDialog = false)
-      }
+      AddMedicationEvent.DismissDiscard -> _uiState.updateReady { it.withoutDiscardPrompt() }
       AddMedicationEvent.ConfirmDiscard -> requestClose(discard = true)
       AddMedicationEvent.Save -> submitSave()
       AddMedicationEvent.RequestArchive -> setPendingAction(EditMedicationPendingAction.Archive)
@@ -57,6 +59,7 @@ class EditMedicationViewModel(
       AddMedicationEvent.RequestDelete -> setPendingAction(EditMedicationPendingAction.Delete)
       AddMedicationEvent.ConfirmDelete -> confirmAction(EditMedicationPendingAction.Delete)
       AddMedicationEvent.DismissActionDialog -> setPendingAction(null)
+      AddMedicationEvent.OpenStock -> readyForm?.effectOpeningStock()?.let { _effects.trySend(it) }
       is MedicationFormEvent -> _uiState.updateReady { if (it.isSaving) it else reduceMedicationFormEvent(it, event) }
     }
   }
@@ -82,24 +85,25 @@ class EditMedicationViewModel(
   init {
     viewModelScope.launch {
       runCatchingNonCancellation {
-        val medication = medicationRepository.getById(medicationId)?.takeUnless { it.isArchived }
-        if (medication == null) {
+        val form = readEditForm(medicationId, medicationRepository, scheduleRepository, today)
+        if (form == null) {
           finishWith(EditMedicationNoticeKind.Gone)
           return@launch
         }
-        val schedule = if (medication.isAsNeeded) null else {
-          checkNotNull(scheduleRepository.getActiveForMedication(medicationId)) {
-            "Active medication $medicationId has no active schedule"
+        stockRepository.observe(medicationId).collect { stock ->
+          _uiState.update { current ->
+            val shown = (current as? EditMedicationUiState.Ready)?.form ?: form
+            EditMedicationUiState.Ready(shown.withStockLevel(stock?.level))
           }
         }
-        val hasIntakes = medicationRepository.hasIntakes(medicationId)
-        _uiState.value = EditMedicationUiState.Ready(buildEditFormState(medication, schedule, hasIntakes, today))
-      }.onFailure { _uiState.value = EditMedicationUiState.Error }
+      }.onFailure {
+        _uiState.update { current -> current as? EditMedicationUiState.Ready ?: EditMedicationUiState.Error }
+      }
     }
   }
 
   private fun requestClose(discard: Boolean = false) {
-    val form = (_uiState.value as? EditMedicationUiState.Ready)?.form
+    val form = readyForm
     if (form?.isSaving == true) return
     val prompt = !discard && form?.hasUnsavedChanges == true
     _uiState.updateReady { it.copy(showDiscardDialog = prompt) }
@@ -117,7 +121,7 @@ class EditMedicationViewModel(
   }
 
   private fun submitSave() {
-    val ready = (_uiState.value as? EditMedicationUiState.Ready)?.form
+    val ready = readyForm
     if (ready == null || ready.isSaving || hasFinished) return
 
     val current = ready.copy(today = today)
@@ -148,7 +152,7 @@ class EditMedicationViewModel(
   }
 
   private fun confirmAction(action: EditMedicationPendingAction) {
-    val form = (_uiState.value as? EditMedicationUiState.Ready)?.form
+    val form = readyForm
     val editMode = form?.mode as? MedicationFormMode.Edit
     val canRun = form != null &&
       editMode != null &&
@@ -198,6 +202,8 @@ class EditMedicationViewModel(
     _effects.trySend(EditMedicationEffect.Finished)
   }
 
+  private val readyForm get() = (_uiState.value as? EditMedicationUiState.Ready)?.form
+
   private val today get() = clock.now().toLocalDateTime(timeZoneProvider.current()).date
 }
 
@@ -207,6 +213,33 @@ private fun MutableStateFlow<EditMedicationUiState>.updateReady(
   update { current ->
     if (current is EditMedicationUiState.Ready) EditMedicationUiState.Ready(transform(current.form)) else current
   }
+}
+
+private suspend fun readEditForm(
+  medicationId: Long,
+  medicationRepository: MedicationRepository,
+  scheduleRepository: ScheduleRepository,
+  today: LocalDate,
+): AddMedicationUiState? {
+  val medication = medicationRepository.getById(medicationId)?.takeUnless { it.isArchived } ?: return null
+  val schedule = if (medication.isAsNeeded) null else {
+    checkNotNull(scheduleRepository.getActiveForMedication(medicationId)) {
+      "Active medication $medicationId has no active schedule"
+    }
+  }
+  return buildEditFormState(medication, schedule, medicationRepository.hasIntakes(medicationId), today)
+}
+
+private fun AddMedicationUiState.withoutDiscardPrompt(): AddMedicationUiState =
+  if (isSaving) this else copy(showDiscardDialog = false)
+
+private fun AddMedicationUiState.withStockLevel(level: StockLevel?): AddMedicationUiState =
+  copy(mode = (mode as MedicationFormMode.Edit).copy(stockLevel = level))
+
+private fun AddMedicationUiState.effectOpeningStock(): EditMedicationEffect? = when {
+  isSaving || isUnitChanged -> null
+  (mode as MedicationFormMode.Edit).stockLevel == null -> EditMedicationEffect.SetStock
+  else -> EditMedicationEffect.ShowStock
 }
 
 private fun AddMedicationUiState.lockForIntakes(): AddMedicationUiState {

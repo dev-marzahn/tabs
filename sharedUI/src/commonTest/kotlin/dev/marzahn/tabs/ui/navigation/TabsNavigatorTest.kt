@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
+import dev.marzahn.tabs.ui.stock.showSavedCount
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -44,47 +45,91 @@ class TabsNavigatorTest {
   }
 
   @Test
-  fun medicationsOpensFromHomeAndPopsBack() {
-    assertRouteOpensAndPopsBack(startStack = listOf(Home), destination = Medications)
+  fun medicationsOpensFromHomeAndLeavesOnce() {
+    assertRouteOpensAndLeavesOnce(startStack = listOf(Home), destination = Medications)
   }
 
   @Test
-  fun editMedicationOpensFromMedicationsAndPopsBack() {
-    assertRouteOpensAndPopsBack(
+  fun editMedicationOpensFromMedicationsAndLeavesOnce() {
+    assertRouteOpensAndLeavesOnce(
       startStack = listOf(Home, Medications),
       destination = EditMedication(medicationId = 42L),
     )
   }
 
   @Test
-  fun addMedicationOpensFromMedicationsAndPopsBack() {
-    assertRouteOpensAndPopsBack(startStack = listOf(Home, Medications), destination = AddMedication)
+  fun addMedicationOpensFromMedicationsAndLeavesOnce() {
+    assertRouteOpensAndLeavesOnce(startStack = listOf(Home, Medications), destination = AddMedication)
   }
 
   @Test
-  fun logIntakeWithMedicationOpensFromHomeAndPopsBack() {
-    assertRouteOpensAndPopsBack(
+  fun logIntakeWithMedicationOpensFromHomeAndLeavesOnce() {
+    assertRouteOpensAndLeavesOnce(
       startStack = listOf(Home),
       destination = LogIntake(medicationId = 42L),
     )
   }
 
   @Test
-  fun logIntakeWithoutMedicationOpensFromHomeAndPopsBack() {
-    assertRouteOpensAndPopsBack(startStack = listOf(Home), destination = LogIntake())
+  fun logIntakeWithoutMedicationOpensFromHomeAndLeavesOnce() {
+    assertRouteOpensAndLeavesOnce(startStack = listOf(Home), destination = LogIntake())
   }
 
   @Test
-  fun editIntakeOpensFromHomeAndPopsBack() {
-    assertRouteOpensAndPopsBack(startStack = listOf(Home), destination = EditIntake(intakeId = 7L))
+  fun editIntakeOpensFromHomeAndLeavesOnce() {
+    assertRouteOpensAndLeavesOnce(startStack = listOf(Home), destination = EditIntake(intakeId = 7L))
   }
 
   @Test
-  fun historyOpensFromHomeAndPopsBack() {
-    assertRouteOpensAndPopsBack(startStack = listOf(Home), destination = History)
+  fun historyOpensFromHomeAndLeavesOnce() {
+    assertRouteOpensAndLeavesOnce(startStack = listOf(Home), destination = History)
   }
 
-  private fun assertRouteOpensAndPopsBack(
+  @Test
+  fun stockAndItsCountOpenFromEditMedicationAndLeaveOnce() {
+    val editStack = listOf(Home, Medications, EditMedication(medicationId = 42L))
+
+    assertRouteOpensAndLeavesOnce(startStack = editStack, destination = StockCount(42L, replacesCount = false))
+    assertRouteOpensAndLeavesOnce(startStack = editStack, destination = Stock(medicationId = 42L))
+  }
+
+  @Test
+  fun popToOrOpenLeavesEverythingAboveTheRoute() {
+    val backStack = mutableListOf<NavKey>(Home, Medications, EditMedication(42L), Stock(42L), StockCount(42L, true))
+    val navigator = TabsNavigator().apply { attach(backStack) }
+
+    navigator.popToOrOpen(EditMedication(42L))
+    assertEquals(listOf<NavKey>(Home, Medications, EditMedication(42L)), backStack)
+
+    navigator.popToOrOpen(EditMedication(42L))
+    assertEquals(listOf<NavKey>(Home, Medications, EditMedication(42L)), backStack)
+  }
+
+  @Test
+  fun popToOrOpenAddsARouteThatIsNotThere() {
+    val backStack = mutableListOf<NavKey>(Home, EditMedication(42L))
+
+    TabsNavigator().apply { attach(backStack) }.popToOrOpen(Stock(42L))
+
+    assertEquals(listOf<NavKey>(Home, EditMedication(42L), Stock(42L)), backStack)
+  }
+
+  @Test
+  fun aSavedCountShowsStockWithEditMedicationBehindIt() {
+    val stockStack = listOf<NavKey>(Home, Medications, EditMedication(42L), Stock(42L))
+    val firstRoute = StockCount(42L, replacesCount = false)
+    val newRoute = StockCount(42L, replacesCount = true)
+    val firstCount = mutableListOf<NavKey>(Home, Medications, EditMedication(42L), firstRoute)
+    val newCount = (stockStack + newRoute).toMutableList()
+
+    TabsNavigator().apply { attach(firstCount) }.showSavedCount(firstRoute)
+    TabsNavigator().apply { attach(newCount) }.showSavedCount(newRoute)
+
+    assertEquals(stockStack, firstCount)
+    assertEquals(stockStack, newCount)
+  }
+
+  private fun assertRouteOpensAndLeavesOnce(
     startStack: List<TabsRoute>,
     destination: TabsRoute,
   ) {
@@ -95,8 +140,8 @@ class TabsNavigatorTest {
     assertEquals<List<NavKey>>(startStack + destination, backStack, "navigate($destination) back stack")
     assertEquals(destination, navigator.currentRoute, "navigate($destination) currentRoute")
 
-    navigator.pop()
-    assertEquals<List<NavKey>>(startStack, backStack, "pop($destination) back stack")
-    assertEquals(startStack.last(), navigator.currentRoute, "pop($destination) currentRoute")
+    repeat(2) { navigator.leave(destination) }
+    assertEquals<List<NavKey>>(startStack, backStack, "leaving $destination twice, back stack")
+    assertEquals(startStack.last(), navigator.currentRoute, "leaving $destination twice, currentRoute")
   }
 }

@@ -12,13 +12,16 @@ import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
+import dev.marzahn.tabs.logic.stock.StockLevel
+import dev.marzahn.tabs.logic.stock.StockQuantity
+import dev.marzahn.tabs.logic.stock.StockRepository
 import dev.marzahn.tabs.ui.test.FakeClock
 import dev.marzahn.tabs.ui.test.FakeReminderScheduler
 import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
 import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
 import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
+import dev.marzahn.tabs.ui.test.InMemoryStockDao
 import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
-import dev.marzahn.tabs.ui.test.NoStockDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CompletableDeferred
@@ -106,6 +109,24 @@ class MedicationsViewModelTest {
       listOf(LocalDate(2026, 3, 20), LocalDate(2026, 2, 2)),
       content.archived.map { it.archivedDate },
     )
+  }
+
+  @Test
+  fun stockShowsOnActiveAndArchivedMedicationsAndFollowsChanges() = runTest(testDispatcher) {
+    val harness = MedicationsTestHarness()
+    val samplex = harness.addAsNeeded("Samplex", null, MedicationForm.Tablet, "tablet")
+    val placebrin = harness.addAsNeeded("Placebrin", null, MedicationForm.Tablet, "tablet")
+    harness.stockRepository.setCount(placebrin.id, StockQuantity.ZERO)
+    harness.medicationRepository.archive(placebrin.id)
+    val viewModel = harness.createViewModel()
+
+    val before = awaitContent(viewModel)
+    assertNull(before.active.single().stockLevel)
+    assertEquals(StockLevel.NoneLeft, before.archived.single().stockLevel)
+
+    val ten = StockQuantity.of(Amount.parse("10"))
+    harness.stockRepository.setCount(samplex.id, ten)
+    assertEquals(StockLevel.Left(ten), awaitContent(viewModel).active.single().stockLevel)
   }
 
   @Test
@@ -408,7 +429,9 @@ private class MedicationsTestHarness(
   val scheduleDao = InMemoryScheduleDao()
   val medicationDao = InMemoryMedicationDao(scheduleDao)
   val intakeDao = InMemoryIntakeDao()
+  private val stockDao = InMemoryStockDao()
   private val transactionRunner = InMemoryTransactionRunner(medicationDao, scheduleDao)
+  val stockRepository = StockRepository(medicationDao, stockDao, transactionRunner, clock)
   private val versioning = ScheduleVersioning(scheduleDao)
 
   val medicationRepository = MedicationRepository(
@@ -417,7 +440,7 @@ private class MedicationsTestHarness(
         if (rows.any { it.archivedAtEpochMillis != null }) releaseArchive?.await()
       }
     },
-    stockDao = NoStockDao,
+    stockDao = stockDao,
     scheduleVersioning = versioning,
     intakeDao = intakeDao,
     transactionRunner = transactionRunner,
@@ -453,6 +476,7 @@ private class MedicationsTestHarness(
 
   fun createViewModel(): MedicationsViewModel = MedicationsViewModel(
     medicationRepository = medicationRepository,
+    stockRepository = stockRepository,
     doses = doses,
     reminderScheduler = reminderScheduler,
     clock = clock,

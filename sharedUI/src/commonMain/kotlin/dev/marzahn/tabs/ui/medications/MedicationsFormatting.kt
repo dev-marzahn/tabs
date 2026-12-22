@@ -4,20 +4,26 @@ import androidx.compose.runtime.Composable
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.Schedule
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
+import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatShortDate
 import dev.marzahn.tabs.ui.common.shortWeekdayRes
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.medications_archived_on
 import dev.marzahn.tabs.ui.resources.medications_as_needed
+import dev.marzahn.tabs.ui.resources.medications_row_spoken
+import dev.marzahn.tabs.ui.resources.medications_row_with_stock_spoken
 import dev.marzahn.tabs.ui.resources.medications_schedule_amount_at_times
 import dev.marzahn.tabs.ui.resources.medications_schedule_every_day
 import dev.marzahn.tabs.ui.resources.medications_schedule_every_n_days
 import dev.marzahn.tabs.ui.resources.medications_schedule_list_separator
 import dev.marzahn.tabs.ui.resources.medications_schedule_pair
 import dev.marzahn.tabs.ui.resources.medications_schedule_summary
+import dev.marzahn.tabs.ui.stock.StockWording
+import dev.marzahn.tabs.ui.stock.formatStockLevel
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -77,6 +83,7 @@ internal fun formatScheduleSummary(
 internal fun formatScheduleSummary(
   item: ActiveMedicationItem,
   is24Hour: Boolean,
+  summaryRes: StringResource = Res.string.medications_schedule_summary,
 ): String {
   val dayPattern = (item.schedule as? ActiveMedicationSchedule.Scheduled)?.schedule?.dayPattern
   val everyNDaysText = if (dayPattern is DayPattern.EveryNDays) {
@@ -95,7 +102,7 @@ internal fun formatScheduleSummary(
   }
   val pairTemplate = stringResource(Res.string.medications_schedule_pair, "%1", "%2")
   val amountAtTimesTemplate = stringResource(Res.string.medications_schedule_amount_at_times, "%1", "%2")
-  val summaryTemplate = stringResource(Res.string.medications_schedule_summary, "%1", "%2")
+  val summaryTemplate = stringResource(summaryRes, "%1", "%2")
   val strings = ScheduleSummaryStrings(
     asNeeded = stringResource(Res.string.medications_as_needed),
     everyDay = stringResource(Res.string.medications_schedule_every_day),
@@ -112,6 +119,14 @@ internal fun formatScheduleSummary(
     is24Hour = is24Hour,
     strings = strings,
   )
+}
+
+@Composable
+internal fun formatSpokenRow(item: MedicationItem, subtitle: String): String {
+  val label = item.medication.displayLabel()
+  val stock = item.stockLevel?.let { formatStockLevel(it, StockWording.Spoken, item.medication.unit) }
+    ?: return stringResource(Res.string.medications_row_spoken, label, subtitle)
+  return stringResource(Res.string.medications_row_with_stock_spoken, label, subtitle, stock)
 }
 
 @Composable

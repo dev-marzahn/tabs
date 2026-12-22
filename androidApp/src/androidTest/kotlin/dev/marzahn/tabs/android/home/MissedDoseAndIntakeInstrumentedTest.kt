@@ -13,6 +13,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -158,7 +159,7 @@ class MissedDoseAndIntakeInstrumentedTest {
           vm.onAmountChange("1")
           vm.onFractionToggle(AmountFraction.Half)
         }
-        compose.onNodeWithText("½").assertIsSelected()
+        compose.onNodeWithContentDescription("Add a half").assertIsSelected()
         compose.onNodeWithText("Today, now or earlier.").assertExists()
         capture("log-intake")
       }

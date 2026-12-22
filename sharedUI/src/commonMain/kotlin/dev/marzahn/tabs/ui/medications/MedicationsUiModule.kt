@@ -17,7 +17,7 @@ val medicationsUiModule = module {
   navigation<Medications> {
     val navigator = koinInject<TabsNavigator>()
     MedicationsScreen(
-      onBack = navigator::pop,
+      onBack = { navigator.leave(Medications) },
       onOpenAbout = { navigator.navigate(About) },
       onEditMedication = { medicationId -> navigator.navigate(EditMedication(medicationId)) },
       onAddMedication = { navigator.navigate(AddMedication) },

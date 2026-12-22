@@ -10,6 +10,8 @@ import dev.marzahn.tabs.logic.reminders.tryReschedule
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.MedicationWithActiveSchedule
 import dev.marzahn.tabs.logic.repository.RestoreMedicationResult
+import dev.marzahn.tabs.logic.stock.StockLevel
+import dev.marzahn.tabs.logic.stock.StockRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,6 +29,7 @@ import kotlin.time.Clock
 
 class MedicationsViewModel(
   private val medicationRepository: MedicationRepository,
+  stockRepository: StockRepository,
   private val doses: Doses,
   private val reminderScheduler: ReminderScheduler,
   private val clock: Clock,
@@ -37,6 +40,7 @@ class MedicationsViewModel(
 
   val uiState: StateFlow<MedicationsUiState> = combine(
     medicationRepository.medicationsWithActiveSchedules,
+    stockRepository.observeLevelsByMedication(),
     restoringIds,
     ::buildContentState,
   )
@@ -131,6 +135,7 @@ class MedicationsViewModel(
 
   private fun buildContentState(
     medications: List<MedicationWithActiveSchedule>,
+    stockLevels: Map<Long, StockLevel>,
     restoring: Set<Long>,
   ): MedicationsUiState {
     val timeZone = timeZoneProvider.current()
@@ -146,11 +151,12 @@ class MedicationsViewModel(
         } else {
           ActiveMedicationSchedule.Scheduled(checkNotNull(activeSchedule))
         }
-        active += ActiveMedicationItem(medication = medication, schedule = schedule)
+        active += ActiveMedicationItem(medication, schedule, stockLevels[medication.id])
       } else {
         archived += ArchivedMedicationItem(
           medication = medication,
           archivedDate = archivedAt.toLocalDateTime(timeZone).date,
+          stockLevel = stockLevels[medication.id],
         )
       }
     }

@@ -1,0 +1,74 @@
+package dev.marzahn.tabs.ui.stock
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.marzahn.tabs.logic.stock.StockChangeResult
+import dev.marzahn.tabs.ui.common.runCatchingNonCancellation
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+
+internal abstract class MedicationStockViewModel<State, Effect>(
+  private val stock: Flow<MedicationStock>,
+  private val noticeHolder: StockNoticeHolder,
+  loading: State,
+  private val medicationGone: Effect,
+) : ViewModel() {
+  protected val currentState = MutableStateFlow(loading)
+  val uiState: StateFlow<State> = currentState.asStateFlow()
+
+  private val _effects = Channel<Effect>(Channel.BUFFERED)
+  val effects: Flow<Effect> = _effects.receiveAsFlow()
+
+  private val isChanging = MutableStateFlow(false)
+
+  protected abstract fun onRead(read: MedicationStock.Kept)
+
+  protected fun follow(failed: State) {
+    viewModelScope.launch {
+      runCatchingNonCancellation {
+        stock.combine(isChanging) { read, changing -> read.takeUnless { changing } }
+          .filterNotNull()
+          .collect { read ->
+            when (read) {
+              is MedicationStock.Kept -> onRead(read)
+              MedicationStock.MedicationGone -> leave(StockNotice.MedicationGone, medicationGone)
+            }
+          }
+      }.onFailure { currentState.value = failed }
+    }
+  }
+
+  protected fun change(
+    change: suspend () -> StockChangeResult,
+    onSaved: () -> Unit,
+    onFailure: () -> Unit,
+  ) {
+    isChanging.value = true
+    viewModelScope.launch {
+      when (runCatchingNonCancellation { change() }.getOrNull()) {
+        StockChangeResult.Saved -> onSaved()
+        StockChangeResult.MedicationGone -> leave(StockNotice.MedicationGone, medicationGone)
+        null -> {
+          isChanging.value = false
+          onFailure()
+        }
+      }
+    }
+  }
+
+  protected fun leave(notice: StockNotice, effect: Effect) {
+    noticeHolder.post(notice)
+    send(effect)
+  }
+
+  protected fun send(effect: Effect) {
+    _effects.trySend(effect)
+  }
+}

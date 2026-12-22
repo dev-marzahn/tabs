@@ -25,6 +25,10 @@ import dev.marzahn.tabs.ui.resources.ic_home_pill
 import dev.marzahn.tabs.ui.resources.ic_medications_archive
 import dev.marzahn.tabs.ui.resources.medications_restore_button
 import dev.marzahn.tabs.ui.resources.medications_restore_content_description
+import dev.marzahn.tabs.ui.resources.medications_schedule_summary_spoken
+import dev.marzahn.tabs.ui.stock.StockDetail
+import dev.marzahn.tabs.ui.stock.StockWording
+import dev.marzahn.tabs.ui.stock.formatStockLevel
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.stringResource
 
@@ -35,6 +39,8 @@ internal fun ActiveMedicationRow(
   is24Hour: Boolean,
   onClick: () -> Unit,
 ) {
+  val spokenSchedule = formatScheduleSummary(item, is24Hour, Res.string.medications_schedule_summary_spoken)
+  val spoken = formatSpokenRow(item, spokenSchedule)
   MedicationRowCard(
     label = item.medication.displayLabel(),
     subtitle = formatScheduleSummary(item, is24Hour),
@@ -42,6 +48,7 @@ internal fun ActiveMedicationRow(
     modifier = Modifier
       .fillMaxWidth()
       .clip(shape)
+      .semantics { contentDescription = spoken }
       .clickable(role = Role.Button, onClick = onClick),
     shape = shape,
     leadingIcon = {
@@ -51,6 +58,7 @@ internal fun ActiveMedicationRow(
         icon = Res.drawable.ic_home_pill,
       )
     },
+    belowSubtitle = { StockLine(item) },
   )
 }
 
@@ -61,11 +69,13 @@ internal fun ArchivedMedicationRow(
   isRestoring: Boolean,
   onRestore: () -> Unit,
 ) {
+  val archivedDate = formatArchivedDate(item.archivedDate)
+  val spoken = formatSpokenRow(item, archivedDate)
   MedicationRowCard(
     label = item.medication.displayLabel(),
-    subtitle = formatArchivedDate(item.archivedDate),
+    subtitle = archivedDate,
     tabularSubtitle = true,
-    modifier = Modifier.fillMaxWidth(),
+    modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }.fillMaxWidth(),
     shape = shape,
     leadingIcon = {
       FilledStatusCircle(
@@ -74,6 +84,7 @@ internal fun ArchivedMedicationRow(
         icon = Res.drawable.ic_medications_archive,
       )
     },
+    belowSubtitle = { StockLine(item) },
     trailing = {
       Spacer(modifier = Modifier.width(TabsTheme.spacing.medium))
       RestoreButton(
@@ -83,6 +94,11 @@ internal fun ArchivedMedicationRow(
       )
     },
   )
+}
+
+@Composable
+private fun StockLine(item: MedicationItem) {
+  item.stockLevel?.let { StockDetail(formatStockLevel(it, StockWording.Shown, item.medication.unit)) }
 }
 
 @Composable

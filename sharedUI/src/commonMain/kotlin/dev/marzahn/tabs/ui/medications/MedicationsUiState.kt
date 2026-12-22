@@ -2,6 +2,7 @@ package dev.marzahn.tabs.ui.medications
 
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.Schedule
+import dev.marzahn.tabs.logic.stock.StockLevel
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -26,15 +27,22 @@ sealed interface ActiveMedicationSchedule {
   data class Scheduled(val schedule: Schedule) : ActiveMedicationSchedule
 }
 
+sealed interface MedicationItem {
+  val medication: Medication
+  val stockLevel: StockLevel?
+}
+
 data class ActiveMedicationItem(
-  val medication: Medication,
+  override val medication: Medication,
   val schedule: ActiveMedicationSchedule,
-)
+  override val stockLevel: StockLevel? = null,
+) : MedicationItem
 
 data class ArchivedMedicationItem(
-  val medication: Medication,
+  override val medication: Medication,
   val archivedDate: LocalDate,
-)
+  override val stockLevel: StockLevel? = null,
+) : MedicationItem
 
 data class RestoreNotice(
   val id: Long,
