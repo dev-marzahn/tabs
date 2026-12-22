@@ -1,8 +1,7 @@
 package dev.marzahn.tabs.android.permissions
 
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
+import dev.marzahn.tabs.android.TestLifecycleOwner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -105,16 +104,5 @@ class NotificationPermissionRelayTest {
     val relay = NotificationPermissionRelay()
 
     assertFalse(relay.request())
-  }
-
-  private class TestLifecycleOwner : LifecycleOwner {
-    private val registry = LifecycleRegistry.createUnsafe(this)
-
-    override val lifecycle: Lifecycle
-      get() = registry
-
-    fun moveTo(state: Lifecycle.State) {
-      registry.currentState = state
-    }
   }
 }

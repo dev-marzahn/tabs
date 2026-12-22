@@ -9,6 +9,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import dev.marzahn.tabs.android.backup.SystemFilePicker
+import dev.marzahn.tabs.android.lock.ScreenWatch
+import dev.marzahn.tabs.android.lock.SystemOwnerPrompt
 import dev.marzahn.tabs.android.permissions.NotificationPermissionRelay
 import dev.marzahn.tabs.android.reminders.ReminderIntents
 import dev.marzahn.tabs.ui.App
@@ -23,6 +25,8 @@ class MainActivity : ComponentActivity() {
   private val filePicker: SystemFilePicker by inject()
   private val backupSaver: BackupSaver by inject()
   private val navigator: TabsNavigator by inject()
+  private val screenWatch: ScreenWatch by inject()
+  private val ownerPrompt: SystemOwnerPrompt by inject()
 
   private val notificationPermissionLauncher = registerForActivityResult(
     ActivityResultContracts.RequestPermission(),
@@ -39,6 +43,8 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    lifecycle.addObserver(screenWatch)
+    ownerPrompt.bindTo(this)
     notificationRelay.bindTo(lifecycle, launchNotificationPermission)
     backupSaver.recoverAfterStop()
     filePicker.bindTo(this, onPlaceChosenAfterStop = backupSaver::placeChosenAfterStop)
