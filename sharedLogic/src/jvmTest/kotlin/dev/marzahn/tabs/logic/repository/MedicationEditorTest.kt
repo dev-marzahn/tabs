@@ -44,6 +44,7 @@ class MedicationEditorTest {
       medicationId = saved.medication.id,
       amount = Amount.parse("1"),
       takenAt = clock.current,
+      recordedAt = clock.current,
     )
 
     clock.current = Instant.parse("2026-03-10T12:00:00Z")
@@ -220,6 +221,7 @@ class MedicationEditorTest {
       medicationId = saved.medication.id,
       amount = Amount.parse("1"),
       takenAt = clock.current,
+      recordedAt = clock.current,
     )
 
     assertFailsWith<IllegalArgumentException> {

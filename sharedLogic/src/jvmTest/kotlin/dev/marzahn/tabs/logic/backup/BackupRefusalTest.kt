@@ -116,6 +116,11 @@ class BackupRefusalTest {
       "UPDATE schedule_times SET amount = 'none' WHERE schedule_id = (SELECT min(id) FROM schedules)",
       "UPDATE intakes SET kind = 'Unknown' WHERE id = (SELECT min(id) FROM intakes)",
       "UPDATE intakes SET medication_id = 99",
+      "UPDATE intakes SET stock_id = (SELECT min(id) FROM stocks) WHERE kind = 'Skipped'",
+      "UPDATE stocks SET count = 'none' WHERE id = (SELECT max(id) FROM stocks)",
+      "UPDATE stocks SET count = '-1' WHERE id = (SELECT max(id) FROM stocks)",
+      "UPDATE stocks SET count = '0.1234567890123456' WHERE id = (SELECT max(id) FROM stocks)",
+      "UPDATE refills SET quantity = '0'",
       "DROP TABLE intakes",
       "UPDATE room_master_table SET identity_hash = 'unknown'",
     )
@@ -125,20 +130,6 @@ class BackupRefusalTest {
       assertRefused(BackupRefusal.Damaged, open(withChangedCopy(file, change)))
     }
   }
-
-  @Test
-  fun aFileFromAnOlderTabsIsMigrated() = withBackupHarness {
-    val live = database.records()
-    val older = withChangedCopy(
-      save(),
-      "ALTER TABLE schedules DROP COLUMN retained_unit",
-      "PRAGMA user_version = 2",
-    ).withInt(at = DATABASE_VERSION_AT, value = 2)
-
-    val opened = open(older).opened()
-
-    assertEquals(live, openedRecords(opened))
-  }
 }
 
 private fun BackupHarness.assertRefused(reason: BackupRefusal, result: BackupOpenResult) {
@@ -146,10 +137,10 @@ private fun BackupHarness.assertRefused(reason: BackupRefusal, result: BackupOpe
   assertEquals(emptyList(), stagedFiles)
 }
 
-private fun BackupHarness.withChangedCopy(file: ByteArray, vararg statements: String): ByteArray {
+private fun BackupHarness.withChangedCopy(file: ByteArray, statement: String): ByteArray {
   val copy = File(temporaryDirectory, "changed.db")
   copy.writeBytes(file.copyOfRange(DATABASE_AT, file.size - CHECKSUM_BYTES))
-  BundledSQLiteDriver().open(copy.path).use { connection -> statements.forEach(connection::execSQL) }
+  BundledSQLiteDriver().open(copy.path).use { it.execSQL(statement) }
   return (file.copyOf(DATABASE_AT) + copy.readBytes()).withChecksum()
 }
 

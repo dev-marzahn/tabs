@@ -39,7 +39,7 @@ class MedicationLifecycleTest {
 
     clock.current = Instant.parse("2026-03-18T08:10:00Z")
     val march18Dose = doses.forDate(LocalDate(2026, 3, 18), utc).single()
-    intakes.recordTakenForDose(march18Dose.dose.ref, med.id, Amount.parse("1"), clock.current)
+    intakes.recordTakenForDose(march18Dose.dose.ref, med.id, Amount.parse("1"), clock.current, clock.current)
 
     clock.current = Instant.parse("2026-03-20T09:00:00Z")
     val reschedulesBeforeArchive = scheduler.rescheduleCount
@@ -150,6 +150,7 @@ class MedicationLifecycleTest {
       medicationId = med.id,
       amount = Amount.parse("1"),
       takenAt = clock.current,
+      recordedAt = clock.current,
     )
 
     val march19AfterIntake = history.dayLog(LocalDate(2026, 3, 19), utc).doses
@@ -348,7 +349,7 @@ class MedicationLifecycleTest {
     assertEquals("ml", march11.dose.medication.unit)
     assertEquals(march11.dose, doses.nextReminder(clock.current, utc)?.doses?.single())
 
-    intakes.recordTakenForDose(march10.dose.ref, med.id, march10.dose.amount, clock.current)
+    intakes.recordTakenForDose(march10.dose.ref, med.id, march10.dose.amount, clock.current, recordedAt = clock.current)
     val recorded = doses.forDate(LocalDate(2026, 3, 10), utc).single()
     assertTrue(recorded.stateAt(clock.current) is DoseState.Taken)
     assertEquals("tablet", recorded.dose.medication.unit)
@@ -422,7 +423,7 @@ class MedicationLifecycleTest {
     )
     clock.current = Instant.parse("2026-03-10T08:05:00Z")
     val dose = doses.forDate(LocalDate(2026, 3, 10), utc).single()
-    intakes.recordTakenForDose(dose.dose.ref, med.id, Amount.parse("1"), clock.current)
+    intakes.recordTakenForDose(dose.dose.ref, med.id, Amount.parse("1"), clock.current, recordedAt = clock.current)
     assertTrue(medications.hasIntakes(med.id))
 
     assertFailsWith<IllegalArgumentException> {
@@ -464,7 +465,10 @@ class MedicationLifecycleTest {
     val usedAsNeeded = medications.add(
       Medication(name = "Samplex", form = MedicationForm.Tablet, unit = "tablet", isAsNeeded = true),
     )
-    unscheduled.record(usedAsNeeded.id, Amount.parse("1"), Instant.parse("2026-03-10T06:30:00Z"))
+    unscheduled.record(
+      usedAsNeeded.id,
+      UnscheduledIntakeEntry(Amount.parse("1"), Instant.parse("2026-03-10T06:30:00Z"), clock.current, utc),
+    )
     assertFailsWith<IllegalStateException> {
       medications.delete(usedAsNeeded.id)
     }

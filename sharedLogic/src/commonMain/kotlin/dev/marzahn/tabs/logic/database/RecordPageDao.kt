@@ -15,4 +15,10 @@ interface RecordPageDao {
 
   @Query("SELECT * FROM intakes WHERE id > :id ORDER BY id LIMIT 500")
   suspend fun intakesAfter(id: Long): List<IntakeEntity>
+
+  @Query("SELECT * FROM stocks WHERE id > :id ORDER BY id LIMIT 500")
+  suspend fun stocksAfter(id: Long): List<StockEntity>
+
+  @Query("SELECT * FROM refills WHERE id > :id ORDER BY id LIMIT 500")
+  suspend fun refillsAfter(id: Long): List<RefillEntity>
 }

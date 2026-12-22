@@ -8,12 +8,11 @@ import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
 import androidx.sqlite.execSQL
 import dev.marzahn.tabs.logic.database.IntakeEntity
 import dev.marzahn.tabs.logic.database.MedicationEntity
+import dev.marzahn.tabs.logic.database.RefillEntity
 import dev.marzahn.tabs.logic.database.ScheduleWithTimes
 import dev.marzahn.tabs.logic.database.TabsDatabase
 import dev.marzahn.tabs.logic.database.toDomain
-import dev.marzahn.tabs.logic.model.Intake
-import dev.marzahn.tabs.logic.model.Medication
-import dev.marzahn.tabs.logic.model.Schedule
+import dev.marzahn.tabs.logic.stock.StockQuantity
 import kotlinx.coroutines.CancellationException
 import java.io.IOException
 
@@ -84,9 +83,11 @@ private fun Throwable.isCausedByFileAccess(): Boolean = generateSequence(this) {
 private suspend fun TabsDatabase.decodeEveryRecordAndCountMedications(): Int =
   try {
     val pages = recordPageDao()
-    decodeEveryPage(pages::schedulesAfter, ScheduleWithTimes::toDomain, Schedule::id)
-    decodeEveryPage(pages::intakesAfter, IntakeEntity::toDomain, Intake::id)
-    decodeEveryPage(pages::medicationsAfter, MedicationEntity::toDomain, Medication::id)
+    decodeEveryPage(pages::schedulesAfter, ScheduleWithTimes::toDomain) { it.schedule.id }
+    decodeEveryPage(pages::intakesAfter, IntakeEntity::toDomain) { it.id }
+    decodeEveryPage(pages::stocksAfter, { StockQuantity.parse(it.count) }) { it.id }
+    decodeEveryPage(pages::refillsAfter, RefillEntity::toDomain) { it.id }
+    decodeEveryPage(pages::medicationsAfter, MedicationEntity::toDomain) { it.id }
   } catch (cancelled: CancellationException) {
     throw cancelled
   } catch (_: IllegalStateException) {
@@ -95,17 +96,17 @@ private suspend fun TabsDatabase.decodeEveryRecordAndCountMedications(): Int =
     refuse(BackupRefusal.Damaged)
   }
 
-private suspend fun <Row, Record> decodeEveryPage(
+private suspend fun <Row> decodeEveryPage(
   rowsAfter: suspend (id: Long) -> List<Row>,
-  decode: (Row) -> Record,
-  idOf: (Record) -> Long,
+  decode: (Row) -> Unit,
+  idOf: (Row) -> Long,
 ): Int {
   var count = 0
   var rows = rowsAfter(Long.MIN_VALUE)
   while (rows.isNotEmpty()) {
-    val records = rows.map(decode)
-    count += records.size
-    rows = rowsAfter(idOf(records.last()))
+    rows.forEach(decode)
+    count += rows.size
+    rows = rowsAfter(idOf(rows.last()))
   }
   return count
 }

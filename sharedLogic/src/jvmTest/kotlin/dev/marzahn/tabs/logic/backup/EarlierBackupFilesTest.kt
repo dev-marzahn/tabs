@@ -10,6 +10,10 @@ import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.Schedule
 import dev.marzahn.tabs.logic.model.ScheduleClosed
 import dev.marzahn.tabs.logic.model.ScheduleTime
+import dev.marzahn.tabs.logic.stock.Refill
+import dev.marzahn.tabs.logic.stock.Stock
+import dev.marzahn.tabs.logic.stock.left
+import dev.marzahn.tabs.logic.stock.quantity
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -77,19 +81,45 @@ class EarlierBackupFilesTest {
     ),
   )
 
+  private val stocks = mapOf(
+    1L to Stock(
+      level = left("37.5"),
+      count = quantity("10"),
+      countedAt = addedAt,
+      refillsNewestFirst = listOf(Refill(id = 1, quantity = Amount.parse("28"), addedAt = addedAt)),
+    ),
+    2L to Stock(
+      level = left("150.5"),
+      count = quantity("150.5"),
+      countedAt = addedAt,
+      refillsNewestFirst = emptyList(),
+    ),
+  )
+
   @Test
-  fun filesWrittenWithDatabaseVersion3StillOpenWithEveryRecord() = withBackupHarness {
-    val files = mapOf("database3.tabsbackup" to null, "database3-password.tabsbackup" to PASSWORD)
+  fun filesWrittenWithDatabaseVersion3StillOpenWithEveryRecordAndNoStock() = withBackupHarness {
+    assertOpensWithEveryRecord("database3.tabsbackup", password = null, stocks = emptyMap())
+    assertOpensWithEveryRecord("database3-password.tabsbackup", PASSWORD, stocks = emptyMap())
+  }
 
-    for ((name, password) in files) {
-      val file = checkNotNull(EarlierBackupFilesTest::class.java.getResource("/backup/$name")).readBytes()
-      val opened = open(file, password).opened()
-      val records = openedRecords(opened)
+  @Test
+  fun aFileWrittenWithDatabaseVersion4StillOpensWithEveryRecordAndItsStock() = withBackupHarness {
+    assertOpensWithEveryRecord("database4.tabsbackup", password = null, stocks)
+  }
 
-      assertEquals(savedAt, opened.savedAt)
-      assertEquals(medications, records.medications.map { it.toDomain() }.toSet())
-      assertEquals(schedules, records.schedules.map { it.toDomain() }.toSet())
-      assertEquals(intakes, records.intakes.map { it.toDomain() }.toSet())
-    }
+  private suspend fun BackupHarness.assertOpensWithEveryRecord(
+    name: String,
+    password: String?,
+    stocks: Map<Long, Stock>,
+  ) {
+    val file = checkNotNull(EarlierBackupFilesTest::class.java.getResource("/backup/$name")).readBytes()
+    val opened = open(file, password).opened()
+    val records = openedRecords(opened)
+
+    assertEquals(savedAt, opened.savedAt)
+    assertEquals(medications, records.medications.map { it.toDomain() }.toSet())
+    assertEquals(schedules, records.schedules.map { it.toDomain() }.toSet())
+    assertEquals(intakes, records.intakes.map { it.toDomain() }.toSet())
+    assertEquals(stocks, records.stocks.associate { it.stock.medicationId to it.toDomain() })
   }
 }

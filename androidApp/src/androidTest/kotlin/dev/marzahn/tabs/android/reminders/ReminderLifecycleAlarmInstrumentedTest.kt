@@ -255,6 +255,7 @@ class ReminderLifecycleAlarmInstrumentedTest {
     )
     val medicationRepository = MedicationRepository(
       database.medicationDao(),
+      database.stockDao(),
       versioning,
       database.intakeDao(),
       tx,

@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import dev.marzahn.tabs.logic.database.IntakeEntity
 import dev.marzahn.tabs.logic.database.MedicationEntity
 import dev.marzahn.tabs.logic.database.ScheduleWithTimes
+import dev.marzahn.tabs.logic.database.StockWithChanges
 import dev.marzahn.tabs.logic.database.TabsDatabase
 import dev.marzahn.tabs.logic.database.buildTabsDatabase
 import dev.marzahn.tabs.logic.model.Amount
@@ -14,12 +15,16 @@ import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
+import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
+import dev.marzahn.tabs.logic.stock.quantity
 import dev.marzahn.tabs.logic.test.LogicFixture
 import dev.marzahn.tabs.logic.test.createInMemoryTabsDatabase
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -34,10 +39,11 @@ internal data class Records(
   val medications: List<MedicationEntity>,
   val schedules: List<ScheduleWithTimes>,
   val intakes: List<IntakeEntity>,
+  val stocks: List<StockWithChanges>,
 )
 
 internal suspend fun TabsDatabase.records() =
-  Records(medicationDao().getAll(), scheduleDao().getAll(), intakeDao().getAll())
+  Records(medicationDao().getAll(), scheduleDao().getAll(), intakeDao().getAll(), stockDao().observeAll().first())
 
 internal fun databaseBuilderAt(path: String): RoomDatabase.Builder<TabsDatabase> = Room.databaseBuilder(path)
 
@@ -72,7 +78,7 @@ internal class BackupHarness {
     }
   }
 
-  suspend fun recordEveryKindOfIntake() {
+  suspend fun recordEveryKindOfRecord() {
     logic.clock.current = Instant.parse("2026-12-10T07:00:00Z")
     val examplin = logic.schedules.addMedicationWithSchedule(
       medication = Medication(name = "Examplin", strength = "50 mg", form = MedicationForm.Tablet, unit = "tablet"),
@@ -84,19 +90,32 @@ internal class BackupHarness {
       startDate = LocalDate(2026, 12, 10),
     )
     val placebrin = logic.medications.add(Medication(name = "Placebrin", form = MedicationForm.Liquid, unit = "ml"))
+    logic.stocks.setCount(examplin.medication.id, quantity("10"))
+    logic.stocks.addRefill(examplin.medication.id, Amount.parse("28"))
+    logic.stocks.setCount(placebrin.id, quantity("150.5"))
     logic.medications.archive(placebrin.id)
     val samplex = logic.medications.add(
       Medication(name = "Samplex", form = MedicationForm.Capsule, unit = "capsule", isAsNeeded = true),
     )
 
-    logic.clock.current = Instant.parse("2026-12-11T09:00:00Z")
+    val answeredAt = Instant.parse("2026-12-11T09:00:00Z")
+    logic.clock.current = answeredAt
     val medicationId = examplin.medication.id
     fun doseAt(hour: Int) = DoseRef(examplin.schedule.id, LocalDateTime(2026, 12, 10, hour, 0))
-    logic.intakes.recordTakenForDose(doseAt(hour = 8), medicationId, Amount.parse("0.5"))
-    logic.intakes.record(
-      Intake.Skipped(medicationId = medicationId, dose = doseAt(hour = 20), skippedAt = logic.clock.current),
+    logic.intakes.recordTakenForDose(
+      dose = doseAt(hour = 8),
+      medicationId = medicationId,
+      amount = Amount.parse("0.5"),
+      takenAt = answeredAt,
+      recordedAt = answeredAt,
     )
-    logic.unscheduled.record(samplex.id, Amount.parse("2"))
+    logic.intakes.record(
+      Intake.Skipped(medicationId = medicationId, dose = doseAt(hour = 20), skippedAt = answeredAt),
+    )
+    logic.unscheduled.record(
+      samplex.id,
+      UnscheduledIntakeEntry(Amount.parse("2"), takenAt = answeredAt, recordedAt = answeredAt, TimeZone.UTC),
+    )
     logic.schedules.edit(
       scheduleId = examplin.schedule.id,
       times = listOf(ScheduleTime(LocalTime(9, 0), Amount.parse("1.25"))),
@@ -115,7 +134,7 @@ internal class BackupHarness {
 internal fun withBackupHarness(block: suspend BackupHarness.() -> Unit) = runBlocking {
   val harness = BackupHarness()
   try {
-    harness.recordEveryKindOfIntake()
+    harness.recordEveryKindOfRecord()
     harness.block()
   } finally {
     harness.database.close()

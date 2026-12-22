@@ -11,6 +11,7 @@ import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
+import dev.marzahn.tabs.logic.stock.StockRepository
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
@@ -23,7 +24,7 @@ internal class LogicFixture(db: TabsDatabase, now: Instant) {
   private val transactions = RoomTransactionRunner(db)
   private val versioning = ScheduleVersioning(scheduleDao)
   val medications =
-    MedicationRepository(db.medicationDao(), versioning, db.intakeDao(), transactions, scheduler, clock)
+    MedicationRepository(db.medicationDao(), db.stockDao(), versioning, db.intakeDao(), transactions, scheduler, clock)
   val schedules = ScheduleRepository(
     scheduleDao,
     versioning,
@@ -35,6 +36,7 @@ internal class LogicFixture(db: TabsDatabase, now: Instant) {
   )
   val editor = MedicationEditor(
     db.medicationDao(),
+    db.stockDao(),
     scheduleDao,
     versioning,
     db.intakeDao(),
@@ -46,6 +48,7 @@ internal class LogicFixture(db: TabsDatabase, now: Instant) {
   val intakes = IntakeRepository(db.intakeDao(), scheduleDao, scheduler, clock, timeZoneProvider)
   val unscheduled =
     UnscheduledIntakeRepository(db.intakeDao(), db.medicationDao(), transactions, clock, timeZoneProvider)
+  val stocks = StockRepository(db.medicationDao(), db.stockDao(), transactions, clock)
   val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
   val history = History(doses, medications, intakes, unscheduled, clock, timeZoneProvider)
 }

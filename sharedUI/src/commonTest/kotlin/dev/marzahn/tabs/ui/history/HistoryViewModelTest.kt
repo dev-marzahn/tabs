@@ -17,6 +17,7 @@ import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
+import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
 import dev.marzahn.tabs.ui.common.DoseDisplayState
 import dev.marzahn.tabs.ui.home.DoseSheetController
@@ -27,6 +28,7 @@ import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
 import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
 import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
 import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
+import dev.marzahn.tabs.ui.test.NoStockDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -81,7 +83,7 @@ class HistoryViewModelTest {
     val tx = InMemoryTransactionRunner(medDao, schedDao)
     val versioning = ScheduleVersioning(schedDao)
     val scheduleRepo = ScheduleRepository(schedDao, versioning, medDao, tx, scheduler, clock, timeZoneProvider)
-    val medRepo = MedicationRepository(medDao, versioning, intakeDao, tx, scheduler, clock)
+    val medRepo = MedicationRepository(medDao, NoStockDao, versioning, intakeDao, tx, scheduler, clock)
     val intakeRepo = IntakeRepository(intakeDao, schedDao, scheduler, clock, timeZoneProvider)
     val unscheduledRepo = UnscheduledIntakeRepository(intakeDao, medDao, tx, clock, timeZoneProvider)
     val doses = Doses(medRepo, scheduleRepo, intakeRepo, clock, timeZoneProvider)
@@ -138,12 +140,12 @@ class HistoryViewModelTest {
     )
 
     clock.now = Instant.parse("2026-12-08T11:15:00Z")
-    unscheduled.record(samplex.id, Amount.parse("2"), clock.now)
+    unscheduled.record(samplex.id, UnscheduledIntakeEntry(Amount.parse("2"), clock.now, clock.now, utc))
 
     clock.now = Instant.parse("2026-12-08T21:04:00Z")
     val placebrinDose = doses.forDate(LocalDate(2026, 12, 8), utc)
       .single { it.dose.medication.id == placebrin.id }
-    intakes.recordTakenForDose(placebrinDose.dose.ref, placebrin.id, Amount.parse("0.5"), clock.now)
+    intakes.recordTakenForDose(placebrinDose.dose.ref, placebrin.id, Amount.parse("0.5"), clock.now, clock.now)
 
     clock.now = Instant.parse("2026-12-09T09:00:00Z")
     medications.archive(placebrin.id)
@@ -410,6 +412,13 @@ class HistoryViewModelTest {
     assertEquals(LocalTime(10, 1), afterTick.selectedTime)
     assertFalse(afterTick.isLaterThanNow)
     assertTrue(afterTick.isNow)
+
+    val tappedAt = Instant.parse("2026-12-15T10:02:00.050Z")
+    clock.now = tappedAt
+    viewModel.markMissedAsTaken()
+    contentState(viewModel)
+    val saved = assertIs<Intake.Taken>(intakes.getAll().single())
+    assertEquals(tappedAt to tappedAt, saved.takenAt to saved.recordedAt)
   }
 
   @Test
@@ -441,7 +450,7 @@ class HistoryViewModelTest {
 
     clock.now = Instant.parse("2026-12-01T08:05:00Z")
     val dec1Dose = doses.forDate(LocalDate(2026, 12, 1), utc).single()
-    intakes.recordTakenForDose(dec1Dose.dose.ref, examplin.id, Amount.parse("1"), clock.now)
+    intakes.recordTakenForDose(dec1Dose.dose.ref, examplin.id, Amount.parse("1"), clock.now, recordedAt = clock.now)
 
     clock.now = Instant.parse("2026-12-02T08:05:00Z")
     val dec2Dose = doses.forDate(LocalDate(2026, 12, 2), utc).single()

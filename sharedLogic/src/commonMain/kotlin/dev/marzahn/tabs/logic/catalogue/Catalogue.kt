@@ -12,7 +12,7 @@ data class CatalogueEntry(
   internal val searchableStrength = SearchableText(strength.orEmpty())
 }
 
-class Catalogue(entries: List<CatalogueEntry> = bundledEntries()) {
+class Catalogue(internal val entries:List<CatalogueEntry> = bundledEntries()) {
   private val alphabetical = entries.sortedWith(
     compareBy(CatalogueEntry::searchableName, CatalogueEntry::searchableStrength, CatalogueEntry::form),
   )

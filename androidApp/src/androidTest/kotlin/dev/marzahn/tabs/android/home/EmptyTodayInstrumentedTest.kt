@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.marzahn.tabs.android.MainActivity
+import dev.marzahn.tabs.android.NoStockDao
 import dev.marzahn.tabs.logic.database.IntakeDao
 import dev.marzahn.tabs.logic.database.IntakeEntity
 import dev.marzahn.tabs.logic.database.MedicationDao
@@ -19,6 +20,7 @@ import dev.marzahn.tabs.logic.database.ScheduleDao
 import dev.marzahn.tabs.logic.database.ScheduleEntity
 import dev.marzahn.tabs.logic.database.ScheduleTimeEntity
 import dev.marzahn.tabs.logic.database.ScheduleWithTimes
+import dev.marzahn.tabs.logic.database.StockEntity
 import dev.marzahn.tabs.logic.database.TransactionRunner
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
@@ -170,7 +172,8 @@ class EmptyTodayInstrumentedTest {
       clock,
       timeZoneProvider,
     )
-    val medications = MedicationRepository(EmptyMedicationDao, versioning, EmptyIntakeDao, tx, scheduler, clock)
+    val medications =
+      MedicationRepository(EmptyMedicationDao, NoStockDao, versioning, EmptyIntakeDao, tx, scheduler, clock)
     val intakes = IntakeRepository(EmptyIntakeDao, EmptyScheduleDao, scheduler, clock, timeZoneProvider)
     val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
     val permissions = object : ReminderPermissions {
@@ -259,6 +262,7 @@ class EmptyTodayInstrumentedTest {
     override suspend fun getForMedication(medicationId: Long): List<IntakeEntity> = emptyList()
     override suspend fun getAll(): List<IntakeEntity> = emptyList()
     override fun observeAll(): Flow<List<IntakeEntity>> = flowOf(emptyList())
+    override suspend fun getStock(medicationId: Long): StockEntity? = null
   }
 
   private companion object {
