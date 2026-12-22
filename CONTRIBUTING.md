@@ -30,10 +30,24 @@ In `sharedUI`, `tabs.koin` sets `compileSafety = false`. Check the assembled gra
 Android builds run `:sharedLogic:generateCatalogue` to produce `sharedLogic/build/generated/catalogue/catalogue.tsv`. Never commit the generated file or a dm+d archive.
 
 - For a local weekly dm+d ZIP, pass `-PdmdZip=/path/to/release.zip` to Gradle. This takes precedence over a TRUD key.
-- For a download, set `TRUD_API_KEY` in the build environment. The account needs a subscription to NHSBSA dm+d (item 24). The build fetches the latest archive and verifies its SHA-256. A failed download or checksum stops the build. Keep the key off the command line and disable HTTP tracing.
+- For a download, set `TRUD_API_KEY` in the build environment. The account needs a subscription to NHSBSA dm+d (item 24). The build fetches the latest archive and verifies its SHA-256. A [failed fetch](#failed-dmd-fetches) stops the build. Keep the key off the command line and disable HTTP tracing.
 - With neither input, you get made-up data from `sharedLogic/src/catalogueFixture`. JVM search tests use this fixture regardless of your Android build inputs.
 
+CI builds canary, nightly and stable APKs [with a TRUD key](#ci-and-publication), so they hold real dm+d data. To see what a build holds, find the line that starts with `Catalogue:` in its Gradle log. It gives the number of entries, the file size and the dm+d release, or `fixture.zip` for made-up data. A local build prints this line only when it generates the Catalogue, not when the task is `UP-TO-DATE`. To print it again, run `./gradlew :sharedLogic:generateCatalogue --rerun` with the same `-PdmdZip` or `TRUD_API_KEY` input, if you used one.
+
 The generator joins the weekly XML by identifier and writes the name, optional strength, form and distinct pack sizes with units. Android and JVM share the resource reader in `sharedLogic/src/jvmSharedMain`. Resolve the Catalogue off the UI thread: the first Koin resolution reads the file and prepares the search strings. Koin keeps one instance.
+
+### Failed dm+d fetches
+
+Look for `Cannot fetch dm+d:` in the Gradle log. The message never contains the key. If `TRUD_API_KEY` holds characters that no TRUD key has, the build stops before it contacts TRUD and the message says so. Any other failure reads `Cannot fetch dm+d: <step> failed: <reason>`:
+
+| Step | Reasons |
+| --- | --- |
+| `asking TRUD for the latest release` | `HTTP 400` or `HTTP 401`: TRUD refuses the key. `HTTP 404`: the account has no dm+d subscription. For these three, the message also says what to fix. |
+| `reading TRUD's answer` | The answer is not JSON, or the field named in the message is missing or unusable. |
+| `downloading the archive` | `HTTP 404`: TRUD answers this for every download error, so it doesn't tell you the cause. `the archive does not match its archiveFileSha256`: the checksum failed. |
+
+The first and last steps can also fail with another HTTP status, `timeout`, `network fault (<exception>)` or `cannot write the file (<exception>)`.
 
 ## Storage
 
@@ -111,4 +125,13 @@ Find signed APKs on [GitHub Releases](https://github.com/dev-marzahn/tabs/releas
 
 Nightly and stable release workflows run `heavyTest` and `lint`. They also run `:androidApp:connectedDebugAndroidTest` on API 26 and 37.0. A scheduled nightly skips a commit that already passed nightly. A tag on such a commit reuses that result. CI packages all three APKs with `assembleRelease`, so canaries also pass [`lintRelease`](#release-apks).
 
-Keep signing secrets in GitHub Environments: `canary` for canary and nightly builds on `main`, `release` for `v*` tags. In each, store `ANDROID_KEYSTORE_BASE64` instead of a file path, plus the same password and alias variables as for local signing. Before running Gradle, the packaging job passes those four secrets to the shared `dev-marzahn/conventions/.github/android-signing` action. The job verifies the APK signature before publication. The `release` environment also needs `TRUD_API_KEY` for the [Catalogue](#catalogue). Missing signing secrets skip prerelease publication with a warning. A missing required secret fails a stable release.
+Keep signing secrets in GitHub Environments: `canary` for canary and nightly builds on `main`, `release` for `v*` tags. In each, store `ANDROID_KEYSTORE_BASE64` instead of a file path, plus the same password and alias variables as for local signing. Before running Gradle, the packaging job passes those four secrets to the shared `dev-marzahn/conventions/.github/android-signing` action. The job verifies the APK signature before publication.
+
+Both environments also hold `TRUD_API_KEY` for the [Catalogue](#catalogue). A missing secret has a different effect on each build:
+
+| Missing secret | Canary and nightly | Stable |
+| --- | --- | --- |
+| Any signing secret | Nothing is built or published, and the run shows a warning. | The release fails. |
+| Only `TRUD_API_KEY` | The APK is published with the made-up Catalogue, without a warning. | The release fails. |
+
+With the key set, a [failed dm+d fetch](#failed-dmd-fetches) fails the build of all three APKs, and that run publishes nothing.
