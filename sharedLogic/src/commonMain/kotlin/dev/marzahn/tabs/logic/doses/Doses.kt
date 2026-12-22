@@ -16,8 +16,8 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 class Doses(
-  private val medicationRepository: MedicationRepository,
-  private val scheduleRepository: ScheduleRepository,
+  medicationRepository: MedicationRepository,
+  scheduleRepository: ScheduleRepository,
   intakeRepository: IntakeRepository,
   private val clock: Clock,
   private val timeZoneProvider: TimeZoneProvider,
@@ -66,9 +66,9 @@ class Doses(
     candidateDates: List<LocalDate>,
     timeZone: TimeZone,
   ): List<DoseStatus> {
-    val schedules = source.loadSchedules()
+    val versions = source.loadVersions()
     val intakesByRef = source.loadIntakes(candidateDates.first(), candidateDates.last())
-    return dosesOn(schedules, candidateDates, timeZone, intakesByRef)
+    return dosesOn(versions, candidateDates, timeZone, intakesByRef)
       .map { dose -> DoseStatus(dose = dose, intake = intakesByRef[dose.ref]) }
   }
 
@@ -84,12 +84,7 @@ class Doses(
     from: Instant = clock.now(),
     timeZone: TimeZone = timeZoneProvider.current(),
   ): ReminderGroup? {
-    val searchStart = from.toLocalDateTime(timeZone).date.minus(1, DateTimeUnit.DAY)
-    val schedules = source.loadSchedules()
-    val answeredSlots = source.loadIntakes(searchStart).answeredSlots()
-    val earliestDoses = schedules.flatMap { (medication, schedule) ->
-      earliestUnansweredDoses(medication, schedule, from, searchStart, timeZone, answeredSlots)
-    }
+    val earliestDoses = earliestDosesPerVersion(from, timeZone)
     val nextFireAt = earliestDoses.minOfOrNull { it.fireAt } ?: return null
     val groupDoses = earliestDoses
       .filter { it.fireAt == nextFireAt }
@@ -119,23 +114,9 @@ class Doses(
     medicationId: Long,
     from: Instant = clock.now(),
     timeZone: TimeZone = timeZoneProvider.current(),
-  ): Dose? {
-    val medication = medicationRepository.getById(medicationId) ?: return null
-    val schedules = scheduleRepository
-      .getForMedication(medicationId)
-      .filter { isScheduledAndActive(medication, it) }
-    val searchStart = from.toLocalDateTime(timeZone).date.minus(1, DateTimeUnit.DAY)
-    return if (schedules.isEmpty()) {
-      null
-    } else {
-      val answeredSlots = source.loadIntakes(searchStart).answeredSlots()
-      schedules
-        .flatMap { schedule ->
-          earliestUnansweredDoses(medication, schedule, from, searchStart, timeZone, answeredSlots)
-        }
-        .minWithOrNull(doseOrder)
-    }
-  }
+  ): Dose? = earliestDosesPerVersion(from, timeZone)
+    .filter { it.medication.id == medicationId }
+    .minWithOrNull(doseOrder)
 
   suspend fun nextDosePerMedicationAfter(
     date: LocalDate,
@@ -143,29 +124,18 @@ class Doses(
     timeZone: TimeZone = timeZoneProvider.current(),
   ): List<Dose> {
     val startOfNextDay = startOfDay(date.plus(1, DateTimeUnit.DAY), timeZone)
-    val effectiveFrom = maxOf(from, startOfNextDay)
-    val schedules = source.loadSchedules().filter { (medication, schedule) ->
-      isScheduledAndActive(medication, schedule)
-    }
-    val answeredSlots = source.loadIntakes(date).answeredSlots()
-    return schedules
-      .groupBy { (medication, _) -> medication.id }
+    return earliestDosesPerVersion(maxOf(from, startOfNextDay), timeZone)
+      .groupBy { it.medication.id }
       .values
-      .mapNotNull { medSchedules ->
-        medSchedules
-          .flatMap { (medication, schedule) ->
-            earliestUnansweredDoses(
-              medication = medication,
-              schedule = schedule,
-              from = effectiveFrom,
-              searchStart = date,
-              timeZone = timeZone,
-              answeredSlots = answeredSlots,
-            )
-          }
-          .filter { dose -> dose.fireAt.toLocalDateTime(timeZone).date > date }
-          .minWithOrNull(doseOrder)
-      }
+      .map { it.minWith(doseOrder) }
       .sortedWith(doseOrder)
+  }
+
+  private suspend fun earliestDosesPerVersion(from: Instant, timeZone: TimeZone): List<Dose> {
+    val searchStart = from.toLocalDateTime(timeZone).date.minus(1, DateTimeUnit.DAY)
+    val answeredSlots = source.loadIntakes(searchStart).answeredSlots()
+    return source.loadVersions().flatMap { version ->
+      earliestUnansweredDoses(version, from, searchStart, timeZone, answeredSlots)
+    }
   }
 }

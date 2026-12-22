@@ -87,7 +87,7 @@ class ScheduleVersioning(
     )
     val newId = scheduleDao.replaceSchedule(
       oldScheduleId = existing.id,
-      effectiveUntilEpochMillis = boundary.toEpochMilliseconds(),
+      effectiveUntilEpochMillis = maxOf(boundary, existing.effectiveFrom).toEpochMilliseconds(),
       newSchedule = payload.entity,
       newTimes = payload.timeEntities,
     )

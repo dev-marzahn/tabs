@@ -2,8 +2,6 @@ package dev.marzahn.tabs.logic.doses
 
 import dev.marzahn.tabs.logic.model.DoseRef
 import dev.marzahn.tabs.logic.model.Intake
-import dev.marzahn.tabs.logic.model.Medication
-import dev.marzahn.tabs.logic.model.Schedule
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
@@ -16,11 +14,10 @@ internal class DoseSource(
   private val scheduleRepository: ScheduleRepository,
   private val intakeRepository: IntakeRepository,
 ) {
-  suspend fun loadSchedules(): List<Pair<Medication, Schedule>> {
-    val medicationsById = medicationRepository.getAll().associateBy { it.id }
-    return scheduleRepository.getAll().mapNotNull { schedule ->
-      val medication = medicationsById[schedule.medicationId] ?: return@mapNotNull null
-      medication to schedule
+  suspend fun loadVersions(): List<ScheduleVersion> {
+    val schedulesByMedicationId = scheduleRepository.getAll().groupBy { it.medicationId }
+    return medicationRepository.getAll().flatMap { medication ->
+      scheduleVersionsOf(medication, schedulesByMedicationId[medication.id].orEmpty())
     }
   }
 

@@ -1,0 +1,60 @@
+package dev.marzahn.tabs.logic.test
+
+import dev.marzahn.tabs.logic.database.RoomTransactionRunner
+import dev.marzahn.tabs.logic.database.TabsDatabase
+import dev.marzahn.tabs.logic.doses.Doses
+import dev.marzahn.tabs.logic.doses.History
+import dev.marzahn.tabs.logic.doses.TimeZoneProvider
+import dev.marzahn.tabs.logic.repository.IntakeRepository
+import dev.marzahn.tabs.logic.repository.MedicationEditor
+import dev.marzahn.tabs.logic.repository.MedicationRepository
+import dev.marzahn.tabs.logic.repository.ScheduleRepository
+import dev.marzahn.tabs.logic.repository.ScheduleVersioning
+import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import kotlin.time.Instant
+
+internal class LogicFixture(db: TabsDatabase, now: Instant) {
+  val clock = FakeClock(now)
+  val scheduler = FakeReminderScheduler()
+  val scheduleDao = db.scheduleDao()
+  private val timeZoneProvider = TimeZoneProvider { TimeZone.UTC }
+  private val transactions = RoomTransactionRunner(db)
+  private val versioning = ScheduleVersioning(scheduleDao)
+  val medications =
+    MedicationRepository(db.medicationDao(), versioning, db.intakeDao(), transactions, scheduler, clock)
+  val schedules = ScheduleRepository(
+    scheduleDao,
+    versioning,
+    db.medicationDao(),
+    transactions,
+    scheduler,
+    clock,
+    timeZoneProvider,
+  )
+  val editor = MedicationEditor(
+    db.medicationDao(),
+    scheduleDao,
+    versioning,
+    db.intakeDao(),
+    transactions,
+    scheduler,
+    clock,
+    timeZoneProvider,
+  )
+  val intakes = IntakeRepository(db.intakeDao(), scheduleDao, scheduler, clock, timeZoneProvider)
+  val unscheduled =
+    UnscheduledIntakeRepository(db.intakeDao(), db.medicationDao(), transactions, clock, timeZoneProvider)
+  val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
+  val history = History(doses, medications, schedules, intakes, unscheduled, clock, timeZoneProvider)
+}
+
+internal fun withLogicFixture(now: Instant, block: suspend LogicFixture.() -> Unit) = runBlocking {
+  val db = createInMemoryTabsDatabase()
+  try {
+    LogicFixture(db, now).block()
+  } finally {
+    db.close()
+  }
+}

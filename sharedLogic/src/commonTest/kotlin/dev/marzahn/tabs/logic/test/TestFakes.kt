@@ -13,8 +13,10 @@ internal class FakeReminderScheduler(
 ) : ReminderScheduler {
   var rescheduleCount: Int = 0
     private set
+  var failure: Exception? = null
 
   override suspend fun reschedule() {
     rescheduleCount += 1
+    failure?.let { throw it }
   }
 }

@@ -97,10 +97,12 @@ private const val PATTERN_WEEKDAYS = "WEEKDAYS"
 private const val PATTERN_EVERY_N_DAYS = "EVERY_N_DAYS"
 
 internal fun ScheduleWithTimes.toDomain(): Schedule {
-  val until = schedule.effectiveUntilEpochMillis
+  val effectiveFrom = Instant.fromEpochMilliseconds(schedule.effectiveFromEpochMillis)
+  val endNoEarlierThanStart = schedule.effectiveUntilEpochMillis
+    ?.let { maxOf(Instant.fromEpochMilliseconds(it), effectiveFrom) }
   val closed = when {
-    until != null && schedule.closedByArchive -> ScheduleClosed.ByArchive(Instant.fromEpochMilliseconds(until))
-    until != null -> ScheduleClosed.ByEdit(Instant.fromEpochMilliseconds(until))
+    endNoEarlierThanStart != null && schedule.closedByArchive -> ScheduleClosed.ByArchive(endNoEarlierThanStart)
+    endNoEarlierThanStart != null -> ScheduleClosed.ByEdit(endNoEarlierThanStart)
     schedule.closedByArchive -> error(
       "Schedule ${schedule.id} is marked closed by archive without an end instant",
     )
@@ -115,7 +117,7 @@ internal fun ScheduleWithTimes.toDomain(): Schedule {
     dayPattern = decodeDayPattern(schedule),
     startDate = LocalDate.parse(schedule.startDate),
     endDate = schedule.endDate?.let(LocalDate::parse),
-    effectiveFrom = Instant.fromEpochMilliseconds(schedule.effectiveFromEpochMillis),
+    effectiveFrom = effectiveFrom,
     closed = closed,
     patternAnchorDate = schedule.patternAnchorDate?.let(LocalDate::parse),
     retainedUnit = schedule.retainedUnit,

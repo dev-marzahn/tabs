@@ -1,9 +1,5 @@
 package dev.marzahn.tabs.logic.repository
 
-import dev.marzahn.tabs.logic.database.RoomTransactionRunner
-import dev.marzahn.tabs.logic.doses.Doses
-import dev.marzahn.tabs.logic.doses.History
-import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.DoseState
@@ -11,11 +7,8 @@ import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleClosed
 import dev.marzahn.tabs.logic.model.ScheduleTime
-import dev.marzahn.tabs.logic.test.FakeClock
-import dev.marzahn.tabs.logic.test.FakeReminderScheduler
-import dev.marzahn.tabs.logic.test.createInMemoryTabsDatabase
+import dev.marzahn.tabs.logic.test.withLogicFixture
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -32,39 +25,8 @@ import kotlin.time.Instant
 class MedicationLifecycleTest {
   private val utc = TimeZone.UTC
 
-  private fun withFixture(
-    now: Instant = Instant.parse("2026-03-19T06:00:00Z"),
-    block: suspend Fixture.() -> Unit,
-  ) = runBlocking {
-    val db = createInMemoryTabsDatabase()
-    try {
-      val clock = FakeClock(now)
-      val scheduler = FakeReminderScheduler()
-      val timeZoneProvider = TimeZoneProvider { utc }
-      val tx = RoomTransactionRunner(db)
-      val versioning = ScheduleVersioning(db.scheduleDao())
-      val schedules = ScheduleRepository(
-        db.scheduleDao(),
-        versioning,
-        db.medicationDao(),
-        tx,
-        scheduler,
-        clock,
-        timeZoneProvider,
-      )
-      val medications = MedicationRepository(db.medicationDao(), versioning, db.intakeDao(), tx, scheduler, clock)
-      val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
-      val unscheduled = UnscheduledIntakeRepository(db.intakeDao(), db.medicationDao(), tx, clock, timeZoneProvider)
-      val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
-      val history = History(doses, medications, schedules, intakes, unscheduled, clock, timeZoneProvider)
-      Fixture(clock, scheduler, medications, schedules, intakes, unscheduled, doses, history).block()
-    } finally {
-      db.close()
-    }
-  }
-
   @Test
-  fun archivingDropsUnansweredDosesKeepsIntakesAndPastMissedAndRestoringResumesFromNow() = withFixture(
+  fun archivingDropsUnansweredDosesKeepsIntakesAndPastMissedAndRestoringResumesFromNow() = withLogicFixture(
     now = Instant.parse("2026-03-18T06:00:00Z"),
   ) {
     val med = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
@@ -116,7 +78,7 @@ class MedicationLifecycleTest {
   }
 
   @Test
-  fun restoringSchedulePastEndDateProducesNoDosesUntilEdited() = withFixture(
+  fun restoringSchedulePastEndDateProducesNoDosesUntilEdited() = withLogicFixture(
     now = Instant.parse("2026-03-10T06:00:00Z"),
   ) {
     val med = medications.add(Medication(name = "ShortCourse", form = MedicationForm.Tablet, unit = "tablet"))
@@ -140,7 +102,7 @@ class MedicationLifecycleTest {
   }
 
   @Test
-  fun archivingAfterScheduleEditWhileDoseIsDueDropsUnansweredDoseAndKeepsPastMissed() = withFixture(
+  fun archivingAfterScheduleEditWhileDoseIsDueDropsUnansweredDoseAndKeepsPastMissed() = withLogicFixture(
     now = Instant.parse("2026-03-19T06:00:00Z"),
   ) {
     val med = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
@@ -201,7 +163,7 @@ class MedicationLifecycleTest {
   }
 
   @Test
-  fun archivingInSameMinuteAsScheduleEditClampsVersionAndProducesNoDosesFromThatMoment() = withFixture(
+  fun archivingInSameMinuteAsScheduleEditClampsVersionAndProducesNoDosesFromThatMoment() = withLogicFixture(
     now = Instant.parse("2026-03-20T07:50:10Z"),
   ) {
     val med = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
@@ -233,7 +195,35 @@ class MedicationLifecycleTest {
   }
 
   @Test
-  fun changingUnitWithoutIntakesRequiresReenteringScheduleAmounts() = withFixture(
+  fun restoringInSameMinuteAsEditAndArchiveBringsBackNoDroppedDose() = withLogicFixture(
+    now = Instant.parse("2026-03-01T06:00:00Z"),
+  ) {
+    val med = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
+    val original = schedules.add(
+      medicationId = med.id,
+      times = listOf(8, 20).map { ScheduleTime(LocalTime(it, 0), Amount.parse("1")) },
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 3, 1),
+    )
+
+    clock.current = Instant.parse("2026-03-15T10:00:10Z")
+    schedules.edit(
+      scheduleId = original.id,
+      times = listOf(8, 21).map { ScheduleTime(LocalTime(it, 0), Amount.parse("1")) },
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 3, 1),
+    )
+    clock.current = Instant.parse("2026-03-15T10:00:20Z")
+    medications.archive(med.id)
+    clock.current = Instant.parse("2026-03-15T10:00:40Z")
+    medications.restore(med.id)
+
+    val march15 = doses.forDate(LocalDate(2026, 3, 15), utc)
+    assertEquals(listOf(LocalTime(21, 0)), march15.map { it.dose.scheduledAt.time })
+  }
+
+  @Test
+  fun changingUnitWithoutIntakesRequiresReenteringScheduleAmounts() = withLogicFixture(
     now = Instant.parse("2026-03-10T07:00:00Z"),
   ) {
     val scheduledMed = medications.add(
@@ -289,7 +279,7 @@ class MedicationLifecycleTest {
   }
 
   @Test
-  fun changingUnitRefusesMismatchedScheduleTimes() = withFixture(
+  fun changingUnitRefusesMismatchedScheduleTimes() = withLogicFixture(
     now = Instant.parse("2026-03-10T07:00:00Z"),
   ) {
     val scheduledMed = medications.add(
@@ -317,7 +307,7 @@ class MedicationLifecycleTest {
   }
 
   @Test
-  fun changingUnitVersionsScheduleSoPastDosesKeepOriginalTimeAndAmount() = withFixture(
+  fun changingUnitVersionsScheduleSoPastDosesKeepOriginalTimeAndAmount() = withLogicFixture(
     now = Instant.parse("2026-03-09T06:00:00Z"),
   ) {
     val med = medications.add(
@@ -365,7 +355,7 @@ class MedicationLifecycleTest {
   }
 
   @Test
-  fun changingUnitOnArchivedMedicationKeepsPastDosesUnchangedAndRestoresWithNewAmounts() = withFixture(
+  fun changingUnitOnArchivedMedicationKeepsPastDosesUnchangedAndRestoresWithNewAmounts() = withLogicFixture(
     now = Instant.parse("2026-03-09T06:00:00Z"),
   ) {
     val med = medications.add(
@@ -418,7 +408,7 @@ class MedicationLifecycleTest {
   }
 
   @Test
-  fun fixingDetailsUpdatesCurrentViewAndLocksUnitOnceIntakeExists() = withFixture(
+  fun fixingDetailsUpdatesCurrentViewAndLocksUnitOnceIntakeExists() = withLogicFixture(
     now = Instant.parse("2026-03-10T07:00:00Z"),
   ) {
     val med = medications.add(
@@ -454,7 +444,7 @@ class MedicationLifecycleTest {
   }
 
   @Test
-  fun medicationWithNoIntakeCanBeDeletedAndOneWithIntakeCannot() = withFixture(
+  fun medicationWithNoIntakeCanBeDeletedAndOneWithIntakeCannot() = withLogicFixture(
     now = Instant.parse("2026-03-10T07:00:00Z"),
   ) {
     val unused = medications.add(Medication(name = "Mistake", form = MedicationForm.Tablet, unit = "tablet"))
@@ -480,15 +470,4 @@ class MedicationLifecycleTest {
     }
     assertNotNull(medications.getById(usedAsNeeded.id))
   }
-
-  private class Fixture(
-    val clock: FakeClock,
-    val scheduler: FakeReminderScheduler,
-    val medications: MedicationRepository,
-    val schedules: ScheduleRepository,
-    val intakes: IntakeRepository,
-    val unscheduled: UnscheduledIntakeRepository,
-    val doses: Doses,
-    val history: History,
-  )
 }

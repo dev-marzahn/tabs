@@ -1,8 +1,5 @@
 package dev.marzahn.tabs.logic.repository
 
-import dev.marzahn.tabs.logic.database.RoomTransactionRunner
-import dev.marzahn.tabs.logic.doses.Doses
-import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.DoseState
@@ -10,10 +7,8 @@ import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.Schedule
 import dev.marzahn.tabs.logic.model.ScheduleTime
-import dev.marzahn.tabs.logic.test.FakeClock
-import dev.marzahn.tabs.logic.test.FakeReminderScheduler
-import dev.marzahn.tabs.logic.test.createInMemoryTabsDatabase
-import kotlinx.coroutines.runBlocking
+import dev.marzahn.tabs.logic.test.LogicFixture
+import dev.marzahn.tabs.logic.test.withLogicFixture
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -28,41 +23,12 @@ class ScheduleEditAnsweredAndDueDoseTest {
   private val utc = TimeZone.UTC
   private val day = LocalDate(2026, 3, 10)
 
-  private fun withFixture(
-    now: Instant,
-    block: suspend Fixture.() -> Unit,
-  ) = runBlocking {
-    val db = createInMemoryTabsDatabase()
-    try {
-      val clock = FakeClock(now)
-      val scheduler = FakeReminderScheduler()
-      val timeZoneProvider = TimeZoneProvider { utc }
-      val tx = RoomTransactionRunner(db)
-      val versioning = ScheduleVersioning(db.scheduleDao())
-      val schedules = ScheduleRepository(
-        db.scheduleDao(),
-        versioning,
-        db.medicationDao(),
-        tx,
-        scheduler,
-        clock,
-        timeZoneProvider,
-      )
-      val medications = MedicationRepository(db.medicationDao(), versioning, db.intakeDao(), tx, scheduler, clock)
-      val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
-      val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
-      Fixture(clock, medications, schedules, intakes, doses).block()
-    } finally {
-      db.close()
-    }
-  }
-
   private fun at(hour: Int, minute: Int = 0): Instant =
     Instant.parse("2026-03-10T${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}:00Z")
 
   private fun time(hour: Int) = ScheduleTime(LocalTime(hour, 0), Amount.parse("1"))
 
-  private suspend fun Fixture.addExamplin(vararg hours: Int): Pair<Medication, Schedule> {
+  private suspend fun LogicFixture.addExamplin(vararg hours: Int): Pair<Medication, Schedule> {
     val med = medications.add(Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"))
     val schedule = schedules.add(
       medicationId = med.id,
@@ -73,7 +39,7 @@ class ScheduleEditAnsweredAndDueDoseTest {
     return med to schedule
   }
 
-  private suspend fun Fixture.editToHours(schedule: Schedule, vararg hours: Int): Schedule =
+  private suspend fun LogicFixture.editToHours(schedule: Schedule, vararg hours: Int): Schedule =
     schedules.edit(
       scheduleId = schedule.id,
       times = hours.map(::time),
@@ -82,7 +48,7 @@ class ScheduleEditAnsweredAndDueDoseTest {
     )
 
   @Test
-  fun earlyAnsweredDoseKeptAtSameTimeByEditIsNotDueAgainAnywhere() = withFixture(now = at(7, 40)) {
+  fun earlyAnsweredDoseKeptAtSameTimeByEditIsNotDueAgainAnywhere() = withLogicFixture(now = at(7, 40)) {
     val (med, original) = addExamplin(8)
     val early = doses.forDate(day, utc).single().dose
     intakes.recordTakenForDose(dose = early.ref, medicationId = med.id, amount = early.amount, takenAt = at(7, 40))
@@ -104,7 +70,7 @@ class ScheduleEditAnsweredAndDueDoseTest {
   }
 
   @Test
-  fun earlyAnsweredDoseKeptByEditLeavesNoNextDoseForTheDayWhenNothingElseIsLeft() = withFixture(now = at(7, 40)) {
+  fun earlyAnsweredDoseKeptByEditLeavesNoNextDoseForTheDayWhenNothingElseIsLeft() = withLogicFixture(now = at(7, 40)) {
     val (med, original) = addExamplin(8)
     val early = doses.forDate(day, utc).single().dose
     intakes.recordTakenForDose(dose = early.ref, medicationId = med.id, amount = early.amount, takenAt = at(7, 40))
@@ -117,7 +83,7 @@ class ScheduleEditAnsweredAndDueDoseTest {
   }
 
   @Test
-  fun dueDoseKeepsTimeAmountAndMissedAtAfterEditAndCanStillBeRecorded() = withFixture(now = at(7)) {
+  fun dueDoseKeepsTimeAmountAndMissedAtAfterEditAndCanStillBeRecorded() = withLogicFixture(now = at(7)) {
     val (med, original) = addExamplin(8, 20)
     clock.current = at(8, 5)
     editToHours(original, 9)
@@ -136,7 +102,7 @@ class ScheduleEditAnsweredAndDueDoseTest {
   }
 
   @Test
-  fun dueDoseBecomesMissedAtOldMissedAtAfterTwoEdits() = withFixture(now = at(7)) {
+  fun dueDoseBecomesMissedAtOldMissedAtAfterTwoEdits() = withLogicFixture(now = at(7)) {
     val (_, original) = addExamplin(8, 20)
     clock.current = at(8, 5)
     val second = editToHours(original, 9)
@@ -150,16 +116,8 @@ class ScheduleEditAnsweredAndDueDoseTest {
     assertEquals(listOf(morning.dose), stillDueAt(at(8, 10)))
   }
 
-  private suspend fun Fixture.stillDueAt(instant: Instant) =
+  private suspend fun LogicFixture.stillDueAt(instant: Instant) =
     doses.forDate(day, utc)
       .filter { it.isDueAt(instant) }
       .map { it.dose }
-
-  private class Fixture(
-    val clock: FakeClock,
-    val medications: MedicationRepository,
-    val schedules: ScheduleRepository,
-    val intakes: IntakeRepository,
-    val doses: Doses,
-  )
 }
