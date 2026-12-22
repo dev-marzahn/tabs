@@ -2,6 +2,7 @@ package dev.marzahn.tabs.ui.history
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,14 +10,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import dev.marzahn.tabs.ui.common.FieldSupportingText
+import dev.marzahn.tabs.ui.common.FullHeightBottomSheet
 import dev.marzahn.tabs.ui.common.PickerField
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
 import dev.marzahn.tabs.ui.common.TabsDatePickerDialog
@@ -73,24 +74,26 @@ internal fun HistoryMissedSheet(
   var showDatePicker by remember { mutableStateOf(false) }
   var showTimePicker by remember { mutableStateOf(false) }
 
-  ModalBottomSheet(
-    onDismissRequest = actions.onDismiss,
-    shape = MaterialTheme.shapes.extraLarge.copy(
-      bottomStart = ZeroCornerSize,
-      bottomEnd = ZeroCornerSize,
-    ),
-    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    modifier = modifier,
-  ) {
-    MissedSheetContent(
-      sheet = sheet,
-      today = today,
-      is24Hour = is24Hour,
-      onOpenDatePicker = { showDatePicker = true },
-      onOpenTimePicker = { showTimePicker = true },
-      onConfirmTake = actions.onConfirmTake,
-      onClearAnswer = actions.onClearAnswer,
-    )
+  FullHeightBottomSheet(onDismiss = actions.onDismiss, modifier = modifier.statusBarsPadding()) {
+    MissedSheetContent(sheet = sheet, is24Hour = is24Hour) {
+      when (sheet) {
+        is MissedDoseSheetState.MarkTaken -> {
+          MarkTakenPrompt()
+          if (sheet.isToday) {
+            TodayTakenAtInput(sheet, is24Hour, onOpenTimePicker = { showTimePicker = true })
+          } else {
+            PastDayDateTimeInputs(
+              sheet = sheet,
+              is24Hour = is24Hour,
+              onOpenDatePicker = { showDatePicker = true },
+              onOpenTimePicker = { showTimePicker = true },
+            )
+          }
+        }
+        is MissedDoseSheetState.RecordedAfterMissed -> RecordedAfterMissedText(sheet, today, is24Hour)
+      }
+    }
+    MissedSheetFoot(sheet = sheet, onConfirmTake = actions.onConfirmTake, onClearAnswer = actions.onClearAnswer)
   }
 
   if (sheet is MissedDoseSheetState.MarkTaken) {
@@ -126,14 +129,10 @@ internal fun HistoryMissedSheet(
 }
 
 @Composable
-private fun MissedSheetContent(
+private fun ColumnScope.MissedSheetContent(
   sheet: MissedDoseSheetState,
-  today: LocalDate,
   is24Hour: Boolean,
-  onOpenDatePicker: () -> Unit,
-  onOpenTimePicker: () -> Unit,
-  onConfirmTake: () -> Unit,
-  onClearAnswer: () -> Unit,
+  body: @Composable () -> Unit,
 ) {
   val spacing = TabsTheme.spacing
   val dose = sheet.dose
@@ -153,9 +152,9 @@ private fun MissedSheetContent(
   Column(
     modifier = Modifier
       .fillMaxWidth()
+      .weight(1f, fill = false)
       .verticalScroll(rememberScrollState())
-      .navigationBarsPadding()
-      .padding(start = spacing.extraExtraLarge, end = spacing.extraExtraLarge, bottom = spacing.extraExtraLarge),
+      .padding(horizontal = spacing.extraExtraLarge),
   ) {
     Text(
       text = dose.medication.displayLabel(),
@@ -169,69 +168,20 @@ private fun MissedSheetContent(
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(modifier = Modifier.height(spacing.large))
-
-    when (sheet) {
-      is MissedDoseSheetState.MarkTaken -> MarkMissedTakenBody(
-        sheet = sheet,
-        is24Hour = is24Hour,
-        onOpenDatePicker = onOpenDatePicker,
-        onOpenTimePicker = onOpenTimePicker,
-        onConfirmTake = onConfirmTake,
-      )
-      is MissedDoseSheetState.RecordedAfterMissed -> RecordedAfterMissedBody(
-        sheet = sheet,
-        today = today,
-        is24Hour = is24Hour,
-        onClearAnswer = onClearAnswer,
-      )
-    }
+    body()
   }
 }
 
 @Composable
-private fun MarkMissedTakenBody(
-  sheet: MissedDoseSheetState.MarkTaken,
-  is24Hour: Boolean,
-  onOpenDatePicker: () -> Unit,
-  onOpenTimePicker: () -> Unit,
-  onConfirmTake: () -> Unit,
-) {
+private fun MarkTakenPrompt() {
   val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
-
-  Column(modifier = Modifier.fillMaxWidth()) {
+  Column {
     Text(
       text = stringResource(Res.string.history_missed_sheet_prompt),
       style = MaterialTheme.typography.bodyMedium,
       color = MaterialTheme.colorScheme.onSurface,
     )
     Spacer(modifier = Modifier.height(spacing.large))
-
-    if (sheet.isToday) {
-      TodayTakenAtInput(sheet = sheet, is24Hour = is24Hour, onOpenTimePicker = onOpenTimePicker)
-    } else {
-      PastDayDateTimeInputs(
-        sheet = sheet,
-        is24Hour = is24Hour,
-        onOpenDatePicker = onOpenDatePicker,
-        onOpenTimePicker = onOpenTimePicker,
-      )
-    }
-
-    Spacer(modifier = Modifier.height(spacing.extraLarge))
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.End,
-    ) {
-      Button(
-        onClick = onConfirmTake,
-        enabled = !sheet.isLaterThanNow,
-        shape = CircleShape,
-        modifier = Modifier.heightIn(min = sizes.mainButtonHeight),
-      ) {
-        Text(text = stringResource(Res.string.history_missed_sheet_mark_taken))
-      }
-    }
   }
 }
 
@@ -343,14 +293,11 @@ private fun PastDayTimeField(
 }
 
 @Composable
-private fun RecordedAfterMissedBody(
+private fun RecordedAfterMissedText(
   sheet: MissedDoseSheetState.RecordedAfterMissed,
   today: LocalDate,
   is24Hour: Boolean,
-  onClearAnswer: () -> Unit,
 ) {
-  val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
   val doseDate = sheet.doseDate
   val timeText = formatClockTime(sheet.takenAt.time, is24Hour)
   val statusText = if (sheet.takenAt.date == doseDate) {
@@ -363,27 +310,64 @@ private fun RecordedAfterMissedBody(
     )
   }
 
-  Column(modifier = Modifier.fillMaxWidth()) {
-    Text(
-      text = statusText,
-      style = MaterialTheme.typography.titleMedium.tabularFigures(),
-      color = MaterialTheme.colorScheme.secondary,
-    )
-    Spacer(modifier = Modifier.height(spacing.extraLarge))
-    OutlinedButton(
-      onClick = onClearAnswer,
-      shape = CircleShape,
-      modifier = Modifier
-        .fillMaxWidth()
-        .heightIn(min = sizes.mainButtonHeight),
-    ) {
-      Text(text = stringResource(Res.string.history_missed_sheet_clear_answer))
+  Text(
+    text = statusText,
+    style = MaterialTheme.typography.titleMedium.tabularFigures(),
+    color = MaterialTheme.colorScheme.secondary,
+  )
+}
+
+@Composable
+private fun MissedSheetFoot(
+  sheet: MissedDoseSheetState,
+  onConfirmTake: () -> Unit,
+  onClearAnswer: () -> Unit,
+) {
+  val spacing = TabsTheme.spacing
+  val sizes = TabsTheme.sizes
+
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .navigationBarsPadding()
+      .padding(horizontal = spacing.extraExtraLarge)
+      .padding(bottom = spacing.extraExtraLarge),
+  ) {
+    when (sheet) {
+      is MissedDoseSheetState.MarkTaken -> {
+        Spacer(modifier = Modifier.height(spacing.extraLarge))
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.End,
+        ) {
+          Button(
+            onClick = onConfirmTake,
+            enabled = !sheet.isLaterThanNow,
+            shape = CircleShape,
+            modifier = Modifier.heightIn(min = sizes.mainButtonHeight),
+          ) {
+            Text(text = stringResource(Res.string.history_missed_sheet_mark_taken))
+          }
+        }
+      }
+      is MissedDoseSheetState.RecordedAfterMissed -> {
+        Spacer(modifier = Modifier.height(spacing.extraLarge))
+        OutlinedButton(
+          onClick = onClearAnswer,
+          shape = CircleShape,
+          modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = sizes.mainButtonHeight),
+        ) {
+          Text(text = stringResource(Res.string.history_missed_sheet_clear_answer))
+        }
+        Spacer(modifier = Modifier.height(spacing.small))
+        Text(
+          text = stringResource(Res.string.history_missed_sheet_clear_help),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
     }
-    Spacer(modifier = Modifier.height(spacing.small))
-    Text(
-      text = stringResource(Res.string.history_missed_sheet_clear_help),
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
   }
 }
