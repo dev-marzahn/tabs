@@ -6,7 +6,7 @@ androidx-test-core = "1.7.0"
 androidx-test-espresso = "3.7.0"
 androidx-test-orchestrator = "1.6.1"
 androidx-test-services = "1.6.0"
-kotlinx-datetime = "0.8.0"
+kotlinx-datetime = "0.9.0-0.6.x-compat"
 ksp = "2.3.14"
 
 [libraries]
