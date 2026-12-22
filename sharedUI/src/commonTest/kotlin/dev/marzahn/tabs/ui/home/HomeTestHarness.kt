@@ -25,6 +25,7 @@ import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
 import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
 import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
 import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
+import dev.marzahn.tabs.ui.test.NoStockDao
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -60,7 +61,7 @@ internal fun runHomeTest(
   val scheduler = FakeReminderScheduler()
   val versioning = ScheduleVersioning(scheduleDao)
   val schedules = ScheduleRepository(scheduleDao, versioning, medicationDao, tx, scheduler, clock, timeZoneProvider)
-  val medications = MedicationRepository(medicationDao, versioning, intakeDao, tx, scheduler, clock)
+  val medications = MedicationRepository(medicationDao, NoStockDao, versioning, intakeDao, tx, scheduler, clock)
   val intakes = IntakeRepository(intakeDao, scheduleDao, scheduler, clock, timeZoneProvider)
   val viewModelStore = ViewModelStore()
   try {

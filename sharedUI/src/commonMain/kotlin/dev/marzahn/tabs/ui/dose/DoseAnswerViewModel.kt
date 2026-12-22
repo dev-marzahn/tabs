@@ -245,22 +245,14 @@ class DoseAnswerViewModel(
 
   fun onTake(doseRef: DoseRef) {
     performWrite { state, now, timeZone ->
-      val status = state.statuses.firstOrNull { it.dose.ref == doseRef } ?: return@performWrite null
-      val effective = state.effectiveTakeFor(status, atNow = now, atTimeZone = timeZone)
-      val intake = Intake.Taken.recordedNow(
-        clock = clock,
-        medicationId = status.dose.medication.id,
-        dose = doseRef,
-        takenAt = effective.takenAt,
-        amount = effective.amount,
-      )
-      listOf(intakeRepository.record(intake))
+      val status = state.statusOf(doseRef) ?: return@performWrite null
+      listOf(intakeRepository.record(state.takenIntakeFor(status, answeredAt = now, timeZone)))
     }
   }
 
   fun onSkip(doseRef: DoseRef) {
     performWrite { state, now, _ ->
-      val status = state.statuses.firstOrNull { it.dose.ref == doseRef } ?: return@performWrite null
+      val status = state.statusOf(doseRef) ?: return@performWrite null
       val intake = Intake.Skipped(
         medicationId = status.dose.medication.id,
         dose = doseRef,
@@ -275,17 +267,7 @@ class DoseAnswerViewModel(
     performWrite { state, now, timeZone ->
       val unanswered = state.statuses.filter { it.intake == null }
       if (unanswered.isEmpty()) return@performWrite null
-      val intakes = unanswered.map { status ->
-        val effective = state.effectiveTakeFor(status, atNow = now, atTimeZone = timeZone)
-        Intake.Taken.recordedNow(
-          clock = clock,
-          medicationId = status.dose.medication.id,
-          dose = status.dose.ref,
-          takenAt = effective.takenAt,
-          amount = effective.amount,
-        )
-      }
-      intakeRepository.recordAll(intakes)
+      intakeRepository.recordAll(unanswered.map { state.takenIntakeFor(it, answeredAt = now, timeZone) })
     }
   }
 
@@ -332,6 +314,24 @@ class DoseAnswerViewModel(
       }
     }
   }
+}
+
+private fun DoseAnswerInternalState.Loaded.statusOf(doseRef: DoseRef): DoseStatus? =
+  statuses.firstOrNull { it.dose.ref == doseRef }
+
+private fun DoseAnswerInternalState.Loaded.takenIntakeFor(
+  status: DoseStatus,
+  answeredAt: Instant,
+  timeZone: TimeZone,
+): Intake.Taken {
+  val effective = effectiveTakeFor(status, atNow = answeredAt, atTimeZone = timeZone)
+  return Intake.Taken(
+    medicationId = status.dose.medication.id,
+    dose = status.dose.ref,
+    takenAt = effective.takenAt,
+    amount = effective.amount,
+    recordedAt = answeredAt,
+  )
 }
 
 private fun DoseAnswerInternalState.Loaded.effectiveTakeFor(

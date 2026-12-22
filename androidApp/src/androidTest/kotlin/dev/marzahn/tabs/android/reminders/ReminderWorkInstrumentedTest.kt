@@ -105,6 +105,7 @@ class ReminderWorkInstrumentedTest {
     )
     val medicationRepository = MedicationRepository(
       database.medicationDao(),
+      database.stockDao(),
       versioning,
       database.intakeDao(),
       tx,

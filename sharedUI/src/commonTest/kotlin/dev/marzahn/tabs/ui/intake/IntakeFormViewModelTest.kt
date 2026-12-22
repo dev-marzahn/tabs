@@ -11,6 +11,7 @@ import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.repository.MedicationDetailsUpdate
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
+import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
 import dev.marzahn.tabs.ui.addmedication.AmountFraction
 import dev.marzahn.tabs.ui.test.FakeClock
@@ -19,6 +20,7 @@ import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
 import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
 import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
 import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
+import dev.marzahn.tabs.ui.test.NoStockDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -176,7 +178,10 @@ class IntakeFormViewModelTest {
   @Test
   fun editingChangesTheAmountAndTimeAndPostsSaved() = withHarness {
     val examplin = addMedication("Examplin", MedicationForm.Tablet, "tablet")
-    val intake = unscheduled.record(examplin.id, Amount.parse("0.5"), at(LocalTime(9, 0)), utc)
+    val intake = unscheduled.record(
+      examplin.id,
+      UnscheduledIntakeEntry(Amount.parse("0.5"), at(LocalTime(9, 0)), clock.now, utc),
+    )
 
     val viewModel = createViewModel(IntakeTarget.Edit(intake.id))
     val form = awaitForm(viewModel)
@@ -201,7 +206,10 @@ class IntakeFormViewModelTest {
   @Test
   fun removingAnIntakeAsksFirstThenDeletesItAndPostsRemoved() = withHarness {
     val examplin = addMedication("Examplin", MedicationForm.Tablet, "tablet")
-    val intake = unscheduled.record(examplin.id, Amount.parse("1"), at(LocalTime(9, 0)), utc)
+    val intake = unscheduled.record(
+      examplin.id,
+      UnscheduledIntakeEntry(Amount.parse("1"), at(LocalTime(9, 0)), clock.now, utc),
+    )
     val viewModel = createViewModel(IntakeTarget.Edit(intake.id))
     awaitForm(viewModel)
 
@@ -290,11 +298,39 @@ class IntakeFormViewModelTest {
   }
 
   @Test
+  fun savingAndEditingKeepTheDayOfTheTapWhenTheTimeZoneChangesBeforeTheWrite() = withHarness {
+    val dayAlreadyTomorrow = TimeZone.of("Pacific/Kiritimati")
+    val medication = addMedication("Samplex", MedicationForm.Tablet, "tablet")
+    val logging = createViewModel(IntakeTarget.Log(medication.id))
+    awaitForm(logging)
+    logging.onAmountChange("1")
+    logging.onTimeSelected(LocalTime(9, 0))
+    logging.onSave()
+    timeZoneProvider.zone = dayAlreadyTomorrow
+    testScope.runCurrent()
+    val logged = unscheduled.forDate(today, utc).single()
+    assertEquals(at(LocalTime(9, 0)), logged.takenAt)
+
+    timeZoneProvider.zone = utc
+    viewModelStore.clear()
+    val editing = createViewModel(IntakeTarget.Edit(logged.id))
+    awaitForm(editing)
+    editing.onTimeSelected(LocalTime(9, 30))
+    editing.onSave()
+    timeZoneProvider.zone = dayAlreadyTomorrow
+    testScope.runCurrent()
+    assertEquals(at(LocalTime(9, 30)), unscheduled.forDate(today, utc).single().takenAt)
+  }
+
+  @Test
   fun editingAmountPreservesTheSecondOccurrenceOfAnAutumnMinute() = withHarness(TimeZone.of("Europe/London")) {
     clock.now = kotlin.time.Instant.parse("2026-10-25T03:00:00Z")
     val original = kotlin.time.Instant.parse("2026-10-25T01:15:32Z")
     val med = addMedication("Samplex", MedicationForm.Tablet, "tablet")
-    val intake = unscheduled.record(med.id, Amount.parse("1"), original)
+    val intake = unscheduled.record(
+      med.id,
+      UnscheduledIntakeEntry(Amount.parse("1"), original, clock.now, timeZoneProvider.zone),
+    )
     val vm = createViewModel(IntakeTarget.Edit(intake.id))
     awaitForm(vm)
     vm.onAmountChange("2")
@@ -327,7 +363,7 @@ class IntakeFormViewModelTest {
   @Test
   fun midnightClosesDirtyEditWithoutReportingDeletion() = withHarness {
     val med = addMedication("Samplex", MedicationForm.Tablet, "tablet")
-    val intake = unscheduled.record(med.id, Amount.parse("1"))
+    val intake = unscheduled.record(med.id, UnscheduledIntakeEntry(Amount.parse("1"), clock.now, clock.now, utc))
     val vm = createViewModel(IntakeTarget.Edit(intake.id))
     awaitForm(vm)
     vm.onAmountChange("2")
@@ -342,7 +378,7 @@ class IntakeFormViewModelTest {
   @Test
   fun timeOnlyEditKeepsHalfATabletAfterTheFormChangedToOther() = withHarness {
     val med = addMedication("Samplex", MedicationForm.Other, "tablet")
-    val intake = unscheduled.record(med.id, Amount.parse("0.5"))
+    val intake = unscheduled.record(med.id, UnscheduledIntakeEntry(Amount.parse("0.5"), clock.now, clock.now, utc))
     val vm = createViewModel(IntakeTarget.Edit(intake.id))
     awaitForm(vm)
     vm.onTimeSelected(LocalTime(11, 15))
@@ -396,7 +432,7 @@ class IntakeFormViewModelTest {
   @Test
   fun unreadableIntakeAfterFailedSaveKeepsTheDraftUntilDeletionIsConfirmed() = withHarness {
     val med = addMedication("Samplex", MedicationForm.Tablet, "tablet")
-    val intake = unscheduled.record(med.id, Amount.parse("1"))
+    val intake = unscheduled.record(med.id, UnscheduledIntakeEntry(Amount.parse("1"), clock.now, clock.now, utc))
     val vm = createViewModel(IntakeTarget.Edit(intake.id))
     awaitForm(vm)
     vm.onAmountChange("2")
@@ -419,7 +455,7 @@ class IntakeFormViewModelTest {
   @Test
   fun deletionBetweenLoadAndSaveDoesNotRecreateAnIntake() = withHarness {
     val med = addMedication("Samplex", MedicationForm.Tablet, "tablet")
-    val intake = unscheduled.record(med.id, Amount.parse("1"))
+    val intake = unscheduled.record(med.id, UnscheduledIntakeEntry(Amount.parse("1"), clock.now, clock.now, utc))
     val vm = createViewModel(IntakeTarget.Edit(intake.id))
     awaitForm(vm)
     unscheduled.delete(intake.id)
@@ -447,9 +483,10 @@ class IntakeFormViewModelTest {
     val intakeDao = InMemoryIntakeDao()
     val tx = InMemoryTransactionRunner(medicationDao, scheduleDao)
     val clock = FakeClock(now)
-    val timeZoneProvider = TimeZoneProvider { zone }
+    val timeZoneProvider = MovingTimeZoneProvider(zone)
     val medications = MedicationRepository(
       medicationDao,
+      NoStockDao,
       ScheduleVersioning(scheduleDao),
       intakeDao,
       tx,
@@ -473,13 +510,17 @@ class IntakeFormViewModelTest {
     }
   }
 
+  private class MovingTimeZoneProvider(var zone: TimeZone) : TimeZoneProvider {
+    override fun current(): TimeZone = zone
+  }
+
   private class TestHarness(
     val testScope: TestScope,
     val viewModelStore: ViewModelStore,
     val medicationDao: InMemoryMedicationDao,
     val intakeDao: InMemoryIntakeDao,
     val clock: FakeClock,
-    val timeZoneProvider: TimeZoneProvider,
+    val timeZoneProvider: MovingTimeZoneProvider,
     val medications: MedicationRepository,
     val unscheduled: UnscheduledIntakeRepository,
   ) {

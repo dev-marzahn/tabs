@@ -104,12 +104,12 @@ class DoseSheetController(
     _openSheet.value = null
     runIntakeWrite {
       intakeRepository.record(
-        Intake.Taken.recordedNow(
-          clock = clock,
+        Intake.Taken(
           medicationId = dose.medication.id,
           dose = dose.ref,
           takenAt = takenAt,
           amount = dose.amount,
+          recordedAt = now,
         ),
       )
     }

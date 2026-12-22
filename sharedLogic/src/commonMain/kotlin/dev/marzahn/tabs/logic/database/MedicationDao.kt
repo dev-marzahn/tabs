@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Relation
 import androidx.room.Transaction
+import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import kotlinx.coroutines.flow.Flow
 
@@ -66,3 +67,6 @@ interface MedicationDao {
   )
   fun observeArchived(): Flow<List<MedicationEntity>>
 }
+
+internal suspend fun MedicationDao.requireMedication(id: Long): Medication =
+  requireNotNull(getById(id)) { "Medication $id not found" }.toDomain()
