@@ -18,6 +18,7 @@ import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
 import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
 import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
 import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
+import dev.marzahn.tabs.ui.test.NoStockDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CompletableDeferred
@@ -416,6 +417,7 @@ private class MedicationsTestHarness(
         if (rows.any { it.archivedAtEpochMillis != null }) releaseArchive?.await()
       }
     },
+    stockDao = NoStockDao,
     scheduleVersioning = versioning,
     intakeDao = intakeDao,
     transactionRunner = transactionRunner,

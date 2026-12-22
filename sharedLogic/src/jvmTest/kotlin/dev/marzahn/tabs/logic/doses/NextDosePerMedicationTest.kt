@@ -49,7 +49,8 @@ class NextDosePerMedicationTest {
         clock,
         timeZoneProvider,
       )
-      val medications = MedicationRepository(db.medicationDao(), versioning, db.intakeDao(), tx, scheduler, clock)
+      val medications =
+        MedicationRepository(db.medicationDao(), db.stockDao(), versioning, db.intakeDao(), tx, scheduler, clock)
       val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
       val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
       Harness(medications, schedules, intakes, doses).block()

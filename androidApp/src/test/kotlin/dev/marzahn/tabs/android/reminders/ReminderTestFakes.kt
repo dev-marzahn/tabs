@@ -8,6 +8,7 @@ import dev.marzahn.tabs.logic.database.ScheduleDao
 import dev.marzahn.tabs.logic.database.ScheduleEntity
 import dev.marzahn.tabs.logic.database.ScheduleTimeEntity
 import dev.marzahn.tabs.logic.database.ScheduleWithTimes
+import dev.marzahn.tabs.logic.database.StockEntity
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ReminderGroup
 import kotlinx.coroutines.flow.Flow
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDateTime
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 internal object TestReminderStrings : ReminderStrings {
@@ -33,7 +35,9 @@ internal object TestReminderStrings : ReminderStrings {
 }
 
 internal class FakeClock(var current: Instant) : Clock {
-  override fun now(): Instant = current
+  var advancePerRead: Duration = Duration.ZERO
+
+  override fun now(): Instant = current.also { current += advancePerRead }
 }
 
 internal class InMemoryReminderStateStore : ReminderStateStore {
@@ -308,4 +312,6 @@ internal class FakeIntakeDao : IntakeDao {
   override suspend fun getAll(): List<IntakeEntity> = items.toList()
 
   override fun observeAll(): Flow<List<IntakeEntity>> = state
+
+  override suspend fun getStock(medicationId: Long): StockEntity? = null
 }

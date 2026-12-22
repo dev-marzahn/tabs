@@ -31,6 +31,12 @@ android {
     includeInBundle = false
   }
 
+  sourceSets {
+    listOf("test", "androidTest").forEach { testSet ->
+      getByName(testSet).kotlin.directories.add("src/sharedTest/kotlin")
+    }
+  }
+
   testOptions {
     execution = "ANDROIDX_TEST_ORCHESTRATOR"
     unitTests.isIncludeAndroidResources = true

@@ -31,65 +31,42 @@ class IntakeRepository(
     timeZone: TimeZone = timeZoneProvider.current(),
   ): Intake {
     val dose = requireNotNull(intake.dose) { "Intake must reference a Dose" }
-    val now = clock.now()
-    val stamped = intake.withRecordedAt(now)
-    validateDoseIntake(stamped, dose, timeZone, now)
-    val id = intakeDao.upsertForDose(stamped.toEntity(), dose.toColumns())
-    reminderScheduler.reschedule()
-    return stamped.withId(id)
+    scheduleDao.validateDoseIntake(intake, dose, timeZone, clock.now())
+    return intake.withId(save(intake, dose))
   }
 
+  @Suppress("LongParameterList")
   suspend fun recordTakenForDose(
     dose: DoseRef,
     medicationId: Long,
     amount: Amount,
-    takenAt: Instant = clock.now(),
+    takenAt: Instant,
+    recordedAt: Instant,
     timeZone: TimeZone = timeZoneProvider.current(),
   ): Intake.Taken {
-    val now = clock.now()
     val intake = Intake.Taken(
       medicationId = medicationId,
       dose = dose,
       takenAt = takenAt,
       amount = amount,
-      recordedAt = now,
+      recordedAt = recordedAt,
     )
-    val scheduleTime = validateDoseIntake(intake, dose, timeZone, now)
+    val scheduleTime = scheduleDao.validateDoseIntake(intake, dose, timeZone, clock.now())
     require(scheduleTime.amount == amount) {
       "Intake amount must match the Dose's scheduled amount"
     }
-    val id = intakeDao.upsertForDose(intake.toEntity(), dose.toColumns())
-    reminderScheduler.reschedule()
-    return intake.copy(id = id)
+    return intake.copy(id = save(intake, dose))
   }
 
-  private suspend fun validateDoseIntake(
-    intake: Intake,
-    dose: DoseRef,
-    timeZone: TimeZone,
-    now: Instant,
-  ): ScheduleTime {
-    if (intake is Intake.Taken) {
-      require(intake.takenAt <= now) { "Intake time must not be later than now" }
-      val doseDayStart = startOfDay(dose.scheduledAt.date, timeZone)
-      require(intake.takenAt >= doseDayStart) { "Intake time must not be before the Dose's day" }
-    }
-    val schedule = requireNotNull(scheduleDao.getById(dose.scheduleId)?.toDomain()) {
-      "Schedule ${dose.scheduleId} not found"
-    }
-    require(schedule.medicationId == intake.medicationId) {
-      "Dose does not belong to medication ${intake.medicationId}"
-    }
-    return requireNotNull(schedule.times.firstOrNull { it.time == dose.scheduledAt.time }) {
-      "Dose time does not belong to schedule ${dose.scheduleId}"
-    }
+  private suspend fun save(intake: Intake, dose: DoseRef): Long {
+    val id = intakeDao.upsertForDose(intake.toEntity(), dose.toColumns())
+    reminderScheduler.reschedule()
+    return id
   }
 
   suspend fun recordAll(intakes: List<Intake>): List<Intake> {
     if (intakes.isEmpty()) return emptyList()
-    val now = clock.now()
-    val stamped = intakes.map { it.withRecordedAt(now) }
-    val entries = stamped.map { intake ->
+    val entries = intakes.map { intake ->
       val dose = requireNotNull(intake.dose) { "Intake must reference a Dose" }
       intake.toEntity() to dose.toColumns()
     }
@@ -98,7 +75,7 @@ class IntakeRepository(
     }
     val ids = intakeDao.upsertAllForDose(entries)
     reminderScheduler.reschedule()
-    return stamped.zip(ids) { intake, id -> intake.withId(id) }
+    return intakes.zip(ids) { intake, id -> intake.withId(id) }
   }
 
   suspend fun clearForDose(dose: DoseRef) {
@@ -134,14 +111,30 @@ class IntakeRepository(
     intakeDao.observeAll().map { list -> list.map { it.toDomain() } }
 }
 
+private suspend fun ScheduleDao.validateDoseIntake(
+  intake: Intake,
+  dose: DoseRef,
+  timeZone: TimeZone,
+  now: Instant,
+): ScheduleTime {
+  if (intake is Intake.Taken) {
+    require(intake.takenAt <= now) { "Intake time must not be later than now" }
+    val doseDayStart = startOfDay(dose.scheduledAt.date, timeZone)
+    require(intake.takenAt >= doseDayStart) { "Intake time must not be before the Dose's day" }
+  }
+  val schedule = requireNotNull(getById(dose.scheduleId)?.toDomain()) {
+    "Schedule ${dose.scheduleId} not found"
+  }
+  require(schedule.medicationId == intake.medicationId) {
+    "Dose does not belong to medication ${intake.medicationId}"
+  }
+  return requireNotNull(schedule.times.firstOrNull { it.time == dose.scheduledAt.time }) {
+    "Dose time does not belong to schedule ${dose.scheduleId}"
+  }
+}
+
 private fun Intake.withId(id: Long): Intake =
   when (this) {
     is Intake.Taken -> copy(id = id)
     is Intake.Skipped -> copy(id = id)
-  }
-
-private fun Intake.withRecordedAt(recordedAt: Instant): Intake =
-  when (this) {
-    is Intake.Taken -> copy(recordedAt = recordedAt)
-    is Intake.Skipped -> this
   }

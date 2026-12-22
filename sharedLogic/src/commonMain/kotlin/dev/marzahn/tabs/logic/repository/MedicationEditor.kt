@@ -3,6 +3,7 @@ package dev.marzahn.tabs.logic.repository
 import dev.marzahn.tabs.logic.database.IntakeDao
 import dev.marzahn.tabs.logic.database.MedicationDao
 import dev.marzahn.tabs.logic.database.ScheduleDao
+import dev.marzahn.tabs.logic.database.StockDao
 import dev.marzahn.tabs.logic.database.TransactionRunner
 import dev.marzahn.tabs.logic.database.toDomain
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
@@ -35,6 +36,7 @@ sealed interface SaveMedicationEditResult {
 @Suppress("LongParameterList")
 class MedicationEditor(
   private val medicationDao: MedicationDao,
+  private val stockDao: StockDao,
   private val scheduleDao: ScheduleDao,
   private val scheduleVersioning: ScheduleVersioning,
   private val intakeDao: IntakeDao,
@@ -53,7 +55,7 @@ class MedicationEditor(
       if (existing == null || existing.isArchived) {
         return@runInTransaction null
       }
-      val candidate = writeMedicationDetails(medicationDao, intakeDao, existing, details)
+      val candidate = writeMedicationDetails(medicationDao, intakeDao, stockDao, existing, details)
       val previousUnit = existing.unit.takeIf { it != candidate.unit }
       val needsReschedule = if (existing.isAsNeeded) {
         require(scheduleEdit == null) { "As-needed medication cannot have a schedule" }

@@ -2,7 +2,9 @@ package dev.marzahn.tabs.logic.repository
 
 import dev.marzahn.tabs.logic.database.IntakeDao
 import dev.marzahn.tabs.logic.database.MedicationDao
+import dev.marzahn.tabs.logic.database.StockDao
 import dev.marzahn.tabs.logic.database.TransactionRunner
+import dev.marzahn.tabs.logic.database.requireMedication
 import dev.marzahn.tabs.logic.database.toDomain
 import dev.marzahn.tabs.logic.database.toEntity
 import dev.marzahn.tabs.logic.model.Amount
@@ -27,6 +29,7 @@ data class MedicationDetailsUpdate(
 internal suspend fun writeMedicationDetails(
   medicationDao: MedicationDao,
   intakeDao: IntakeDao,
+  stockDao: StockDao,
   existing: Medication,
   details: MedicationDetailsUpdate,
 ): Medication {
@@ -40,6 +43,7 @@ internal suspend fun writeMedicationDetails(
     require(intakeDao.countForMedication(existing.id) == 0) {
       "Medication unit cannot change once an intake is recorded"
     }
+    stockDao.deleteForMedication(existing.id)
   }
   medicationDao.updateDetails(
     id = existing.id,
@@ -69,8 +73,10 @@ sealed interface RestoreMedicationResult {
   ) : RestoreMedicationResult
 }
 
+@Suppress("LongParameterList")
 class MedicationRepository(
   private val medicationDao: MedicationDao,
+  private val stockDao: StockDao,
   private val scheduleVersioning: ScheduleVersioning,
   private val intakeDao: IntakeDao,
   private val transactionRunner: TransactionRunner,
@@ -111,10 +117,8 @@ class MedicationRepository(
     details: MedicationDetailsUpdate,
   ): Medication {
     val (updated, rescheduleNeeded) = transactionRunner.runInTransaction {
-      val existing = requireNotNull(medicationDao.getById(medicationId)) {
-        "Medication $medicationId not found"
-      }.toDomain()
-      val updated = writeMedicationDetails(medicationDao, intakeDao, existing, details)
+      val existing = medicationDao.requireMedication(medicationId)
+      val updated = writeMedicationDetails(medicationDao, intakeDao, stockDao, existing, details)
       val needsReschedule = updated.unit != existing.unit &&
         scheduleVersioning.replaceForUnitChange(
           medicationId = medicationId,
@@ -132,9 +136,7 @@ class MedicationRepository(
 
   suspend fun archive(medicationId: Long): ArchivedMedication {
     val (archived, hadActiveSchedule) = transactionRunner.runInTransaction {
-      val existing = requireNotNull(medicationDao.getById(medicationId)) {
-        "Medication $medicationId not found"
-      }.toDomain()
+      val existing = medicationDao.requireMedication(medicationId)
       if (existing.isArchived) {
         return@runInTransaction existing to false
       }
@@ -148,9 +150,7 @@ class MedicationRepository(
 
   suspend fun restore(medicationId: Long): RestoreMedicationResult {
     val (restored, restoredSchedule) = transactionRunner.runInTransaction {
-      val existing = requireNotNull(medicationDao.getById(medicationId)) {
-        "Medication $medicationId not found"
-      }.toDomain()
+      val existing = medicationDao.requireMedication(medicationId)
       require(existing.isArchived) {
         "Medication $medicationId is not archived"
       }
@@ -171,9 +171,7 @@ class MedicationRepository(
 
   suspend fun delete(medicationId: Long): DeletedMedication {
     val hadActiveSchedule = transactionRunner.runInTransaction {
-      requireNotNull(medicationDao.getById(medicationId)) {
-        "Medication $medicationId not found"
-      }
+      medicationDao.requireMedication(medicationId)
       check(intakeDao.countForMedication(medicationId) == 0) {
         "Medication with recorded intakes cannot be deleted"
       }

@@ -14,12 +14,14 @@ import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
+import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
 import dev.marzahn.tabs.logic.test.LogicFixture
 import dev.marzahn.tabs.logic.test.createInMemoryTabsDatabase
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -89,14 +91,24 @@ internal class BackupHarness {
       Medication(name = "Samplex", form = MedicationForm.Capsule, unit = "capsule", isAsNeeded = true),
     )
 
-    logic.clock.current = Instant.parse("2026-12-11T09:00:00Z")
+    val answeredAt = Instant.parse("2026-12-11T09:00:00Z")
+    logic.clock.current = answeredAt
     val medicationId = examplin.medication.id
     fun doseAt(hour: Int) = DoseRef(examplin.schedule.id, LocalDateTime(2026, 12, 10, hour, 0))
-    logic.intakes.recordTakenForDose(doseAt(hour = 8), medicationId, Amount.parse("0.5"))
-    logic.intakes.record(
-      Intake.Skipped(medicationId = medicationId, dose = doseAt(hour = 20), skippedAt = logic.clock.current),
+    logic.intakes.recordTakenForDose(
+      dose = doseAt(hour = 8),
+      medicationId = medicationId,
+      amount = Amount.parse("0.5"),
+      takenAt = answeredAt,
+      recordedAt = answeredAt,
     )
-    logic.unscheduled.record(samplex.id, Amount.parse("2"))
+    logic.intakes.record(
+      Intake.Skipped(medicationId = medicationId, dose = doseAt(hour = 20), skippedAt = answeredAt),
+    )
+    logic.unscheduled.record(
+      samplex.id,
+      UnscheduledIntakeEntry(Amount.parse("2"), takenAt = answeredAt, recordedAt = answeredAt, TimeZone.UTC),
+    )
     logic.schedules.edit(
       scheduleId = examplin.schedule.id,
       times = listOf(ScheduleTime(LocalTime(9, 0), Amount.parse("1.25"))),
