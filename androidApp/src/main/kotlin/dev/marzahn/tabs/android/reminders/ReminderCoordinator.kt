@@ -8,7 +8,8 @@ import dev.marzahn.tabs.logic.model.ReminderGroup
 import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import dev.marzahn.tabs.logic.reminders.earliestMissedAt
-import dev.marzahn.tabs.logic.reminders.stillDueAt
+import dev.marzahn.tabs.logic.reminders.hasAnyStillDueAt
+import dev.marzahn.tabs.logic.reminders.reminderDosesDue
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
@@ -92,8 +93,7 @@ class ReminderCoordinator(
       notifier.cancel(dueAt)
       val remaining = stateStore.readAll().filterNot { it.dueAt == dueAt }.toMutableList()
       val snoozeUntil = truncateToMinute(now) + SNOOZE_INTERVAL
-      val stillDueAtWake = doses.value.stillDueAt(dueAt, snoozeUntil, zone)
-      if (stillDueAtWake.isNotEmpty()) {
+      if (doses.value.reminderDosesDue(dueAt, now, zone).hasAnyStillDueAt(snoozeUntil)) {
         remaining.add(
           ActiveReminder(
             dueAt = dueAt,
@@ -162,7 +162,7 @@ class ReminderCoordinator(
     val intakes = mutex.withLock {
       val now = clock.now()
       val zone = timeZoneProvider.current()
-      val stillDue = doses.value.stillDueAt(dueAt, now, zone)
+      val stillDue = doses.value.reminderDosesDue(dueAt, now, zone)
       if (stillDue.isEmpty()) {
         rescheduleLocked()
         emptyList()
@@ -211,7 +211,7 @@ private suspend fun scheduleNextAlarm(
     activeReminders.forEach { active ->
       active.phase.nextTriggerAt?.let(::add)
       if (active.phase.isVisible) {
-        doses.stillDueAt(active.dueAt, now, zone)
+        doses.reminderDosesDue(active.dueAt, now, zone)
           .earliestMissedAt()
           ?.let(::add)
       }
