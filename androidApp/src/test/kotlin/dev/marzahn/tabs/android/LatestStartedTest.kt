@@ -3,6 +3,7 @@ package dev.marzahn.tabs.android
 import androidx.lifecycle.Lifecycle
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class LatestStartedTest {
   private val replaced = mutableListOf<String>()
@@ -20,6 +21,31 @@ class LatestStartedTest {
     first.moveTo(Lifecycle.State.RESUMED)
     second.moveTo(Lifecycle.State.DESTROYED)
 
+    assertEquals("first", screens.current.value)
+  }
+
+  @Test
+  fun aScreenThatNeverStoppedIsCurrentAgainAtOnceWhenTheSecondOneCloses() {
+    first.moveTo(Lifecycle.State.RESUMED)
+    second.moveTo(Lifecycle.State.RESUMED)
+
+    second.moveTo(Lifecycle.State.DESTROYED)
+    assertEquals("first", screens.current.value)
+
+    first.moveTo(Lifecycle.State.DESTROYED)
+    assertNull(screens.current.value)
+  }
+
+  @Test
+  fun aStoppedScreenIsCurrentAgainOnlyOnceItStarts() {
+    first.moveTo(Lifecycle.State.RESUMED)
+    second.moveTo(Lifecycle.State.RESUMED)
+    first.moveTo(Lifecycle.State.CREATED)
+
+    second.moveTo(Lifecycle.State.DESTROYED)
+    assertNull(screens.current.value)
+
+    first.moveTo(Lifecycle.State.RESUMED)
     assertEquals("first", screens.current.value)
   }
 
