@@ -11,8 +11,6 @@
     <string name="dose_answer_skip">Skip</string>
     <string name="dose_answer_take">Take</string>
     <string name="dose_answer_take_all">Take all</string>
-    <string name="dose_answer_status_taken">Taken %1$s</string>
-    <string name="dose_answer_status_skipped">Skipped</string>
     <string name="dose_answer_row_cd_taken">%1$s, %2$s, taken at %3$s</string>
     <string name="dose_answer_row_cd_skipped">%1$s, %2$s, skipped</string>
     <string name="dose_answer_row_cd_due">%1$s, %2$s, due</string>

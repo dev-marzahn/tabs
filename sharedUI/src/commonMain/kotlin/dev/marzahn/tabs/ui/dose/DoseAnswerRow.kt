@@ -37,21 +37,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
+import dev.marzahn.tabs.ui.common.AnswerLabel
 import dev.marzahn.tabs.ui.common.LabelledRowText
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.common_status_skipped
+import dev.marzahn.tabs.ui.resources.common_status_taken
 import dev.marzahn.tabs.ui.resources.dose_answer_row_cd_due
 import dev.marzahn.tabs.ui.resources.dose_answer_row_cd_skipped
 import dev.marzahn.tabs.ui.resources.dose_answer_row_cd_taken
 import dev.marzahn.tabs.ui.resources.dose_answer_skip
-import dev.marzahn.tabs.ui.resources.dose_answer_status_skipped
-import dev.marzahn.tabs.ui.resources.dose_answer_status_taken
 import dev.marzahn.tabs.ui.resources.dose_answer_take
 import dev.marzahn.tabs.ui.resources.ic_dose_check
 import dev.marzahn.tabs.ui.resources.ic_dose_pill
 import dev.marzahn.tabs.ui.resources.ic_dose_remove
 import dev.marzahn.tabs.ui.theme.TabsTheme
-import dev.marzahn.tabs.ui.theme.tabularFigures
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -224,22 +224,17 @@ private fun DoseTrailingStatus(
   answer: DoseItemAnswer,
   is24Hour: Boolean,
 ) {
-  val spacing = TabsTheme.spacing
-  when (answer) {
-    DoseItemAnswer.Unanswered -> Unit
-    is DoseItemAnswer.Taken -> Text(
-      text = stringResource(Res.string.dose_answer_status_taken, formatClockTime(answer.takenAt, is24Hour)),
-      style = MaterialTheme.typography.labelMedium.tabularFigures(),
-      color = MaterialTheme.colorScheme.secondary,
-      modifier = Modifier.padding(start = spacing.small),
-    )
-    DoseItemAnswer.Skipped -> Text(
-      text = stringResource(Res.string.dose_answer_status_skipped),
-      style = MaterialTheme.typography.labelMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier.padding(start = spacing.small),
-    )
+  val text = when (answer) {
+    DoseItemAnswer.Unanswered -> return
+    is DoseItemAnswer.Taken ->
+      stringResource(Res.string.common_status_taken, formatClockTime(answer.takenAt, is24Hour))
+    DoseItemAnswer.Skipped -> stringResource(Res.string.common_status_skipped)
   }
+  AnswerLabel(
+    text = text,
+    isTaken = answer is DoseItemAnswer.Taken,
+    modifier = Modifier.padding(start = TabsTheme.spacing.small),
+  )
 }
 
 @Composable

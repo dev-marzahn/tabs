@@ -19,8 +19,6 @@
     <string name="home_group_yesterday">Yesterday %1$s</string>
     <string name="home_group_due_pill">Due</string>
     <string name="home_section_next">Next</string>
-    <string name="home_status_taken">Taken %1$s</string>
-    <string name="home_status_skipped">Skipped</string>
     <string name="home_next_subtitle">%1$s · %2$s</string>
     <string name="home_next_tomorrow">Tomorrow %1$s</string>
     <string name="home_next_day_time">%1$s %2$s</string>
@@ -50,7 +48,6 @@
     <string name="home_next_cd">%1$s, %2$s, next %3$s</string>
     <string name="home_all_archived_title">Nothing scheduled</string>
     <string name="home_all_archived_body">Your medications are archived. Restore one from Medications, at the top, or add a new one.</string>
-    <string name="home_status_missed">Missed</string>
     <string name="home_dose_cd_missed">%1$s, %2$s, missed</string>
     <string name="home_section_log">Log an intake</string>
     <string name="home_log_as_needed">As needed</string>
