@@ -19,6 +19,7 @@ private val drops = setOf("eye drops", "ear drops", "nasal drops", "oral drops",
 private val injections = setOf("solution for injection", "suspension for injection",
   "prolonged-release solution for injection", "prolonged-release suspension for injection")
 private val liquids = setOf("oral solution", "oral suspension", "oral liquid")
+private val liquidUnits = setOf("ml", "spoonful")
 private val sachets = liquids + setOf("powder for oral solution", "powder for oral suspension", "powder", "oral powder",
   "granules for oral solution", "granules for oral suspension", "granules", "oral granules",
   "gastro-resistant granules", "modified-release granules", "effervescent granules", "effervescent powder")
@@ -45,7 +46,7 @@ internal fun form(label: String?, handling: String?, dose: String?, routes: Set<
     in creams -> Form.Cream
     in sachets -> when {
       handling == "sachet" -> Form.Sachet
-      description in liquids && (unit == null || unit == "ml") -> Form.Liquid
+      description in liquids && (unit == null || unit in liquidUnits) -> Form.Liquid
       else -> Form.Other
     }
     else -> Form.Other
