@@ -32,6 +32,7 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.ic_addmed_close
 import dev.marzahn.tabs.ui.theme.TabsTheme
@@ -125,6 +126,7 @@ private fun ButtonLoadingIndicator() {
 internal fun FormScrollColumn(
   innerPadding: PaddingValues,
   modifier: Modifier = Modifier,
+  sectionSpacing: Dp = TabsTheme.spacing.section,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val spacing = TabsTheme.spacing
@@ -143,7 +145,7 @@ internal fun FormScrollColumn(
           horizontal = spacing.screenMargin,
           vertical = spacing.large,
         ),
-      verticalArrangement = Arrangement.spacedBy(spacing.section),
+      verticalArrangement = Arrangement.spacedBy(sectionSpacing),
       content = content,
     )
   }

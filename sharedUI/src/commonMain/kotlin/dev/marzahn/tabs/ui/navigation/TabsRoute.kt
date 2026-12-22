@@ -47,6 +47,12 @@ data object Settings : TabsRoute
 @Serializable
 data object SaveBackup : TabsRoute
 
+@Serializable
+data class Stock(val medicationId: Long) : TabsRoute
+
+@Serializable
+data class StockCount(val medicationId: Long, val replacesCount: Boolean) : TabsRoute
+
 val tabsBackStackConfiguration: SavedStateConfiguration = SavedStateConfiguration {
   serializersModule = SerializersModule {
     polymorphic(NavKey::class) {
@@ -62,6 +68,8 @@ val tabsBackStackConfiguration: SavedStateConfiguration = SavedStateConfiguratio
       subclass(History::class)
       subclass(Settings::class)
       subclass(SaveBackup::class)
+      subclass(Stock::class)
+      subclass(StockCount::class)
     }
   }
 }

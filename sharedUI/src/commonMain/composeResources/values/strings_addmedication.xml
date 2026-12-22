@@ -44,6 +44,9 @@
     <string name="add_medication_fraction_quarter">¼</string>
     <string name="add_medication_fraction_half">½</string>
     <string name="add_medication_fraction_three_quarters">¾</string>
+    <string name="add_medication_fraction_quarter_spoken">Add a quarter</string>
+    <string name="add_medication_fraction_half_spoken">Add a half</string>
+    <string name="add_medication_fraction_three_quarters_spoken">Add three quarters</string>
     <string name="add_medication_add_time">Add a time</string>
     <string name="add_medication_days_every_day">Every day</string>
     <string name="add_medication_days_some_days">Some days</string>
@@ -108,6 +111,14 @@
     <string name="edit_medication_delete_help">You can delete it until it has an intake.</string>
     <string name="edit_medication_delete_dialog_title">Delete %1$s?</string>
     <string name="edit_medication_delete_dialog_body">It has no intakes yet. It and its schedule are deleted, and this can't be undone.</string>
+    <string name="edit_medication_delete_dialog_body_stock">It has no intakes yet. It, its schedule and its stock are deleted, and this can't be undone.</string>
+    <string name="edit_medication_delete_dialog_body_as_needed_stock">It has no intakes yet. It and its stock are deleted, and this can't be undone.</string>
+    <string name="edit_medication_section_stock">Stock</string>
+    <string name="edit_medication_stock_set">Set stock</string>
+    <string name="edit_medication_stock_set_help">Enter how much you have, and Tabs counts it down</string>
+    <string name="edit_medication_stock_change_help">Add a refill or change the count</string>
+    <string name="edit_medication_stock_unit_changed">Save the new unit first.</string>
+    <string name="edit_medication_unit_stops_stock">Saving the new unit stops this medication's stock, because it was counted in %1$s. You can enter a new count after saving.</string>
     <string name="edit_medication_delete_dialog_confirm">Delete</string>
     <string name="edit_medication_saved_no_next">%1$s saved.</string>
     <string name="edit_medication_saved_today">%1$s saved. Its next dose is today at %2$s.</string>

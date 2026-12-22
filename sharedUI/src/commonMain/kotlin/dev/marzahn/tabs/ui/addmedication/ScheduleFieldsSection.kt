@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
@@ -43,6 +44,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.formatClockTime
@@ -53,8 +56,11 @@ import dev.marzahn.tabs.ui.resources.add_medication_error_amount
 import dev.marzahn.tabs.ui.resources.add_medication_error_time_duplicate
 import dev.marzahn.tabs.ui.resources.add_medication_error_time_missing
 import dev.marzahn.tabs.ui.resources.add_medication_fraction_half
+import dev.marzahn.tabs.ui.resources.add_medication_fraction_half_spoken
 import dev.marzahn.tabs.ui.resources.add_medication_fraction_quarter
+import dev.marzahn.tabs.ui.resources.add_medication_fraction_quarter_spoken
 import dev.marzahn.tabs.ui.resources.add_medication_fraction_three_quarters
+import dev.marzahn.tabs.ui.resources.add_medication_fraction_three_quarters_spoken
 import dev.marzahn.tabs.ui.resources.add_medication_remove_time
 import dev.marzahn.tabs.ui.resources.add_medication_section_schedule
 import dev.marzahn.tabs.ui.resources.edit_medication_schedule_info
@@ -365,21 +371,31 @@ internal fun AmountInputRow(
 }
 
 @Composable
-private fun AmountField(
+internal fun AmountField(
   text: String,
   onAmountChange: (String) -> Unit,
   amountInputMode: AmountInputMode,
   isError: Boolean,
   modifier: Modifier = Modifier,
+  label: String = stringResource(Res.string.add_medication_amount_label),
+  spokenLabel: String = label,
   unit: String = "",
+  unitMaxWidth: Dp = Dp.Unspecified,
   supportingText: (@Composable () -> Unit)? = null,
 ) {
   OutlinedTextField(
     value = text,
     onValueChange = onAmountChange,
-    label = { Text(stringResource(Res.string.add_medication_amount_label)) },
+    label = { Text(label, modifier = Modifier.clearAndSetSemantics { contentDescription = spokenLabel }) },
     trailingIcon = if (unit.isEmpty()) null else {
-      { Text(unit, modifier = Modifier.padding(end = TabsTheme.spacing.large)) }
+      {
+        Text(
+          text = unit,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.widthIn(max = unitMaxWidth).padding(end = TabsTheme.spacing.large),
+        )
+      }
     },
     singleLine = true,
     isError = isError,
@@ -393,7 +409,7 @@ private fun AmountField(
 }
 
 @Composable
-private fun FractionChips(
+internal fun FractionChips(
   selectedFraction: AmountFraction?,
   onFractionToggle: (AmountFraction) -> Unit,
   modifier: Modifier = Modifier,
@@ -418,7 +434,11 @@ private fun FractionChip(
   FilterChip(
     selected = selected,
     onClick = onClick,
-    label = { Text(stringResource(fractionLabelRes(fraction))) },
+    label = {
+      val words = fractionWords(fraction)
+      val spoken = stringResource(words.spoken)
+      Text(stringResource(words.symbol), Modifier.clearAndSetSemantics { contentDescription = spoken })
+    },
     leadingIcon = if (selected) {
       {
         Icon(
@@ -439,8 +459,15 @@ private fun FractionChip(
   )
 }
 
-private fun fractionLabelRes(fraction: AmountFraction): StringResource = when (fraction) {
-  AmountFraction.Quarter -> Res.string.add_medication_fraction_quarter
-  AmountFraction.Half -> Res.string.add_medication_fraction_half
-  AmountFraction.ThreeQuarters -> Res.string.add_medication_fraction_three_quarters
+private data class FractionWords(val symbol: StringResource, val spoken: StringResource)
+
+private fun fractionWords(fraction: AmountFraction): FractionWords = when (fraction) {
+  AmountFraction.Quarter ->
+    FractionWords(Res.string.add_medication_fraction_quarter, Res.string.add_medication_fraction_quarter_spoken)
+  AmountFraction.Half ->
+    FractionWords(Res.string.add_medication_fraction_half, Res.string.add_medication_fraction_half_spoken)
+  AmountFraction.ThreeQuarters -> FractionWords(
+    symbol = Res.string.add_medication_fraction_three_quarters,
+    spoken = Res.string.add_medication_fraction_three_quarters_spoken,
+  )
 }

@@ -6,6 +6,9 @@
     <string name="medications_restore_button">Restore</string>
     <string name="medications_restore_content_description">Restore %1$s</string>
     <string name="medications_schedule_summary">%1$s · %2$s</string>
+    <string name="medications_schedule_summary_spoken">%1$s, %2$s</string>
+    <string name="medications_row_spoken">%1$s, %2$s</string>
+    <string name="medications_row_with_stock_spoken">%1$s, %2$s, %3$s</string>
     <string name="medications_schedule_amount_at_times">%1$s at %2$s</string>
     <string name="medications_schedule_pair">%1$s and %2$s</string>
     <string name="medications_schedule_list_separator">, </string>

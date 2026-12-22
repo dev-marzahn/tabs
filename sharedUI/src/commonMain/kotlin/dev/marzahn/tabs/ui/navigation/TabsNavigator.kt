@@ -31,4 +31,17 @@ class TabsNavigator {
   fun pop() {
     backStack?.popTopRoute()
   }
+
+  fun leave(route: TabsRoute) {
+    if (currentRoute == route) pop()
+  }
+
+  fun popToOrOpen(route: TabsRoute) {
+    val stack = backStack ?: return
+    if (route !in stack) {
+      stack.add(route)
+      return
+    }
+    while (stack.last() != route) stack.popTopRoute()
+  }
 }

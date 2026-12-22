@@ -22,6 +22,6 @@ val historyUiModule = module {
   }
   navigation<History> {
     val navigator = koinInject<TabsNavigator>()
-    HistoryScreen(onBack = navigator::pop)
+    HistoryScreen(onBack = { navigator.leave(History) })
   }
 }

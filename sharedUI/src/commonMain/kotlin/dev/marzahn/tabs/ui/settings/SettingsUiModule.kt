@@ -18,7 +18,7 @@ val settingsUiModule = module {
     SettingsScreen(
       viewModel = koinViewModel(),
       backupSaver = koinInject(),
-      onBack = navigator::pop,
+      onBack = { navigator.leave(Settings) },
       onSaveBackup = { navigator.navigate(SaveBackup) },
     )
   }

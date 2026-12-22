@@ -13,13 +13,20 @@ import dev.marzahn.tabs.logic.repository.MedicationEditor
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
+import dev.marzahn.tabs.logic.stock.StockLevel
+import dev.marzahn.tabs.logic.stock.StockQuantity
+import dev.marzahn.tabs.logic.stock.StockRepository
+import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.edit_medication_delete_dialog_body
+import dev.marzahn.tabs.ui.resources.edit_medication_delete_dialog_body_as_needed_stock
+import dev.marzahn.tabs.ui.resources.edit_medication_delete_dialog_body_stock
 import dev.marzahn.tabs.ui.test.FakeClock
 import dev.marzahn.tabs.ui.test.FakeReminderScheduler
 import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
 import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
 import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
+import dev.marzahn.tabs.ui.test.InMemoryStockDao
 import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
-import dev.marzahn.tabs.ui.test.NoStockDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -45,6 +52,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+
+private val TenLeft = StockLevel.Left(StockQuantity.of(Amount.parse("10")))
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditMedicationViewModelTest {
@@ -271,7 +280,7 @@ class EditMedicationViewModelTest {
     vm.onEvent(AddMedicationEvent.RequestArchive)
     val pending = assertIs<EditMedicationUiState.Ready>(vm.uiState.value).form
     assertEquals(EditMedicationPendingAction.Archive, pending.pendingAction)
-    assertEquals("Examplin", pending.savedMedicationName)
+    assertEquals("Examplin", assertIs<MedicationFormMode.Edit>(pending.mode).savedMedication.name)
 
     vm.onEvent(AddMedicationEvent.ConfirmArchive)
     advanceUntilIdle()
@@ -600,6 +609,89 @@ class EditMedicationViewModelTest {
     assertNull(harness.editNoticeHolder.latest)
   }
 
+  @Test
+  fun stockChangesShowInTheFormAndLeaveUnsavedChangesAlone() = runTest(testDispatcher) {
+    val harness = createHarness()
+    val medicationId = harness.addSamplex().id
+    val vm = harness.createViewModel(medicationId)
+    val effects = mutableListOf<EditMedicationEffect>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effects.collect { effects += it } }
+    advanceUntilIdle()
+    vm.onEvent(AddMedicationEvent.NameChanged("Not saved yet"))
+    vm.onEvent(AddMedicationEvent.OpenStock)
+
+    harness.stockRepository.setCount(medicationId, TenLeft.quantity)
+    advanceUntilIdle()
+    assertEquals(TenLeft, vm.edit().stockLevel)
+    vm.onEvent(AddMedicationEvent.OpenStock)
+
+    harness.stockRepository.stop(medicationId)
+    advanceUntilIdle()
+    assertNull(vm.edit().stockLevel)
+    assertEquals("Not saved yet", vm.form().name)
+    assertEquals(listOf(EditMedicationEffect.SetStock, EditMedicationEffect.ShowStock), effects)
+  }
+
+  @Test
+  fun stockCannotBeOpenedWhileTheUnitDiffersFromTheSavedOne() = runTest(testDispatcher) {
+    val harness = createHarness()
+    val vm = harness.createViewModel(harness.addSamplex().id)
+    val effects = mutableListOf<EditMedicationEffect>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effects.collect { effects += it } }
+    advanceUntilIdle()
+
+    vm.onEvent(AddMedicationEvent.UnitChanged("capsule"))
+    vm.onEvent(AddMedicationEvent.OpenStock)
+    assertTrue(vm.form().isUnitChanged)
+    assertEquals(emptyList(), effects)
+
+    vm.onEvent(AddMedicationEvent.UnitChanged("tablet "))
+    vm.onEvent(AddMedicationEvent.OpenStock)
+    assertFalse(vm.form().isUnitChanged)
+    assertEquals(listOf<EditMedicationEffect>(EditMedicationEffect.SetStock), effects)
+  }
+
+  @Test
+  fun unreadableStockIsAReadErrorButNeverTakesAFormAway() = runTest(testDispatcher) {
+    val harness = createHarness()
+    val medicationId = harness.addSamplex().id
+    val openForm = harness.createViewModel(medicationId)
+    advanceUntilIdle()
+    openForm.onEvent(AddMedicationEvent.NameChanged("Not saved yet"))
+
+    harness.stockDao.readFailure = IllegalStateException("unreadable")
+    harness.stockRepository.setCount(medicationId, TenLeft.quantity)
+    val newForm = harness.createViewModel(medicationId)
+    advanceUntilIdle()
+
+    assertEquals("Not saved yet", openForm.form().name)
+    assertEquals(EditMedicationUiState.Error, newForm.uiState.value)
+  }
+
+  @Test
+  fun deletingSaysWhatGoesWithTheMedication() {
+    assertEquals(
+      Res.string.edit_medication_delete_dialog_body,
+      deleteDialogBody(isAsNeeded = true, hasStock = false),
+    )
+    assertEquals(
+      Res.string.edit_medication_delete_dialog_body_stock,
+      deleteDialogBody(isAsNeeded = false, hasStock = true),
+    )
+    assertEquals(
+      Res.string.edit_medication_delete_dialog_body_as_needed_stock,
+      deleteDialogBody(isAsNeeded = true, hasStock = true),
+    )
+  }
+
+  private suspend fun EditHarness.addSamplex() = medicationRepository.add(
+    Medication(name = "Samplex", form = MedicationForm.Tablet, unit = "tablet", isAsNeeded = true),
+  )
+
+  private fun EditMedicationViewModel.form() = assertIs<EditMedicationUiState.Ready>(uiState.value).form
+
+  private fun EditMedicationViewModel.edit() = assertIs<MedicationFormMode.Edit>(form().mode)
+
   private fun createHarness(failReadOnGetById: Boolean = false): EditHarness {
     val scheduleDao = InMemoryScheduleDao()
     val baseMedicationDao = InMemoryMedicationDao(scheduleDao)
@@ -611,6 +703,7 @@ class EditMedicationViewModelTest {
       baseMedicationDao
     }
     val intakeDao = InMemoryIntakeDao()
+    val stockDao = InMemoryStockDao()
     val tx = InMemoryTransactionRunner(baseMedicationDao, scheduleDao)
     val reminderScheduler = FakeReminderScheduler()
     val clock = FakeClock(fixedNow)
@@ -620,13 +713,13 @@ class EditMedicationViewModelTest {
       scheduleDao, versioning, medicationDao, tx, reminderScheduler, clock, timeZoneProvider,
     )
     val medicationRepository = MedicationRepository(
-      medicationDao, NoStockDao, versioning, intakeDao, tx, reminderScheduler, clock,
+      medicationDao, stockDao, versioning, intakeDao, tx, reminderScheduler, clock,
     )
     val intakeRepository = IntakeRepository(
       intakeDao, scheduleDao, reminderScheduler, clock, timeZoneProvider,
     )
     val medicationEditor = MedicationEditor(
-      medicationDao, NoStockDao, scheduleDao, versioning, intakeDao, tx, reminderScheduler, clock, timeZoneProvider,
+      medicationDao, stockDao, scheduleDao, versioning, intakeDao, tx, reminderScheduler, clock, timeZoneProvider,
     )
     val doses = Doses(medicationRepository, scheduleRepository, intakeRepository, clock, timeZoneProvider)
     return EditHarness(
@@ -636,6 +729,8 @@ class EditMedicationViewModelTest {
       scheduleRepository = scheduleRepository,
       intakeRepository = intakeRepository,
       medicationEditor = medicationEditor,
+      stockDao = stockDao,
+      stockRepository = StockRepository(medicationDao, stockDao, tx, clock),
       doses = doses,
       timeZoneProvider = timeZoneProvider,
       editNoticeHolder = EditMedicationNoticeHolder(),
@@ -649,6 +744,8 @@ class EditMedicationViewModelTest {
     val scheduleRepository: ScheduleRepository,
     val intakeRepository: IntakeRepository,
     val medicationEditor: MedicationEditor,
+    val stockDao: InMemoryStockDao,
+    val stockRepository: StockRepository,
     val doses: Doses,
     val timeZoneProvider: TimeZoneProvider,
     val editNoticeHolder: EditMedicationNoticeHolder,
@@ -658,6 +755,7 @@ class EditMedicationViewModelTest {
       medicationRepository = medicationRepository,
       scheduleRepository = scheduleRepository,
       medicationEditor = medicationEditor,
+      stockRepository = stockRepository,
       doses = doses,
       clock = clock,
       timeZoneProvider = timeZoneProvider,

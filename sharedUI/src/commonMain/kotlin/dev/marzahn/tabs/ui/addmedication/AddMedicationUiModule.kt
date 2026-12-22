@@ -3,6 +3,8 @@ package dev.marzahn.tabs.ui.addmedication
 import dev.marzahn.tabs.ui.navigation.AddMedication
 import dev.marzahn.tabs.ui.navigation.EditMedication
 import dev.marzahn.tabs.ui.navigation.Home
+import dev.marzahn.tabs.ui.navigation.Stock
+import dev.marzahn.tabs.ui.navigation.StockCount
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import org.koin.compose.koinInject
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -11,7 +13,7 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import org.koin.dsl.navigation3.navigation
 
-internal fun TabsNavigator.closeAddMedication() = pop()
+internal fun TabsNavigator.closeAddMedication() = leave(AddMedication)
 
 internal fun TabsNavigator.finishAddMedication() = replaceAll(Home)
 
@@ -32,8 +34,10 @@ val addMedicationUiModule = module {
     val navigator = koinInject<TabsNavigator>()
     EditMedicationScreen(
       medicationId = route.medicationId,
-      onClose = navigator::pop,
-      onFinish = navigator::pop,
+      onClose = { navigator.leave(route) },
+      onFinish = { navigator.leave(route) },
+      onSetStock = { navigator.navigate(StockCount(route.medicationId, replacesCount = false)) },
+      onShowStock = { navigator.navigate(Stock(route.medicationId)) },
     )
   }
 }

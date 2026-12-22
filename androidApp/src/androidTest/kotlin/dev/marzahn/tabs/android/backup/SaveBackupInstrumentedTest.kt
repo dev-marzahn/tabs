@@ -41,6 +41,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -59,25 +60,34 @@ class SaveBackupInstrumentedTest {
 
   private val context = ApplicationProvider.getApplicationContext<Context>()
 
+  private val medicationRepository = koin.get<MedicationRepository>()
+
+  private lateinit var medication: Medication
+
   @Before
   fun setUp() {
     koin.get<FirstRunStorage>().markCompleted()
-    runBlocking {
-      koin.get<MedicationRepository>().add(
+    medication = runBlocking {
+      medicationRepository.add(
         Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet", isAsNeeded = true),
       )
     }
   }
 
+  @After
+  fun tearDown() {
+    runBlocking { medicationRepository.delete(medication.id) }
+  }
+
   @Test
   fun aFailedSaveIsToldOnTodayWhenAReminderOpensOverItsUnansweredDialog() {
-    answerFilePickerWith(File(context.cacheDir, "missing/new.tabsbackup"))
-
     ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { activity ->
       openSaveForm()
       click(hasText(text(Res.string.backup_no_password)))
-      click(hasText(text(Res.string.backup_choose_place)))
-      compose.waitUntilExactlyOneExists(hasText(text(Res.string.backup_not_saved_title)), TIMEOUT_MILLIS)
+      whileFilePickerAnswersWith(File(context.cacheDir, "missing/new.tabsbackup")) {
+        click(hasText(text(Res.string.backup_choose_place)))
+        compose.waitUntilExactlyOneExists(hasText(text(Res.string.backup_not_saved_title)), TIMEOUT_MILLIS)
+      }
       activity.recreate()
       compose.waitUntilExactlyOneExists(hasText(text(Res.string.backup_not_saved_title)), TIMEOUT_MILLIS)
 
@@ -94,14 +104,15 @@ class SaveBackupInstrumentedTest {
   fun aBackupSavedFromTodayOverALongerFileOpensAgainWithItsPassword() {
     val longerFile = File(context.cacheDir, "older.tabsbackup")
     longerFile.writeBytes(ByteArray(LONGER_FILE_BYTES))
-    answerFilePickerWith(longerFile)
 
     ActivityScenario.launch(MainActivity::class.java).use {
       openSaveForm()
       type(PASSWORD, Res.string.backup_password)
       type(PASSWORD, Res.string.backup_repeated_password)
-      click(hasText(text(Res.string.backup_choose_place)))
-      compose.waitUntilExactlyOneExists(hasText(text(Res.string.backup_saved_with_password)), TIMEOUT_MILLIS)
+      whileFilePickerAnswersWith(longerFile) {
+        click(hasText(text(Res.string.backup_choose_place)))
+        compose.waitUntilExactlyOneExists(hasText(text(Res.string.backup_saved_with_password)), TIMEOUT_MILLIS)
+      }
     }
 
     val opened = runBlocking { koin.get<BackupFiles>().open({ longerFile.inputStream() }, PASSWORD) }
@@ -113,12 +124,18 @@ class SaveBackupInstrumentedTest {
     click(hasText(text(Res.string.settings_save_backup)))
   }
 
-  private fun answerFilePickerWith(file: File) {
-    InstrumentationRegistry.getInstrumentation().addMonitor(
+  private fun whileFilePickerAnswersWith(file: File, block: () -> Unit) {
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val filePicker = instrumentation.addMonitor(
       IntentFilter(Intent.ACTION_CREATE_DOCUMENT).apply { addDataType("application/octet-stream") },
       ActivityResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(file))),
       true,
     )
+    try {
+      block()
+    } finally {
+      instrumentation.removeMonitor(filePicker)
+    }
   }
 
   private fun click(matcher: SemanticsMatcher) {
