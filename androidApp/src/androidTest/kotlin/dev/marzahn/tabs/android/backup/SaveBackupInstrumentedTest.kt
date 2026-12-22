@@ -19,6 +19,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.marzahn.tabs.android.MainActivity
+import dev.marzahn.tabs.android.reminders.ReminderIntents
 import dev.marzahn.tabs.logic.backup.BackupFiles
 import dev.marzahn.tabs.logic.backup.BackupOpenResult
 import dev.marzahn.tabs.logic.model.Medication
@@ -27,15 +28,21 @@ import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_choose_place
+import dev.marzahn.tabs.ui.resources.backup_no_password
+import dev.marzahn.tabs.ui.resources.backup_not_saved_notice
+import dev.marzahn.tabs.ui.resources.backup_not_saved_title
 import dev.marzahn.tabs.ui.resources.backup_password
 import dev.marzahn.tabs.ui.resources.backup_repeated_password
 import dev.marzahn.tabs.ui.resources.backup_saved_with_password
+import dev.marzahn.tabs.ui.resources.dose_answer_go_to_today
 import dev.marzahn.tabs.ui.resources.home_action_settings
 import dev.marzahn.tabs.ui.resources.settings_save_backup
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDateTime
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,21 +57,47 @@ class SaveBackupInstrumentedTest {
 
   private val koin = GlobalContext.get()
 
-  @Test
-  fun aBackupSavedFromTodayOverALongerFileOpensAgainWithItsPassword() {
+  private val context = ApplicationProvider.getApplicationContext<Context>()
+
+  @Before
+  fun setUp() {
     koin.get<FirstRunStorage>().markCompleted()
     runBlocking {
       koin.get<MedicationRepository>().add(
         Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet", isAsNeeded = true),
       )
     }
-    val longerFile = File(ApplicationProvider.getApplicationContext<Context>().cacheDir, "older.tabsbackup")
+  }
+
+  @Test
+  fun aFailedSaveIsToldOnTodayWhenAReminderOpensOverItsUnansweredDialog() {
+    answerFilePickerWith(File(context.cacheDir, "missing/new.tabsbackup"))
+
+    ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { activity ->
+      openSaveForm()
+      click(hasText(text(Res.string.backup_no_password)))
+      click(hasText(text(Res.string.backup_choose_place)))
+      compose.waitUntilExactlyOneExists(hasText(text(Res.string.backup_not_saved_title)), TIMEOUT_MILLIS)
+      activity.recreate()
+      compose.waitUntilExactlyOneExists(hasText(text(Res.string.backup_not_saved_title)), TIMEOUT_MILLIS)
+
+      ReminderIntents.openDoseAnswerPendingIntent(context, LocalDateTime(2026, 12, 14, 8, 0)).send()
+      click(hasText(text(Res.string.dose_answer_go_to_today)))
+      compose.waitUntilExactlyOneExists(
+        hasText(text(Res.string.backup_not_saved_notice), substring = true),
+        TIMEOUT_MILLIS,
+      )
+    }
+  }
+
+  @Test
+  fun aBackupSavedFromTodayOverALongerFileOpensAgainWithItsPassword() {
+    val longerFile = File(context.cacheDir, "older.tabsbackup")
     longerFile.writeBytes(ByteArray(LONGER_FILE_BYTES))
     answerFilePickerWith(longerFile)
 
     ActivityScenario.launch(MainActivity::class.java).use {
-      click(hasContentDescription(text(Res.string.home_action_settings)))
-      click(hasText(text(Res.string.settings_save_backup)))
+      openSaveForm()
       type(PASSWORD, Res.string.backup_password)
       type(PASSWORD, Res.string.backup_repeated_password)
       click(hasText(text(Res.string.backup_choose_place)))
@@ -73,6 +106,11 @@ class SaveBackupInstrumentedTest {
 
     val opened = runBlocking { koin.get<BackupFiles>().open({ longerFile.inputStream() }, PASSWORD) }
     assertEquals(1, (opened as BackupOpenResult.Opened).backup.use { it.medicationCount })
+  }
+
+  private fun openSaveForm() {
+    click(hasContentDescription(text(Res.string.home_action_settings)))
+    click(hasText(text(Res.string.settings_save_backup)))
   }
 
   private fun answerFilePickerWith(file: File) {

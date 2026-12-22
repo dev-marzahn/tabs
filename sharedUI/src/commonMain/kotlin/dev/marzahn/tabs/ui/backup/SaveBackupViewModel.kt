@@ -43,7 +43,7 @@ class SaveBackupViewModel(
 
   fun chooseWhereToSave() {
     if (picking?.isActive == true || saver.save.value is BackupSave.InProgress) return
-    val form = _form.value.copy(failure = null).checked()
+    val form = _form.value.checked()
     _form.value = form
     if (!form.isRefused) {
       picking = viewModelScope.launch { pickAndSave(form) }
@@ -54,13 +54,12 @@ class SaveBackupViewModel(
     if (isInFront) navigator.pop()
   }
 
-  fun showFailure(failure: BackupSave.NotSaved) {
-    if (!isInFront) return
-    _form.update { it.copy(failure = failure) }
-    saver.acknowledgeResult()
-  }
+  fun dismissFailure() = saver.acknowledgeResult()
 
-  fun dismissFailure() = _form.update { it.copy(failure = null) }
+  fun chooseAnotherPlace() {
+    dismissFailure()
+    chooseWhereToSave()
+  }
 
   fun pickerMissingShown() = _form.update { it.copy(isPickerMissing = false) }
 

@@ -14,7 +14,6 @@ data class SaveBackupForm(
   val repeatedPasswordError: RepeatedPasswordError? = null,
   val refusals: Int = 0,
   val isPickerMissing: Boolean = false,
-  val failure: BackupSave.NotSaved? = null,
 ) {
   val passwordToUse: String?
     get() = password.takeIf { choice == PasswordChoice.WithPassword }

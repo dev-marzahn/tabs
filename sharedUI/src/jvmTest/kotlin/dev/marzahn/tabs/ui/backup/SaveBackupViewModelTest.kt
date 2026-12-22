@@ -2,7 +2,6 @@ package dev.marzahn.tabs.ui.backup
 
 import androidx.lifecycle.ViewModelStore
 import dev.marzahn.tabs.ui.test.FakeClock
-import dev.marzahn.tabs.ui.navigation.DoseAnswer
 import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.navigation.SaveBackup
 import dev.marzahn.tabs.ui.navigation.Settings
@@ -17,14 +16,12 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -124,31 +121,18 @@ class SaveBackupViewModelTest {
     val reopened = createViewModel(saver)
     files.gate?.complete(Unit)
     runCurrent()
-    reopened.showFailure(assertIs<BackupSave.NotSaved>(saver.save.value))
-    assertEquals(BackupSave.None, saver.save.value)
+    assertIs<BackupSave.NotSaved>(reopened.save.value)
 
     files.failAt = null
-    reopened.chooseAndSaveTo(FakeDestination())
+    reopened.chooseAnotherPlace()
+    runCurrent()
+    assertEquals(BackupSave.None, saver.save.value)
+    picker.answer(FileChoice.Chosen(FakeDestination()))
+    runCurrent()
 
     assertEquals(listOf<String?>(PASSWORD), files.passwords)
     assertEquals(BackupSave.Saved(hasPassword = true), saver.save.value)
     assertEquals("", createViewModel(saver).form.value.password)
-  }
-
-  @Test
-  fun aFailureWhileAnotherScreenIsInFrontOfTheFormWaitsForTodayOrSettings() = runTest(dispatcher) {
-    val saver = BackupSaver(files)
-    val viewModel = createViewModel(saver)
-    viewModel.selectChoice(PasswordChoice.NoPassword)
-    files.failAt = FailAt.Writing
-    viewModel.chooseAndSaveTo(FakeDestination())
-    val failure = assertIs<BackupSave.NotSaved>(viewModel.save.value)
-
-    navigator.navigate(DoseAnswer(LocalDateTime(2026, 12, 14, 12, 0)))
-    viewModel.showFailure(failure)
-
-    assertNull(viewModel.form.value.failure)
-    assertEquals<BackupSave>(failure, saver.save.value)
   }
 
   @Test
@@ -168,6 +152,9 @@ class SaveBackupViewModelTest {
     viewModel.selectChoice(PasswordChoice.NoPassword)
     viewModel.chooseAndSaveTo(FakeDestination())
     assertEquals<BackupSave>(failure, viewModel.save.value)
+
+    viewModel.dismissFailure()
+    assertEquals(BackupSave.None, saver.save.value)
   }
 
   private fun createViewModel(saver: BackupSaver = BackupSaver(files)) = SaveBackupViewModel(

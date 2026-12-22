@@ -16,7 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -77,7 +80,7 @@ internal fun SaveBackupScreen(viewModel: SaveBackupViewModel, modifier: Modifier
   val actions = remember(viewModel) { viewModel.actions() }
   val snackbarHostState = remember { SnackbarHostState() }
 
-  SaveEffect(save, onSucceed = viewModel::close, onFail = viewModel::showFailure)
+  SaveEffect(save, onSucceed = viewModel::close)
   if (form.isPickerMissing) {
     PassingSnackbarEffect(
       message = stringResource(Res.string.backup_no_file_picker),
@@ -117,21 +120,22 @@ internal fun SaveBackupScreen(viewModel: SaveBackupViewModel, modifier: Modifier
     }
   }
 
-  form.failure?.let {
-    NotSavedDialog(failure = it, onCancel = viewModel::dismissFailure, onChooseAnother = actions.onChooseWhereToSave)
+  val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+  val failure = save as? BackupSave.NotSaved
+  if (failure != null && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)) {
+    NotSavedDialog(failure, onCancel = viewModel::dismissFailure, onChooseAnother = viewModel::chooseAnotherPlace)
   }
 }
 
 @Composable
-private fun SaveEffect(save: BackupSave, onSucceed: () -> Unit, onFail: (BackupSave.NotSaved) -> Unit) {
+private fun SaveEffect(save: BackupSave, onSucceed: () -> Unit) {
   val announce = rememberScreenReaderAnnouncer()
   val savingText = stringResource(Res.string.backup_saving)
   SideEffect(save) {
     when (save) {
-      BackupSave.None -> Unit
+      BackupSave.None, is BackupSave.NotSaved -> Unit
       is BackupSave.InProgress -> announce(savingText)
       is BackupSave.Saved -> onSucceed()
-      is BackupSave.NotSaved -> onFail(save)
     }
   }
 }
