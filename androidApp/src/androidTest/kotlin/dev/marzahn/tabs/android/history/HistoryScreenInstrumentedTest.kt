@@ -100,11 +100,10 @@ class HistoryScreenInstrumentedTest {
         assertListDisplaysText("Testorin 20 mg")
         onNode(hasScrollToIndexAction()).performScrollToIndex(0)
 
+        waitUntil("light theme renders", WINDOW_UPDATE_TIMEOUT_MS) {
+          averageBodyLuminance() > LIGHT_LUMINANCE_MIN
+        }
         val lightLuminance = averageBodyLuminance()
-        assertTrue(
-          "Expected light luminance > $LIGHT_LUMINANCE_MIN, was $lightLuminance",
-          lightLuminance > LIGHT_LUMINANCE_MIN,
-        )
         val normalRowHeight = textHeight("Examplin 10 mg")
 
         runOnIdle { darkTheme = true }
@@ -152,8 +151,10 @@ class HistoryScreenInstrumentedTest {
         assertListDisplaysText("Nothing to count yet. A dose counts once it's taken, skipped or missed.")
         onNode(hasScrollToIndexAction()).performScrollToIndex(0)
 
+        waitUntil("light theme renders", WINDOW_UPDATE_TIMEOUT_MS) {
+          averageBodyLuminance() > LIGHT_LUMINANCE_MIN
+        }
         val lightLuminance = averageBodyLuminance()
-        assertTrue(lightLuminance > LIGHT_LUMINANCE_MIN)
         val normalCardHeight = textHeight("Demoxil 250 mg")
 
         runOnIdle { darkTheme = true }
