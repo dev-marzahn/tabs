@@ -2,15 +2,9 @@ package dev.marzahn.tabs.ui.backup
 
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.withResumed
+import dev.marzahn.tabs.ui.common.InFrontEffect
+import dev.marzahn.tabs.ui.common.PassingSnackbarEffect
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_cut_off_notice
 import dev.marzahn.tabs.ui.resources.backup_cut_off_notice_retry
@@ -24,9 +18,6 @@ import dev.marzahn.tabs.ui.resources.backup_older_file_left
 import dev.marzahn.tabs.ui.resources.backup_replaced_file_gone
 import dev.marzahn.tabs.ui.resources.backup_saved
 import dev.marzahn.tabs.ui.resources.backup_saved_with_password
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -67,56 +58,6 @@ private fun BackupSave.Result.notice(): SaveNotice = when (this) {
     sentences = remains.sentences(Res.string.backup_cut_off_notice, Res.string.backup_cut_off_notice_retry),
     staysUntilClosed = remains != SaveRemains(),
   )
-}
-
-@Composable
-internal fun PassingSnackbarEffect(message: String, snackbarHostState: SnackbarHostState, onAcknowledge: () -> Unit) {
-  InFrontEffect(message) { lifecycle -> snackbarHostState.showPassingSnackbar(message, lifecycle, onAcknowledge) }
-}
-
-internal suspend fun SnackbarHostState.showPassingSnackbar(
-  message: String,
-  lifecycle: Lifecycle,
-  onAcknowledge: () -> Unit,
-) {
-  var wasSeen = false
-  try {
-    while (!wasSeen) {
-      lifecycle.withResumed {}
-      showOnce(PassingSnackbarVisuals(message), lifecycle, onSeen = { wasSeen = true })
-    }
-  } finally {
-    if (wasSeen) onAcknowledge()
-  }
-}
-
-private suspend fun SnackbarHostState.showOnce(
-  visuals: PassingSnackbarVisuals,
-  lifecycle: Lifecycle,
-  onSeen: () -> Unit,
-) = coroutineScope {
-  val watchingForItsTurn = launch {
-    snapshotFlow { currentSnackbarData?.visuals }.first { it === visuals }
-    lifecycle.withResumed(onSeen)
-  }
-  showSnackbar(visuals)
-  watchingForItsTurn.cancel()
-}
-
-private class PassingSnackbarVisuals(override val message: String) : SnackbarVisuals {
-  override val actionLabel: String? = null
-  override val withDismissAction = false
-  override val duration = SnackbarDuration.Short
-}
-
-@Composable
-private fun InFrontEffect(message: String, show: suspend (Lifecycle) -> Unit) {
-  val lifecycle = LocalLifecycleOwner.current.lifecycle
-  val currentShow by rememberUpdatedState(show)
-  LaunchedEffect(lifecycle, message) {
-    lifecycle.withResumed {}
-    currentShow(lifecycle)
-  }
 }
 
 @Composable

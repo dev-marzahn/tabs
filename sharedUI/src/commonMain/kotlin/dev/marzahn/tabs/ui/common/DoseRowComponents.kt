@@ -151,6 +151,7 @@ internal fun MedicationRowCard(
   subtitleMaxLines: Int = 2,
   tabularSubtitle: Boolean = false,
   labelColor: Color = MaterialTheme.colorScheme.onSurface,
+  labelMaxLines: Int = 2,
   belowSubtitle: @Composable () -> Unit = {},
   trailing: @Composable () -> Unit = {},
 ) {
@@ -174,7 +175,7 @@ internal fun MedicationRowCard(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       leadingIcon()
-      LabelledRowText(label, labelColor) {
+      LabelledRowText(label, labelMaxLines, labelColor) {
         Text(
           text = subtitle,
           style = subtitleStyle,
@@ -192,23 +193,28 @@ internal fun MedicationRowCard(
 @Composable
 internal fun RowScope.LabelledRowText(
   label: String,
+  labelMaxLines: Int = 2,
   labelColor: Color = MaterialTheme.colorScheme.onSurface,
   belowLabel: @Composable () -> Unit,
 ) {
   Spacer(modifier = Modifier.width(TabsTheme.spacing.large))
   Column(modifier = Modifier.weight(1f)) {
-    RowLabel(label, labelColor)
+    RowLabel(label, labelMaxLines, labelColor)
     belowLabel()
   }
 }
 
 @Composable
-internal fun RowLabel(text: String, color: Color = MaterialTheme.colorScheme.onSurface) {
+internal fun RowLabel(
+  text: String,
+  maxLines: Int = 2,
+  color: Color = MaterialTheme.colorScheme.onSurface,
+) {
   Text(
     text = text,
     style = MaterialTheme.typography.bodyLarge,
     color = color,
-    maxLines = 2,
+    maxLines = maxLines,
     overflow = TextOverflow.Ellipsis,
   )
 }

@@ -7,19 +7,21 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.marzahn.tabs.android.APP_UPDATE_TIMEOUT_MILLIS
 import dev.marzahn.tabs.android.MainActivity
+import dev.marzahn.tabs.android.awaitNode
+import dev.marzahn.tabs.android.click
 import dev.marzahn.tabs.android.reminders.ReminderIntents
+import dev.marzahn.tabs.android.text
 import dev.marzahn.tabs.logic.backup.BackupFiles
 import dev.marzahn.tabs.logic.backup.BackupOpenResult
 import dev.marzahn.tabs.logic.model.Medication
@@ -46,7 +48,6 @@ import dev.marzahn.tabs.ui.resources.settings_save_backup
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.getString
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -90,20 +91,17 @@ class SaveBackupInstrumentedTest {
   fun aFailedSaveIsToldOnTodayWhenAReminderOpensOverItsUnansweredDialog() {
     ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { activity ->
       openSaveForm()
-      click(hasText(text(Res.string.backup_no_password)))
+      compose.click(hasText(text(Res.string.backup_no_password)))
       whileFilePickerAnswersWith(File(context.cacheDir, "missing/new.tabsbackup")) {
-        click(hasText(text(Res.string.backup_choose_place)))
-        compose.waitUntilExactlyOneExists(hasText(text(Res.string.backup_not_saved_title)), TIMEOUT_MILLIS)
+        compose.click(hasText(text(Res.string.backup_choose_place)))
+        compose.awaitNode(hasText(text(Res.string.backup_not_saved_title)))
       }
       activity.recreate()
-      compose.waitUntilExactlyOneExists(hasText(text(Res.string.backup_not_saved_title)), TIMEOUT_MILLIS)
+      compose.awaitNode(hasText(text(Res.string.backup_not_saved_title)))
 
       ReminderIntents.openDoseAnswerPendingIntent(context, LocalDateTime(2026, 12, 14, 8, 0)).send()
-      click(hasText(text(Res.string.dose_answer_go_to_today)))
-      compose.waitUntilExactlyOneExists(
-        hasText(text(Res.string.backup_not_saved_notice), substring = true),
-        TIMEOUT_MILLIS,
-      )
+      compose.click(hasText(text(Res.string.dose_answer_go_to_today)))
+      compose.awaitNode(hasText(text(Res.string.backup_not_saved_notice), substring = true))
     }
   }
 
@@ -117,8 +115,8 @@ class SaveBackupInstrumentedTest {
       type(PASSWORD, Res.string.backup_password)
       type(PASSWORD, Res.string.backup_repeated_password)
       whileFilePickerAnswersWith(longerFile) {
-        click(hasText(text(Res.string.backup_choose_place)))
-        compose.waitUntilExactlyOneExists(hasText(text(Res.string.backup_saved_with_password)), TIMEOUT_MILLIS)
+        compose.click(hasText(text(Res.string.backup_choose_place)))
+        compose.awaitNode(hasText(text(Res.string.backup_saved_with_password)))
       }
     }
 
@@ -133,21 +131,21 @@ class SaveBackupInstrumentedTest {
     val cutOff = hasText(text(Res.string.backup_cut_off_notice), substring = true)
 
     ActivityScenario.launch(MainActivity::class.java).use {
-      compose.waitUntilExactlyOneExists(cutOff, TIMEOUT_MILLIS)
+      compose.awaitNode(cutOff)
       assertEquals(
         BackupSave.CutOff(SaveRemains(fileLeft = FileLeft.Incomplete)),
         koin.get<BackupSaveRecords>().read(),
       )
-      click(hasContentDescription("Dismiss", substring = true))
-      compose.waitUntilDoesNotExist(cutOff, TIMEOUT_MILLIS)
+      compose.click(hasContentDescription("Dismiss", substring = true))
+      compose.waitUntilDoesNotExist(cutOff, APP_UPDATE_TIMEOUT_MILLIS)
     }
 
     assertNull(koin.get<BackupSaveRecords>().read())
   }
 
   private fun openSaveForm() {
-    click(hasContentDescription(text(Res.string.home_action_settings)))
-    click(hasText(text(Res.string.settings_save_backup)))
+    compose.click(hasContentDescription(text(Res.string.home_action_settings)))
+    compose.click(hasText(text(Res.string.settings_save_backup)))
   }
 
   private fun whileFilePickerAnswersWith(file: File, block: () -> Unit) {
@@ -164,22 +162,12 @@ class SaveBackupInstrumentedTest {
     }
   }
 
-  private fun click(matcher: SemanticsMatcher) {
-    compose.waitUntilExactlyOneExists(matcher, TIMEOUT_MILLIS)
-    compose.onNode(matcher).performClick()
-  }
-
   private fun type(password: String, field: StringResource) {
-    val matcher = hasText(text(field)) and hasSetTextAction()
-    compose.waitUntilExactlyOneExists(matcher, TIMEOUT_MILLIS)
-    compose.onNode(matcher).performTextInput(password)
+    compose.awaitNode(hasText(text(field)) and hasSetTextAction()).performTextInput(password)
   }
-
-  private fun text(resource: StringResource): String = runBlocking { getString(resource) }
 
   private companion object {
     const val PASSWORD = "correct horse"
     const val LONGER_FILE_BYTES = 1024 * 1024
-    const val TIMEOUT_MILLIS = 15_000L
   }
 }

@@ -1,4 +1,4 @@
-package dev.marzahn.tabs.ui.backup
+package dev.marzahn.tabs.ui.common
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.snapshots.Snapshot
