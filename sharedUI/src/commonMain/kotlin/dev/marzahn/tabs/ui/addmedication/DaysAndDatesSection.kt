@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
 import dev.marzahn.tabs.ui.common.formatShortDate
 import dev.marzahn.tabs.ui.common.fullWeekdayRes
@@ -94,6 +95,7 @@ internal fun DaysSection(
       options = DayPatternMode.entries,
       selected = state.dayPatternMode,
       label = { mode -> stringResource(dayPatternLabelRes(mode)) },
+      enabled = true,
       onSelect = { onEvent(AddMedicationEvent.DayPatternSelected(it)) },
     )
 

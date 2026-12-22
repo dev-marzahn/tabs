@@ -11,14 +11,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,6 +32,8 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.ic_addmed_close
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -37,9 +43,9 @@ import org.jetbrains.compose.resources.painterResource
 internal fun FormTopBar(
   title: String,
   scrollBehavior: TopAppBarScrollBehavior,
-  navigationIcon: DrawableResource,
   navigationContentDescription: String,
   onNavigate: () -> Unit,
+  navigationIcon: DrawableResource = Res.drawable.ic_addmed_close,
   navigationEnabled: Boolean = true,
 ) {
   TopAppBar(
@@ -69,6 +75,7 @@ internal fun FormTopBar(
 internal fun FormSaveBar(
   label: String,
   enabled: Boolean,
+  isWorking: Boolean,
   onSave: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -98,10 +105,20 @@ internal fun FormSaveBar(
           .fillMaxWidth()
           .heightIn(min = sizes.mainButtonHeight),
       ) {
+        if (isWorking) ButtonLoadingIndicator()
         Text(text = label)
       }
     }
   }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ButtonLoadingIndicator() {
+  LoadingIndicator(
+    color = LocalContentColor.current,
+    modifier = Modifier.padding(end = TabsTheme.spacing.small).size(TabsTheme.sizes.buttonLoadingIndicator),
+  )
 }
 
 @Composable

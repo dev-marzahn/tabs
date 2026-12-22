@@ -13,9 +13,11 @@ import dev.marzahn.tabs.ui.common.formatFullDate
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_action_history
 import dev.marzahn.tabs.ui.resources.home_action_medications
+import dev.marzahn.tabs.ui.resources.home_action_settings
 import dev.marzahn.tabs.ui.resources.home_title
 import dev.marzahn.tabs.ui.resources.ic_home_history
 import dev.marzahn.tabs.ui.resources.ic_medication
+import dev.marzahn.tabs.ui.resources.ic_settings_gear
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
@@ -24,8 +26,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun TodayTopBar(
   today: LocalDate,
   scrollBehavior: TopAppBarScrollBehavior,
-  onOpenHistory: () -> Unit,
-  onOpenMedications: () -> Unit,
+  navigation: TodayTopBarNavigation,
 ) {
   LargeFlexibleTopAppBar(
     title = {
@@ -45,12 +46,17 @@ internal fun TodayTopBar(
       TopBarAction(
         icon = Res.drawable.ic_home_history,
         labelRes = Res.string.home_action_history,
-        onClick = onOpenHistory,
+        onClick = navigation.onOpenHistory,
       )
       TopBarAction(
         icon = Res.drawable.ic_medication,
         labelRes = Res.string.home_action_medications,
-        onClick = onOpenMedications,
+        onClick = navigation.onOpenMedications,
+      )
+      TopBarAction(
+        icon = Res.drawable.ic_settings_gear,
+        labelRes = Res.string.home_action_settings,
+        onClick = navigation.onOpenSettings,
       )
     },
     scrollBehavior = scrollBehavior,

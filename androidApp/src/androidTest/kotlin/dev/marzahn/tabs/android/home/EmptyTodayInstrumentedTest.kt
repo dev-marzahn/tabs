@@ -41,6 +41,7 @@ import dev.marzahn.tabs.ui.home.HomeScreen
 import dev.marzahn.tabs.ui.home.HomeUiState
 import dev.marzahn.tabs.ui.home.HomeViewModel
 import dev.marzahn.tabs.ui.home.IntakeNavigation
+import dev.marzahn.tabs.ui.home.TodayTopBarNavigation
 import dev.marzahn.tabs.ui.intake.IntakeNoticeHolder
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.coroutines.flow.Flow
@@ -128,8 +129,7 @@ class EmptyTodayInstrumentedTest {
           TabsTheme {
             HomeScreen(
               onAddMedication = {},
-              onOpenHistory = {},
-              onOpenMedications = {},
+              topBarNavigation = TodayTopBarNavigation({}, {}, {}),
               intakeNavigation = IntakeNavigation(onLogIntake = {}, onEditIntake = {}),
               viewModel = viewModel,
               savedNoticeHolder = SavedMedicationNoticeHolder(),

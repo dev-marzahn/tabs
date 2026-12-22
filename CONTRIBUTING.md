@@ -53,7 +53,11 @@ The first and last steps can also fail with another HTTP status, `timeout`, `net
 
 Use Room with the bundled SQLite driver in `sharedLogic`.
 
-- For each schema change, bump the database version, keep the schemas that `tabs.room` exports to `sharedLogic/schemas/` and test the migration. Never use `fallbackToDestructiveMigration`.
+- For each change to what stored data can hold or mean, raise `TABS_DATABASE_VERSION` and add a migration. This includes a new form or day pattern: if the tables stay the same, leave the migration empty. Without a new version, an older Tabs can call a newer [backup file](GLOSSARY.md#backups) damaged instead of saying that it comes from a newer Tabs.
+- Keep the schemas that `tabs.room` exports to `sharedLogic/schemas/` and test each migration. Never remove a migration or use `fallbackToDestructiveMigration`: older backup files go through the same migrations as an app update.
+- Store what a backup file must carry in the database, because the file holds a copy of it. Keep settings and Reminder state outside the database.
+- For a new table, add its records to `RecordPageDao` and to the check in `DatabaseCopy.kt` that reads every record, so that Tabs refuses a backup file with an unreadable one.
+- Don't regenerate the files in `sharedLogic/src/jvmTest/resources/backup/`. `EarlierBackupFilesTest` uses them to check that older backup files still open with every record.
 - Wrap multi-row writes in a single transaction so a crash cannot leave a partial update.
 - Store each Amount as an exact value. Don't use floating point or calculate, suggest or change an Amount for the user.
 
