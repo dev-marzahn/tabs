@@ -8,21 +8,16 @@ data class CatalogueEntry(
   val form: MedicationForm,
   val packSizes: List<String>,
 ) {
-  internal val searchable = name.lowercase() + " " + strength.orEmpty().lowercase()
+  internal val searchableName = SearchableText(name)
+  internal val searchableStrength = SearchableText(strength.orEmpty())
 }
 
-class Catalogue {
-  private val entries = bundledEntries()
+class Catalogue(entries: List<CatalogueEntry> = bundledEntries()) {
+  private val alphabetical = entries.sortedWith(
+    compareBy(CatalogueEntry::searchableName, CatalogueEntry::searchableStrength, CatalogueEntry::form),
+  )
 
-  fun search(query: String): List<CatalogueEntry> {
-    if (query.isBlank()) return emptyList()
-    val terms = query.trim().lowercase().split(whitespace)
-    return entries.filter { entry -> terms.all { it in entry.searchable } }
-  }
-
-  private companion object {
-    val whitespace = Regex("\\s+")
-  }
+  fun search(query: String): List<CatalogueEntry> = CatalogueSearch(query).find(alphabetical)
 }
 
 internal expect fun bundledEntries(): List<CatalogueEntry>
