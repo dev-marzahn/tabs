@@ -53,9 +53,19 @@ internal class StagedBackupFiles(
     }
   }
 
-  override suspend fun restore(backup: OpenedBackup): RestoreResult = withContext(NonCancellable + dispatcher) {
+  override suspend fun restore(backup: OpenedBackup): RestoreResult =
+    restore(backup, PassedDoses.RemindedOfOnce, beforeReplacing = {})
+
+  suspend fun restore(
+    backup: OpenedBackup,
+    passedDoses: PassedDoses,
+    beforeReplacing: suspend (restoreId: Int) -> Unit,
+  ): RestoreResult = withContext(NonCancellable + dispatcher) {
     try {
-      val remindersSet = reminders.resetAfter { restoreId -> replaceLiveRows(backup, restoreId) }
+      val remindersSet = reminders.resetAfter(passedDoses) { restoreId ->
+        beforeReplacing(restoreId)
+        replaceLiveRows(backup, restoreId)
+      }
       backup.close()
       if (remindersSet) RestoreResult.Restored else RestoreResult.RestoredWithoutReminders
     } catch (_: Exception) {

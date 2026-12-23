@@ -51,10 +51,15 @@ internal fun databaseBuilderAt(path: String): RoomDatabase.Builder<TabsDatabase>
 internal class FakeReminderReset : ReminderReset {
   override val restoreWithUnsetReminders = MutableStateFlow<Int?>(null)
   var canSetReminders = true
+  var latestPassedDoses: PassedDoses? = null
   private var restores = 0
 
-  override suspend fun resetAfter(replaceData: suspend (restoreId: Int) -> Unit): Boolean {
+  override suspend fun resetAfter(
+    passedDoses: PassedDoses,
+    replaceData: suspend (restoreId: Int) -> Unit,
+  ): Boolean {
     restores += 1
+    latestPassedDoses = passedDoses
     replaceData(restores)
     if (!canSetReminders) restoreWithUnsetReminders.value = restores
     return canSetReminders
@@ -75,7 +80,7 @@ internal class BackupHarness(val database: TabsDatabase = createInMemoryTabsData
   fun stagingWith(databaseBuilder: (path: String) -> RoomDatabase.Builder<TabsDatabase>) =
     BackupStaging(stagingDirectory, databaseBuilder)
 
-  fun backupsWith(staging: BackupStaging): BackupFiles = StagedBackupFiles(database, logic.clock, staging, reminders)
+  fun backupsWith(staging: BackupStaging) = StagedBackupFiles(database, logic.clock, staging, reminders)
 
   suspend fun save(password: String? = null): ByteArray =
     ByteArrayOutputStream().also { backups.create(password) { it } }.toByteArray()

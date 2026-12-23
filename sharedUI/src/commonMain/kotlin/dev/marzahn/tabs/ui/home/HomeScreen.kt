@@ -67,11 +67,13 @@ fun HomeScreen(
   savedNoticeHolder: SavedMedicationNoticeHolder = koinInject(),
   intakeNoticeHolder: IntakeNoticeHolder = koinInject(),
   backupSaver: BackupSaver = koinInject(),
+  restoredReminders: RestoredReminders = koinInject(),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val savedNotice by savedNoticeHolder.notice.collectAsStateWithLifecycle()
   val intakeNotice by intakeNoticeHolder.notice.collectAsStateWithLifecycle()
   val backupSave by backupSaver.save.collectAsStateWithLifecycle()
+  val restoredRemindersNotice by restoredReminders.notice.collectAsStateWithLifecycle()
   val savedNoticeCallbacks = remember(savedNoticeHolder, viewModel) {
     SavedMedicationSnackbarCallbacks(
       onRetryReminder = viewModel::retryReminderScheduling,
@@ -91,8 +93,11 @@ fun HomeScreen(
     onAddMedication = onAddMedication,
     topBarNavigation = topBarNavigation,
     intakeNavigation = intakeNavigation,
-    onTurnOnNotifications = viewModel::onTurnOnNotifications,
-    onAllowExactAlarms = viewModel::onAllowExactAlarms,
+    noticeActions = NoticeActions(
+      onCloseRestored = viewModel::onCloseRestoreNotice,
+      onTurnOnNotifications = viewModel::onTurnOnNotifications,
+      onAllowExactAlarms = viewModel::onAllowExactAlarms,
+    ),
     doseSheet = viewModel.doseSheet,
     notices = HomeSnackbarNotices(
       saved = savedNotice,
@@ -101,6 +106,9 @@ fun HomeScreen(
       onIntakeConsume = intakeNoticeHolder::consume,
       backup = backupSave,
       onBackupAcknowledge = backupSaver::acknowledgeResult,
+      restoredReminders = restoredRemindersNotice,
+      onRetryRestoredReminders = restoredReminders::tryAgain,
+      onDismissRestoredReminders = restoredReminders::dismiss,
     ),
     modifier = modifier,
   )
@@ -117,6 +125,12 @@ data class IntakeNavigation(
   val onEditIntake: (intakeId: Long) -> Unit,
 )
 
+internal data class NoticeActions(
+  val onCloseRestored: () -> Unit,
+  val onTurnOnNotifications: () -> Unit,
+  val onAllowExactAlarms: () -> Unit,
+)
+
 internal data class HomeSnackbarNotices(
   val saved: SavedMedicationNotice?,
   val savedCallbacks: SavedMedicationSnackbarCallbacks,
@@ -124,6 +138,9 @@ internal data class HomeSnackbarNotices(
   val onIntakeConsume: (Long) -> Unit,
   val backup: BackupSave,
   val onBackupAcknowledge: () -> Unit,
+  val restoredReminders: RestoredRemindersNotice?,
+  val onRetryRestoredReminders: suspend () -> Boolean,
+  val onDismissRestoredReminders: (RestoredRemindersNotice) -> Unit,
 )
 
 @Suppress("LongParameterList")
@@ -135,8 +152,7 @@ internal fun HomeScreenContent(
   onAddMedication: () -> Unit,
   topBarNavigation: TodayTopBarNavigation,
   intakeNavigation: IntakeNavigation,
-  onTurnOnNotifications: () -> Unit,
-  onAllowExactAlarms: () -> Unit,
+  noticeActions: NoticeActions,
   doseSheet: DoseSheetController,
   notices: HomeSnackbarNotices,
   modifier: Modifier = Modifier,
@@ -181,8 +197,7 @@ internal fun HomeScreenContent(
       listState = listState,
       is24Hour = is24Hour,
       intakeNavigation = intakeNavigation,
-      onTurnOnNotifications = onTurnOnNotifications,
-      onAllowExactAlarms = onAllowExactAlarms,
+      noticeActions = noticeActions,
       doseSheet = doseSheet,
       modifier = Modifier
         .fillMaxSize()
@@ -227,6 +242,13 @@ private fun HomeSnackbarEffects(
   )
 
   BackupSaveSnackbarEffect(notices.backup, snackbarHostState, onAcknowledge = notices.onBackupAcknowledge)
+
+  RestoredRemindersSnackbarEffect(
+    notice = notices.restoredReminders,
+    snackbarHostState = snackbarHostState,
+    onRetry = notices.onRetryRestoredReminders,
+    onDismiss = notices.onDismissRestoredReminders,
+  )
 }
 
 @Composable
@@ -259,8 +281,7 @@ private fun HomeScaffoldBody(
   listState: LazyListState,
   is24Hour: Boolean,
   intakeNavigation: IntakeNavigation,
-  onTurnOnNotifications: () -> Unit,
-  onAllowExactAlarms: () -> Unit,
+  noticeActions: NoticeActions,
   doseSheet: DoseSheetController,
   modifier: Modifier = Modifier,
 ) {
@@ -278,12 +299,13 @@ private fun HomeScaffoldBody(
       )
       is HomeUiState.Content -> {
         HomeLoadedContent(
+          notices = todayNotices(uiState.notices, is24Hour, noticeActions.onCloseRestored),
           state = uiState,
           listState = listState,
           is24Hour = is24Hour,
           intakeNavigation = intakeNavigation,
-          onTurnOnNotifications = onTurnOnNotifications,
-          onAllowExactAlarms = onAllowExactAlarms,
+          onTurnOnNotifications = noticeActions.onTurnOnNotifications,
+          onAllowExactAlarms = noticeActions.onAllowExactAlarms,
           onDoseClick = doseSheet::open,
           modifier = Modifier
             .fillMaxSize()
@@ -324,6 +346,7 @@ private fun HomeErrorState(modifier: Modifier = Modifier) {
 
 @Composable
 private fun HomeLoadedContent(
+  notices: TodayNotices,
   state: HomeUiState.Content,
   listState: LazyListState,
   is24Hour: Boolean,
@@ -335,7 +358,7 @@ private fun HomeLoadedContent(
 ) {
   when (val body = state.body) {
     HomeBody.Empty, HomeBody.AllArchived -> EmptyLayout(
-      notices = state.notices,
+      notices = notices,
       allArchived = body == HomeBody.AllArchived,
       onTurnOnNotifications = onTurnOnNotifications,
       onAllowExactAlarms = onAllowExactAlarms,
@@ -343,7 +366,7 @@ private fun HomeLoadedContent(
     )
     is HomeBody.Schedule -> ScheduleLayout(
       today = state.today,
-      notices = state.notices,
+      notices = notices,
       body = body,
       listState = listState,
       is24Hour = is24Hour,
@@ -358,7 +381,7 @@ private fun HomeLoadedContent(
 
 @Composable
 private fun EmptyLayout(
-  notices: HomeNotices,
+  notices: TodayNotices,
   allArchived: Boolean,
   onTurnOnNotifications: () -> Unit,
   onAllowExactAlarms: () -> Unit,
@@ -366,7 +389,7 @@ private fun EmptyLayout(
 ) {
   val spacing = TabsTheme.spacing
   val sizes = TabsTheme.sizes
-  if (notices.anyVisible) {
+  if (notices.shown.anyVisible) {
     Column(
       modifier = modifier
         .verticalScroll(rememberScrollState())
@@ -389,7 +412,7 @@ private fun EmptyLayout(
         .padding(bottom = sizes.fabBottomClearance),
       contentAlignment = Alignment.Center,
     ) {
-      EmptyTodayContent(allArchived = allArchived)
+      EmptyTodayContent(allArchived = allArchived, modifier = notices.firstItemBelowModifier)
     }
   }
 }

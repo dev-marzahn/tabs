@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.android.reminders
 
+import dev.marzahn.tabs.logic.backup.PassedDoses
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,9 +15,9 @@ internal class RestoreReset(
   private val _restoreWithUnsetReminders = MutableStateFlow<Int?>(null)
   val restoreWithUnsetReminders: StateFlow<Int?> = _restoreWithUnsetReminders.asStateFlow()
 
-  suspend fun replaceUnderNewMark(replaceData: suspend (restoreId: Int) -> Unit) {
+  suspend fun replaceUnderNewMark(passedDoses: PassedDoses, replaceData: suspend (restoreId: Int) -> Unit) {
     val before = stateStore.readMark()
-    val mark = RestoreMark.forNewReset()
+    val mark = RestoreMark.forNewReset(passedDoses)
     var replaced = false
     try {
       stateStore.saveDurably(mark, stateStore.readAll())
@@ -33,17 +34,18 @@ internal class RestoreReset(
       null -> return
       ResetStep.ClearOldReminders -> {
         notifier.cancelAll()
-        emptyList<ActiveReminder>() to Instant.DISTANT_PAST
+        emptyList<ActiveReminder>() to mark.remindersFrom
       }
-      is ResetStep.SetReminders -> stateStore.readAll() to step.caughtUpTo
+      is ResetStep.SetReminders -> stateStore.readAll() to maxOf(step.caughtUpTo, mark.remindersFrom)
     }
     val overdue = reconciler.overdueToday(kept, since, now, zone)
     stateStore.saveDurably(mark.copy(resetStep = ResetStep.SetReminders(caughtUpTo = now)), kept + overdue)
     stateStore.writeAll(kept + reconciler.processDue(overdue, now, zone, nextRepeatAt = now))
   }
 
-  fun onRemindersSet() {
-    stateStore.writeMark(stateStore.readMark().copy(resetStep = null))
+  fun onRemindersSet(now: Instant) {
+    val mark = stateStore.readMark()
+    stateStore.writeMark(mark.copy(resetStep = null, remindersFrom = minOf(mark.remindersFrom, now)))
     _restoreWithUnsetReminders.value = null
   }
 

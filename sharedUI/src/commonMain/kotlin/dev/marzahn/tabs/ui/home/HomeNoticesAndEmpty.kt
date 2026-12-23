@@ -24,29 +24,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import dev.marzahn.tabs.ui.common.CenteredMessage
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_all_archived_body
 import dev.marzahn.tabs.ui.resources.home_all_archived_title
 import dev.marzahn.tabs.ui.resources.home_empty_body
 import dev.marzahn.tabs.ui.resources.home_empty_title
-import dev.marzahn.tabs.ui.resources.home_notice_alarms_action
-import dev.marzahn.tabs.ui.resources.home_notice_alarms_body
-import dev.marzahn.tabs.ui.resources.home_notice_alarms_title
-import dev.marzahn.tabs.ui.resources.home_notice_notifications_action
-import dev.marzahn.tabs.ui.resources.home_notice_notifications_body
-import dev.marzahn.tabs.ui.resources.home_notice_notifications_title
-import dev.marzahn.tabs.ui.resources.ic_alarm_off
 import dev.marzahn.tabs.ui.resources.ic_medication
-import dev.marzahn.tabs.ui.resources.ic_notifications_off
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun NoticesColumn(
-  notices: HomeNotices,
+  notices: TodayNotices,
   onTurnOnNotifications: () -> Unit,
   onAllowExactAlarms: () -> Unit,
   modifier: Modifier = Modifier,
@@ -55,34 +49,50 @@ internal fun NoticesColumn(
     modifier = modifier,
     verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.medium),
   ) {
-    if (notices.notificationsOff) {
+    notices.inOrder(onTurnOnNotifications, onAllowExactAlarms).forEachIndexed { index, notice ->
       NoticeCard(
-        icon = Res.drawable.ic_notifications_off,
-        title = stringResource(Res.string.home_notice_notifications_title),
-        body = stringResource(Res.string.home_notice_notifications_body),
-        actionLabel = stringResource(Res.string.home_notice_notifications_action),
-        onAction = onTurnOnNotifications,
-      )
-    }
-    if (notices.exactAlarmsOff) {
-      NoticeCard(
-        icon = Res.drawable.ic_alarm_off,
-        title = stringResource(Res.string.home_notice_alarms_title),
-        body = stringResource(Res.string.home_notice_alarms_body),
-        actionLabel = stringResource(Res.string.home_notice_alarms_action),
-        onAction = onAllowExactAlarms,
+        icon = notice.icon,
+        text = {
+          NoticeText(
+            title = notice.title,
+            body = notice.body,
+            modifier = if (index == 0) notices.firstItemModifier else Modifier,
+          )
+        },
+        actionLabel = stringResource(notice.actionLabel),
+        colors = notice.colors,
+        onAction = notice.onAction,
       )
     }
   }
 }
 
+@Composable
+private fun NoticeText(
+  title: StringResource,
+  body: String,
+  modifier: Modifier = Modifier,
+) {
+  Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
+    Text(
+      text = stringResource(title),
+      style = MaterialTheme.typography.titleSmall,
+    )
+    Spacer(modifier = Modifier.height(TabsTheme.spacing.hairline))
+    Text(
+      text = body,
+      style = MaterialTheme.typography.bodyMedium,
+    )
+  }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun NoticeCard(
+private fun NoticeCard(
   icon: DrawableResource,
-  title: String,
-  body: String,
+  text: @Composable () -> Unit,
   actionLabel: String,
+  colors: NoticeColors,
   onAction: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -91,8 +101,8 @@ internal fun NoticeCard(
   Surface(
     modifier = modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.largeIncreased,
-    color = MaterialTheme.colorScheme.tertiaryContainer,
-    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+    color = colors.container,
+    contentColor = colors.content,
   ) {
     Column(
       modifier = Modifier
@@ -109,19 +119,10 @@ internal fun NoticeCard(
           modifier = Modifier
             .padding(top = spacing.hairline)
             .size(sizes.noticeIcon),
+          tint = colors.icon,
         )
         Spacer(modifier = Modifier.width(spacing.medium))
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-          )
-          Spacer(modifier = Modifier.height(spacing.hairline))
-          Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium,
-          )
-        }
+        Box(modifier = Modifier.weight(1f)) { text() }
       }
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -130,7 +131,7 @@ internal fun NoticeCard(
         TextButton(onClick = onAction) {
           Text(
             text = actionLabel,
-            color = MaterialTheme.colorScheme.onTertiaryContainer,
+            color = colors.action,
           )
         }
       }

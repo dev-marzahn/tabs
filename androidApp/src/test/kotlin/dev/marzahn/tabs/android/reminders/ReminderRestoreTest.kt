@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.android.reminders
 
 import dev.marzahn.tabs.android.reminders.ReminderCoordinatorTest.TestHarness
+import dev.marzahn.tabs.logic.backup.PassedDoses
 import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.reminders.tryReschedule
 import kotlinx.coroutines.CompletableDeferred
@@ -43,6 +44,38 @@ class ReminderRestoreTest {
 
     fireAlarmAt("2026-12-15T08:17:00Z")
     assertEquals(1, notifier.shown.size)
+  }
+
+  @Test
+  fun aDosePassedBeforeADeviceRestoreSetTheRemindersNeverHasOneAndALaterOneHas() = withDoseAtEight {
+    addDailyMedication("Sampline", "5 mg", LocalTime(9, 0), "1")
+    clock.current = Instant.parse("2026-12-15T08:05:00Z")
+    alarmGateway.isRefusing = true
+    assertFalse(coordinator.resetAfter(PassedDoses.NeverRemindedOf) {})
+    clock.current = Instant.parse("2026-12-15T08:30:00Z")
+    alarmGateway.isRefusing = false
+
+    coordinator.reschedule()
+    coordinator.onBootCompleted()
+
+    assertEquals(emptySet(), notifier.showing())
+    assertEquals(Instant.parse("2026-12-15T09:00:00Z"), nextAlarm())
+
+    clock.current = Instant.parse("2026-12-15T09:10:00Z")
+    coordinator.onBootCompleted()
+    assertEquals(setOf(nineAm), notifier.showing())
+  }
+
+  @Test
+  fun aRestartAfterABackupFilesRestoreStillRemindsOnceOfADoseDueToday() = withDoseAtEight {
+    clock.current = Instant.parse("2026-12-15T08:05:00Z")
+    coordinator.resetAfter {}
+    coordinator.onAction(shownNow(eightAm), ReminderAction.Dismiss)
+    notifier.shown.clear()
+
+    coordinator.onBootCompleted()
+
+    assertEquals(eightAm, notifier.shown.single().group.dueAt)
   }
 
   @Test

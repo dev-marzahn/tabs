@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.marzahn.tabs.logic.backup.DeviceRestoreNotice
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
@@ -27,6 +28,7 @@ import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
 import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
 import dev.marzahn.tabs.ui.test.NoStockDao
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -101,6 +103,7 @@ internal class HomeTestHarness(
   fun createViewModel(
     permissions: ReminderPermissions = FakeReminderPermissions(grantedState()),
     reminderScheduler: ReminderScheduler = FakeReminderScheduler(),
+    deviceRestoreNotice: DeviceRestoreNotice = FakeDeviceRestoreNotice(),
   ): HomeViewModel {
     val factory = viewModelFactory {
       initializer {
@@ -117,6 +120,7 @@ internal class HomeTestHarness(
           timeZoneProvider = TimeZoneProvider { timeZone },
           reminderPermissions = permissions,
           reminderScheduler = reminderScheduler,
+          deviceRestoreNotice = deviceRestoreNotice,
         )
       }
     }
@@ -172,6 +176,18 @@ internal class HomeTestHarness(
     exactAlarmsRequired = false,
     exactAlarmsGranted = true,
   )
+}
+
+internal class FakeDeviceRestoreNotice(
+  backedUpAt: Instant? = null,
+  private val closeFailure: Exception? = null,
+) : DeviceRestoreNotice {
+  override val backedUpAt = MutableStateFlow(backedUpAt)
+
+  override suspend fun close() {
+    backedUpAt.value = null
+    closeFailure?.let { throw it }
+  }
 }
 
 internal class FakeReminderPermissions(

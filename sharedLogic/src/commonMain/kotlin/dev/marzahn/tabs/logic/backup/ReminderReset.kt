@@ -9,8 +9,13 @@ import kotlinx.coroutines.flow.map
 interface ReminderReset {
   val restoreWithUnsetReminders: StateFlow<Int?>
 
-  suspend fun resetAfter(replaceData: suspend (restoreId: Int) -> Unit): Boolean
+  suspend fun resetAfter(
+    passedDoses: PassedDoses = PassedDoses.RemindedOfOnce,
+    replaceData: suspend (restoreId: Int) -> Unit,
+  ): Boolean
 }
+
+enum class PassedDoses { RemindedOfOnce, NeverRemindedOf }
 
 enum class DataInTabs { Restored, FromBeforeTheRestore }
 
