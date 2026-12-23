@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Tabs" parent="@android:style/Theme.Material.NoActionBar" />
+    <style name="Theme.Tabs" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#BDC2FF</item>
+        <item name="android:colorBackgroundFloating">#2A2A2D</item>
+    </style>
 </resources>
