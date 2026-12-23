@@ -75,3 +75,4 @@ dependencyResolutionManagement {
 include(":sharedLogic")
 include(":sharedUI")
 include(":androidApp")
+include(":smoke-test")

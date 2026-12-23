@@ -2,6 +2,7 @@ import com.android.build.api.variant.HostTestBuilder
 
 plugins {
   id("conventions.android-app")
+  id("conventions.android-smoke")
   alias(conventions.plugins.kotlin.compose)
   id("tabs.serialization")
   id("tabs.checks")
