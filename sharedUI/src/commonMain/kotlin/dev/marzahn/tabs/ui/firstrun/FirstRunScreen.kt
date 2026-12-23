@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -20,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,6 +39,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.marzahn.tabs.ui.common.FirstLineIcon
+import dev.marzahn.tabs.ui.common.HeroBadge
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.first_run_alarms_body
 import dev.marzahn.tabs.ui.resources.first_run_alarms_title
@@ -57,7 +57,6 @@ import dev.marzahn.tabs.ui.resources.ic_notifications_active
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -189,15 +188,6 @@ private fun WelcomePageBody() {
   }
 }
 
-private data class PermissionPageSpec(
-  val shape: Shape,
-  val containerColor: Color,
-  val contentColor: Color,
-  val icon: DrawableResource,
-  val title: StringResource,
-  val body: StringResource,
-)
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun NotificationsPageBody(page: FirstRunPageState.Notifications) {
@@ -278,29 +268,14 @@ private fun PermissionPageBody(
   }
 }
 
-@Composable
-private fun HeroBadge(
-  shape: Shape,
-  containerColor: Color,
-  contentColor: Color,
-  icon: DrawableResource,
-) {
-  val sizes = TabsTheme.sizes
-  Box(
-    modifier = Modifier
-      .size(sizes.heroBadge)
-      .clip(shape)
-      .background(containerColor),
-    contentAlignment = Alignment.Center,
-  ) {
-    Icon(
-      painter = painterResource(icon),
-      contentDescription = null,
-      modifier = Modifier.size(sizes.heroIcon),
-      tint = contentColor,
-    )
-  }
-}
+private data class PermissionPageSpec(
+  val shape: Shape,
+  val containerColor: Color,
+  val contentColor: Color,
+  val icon: DrawableResource,
+  val title: StringResource,
+  val body: StringResource,
+)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -310,7 +285,6 @@ private fun DeniedNoticeCard(
   body: String,
 ) {
   val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
   Surface(
     shape = MaterialTheme.shapes.largeIncreased,
     color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -321,13 +295,7 @@ private fun DeniedNoticeCard(
       modifier = Modifier.padding(spacing.screenMargin),
       horizontalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
-      Icon(
-        painter = painterResource(icon),
-        contentDescription = null,
-        modifier = Modifier
-          .padding(top = spacing.hairline)
-          .size(sizes.noticeIcon),
-      )
+      FirstLineIcon(icon, TabsTheme.sizes.noticeIcon)
       Column(verticalArrangement = Arrangement.spacedBy(spacing.extraSmall)) {
         Text(
           text = title,

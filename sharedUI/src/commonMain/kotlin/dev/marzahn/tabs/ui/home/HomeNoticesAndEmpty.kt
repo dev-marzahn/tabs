@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import dev.marzahn.tabs.ui.common.CenteredMessage
+import dev.marzahn.tabs.ui.common.FirstLineIcon
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_all_archived_body
 import dev.marzahn.tabs.ui.resources.home_all_archived_title
@@ -103,13 +104,7 @@ internal fun NoticeCard(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top,
       ) {
-        Icon(
-          painter = painterResource(icon),
-          contentDescription = null,
-          modifier = Modifier
-            .padding(top = spacing.hairline)
-            .size(sizes.noticeIcon),
-        )
+        FirstLineIcon(icon, sizes.noticeIcon)
         Spacer(modifier = Modifier.width(spacing.medium))
         Column(modifier = Modifier.weight(1f)) {
           Text(

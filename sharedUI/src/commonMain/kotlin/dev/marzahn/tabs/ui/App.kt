@@ -11,6 +11,7 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import dev.marzahn.tabs.ui.lock.BehindAppLock
 import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.navigation.TabsRoute
@@ -42,10 +43,12 @@ fun App(
         ),
         entryProvider = koinEntryProvider(),
       )
-      NavDisplay(
-        entries = entries,
-        onBack = navigator::pop,
-      )
+      BehindAppLock(backStack) {
+        NavDisplay(
+          entries = entries,
+          onBack = navigator::pop,
+        )
+      }
     }
   }
 }

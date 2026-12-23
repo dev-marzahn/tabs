@@ -23,7 +23,8 @@ import org.junit.Assert.assertEquals
 
 internal const val APP_UPDATE_TIMEOUT_MILLIS = 15_000L
 
-internal fun text(resource: StringResource): String = runBlocking { getString(resource) }
+internal fun text(resource: StringResource, vararg words: Any): String =
+  runBlocking { getString(resource, *words) }
 
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeTestRule.awaitNode(matcher: SemanticsMatcher): SemanticsNodeInteraction {

@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 interface AppLock {
   val isOn: StateFlow<Boolean>
   val isLocked: StateFlow<Boolean>
+  val isAskDue: StateFlow<Boolean>
   val unlockMeans: StateFlow<UnlockMeans>
   val isBiometricPossible: StateFlow<Boolean>
   val isTurnedOffNoticeDue: StateFlow<Boolean>

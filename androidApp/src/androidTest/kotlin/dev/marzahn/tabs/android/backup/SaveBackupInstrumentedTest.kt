@@ -20,15 +20,22 @@ import dev.marzahn.tabs.android.APP_UPDATE_TIMEOUT_MILLIS
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.awaitNode
 import dev.marzahn.tabs.android.click
+import dev.marzahn.tabs.android.lock.FakeOwnerPrompt
 import dev.marzahn.tabs.android.reminders.ReminderIntents
 import dev.marzahn.tabs.android.text
 import dev.marzahn.tabs.logic.backup.BackupFiles
 import dev.marzahn.tabs.logic.backup.BackupOpenResult
+import dev.marzahn.tabs.logic.lock.AppLockStorage
+import dev.marzahn.tabs.logic.lock.BiometricAppLock
+import dev.marzahn.tabs.logic.lock.KeptAppLock
+import dev.marzahn.tabs.logic.lock.OwnerPrompt
+import dev.marzahn.tabs.logic.lock.PromptAnswer
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.ui.backup.BackupSave
 import dev.marzahn.tabs.ui.backup.BackupSaveRecords
+import dev.marzahn.tabs.ui.backup.BackupSaver
 import dev.marzahn.tabs.ui.backup.FileLeft
 import dev.marzahn.tabs.ui.backup.SaveRemains
 import dev.marzahn.tabs.ui.backup.UnfinishedSave
@@ -41,9 +48,11 @@ import dev.marzahn.tabs.ui.resources.backup_not_saved_notice
 import dev.marzahn.tabs.ui.resources.backup_not_saved_title
 import dev.marzahn.tabs.ui.resources.backup_password
 import dev.marzahn.tabs.ui.resources.backup_repeated_password
+import dev.marzahn.tabs.ui.resources.backup_saved
 import dev.marzahn.tabs.ui.resources.backup_saved_with_password
 import dev.marzahn.tabs.ui.resources.dose_answer_go_to_today
 import dev.marzahn.tabs.ui.resources.home_action_settings
+import dev.marzahn.tabs.ui.resources.lock_title
 import dev.marzahn.tabs.ui.resources.settings_save_backup
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
@@ -56,6 +65,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
+import org.koin.dsl.module
 import java.io.File
 
 @OptIn(ExperimentalTestApi::class)
@@ -122,6 +132,30 @@ class SaveBackupInstrumentedTest {
 
     val opened = runBlocking { koin.get<BackupFiles>().open({ longerFile.inputStream() }, PASSWORD) }
     assertEquals(1, (opened as BackupOpenResult.Opened).backup.use { it.medicationCount })
+  }
+
+  @Test
+  fun aBackupSavedWhileTabsIsLockedIsToldAfterUnlocking() {
+    val owner = FakeOwnerPrompt()
+    koin.loadModules(listOf(module { single<OwnerPrompt> { owner } }))
+    runBlocking { koin.get<AppLockStorage>().keep(KeptAppLock.On) }
+    owner.answer(PromptAnswer.Confirmed)
+    val saved = hasText(text(Res.string.backup_saved))
+
+    ActivityScenario.launch(MainActivity::class.java).use {
+      openSaveForm()
+      compose.click(hasText(text(Res.string.backup_no_password)))
+      whileFilePickerAnswersWith(File(context.cacheDir, "locked.tabsbackup")) {
+        compose.click(hasText(text(Res.string.backup_choose_place)))
+        koin.get<BiometricAppLock>().lock()
+        compose.awaitNode(hasText(text(Res.string.lock_title)))
+        compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) { koin.get<BackupSaver>().save.value is BackupSave.Saved }
+      }
+      compose.onNode(saved).assertDoesNotExist()
+
+      owner.answer(PromptAnswer.Confirmed)
+      compose.awaitNode(saved)
+    }
   }
 
   @Test

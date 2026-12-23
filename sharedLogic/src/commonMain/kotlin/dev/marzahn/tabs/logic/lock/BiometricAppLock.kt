@@ -27,18 +27,22 @@ class BiometricAppLock(
 
   override val isOn = state.isOn
   override val isLocked = state.isLocked
+  override val isAskDue = state.isAskDue
   override val unlockMeans = means.asStateFlow()
   override val isBiometricPossible = biometricPossible.asStateFlow()
   override val isTurnedOffNoticeDue = state.isTurnedOffNoticeDue
 
-  override suspend fun unlock(title: String): UnlockEnding = onePromptAtATime.withLock {
-    when {
-      !isLocked.value -> Confirmed
-      readMeans() == UnlockMeans.NoScreenLock -> {
-        state.changeEvenIfNotKept(KeptAppLock.TurnedItselfOff)
-        UnlockEnding.LockTurnedItselfOff
+  override suspend fun unlock(title: String): UnlockEnding {
+    state.askStarted()
+    return onePromptAtATime.withLock {
+      when {
+        !isLocked.value -> Confirmed
+        readMeans() == UnlockMeans.NoScreenLock -> {
+          state.changeEvenIfNotKept(KeptAppLock.TurnedItselfOff)
+          UnlockEnding.LockTurnedItselfOff
+        }
+        else -> confirmOwner(title)
       }
-      else -> confirmOwner(title)
     }
   }
 
@@ -68,9 +72,12 @@ class BiometricAppLock(
 
   fun cameOnScreen() {
     readMeans()
-    val timeAway = awaySince?.elapsedNow()
+    val timeAway = awaySince?.elapsedNow() ?: return
     awaySince = null
-    if (timeAway != null && timeAway >= timeAwayBeforeLocking) lock()
+    when {
+      timeAway >= timeAwayBeforeLocking -> state.lock()
+      isLocked.value -> lock()
+    }
   }
 
   fun wentOffScreen() {
@@ -78,7 +85,10 @@ class BiometricAppLock(
     awaySince = timeSource.markNow()
   }
 
-  fun lock() = state.lock()
+  fun lock() {
+    val isAskingToUnlock = isLocked.value && onePromptAtATime.isLocked
+    if (!isAskingToUnlock) state.lock()
+  }
 
   private fun readMeans(): UnlockMeans {
     biometricPossible.value = owner.isBiometricPossible()
