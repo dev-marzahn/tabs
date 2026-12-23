@@ -26,7 +26,10 @@ import dev.marzahn.tabs.logic.backup.RestoreResult
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.repository.MedicationRepository
+import dev.marzahn.tabs.ui.backup.RestoredBackupNotices
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
+import dev.marzahn.tabs.ui.navigation.Home
+import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_close
 import dev.marzahn.tabs.ui.resources.backup_restore_confirm
@@ -34,12 +37,14 @@ import dev.marzahn.tabs.ui.resources.backup_restore_confirm_title
 import dev.marzahn.tabs.ui.resources.dose_answer_back
 import dev.marzahn.tabs.ui.resources.dose_answer_empty_title
 import dev.marzahn.tabs.ui.resources.home_action_settings
+import dev.marzahn.tabs.ui.resources.home_backup_restored
 import dev.marzahn.tabs.ui.resources.home_nothing_restored
 import dev.marzahn.tabs.ui.resources.settings_restore_backup
 import dev.marzahn.tabs.ui.resources.settings_save_backup
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
+import org.jetbrains.compose.resources.getPluralString
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -118,19 +123,23 @@ class RestoreBackupInstrumentedTest {
 
   @Test
   fun aReminderTappedAfterARestoreOpensItsDosesOverTodayWhereTheNextSaveIsStored() {
-    ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val intentMatchingAReminderTap = Intent(context, MainActivity::class.java)
+    ActivityScenario.launch<MainActivity>(intentMatchingAReminderTap).use { scenario ->
       compose.click(hasContentDescription(text(Res.string.home_action_settings)))
       compose.awaitNode(hasText(text(Res.string.settings_save_backup)))
       scenario.moveToState(Lifecycle.State.CREATED)
       assertEquals(RestoreResult.Restored, restore(openedFile()))
+      koin.get<RestoredBackupNotices>().post(medicationCount = 1, remindersAreSet = true)
+      runFramesUntilTodayReplacesTheOldScreens()
 
-      val context = ApplicationProvider.getApplicationContext<Context>()
       ReminderIntents.openDoseAnswerPendingIntent(context, LocalDateTime(2026, 12, 15, 9, 0)).send()
       compose.awaitNode(hasText(text(Res.string.dose_answer_empty_title)))
       saveSamplex()
 
       compose.click(hasContentDescription(text(Res.string.dose_answer_back)))
       compose.awaitNode(hasContentDescription(text(Res.string.home_action_settings)))
+      compose.awaitNode(hasText(runBlocking { getPluralString(Res.plurals.home_backup_restored, 1, 1) }))
     }
     assertEquals(listOf("Examplin", "Samplex"), runBlocking { medicationsInTabs().map { it.name } })
   }
@@ -158,6 +167,11 @@ class RestoreBackupInstrumentedTest {
   }
 
   private fun restore(backup: OpenedBackup): RestoreResult = runBlocking { koin.get<BackupFiles>().restore(backup) }
+
+  private fun runFramesUntilTodayReplacesTheOldScreens() {
+    val navigator = koin.get<TabsNavigator>()
+    compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) { navigator.currentRoute == Home }
+  }
 
   private fun saveSamplex() = runBlocking {
     medicationRepository.add(

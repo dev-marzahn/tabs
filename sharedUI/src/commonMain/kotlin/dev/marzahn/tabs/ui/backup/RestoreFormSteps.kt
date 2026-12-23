@@ -74,19 +74,20 @@ private fun SecondaryText(text: StringResource, style: TextStyle, textAlign: Tex
 
 @Composable
 private fun RestoreStepTitle(title: StringResource, textAlign: TextAlign = TextAlign.Start) {
-  Text(stringResource(title), focusedHeading(), textAlign = textAlign, style = MaterialTheme.typography.headlineSmall)
+  val style = MaterialTheme.typography.headlineSmall
+  Text(stringResource(title), Modifier.focusedHeading(), textAlign = textAlign, style = style)
 }
 
 @Composable
-private fun focusedHeading(): Modifier {
+private fun Modifier.focusedHeading(): Modifier {
   val focus = remember { FocusRequester() }
   SideEffect(focus) { focus.requestFocus() }
-  return Modifier.focusRequester(focus).focusable().semantics { heading() }
+  return focusRequester(focus).focusable().semantics { heading() }
 }
 
 @Composable
 internal fun MedicationsUnreadableStep(innerPadding: PaddingValues) {
-  FormScrollColumn(innerPadding) { Text(stringResource(Res.string.settings_error), focusedHeading()) }
+  FormScrollColumn(innerPadding) { Text(stringResource(Res.string.settings_error), Modifier.focusedHeading()) }
 }
 
 @Composable
