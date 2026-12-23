@@ -8,9 +8,7 @@ import dev.marzahn.tabs.android.runShellCommand
 import dev.marzahn.tabs.logic.lock.AppLock
 import dev.marzahn.tabs.logic.lock.AppLockStorage
 import dev.marzahn.tabs.logic.lock.KeptAppLock
-import dev.marzahn.tabs.logic.lock.OwnerPrompt
 import dev.marzahn.tabs.logic.lock.PromptAnswer
-import dev.marzahn.tabs.logic.lock.TurnOnWords
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -23,14 +21,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
-import org.koin.dsl.module
 
 @RunWith(AndroidJUnit4::class)
 class AppLockInstrumentedTest {
   private val owner = FakeOwnerPrompt()
-  private val koin = GlobalContext.get().apply {
-    loadModules(listOf(module { single<OwnerPrompt> { owner } }))
-  }
+  private val koin = GlobalContext.get().apply { loadModules(listOf(askingThrough(owner))) }
   private val lock = koin.get<AppLock>()
 
   @After
@@ -42,7 +37,7 @@ class AppLockInstrumentedTest {
   @Test
   fun turningThePhoneWhileTabsAsksDoesNotLockIt() {
     ActivityScenario.launch(MainActivity::class.java).use { activity ->
-      turnLockOn()
+      lock.turnOnAs(owner)
       runBlocking {
         val ending = async(start = CoroutineStart.UNDISPATCHED) { lock.turnOff("Title") }
         activity.recreate()
@@ -57,7 +52,7 @@ class AppLockInstrumentedTest {
   @Test
   fun leavingForAMomentKeepsTabsOpenAndTheScreenGoingOffLocksIt() {
     ActivityScenario.launch(MainActivity::class.java).use { activity ->
-      turnLockOn()
+      lock.turnOnAs(owner)
 
       activity.moveToState(Lifecycle.State.CREATED)
       activity.moveToState(Lifecycle.State.RESUMED)
@@ -76,11 +71,6 @@ class AppLockInstrumentedTest {
       assertTrue(runBlocking { storage.keep(kept) })
       assertEquals(kept, storage.read())
     }
-  }
-
-  private fun turnLockOn() = runBlocking {
-    owner.answer(PromptAnswer.Confirmed)
-    assertEquals(PromptAnswer.Confirmed, lock.turnOn(TurnOnWords("Title", text = "Text", cancel = "Cancel")))
   }
 
   private companion object {

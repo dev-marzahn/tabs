@@ -11,8 +11,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import dev.marzahn.tabs.android.backup.SystemFilePicker
 import dev.marzahn.tabs.android.lock.ScreenWatch
 import dev.marzahn.tabs.android.lock.SystemOwnerPrompt
+import dev.marzahn.tabs.android.lock.hideFromRecentAppsAndScreenshotsWhile
 import dev.marzahn.tabs.android.permissions.NotificationPermissionRelay
 import dev.marzahn.tabs.android.reminders.ReminderIntents
+import dev.marzahn.tabs.logic.lock.AppLock
 import dev.marzahn.tabs.ui.App
 import dev.marzahn.tabs.ui.backup.BackupSaver
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
@@ -25,6 +27,7 @@ class MainActivity : ComponentActivity() {
   private val filePicker: SystemFilePicker by inject()
   private val backupSaver: BackupSaver by inject()
   private val navigator: TabsNavigator by inject()
+  private val appLock: AppLock by inject()
   private val screenWatch: ScreenWatch by inject()
   private val ownerPrompt: SystemOwnerPrompt by inject()
 
@@ -43,6 +46,7 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    hideFromRecentAppsAndScreenshotsWhile(appLock.isOn)
     lifecycle.addObserver(screenWatch)
     ownerPrompt.bindTo(this)
     notificationRelay.bindTo(lifecycle, launchNotificationPermission)
