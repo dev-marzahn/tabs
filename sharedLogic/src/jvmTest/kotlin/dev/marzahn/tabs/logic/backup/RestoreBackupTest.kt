@@ -117,7 +117,7 @@ class RestoreBackupTest {
       val old = database.everyTable()
       val connectionSettings = database.connectionSettings()
       val opened = open(file).opened()
-      driver.beforeCommit = { throw SQLiteException("Error code: 13, message: database or disk is full") }
+      driver.beforeCommit = ::failAsWithFullStorage
 
       assertEquals(RestoreResult.NothingRestored, backups.restore(opened))
       assertEquals(old, database.everyTable())
@@ -183,7 +183,7 @@ class RestoreBackupTest {
 
 private const val ONLY_HERE = "Fakeprin"
 
-private suspend fun BackupHarness.recordOnlyInThisInstall() {
+internal suspend fun BackupHarness.recordOnlyInThisInstall() {
   val medication = logic.medications.add(Medication(name = ONLY_HERE, form = MedicationForm.Tablet, unit = "tablet"))
   logic.stocks.setCount(medication.id, quantity("5"))
 }
@@ -213,7 +213,16 @@ private suspend fun TabsDatabase.rowsOf(query: String): List<List<String?>> =
     }
   }
 
-private class CommitWatchingDriver(private val driver: SQLiteDriver = BundledSQLiteDriver()) : SQLiteDriver {
+internal fun withWatchedCommits(
+  directory: File,
+  driver: CommitWatchingDriver,
+  block: suspend BackupHarness.() -> Unit,
+) = withBackupHarness(databaseBuilderAt(File(directory, "tabs.db").path).setDriver(driver).build(), block)
+
+internal fun failAsWithFullStorage(): Nothing =
+  throw SQLiteException("Error code: 13, message: database or disk is full")
+
+internal class CommitWatchingDriver(private val driver: SQLiteDriver = BundledSQLiteDriver()) : SQLiteDriver {
   var beforeCommit: () -> Unit = {}
 
   override fun open(fileName: String): SQLiteConnection {

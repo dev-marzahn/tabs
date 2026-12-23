@@ -322,7 +322,7 @@ class MissedDoseAndIntakeInstrumentedTest {
     )
     private val medications =
       MedicationRepository(db.medicationDao(), db.stockDao(), versioning, db.intakeDao(), tx, scheduler, clock)
-    private val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
+    private val intakes = IntakeRepository(tx, db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
     private val unscheduled =
       UnscheduledIntakeRepository(db.intakeDao(), db.medicationDao(), tx, clock, timeZoneProvider)
     private val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)

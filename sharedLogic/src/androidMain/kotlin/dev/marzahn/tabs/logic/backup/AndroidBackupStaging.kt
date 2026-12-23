@@ -9,3 +9,5 @@ fun createBackupStaging(context: Context): BackupStaging =
   BackupStaging(File(context.noBackupFilesDir, "backup-files")) { path ->
     Room.databaseBuilder<TabsDatabase>(context.applicationContext, path)
   }
+
+fun createRestoreFailures(context: Context): FileRestoreFailures = FileRestoreFailures(context.noBackupFilesDir)

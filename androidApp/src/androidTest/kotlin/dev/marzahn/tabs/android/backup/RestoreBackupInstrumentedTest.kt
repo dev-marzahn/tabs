@@ -16,6 +16,7 @@ import dev.marzahn.tabs.android.awaitNode
 import dev.marzahn.tabs.android.click
 import dev.marzahn.tabs.android.text
 import dev.marzahn.tabs.logic.backup.BackupFiles
+import dev.marzahn.tabs.logic.database.ScreenWrites
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.repository.MedicationRepository
@@ -64,6 +65,7 @@ class RestoreBackupInstrumentedTest {
   @After
   fun deleteWhatWasRestored() {
     file.delete()
+    koin.get<ScreenWrites>().onlyRestoredDataIsOnScreen()
     runBlocking { medicationsInTabs().forEach { medicationRepository.delete(it.id) } }
   }
 

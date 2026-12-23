@@ -10,6 +10,7 @@ import dev.marzahn.tabs.android.grantNotifications
 import dev.marzahn.tabs.logic.backup.BackupFiles
 import dev.marzahn.tabs.logic.backup.BackupOpenResult
 import dev.marzahn.tabs.logic.backup.RestoreResult
+import dev.marzahn.tabs.logic.database.ScreenWrites
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
@@ -29,6 +30,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -69,6 +71,9 @@ class RestoreInstrumentedTest {
     grantNotifications(context)
     grantExactAlarms(context)
   }
+
+  @After
+  fun leaveNoScreenWithReplacedData() = koin.get<ScreenWrites>().onlyRestoredDataIsOnScreen()
 
   @Test
   fun aRestoreBringsTheSavedMedicationsBackClearsTheShadeAndSetsTheNextAlarm() = runBlocking {

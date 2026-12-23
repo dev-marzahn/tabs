@@ -274,6 +274,7 @@ class ReminderLifecycleAlarmInstrumentedTest {
       timeZoneProvider,
     )
     intakeRepository = IntakeRepository(
+      tx,
       database.intakeDao(),
       database.scheduleDao(),
       coordinator,

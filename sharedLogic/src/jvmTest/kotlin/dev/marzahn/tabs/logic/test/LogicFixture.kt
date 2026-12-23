@@ -1,7 +1,9 @@
 package dev.marzahn.tabs.logic.test
 
 import dev.marzahn.tabs.logic.database.RoomTransactionRunner
+import dev.marzahn.tabs.logic.database.ScreenWrites
 import dev.marzahn.tabs.logic.database.TabsDatabase
+import dev.marzahn.tabs.logic.database.TransactionRunner
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.History
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
@@ -23,7 +25,8 @@ internal class LogicFixture(db: TabsDatabase, now: Instant) {
     private set
   val scheduleDao = db.scheduleDao()
   private val timeZoneProvider = TimeZoneProvider { TimeZone.UTC }
-  private val transactions = RoomTransactionRunner(db)
+  val screenWrites = ScreenWrites(RoomTransactionRunner(db))
+  private val transactions: TransactionRunner = screenWrites
   private val versioning = ScheduleVersioning(scheduleDao)
   val medications =
     MedicationRepository(db.medicationDao(), db.stockDao(), versioning, db.intakeDao(), transactions, scheduler, clock)
@@ -48,7 +51,7 @@ internal class LogicFixture(db: TabsDatabase, now: Instant) {
     clock,
     timeZoneProvider,
   )
-  val intakes = IntakeRepository(db.intakeDao(), scheduleDao, scheduler, clock, timeZoneProvider)
+  val intakes = IntakeRepository(transactions, db.intakeDao(), scheduleDao, scheduler, clock, timeZoneProvider)
   val unscheduled =
     UnscheduledIntakeRepository(db.intakeDao(), db.medicationDao(), transactions, clock, timeZoneProvider)
   val stocks = StockRepository(db.medicationDao(), db.stockDao(), transactions, clock)

@@ -69,6 +69,7 @@ internal class FakeReminderReset : ReminderReset {
 internal class BackupHarness(val database: TabsDatabase = createInMemoryTabsDatabase()) {
   val temporaryDirectory: File = Files.createTempDirectory("tabs-backup-test").toFile()
   val reminders = FakeReminderReset()
+  val failures = failuresAfterAStart()
   private val stagingDirectory = File(temporaryDirectory, "staging")
   val logic = LogicFixture(database, savedAt)
   val staging = stagingWith(::databaseBuilderAt)
@@ -80,7 +81,10 @@ internal class BackupHarness(val database: TabsDatabase = createInMemoryTabsData
   fun stagingWith(databaseBuilder: (path: String) -> RoomDatabase.Builder<TabsDatabase>) =
     BackupStaging(stagingDirectory, databaseBuilder)
 
-  fun backupsWith(staging: BackupStaging) = StagedBackupFiles(database, logic.clock, staging, reminders)
+  fun backupsWith(staging: BackupStaging, failures: FileRestoreFailures = this.failures) =
+    StagedBackupFiles(database, logic.clock, staging, reminders, logic.screenWrites, failures)
+
+  fun failuresAfterAStart() = FileRestoreFailures(temporaryDirectory)
 
   suspend fun save(password: String? = null): ByteArray =
     ByteArrayOutputStream().also { backups.create(password) { it } }.toByteArray()

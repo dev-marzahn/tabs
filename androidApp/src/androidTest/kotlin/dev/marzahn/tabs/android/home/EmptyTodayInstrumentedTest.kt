@@ -174,7 +174,7 @@ class EmptyTodayInstrumentedTest {
     )
     val medications =
       MedicationRepository(EmptyMedicationDao, NoStockDao, versioning, EmptyIntakeDao, tx, scheduler, clock)
-    val intakes = IntakeRepository(EmptyIntakeDao, EmptyScheduleDao, scheduler, clock, timeZoneProvider)
+    val intakes = IntakeRepository(tx, EmptyIntakeDao, EmptyScheduleDao, scheduler, clock, timeZoneProvider)
     val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
     val permissions = object : ReminderPermissions {
       override fun currentState(): ReminderPermissionState = ReminderPermissionState(

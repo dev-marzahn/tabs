@@ -64,7 +64,7 @@ internal fun runHomeTest(
   val versioning = ScheduleVersioning(scheduleDao)
   val schedules = ScheduleRepository(scheduleDao, versioning, medicationDao, tx, scheduler, clock, timeZoneProvider)
   val medications = MedicationRepository(medicationDao, NoStockDao, versioning, intakeDao, tx, scheduler, clock)
-  val intakes = IntakeRepository(intakeDao, scheduleDao, scheduler, clock, timeZoneProvider)
+  val intakes = IntakeRepository(tx, intakeDao, scheduleDao, scheduler, clock, timeZoneProvider)
   val viewModelStore = ViewModelStore()
   try {
     HomeTestHarness(

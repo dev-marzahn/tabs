@@ -77,17 +77,9 @@ class ScheduleRepository(
   ): Schedule {
     val medication = medicationDao.requireMedication(medicationId)
     requireSchedulable(medication)
-    val payload = scheduleVersioning.buildPayload(
-      medicationId = medicationId,
-      times = times,
-      dayPattern = dayPattern,
-      startDate = startDate,
-      endDate = endDate,
-      effectiveFrom = clock.now(),
-    )
-    val saved = scheduleVersioning.insert(payload)
-    reminderScheduler.reschedule()
-    return saved
+    val payload =
+      scheduleVersioning.buildPayload(medicationId, times, dayPattern, startDate, endDate, effectiveFrom = clock.now())
+    return transactionRunner.runThenReschedule(reminderScheduler) { scheduleVersioning.insert(payload) }
   }
 
   suspend fun edit(
@@ -111,17 +103,17 @@ class ScheduleRepository(
       endDate = endDate,
       today = today,
     )
-    val saved = scheduleVersioning.replaceActive(
-      existing = existing,
-      times = times,
-      dayPattern = dayPattern,
-      startDate = startDate,
-      endDate = endDate,
-      patternAnchorDate = patternAnchorDate,
-      now = now,
-    )
-    reminderScheduler.reschedule()
-    return saved
+    return transactionRunner.runThenReschedule(reminderScheduler) {
+      scheduleVersioning.replaceActive(
+        existing = existing,
+        times = times,
+        dayPattern = dayPattern,
+        startDate = startDate,
+        endDate = endDate,
+        patternAnchorDate = patternAnchorDate,
+        now = now,
+      )
+    }
   }
 
   suspend fun getById(id: Long): Schedule? = scheduleDao.getById(id)?.toDomain()
