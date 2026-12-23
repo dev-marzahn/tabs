@@ -87,6 +87,7 @@ class RestoredRemindersTest {
   fun aBackupIsOnlyToldAsRestoredOnceARetrySetsItsReminders() = runTest(dispatcher) {
     val reminders = restoredReminders()
     reminders.postABackupBeforeTheyAreKnownNotSet(phone)
+    runCurrent()
     assertIs<RestoredRemindersNotice.NotSet>(reminders.notice.value)
 
     assertFalse(reminders.tryAgain())
