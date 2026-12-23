@@ -117,7 +117,11 @@ private class SharedPreferencesReminderStateStorage(
       .putString(KEY_ACTIVE_REMINDERS, rawReminders)
       .commit()
 
-  override fun commitEarlierWrites(): Boolean = prefs.edit().commit()
+  override fun commitEarlierWrites(): Boolean {
+    var isSaved = false
+    prefs.edit { isSaved = commit() }
+    return isSaved
+  }
 
   private companion object {
     const val PREFS_NAME = "tabs_reminders"

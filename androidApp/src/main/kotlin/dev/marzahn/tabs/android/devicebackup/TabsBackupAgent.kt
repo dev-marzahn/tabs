@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.util.Log
+import androidx.annotation.RequiresApi
 import dev.marzahn.tabs.android.di.androidAppModule
 import dev.marzahn.tabs.logic.backup.DeviceBackup
 import dev.marzahn.tabs.logic.backup.RestoreResult
@@ -72,6 +73,7 @@ class TabsBackupAgent : BackupAgent() {
 private fun FullBackupDataOutput.mayLeaveThePhone(): Boolean =
   Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && mayLeaveThePhone(transportFlags)
 
+@RequiresApi(Build.VERSION_CODES.P)
 internal fun mayLeaveThePhone(transportFlags: Int): Boolean {
   val safeWays = BackupAgent.FLAG_CLIENT_SIDE_ENCRYPTION_ENABLED or BackupAgent.FLAG_DEVICE_TO_DEVICE_TRANSFER
   return transportFlags and safeWays != 0
