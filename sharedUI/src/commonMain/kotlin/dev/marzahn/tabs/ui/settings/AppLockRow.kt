@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.ui.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Shape
 import dev.marzahn.tabs.logic.lock.TurnOnWords
 import dev.marzahn.tabs.ui.common.SwitchRow
 import dev.marzahn.tabs.ui.resources.Res
@@ -15,6 +16,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun AppLockRow(
   setting: AppLockSetting,
+  shape: Shape,
   onTurnOn: (TurnOnWords) -> Unit,
   onTurnOff: (promptTitle: String) -> Unit,
 ) {
@@ -29,6 +31,7 @@ internal fun AppLockRow(
     subtitle = stringResource(setting.line),
     icon = Res.drawable.ic_addmed_lock,
     checked = setting.isOn,
+    shape = shape,
     enabled = setting.canBeChanged,
     onCheckedChange = { turnOn -> if (turnOn) onTurnOn(turnOnWords) else onTurnOff(turnOffTitle) },
   )
