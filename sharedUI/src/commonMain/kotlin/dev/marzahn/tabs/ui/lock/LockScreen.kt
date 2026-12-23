@@ -37,20 +37,23 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.HeroBadge
-import dev.marzahn.tabs.ui.common.rememberScreenReader
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.ic_addmed_lock
 import dev.marzahn.tabs.ui.resources.lock_prompt_title
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-internal fun LockScreen(backStack: List<NavKey>, viewModel: LockViewModel = koinViewModel()) {
+internal fun LockScreen(
+  backStack: List<NavKey>,
+  focusAfterLanding: FocusAfterLanding,
+  viewModel: LockViewModel = koinViewModel(),
+) {
   val message by viewModel.message.collectAsStateWithLifecycle()
   val promptTitle = stringResource(Res.string.lock_prompt_title)
-  val screenReader = rememberScreenReader()
   val buttonFocus = remember { FocusRequester() }
   val lifecycle = LocalLifecycleOwner.current.lifecycle
 
@@ -59,11 +62,11 @@ internal fun LockScreen(backStack: List<NavKey>, viewModel: LockViewModel = koin
       viewModel.askWhenDue(snapshotFlow { backStack.toList() }, promptTitle)
     }
   }
-  LaunchedEffect(lifecycle, viewModel, screenReader, buttonFocus) {
+  LaunchedEffect(lifecycle, viewModel, focusAfterLanding, buttonFocus) {
     lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-      viewModel.closedPrompts.collect { closed ->
-        screenReader.announce("${getString(closed.title)}. ${getString(closed.text)}")
-        buttonFocus.requestFocus()
+      viewModel.closedPrompts.collectLatest { closed ->
+        val whatHappened = "${getString(closed.title)}. ${getString(closed.text)}"
+        focusAfterLanding.moveThenSay(whatHappened) { buttonFocus.requestFocus() }
       }
     }
   }
@@ -80,7 +83,7 @@ internal fun LockScreen(backStack: List<NavKey>, viewModel: LockViewModel = koin
         onPress = { viewModel.askAgain(promptTitle) },
         modifier = Modifier
           .focusRequester(buttonFocus)
-          .focusProperties { if (screenReader.isExploringByTouch) canFocus = true },
+          .focusProperties { if (focusAfterLanding.isReaderExploring) canFocus = !focusAfterLanding.isLanding },
       )
     },
   ) { innerPadding -> LockExplanation(message, Modifier.padding(innerPadding)) }
