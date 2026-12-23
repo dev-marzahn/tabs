@@ -33,7 +33,7 @@ Android builds run `:sharedLogic:generateCatalogue` to produce `sharedLogic/buil
 - For a download, set `TRUD_API_KEY` in the build environment. The account needs a subscription to NHSBSA dm+d (item 24). The build fetches the latest archive and verifies its SHA-256. A [failed fetch](#failed-dmd-fetches) stops the build. Keep the key off the command line and disable HTTP tracing.
 - With neither input, you get made-up data from `sharedLogic/src/catalogueFixture`. JVM search tests use this fixture regardless of your Android build inputs.
 
-CI builds canary, nightly and stable APKs [with a TRUD key](#ci-and-publication), so they hold real dm+d data. To see what a build holds, find the line that starts with `Catalogue:` in its Gradle log. It gives the number of entries, the file size and the dm+d release, or `fixture.zip` for made-up data. A local build prints this line only when it generates the Catalogue, not when the task is `UP-TO-DATE`. To print it again, run `./gradlew :sharedLogic:generateCatalogue --rerun` with the same `-PdmdZip` or `TRUD_API_KEY` input, if you used one.
+For the APKs that CI publishes, see [what happens without a TRUD key](#ci-and-publication). To see what a build holds, find the line that starts with `Catalogue:` in its Gradle log. It gives the number of entries, the file size and the dm+d release, or `fixture.zip` for made-up data. A local build prints this line only when it generates the Catalogue, not when the task is `UP-TO-DATE`. To print it again, run `./gradlew :sharedLogic:generateCatalogue --rerun` with the same `-PdmdZip` or `TRUD_API_KEY` input, if you used one.
 
 The generator joins the weekly XML by identifier and writes the name, optional strength, form and distinct pack sizes with units. Android and JVM share the resource reader in `sharedLogic/src/jvmSharedMain`. Resolve the Catalogue off the UI thread: the first Koin resolution reads the file and prepares the search strings. Koin keeps one instance.
 
@@ -124,6 +124,31 @@ When you change the Reminder code:
 - Give a Reminder with names `VISIBILITY_PRIVATE` and a public version without them, as `AndroidReminderNotifier` does. A phone set to hide sensitive notifications then shows the public version on its lock screen, even if Tabs has stopped.
 - Keep the names choice, which `FileReminderNames` stores, out of backup files and Android's [device backup](#device-backup), so that names start off on a new phone.
 - Keep networking libraries and the `INTERNET` permission out of the app. Apart from what a Reminder shows, let records leave the phone only in backup files the user saves and in Android's [device backup](#device-backup).
+
+### App lock
+
+While the [app lock](GLOSSARY.md#locks) has locked Tabs, its screen may show nothing the user entered, not even for a moment.
+
+- Show every screen, dialog, sheet and menu from inside the content of `BehindAppLock` in `App.kt`. While Tabs is locked, that content isn't composed, so an open dialog goes away with its screen. Anything you show from outside it stays in front of the lock.
+- Keep whether a dialog is open, and what the user typed in it, in a ViewModel or with `retain`, so that both are back after unlocking. `remember` loses them when Tabs locks. `rememberSaveable` also brings them back after Android stopped Tabs, when an amount typed for one Dose could show up on another.
+- Keep `FLAG_SECURE` set on the activity's window for as long as the app lock is on, locked or not. `MainActivity` does this with `hideFromRecentAppsAndScreenshotsWhile`. The flag keeps Tabs out of screenshots and empties its card in the recent-apps view, but not [while that view shows Tabs running](README.md#app-lock).
+- Give a new activity everything `MainActivity` has for the app lock: the `hideFromRecentAppsAndScreenshotsWhile` call, the `ScreenWatch` observer, which locks Tabs, and `SystemOwnerPrompt.bindTo`, without which Tabs can't ask for a fingerprint or face on that activity. Put its content behind `BehindAppLock` too.
+- A dialog, sheet or menu has its own window, which takes the flag from the activity when it opens. Don't override that with another `SecureFlagPolicy`. One that is already open when the app lock turns on or off keeps what it had until it closes.
+- Let Reminders fire and their actions work while Tabs is locked. A tap that opens Tabs goes through the lock.
+- Accept the phone's screen lock wherever Tabs asks, except when the user turns the app lock on. That way a broken sensor can't shut anyone out.
+
+The app lock uses two Android permissions, `USE_BIOMETRIC` and, for Android 8, `USE_FINGERPRINT`. Android grants both without asking the user. They come from the manifest of `androidx.biometric`, so `androidApp`'s own manifest doesn't list them.
+
+To try the app lock on an emulator with a fingerprint sensor:
+
+1. Set a PIN with `adb shell locksettings set-pin 1234`.
+2. In the emulator's settings, open the fingerprint page under security and start adding a fingerprint. When Android asks for the sensor, run `adb emu finger touch 1` and `adb emu finger remove` in turn until the fingerprint is added.
+3. In Tabs, turn on **App lock** in Settings and touch the sensor again with `adb emu finger touch 1`, then `adb emu finger remove`.
+4. Leave Tabs for a minute and come back, or stop it with `adb shell am force-stop dev.marzahn.tabs.debug` and open it again. Tabs asks for the fingerprint.
+5. To try a finger that Android doesn't know, run `adb emu finger touch 2` and `adb emu finger remove` in turn, five times. Android then asks for the PIN.
+6. To see the app lock turn itself off, remove the PIN with `adb shell locksettings clear --old 1234`, then stop Tabs and open it again.
+
+Turn the app lock off before you take screenshots. In a device test, load `FakeOwnerPrompt` into Koin as the `OwnerPrompt` before Tabs opens, as `AppLockSettingInstrumentedTest` does, to answer without a finger.
 
 ## Build and checks
 

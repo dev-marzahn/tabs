@@ -62,6 +62,16 @@ _Avoid_: Extra dose, ad-hoc dose
 For one Medication over a period, Taken ÷ (Taken + Skipped + Missed). Only scheduled Doses count. Due and Upcoming Doses do not count.
 _Avoid_: Compliance, score
 
+## Locks
+
+**App lock**:
+The setting that makes Tabs ask for a fingerprint or face, or the phone's screen lock, [before it shows anything the user entered](README.md#app-lock). While it keeps Tabs closed, Tabs is locked.
+_Avoid_: Biometric lock, passcode, screen lock
+
+**Screen lock**:
+The phone's own PIN, pattern or password. The app also calls it the phone's PIN, pattern or password.
+_Avoid_: Lock screen (what the phone shows while it is locked), app lock
+
 ## Backups
 
 **Backup file**:

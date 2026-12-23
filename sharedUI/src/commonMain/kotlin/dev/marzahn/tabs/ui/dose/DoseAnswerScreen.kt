@@ -52,6 +52,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DoseRef
 import dev.marzahn.tabs.ui.common.CenteredMessage
+import dev.marzahn.tabs.ui.common.ScreenTitle
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatFullDate
 import dev.marzahn.tabs.ui.common.segmentedItemShape
@@ -272,10 +273,9 @@ private fun DoseAnswerTopBar(
     }
     Spacer(modifier = Modifier.width(spacing.extraSmall))
     Column {
-      Text(
+      ScreenTitle(
         text = stringResource(Res.string.dose_answer_title, dueTimeText),
         style = MaterialTheme.typography.titleLarge.tabularFigures(),
-        color = MaterialTheme.colorScheme.onSurface,
       )
       Text(
         text = dueDateText,

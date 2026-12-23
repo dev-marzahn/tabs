@@ -27,6 +27,7 @@ import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatLongDate
 import dev.marzahn.tabs.ui.common.fullWeekdayRes
+import dev.marzahn.tabs.ui.common.rememberScreenReader
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_restore_confirm_title
@@ -98,7 +99,7 @@ internal fun RestorePasswordStep(
   onOpen: () -> Unit,
 ) {
   val focus = remember { FocusRequester() }
-  val announce = rememberScreenReaderAnnouncer()
+  val screenReader = rememberScreenReader()
   val errorText = when (step.error) {
     RestorePasswordError.Missing -> stringResource(Res.string.backup_restore_password_missing)
     RestorePasswordError.Wrong -> stringResource(Res.string.backup_restore_password_wrong)
@@ -121,7 +122,7 @@ internal fun RestorePasswordStep(
   SideEffect(step.refusals) {
     if (errorText != null) {
       focus.requestFocus()
-      announce(errorText)
+      screenReader.announce(errorText)
     }
   }
 }

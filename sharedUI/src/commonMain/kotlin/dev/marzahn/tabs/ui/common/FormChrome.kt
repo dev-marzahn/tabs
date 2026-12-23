@@ -50,12 +50,7 @@ internal fun FormTopBar(
   navigationEnabled: Boolean = true,
 ) {
   TopAppBar(
-    title = {
-      Text(
-        text = title,
-        style = MaterialTheme.typography.titleLarge,
-      )
-    },
+    title = { ScreenTitle(title) },
     navigationIcon = {
       IconButton(onClick = onNavigate, enabled = navigationEnabled) {
         Icon(
@@ -73,11 +68,11 @@ internal fun FormTopBar(
 }
 
 @Composable
-internal fun FormSaveBar(
+internal fun BottomActionBar(
   label: String,
   enabled: Boolean,
   isWorking: Boolean,
-  onSave: () -> Unit,
+  onPress: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val spacing = TabsTheme.spacing
@@ -98,7 +93,7 @@ internal fun FormSaveBar(
       contentAlignment = Alignment.Center,
     ) {
       Button(
-        onClick = onSave,
+        onClick = onPress,
         enabled = enabled,
         shape = CircleShape,
         modifier = Modifier

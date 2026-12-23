@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import dev.marzahn.tabs.ui.common.rememberScreenReader
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_password_hidden
 import dev.marzahn.tabs.ui.resources.backup_password_shown
@@ -83,14 +84,14 @@ private fun VisibilityButton(
   enabled: Boolean,
   onToggle: () -> Unit,
 ) {
-  val announce = rememberScreenReaderAnnouncer()
+  val screenReader = rememberScreenReader()
   val toggledText = stringResource(if (isShown) Res.string.backup_password_hidden else Res.string.backup_password_shown)
   val icon = if (isShown) Res.drawable.ic_backup_visibility_off else Res.drawable.ic_backup_visibility
   IconButton(
     enabled = enabled,
     onClick = {
       onToggle()
-      announce(toggledText)
+      screenReader.announce(toggledText)
     },
   ) {
     Icon(painterResource(icon), contentDescription = stringResource(if (isShown) labels.hide else labels.show))

@@ -13,7 +13,7 @@ import kotlin.time.TimeSource
 val appLockModule = module {
   single<TimeSource> { TimeSinceBoot }
   single<AppLockStorage> {
-    PreferencesAppLockStorage(androidContext().getSharedPreferences("tabs_app_lock", Context.MODE_PRIVATE))
+    PreferencesAppLockStorage(androidContext().getSharedPreferences(APP_LOCK_PREFERENCES, Context.MODE_PRIVATE))
   }
   single { SystemOwnerPrompt(androidContext()) } bind OwnerPrompt::class
   single { BiometricAppLock(get(), get(), get()) } bind AppLock::class

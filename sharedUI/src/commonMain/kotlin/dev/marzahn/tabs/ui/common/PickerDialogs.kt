@@ -6,16 +6,19 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.TimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.retain.retain
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.intl.Locale
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -34,20 +37,12 @@ internal fun TabsTimePickerDialog(
   onDismiss: () -> Unit,
   onConfirm: (LocalTime) -> Unit,
   errorText: String? = null,
+  titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
 ) {
-  val pickerState = rememberTimePickerState(
-    initialHour = initialTime.hour,
-    initialMinute = initialTime.minute,
-    is24Hour = is24Hour,
-  )
+  val pickerState = retain { TimePickerState(initialTime.hour, initialTime.minute, is24Hour) }
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = {
-      Text(
-        text = title,
-        style = MaterialTheme.typography.titleLarge,
-      )
-    },
+    title = { Text(text = title, style = titleStyle) },
     text = {
       Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -64,15 +59,9 @@ internal fun TabsTimePickerDialog(
       }
     },
     confirmButton = {
-      TextButton(onClick = { onConfirm(LocalTime(pickerState.hour, pickerState.minute)) }) {
-        Text(text = confirmLabel)
-      }
+      DialogButton(confirmLabel) { onConfirm(LocalTime(pickerState.hour, pickerState.minute)) }
     },
-    dismissButton = {
-      TextButton(onClick = onDismiss) {
-        Text(text = cancelLabel)
-      }
-    },
+    dismissButton = { DialogButton(cancelLabel, onDismiss) },
   )
 }
 
@@ -112,32 +101,31 @@ internal fun TabsDatePickerDialog(
   } else {
     DatePickerDefaults.AllDates
   }
-  val pickerState = rememberDatePickerState(
-    initialSelectedDateMillis = initialDate.toEpochDays() * MILLIS_PER_DAY,
-    yearRange = yearRange,
-    selectableDates = selectableDates,
-  )
+  val locale = Locale.current.platformLocale
+  val pickerState = retain(locale, minDate, maxDate) {
+    DatePickerState(
+      locale = locale,
+      initialSelectedDateMillis = initialDate.toEpochDays() * MILLIS_PER_DAY,
+      yearRange = yearRange,
+      selectableDates = selectableDates,
+    )
+  }
 
   DatePickerDialog(
     onDismissRequest = onDismiss,
     confirmButton = {
-      TextButton(
-        onClick = {
-          val selectedMillis = pickerState.selectedDateMillis
-          if (selectedMillis != null) {
-            onConfirm(LocalDate.fromEpochDays(selectedMillis / MILLIS_PER_DAY))
-          }
-        },
-      ) {
-        Text(text = confirmLabel)
+      DialogButton(confirmLabel) {
+        val selectedMillis = pickerState.selectedDateMillis
+        if (selectedMillis != null) {
+          onConfirm(LocalDate.fromEpochDays(selectedMillis / MILLIS_PER_DAY))
+        }
       }
     },
-    dismissButton = {
-      TextButton(onClick = onDismiss) {
-        Text(text = cancelLabel)
-      }
-    },
+    dismissButton = { DialogButton(cancelLabel, onDismiss) },
   ) {
     DatePicker(state = pickerState)
   }
 }
+
+@Composable
+private fun DialogButton(label: String, onClick: () -> Unit) = TextButton(onClick) { Text(label) }
