@@ -81,7 +81,7 @@ class PasswordFieldTest {
     showField(copiedText = " sample x12 ")
 
     onNode(hasSetTextAction()).performClick().performSemanticsAction(SemanticsActions.PasteText)
-    waitForIdle()
+    waitUntil("the pasted text is in the field", timeoutMillis = 10_000) { password.isNotEmpty() }
 
     assertEquals(" sample x12 ", password)
   }
