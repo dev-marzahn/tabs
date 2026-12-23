@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.ui.common.displayLabel
@@ -45,9 +44,6 @@ internal fun ScheduleLayout(
 ) {
   val spacing = TabsTheme.spacing
   val sizes = TabsTheme.sizes
-  if (notices.isRestoredClosed) {
-    ShowTopBeforeNextLayout(listState)
-  }
   LazyColumn(
     state = listState,
     modifier = modifier,
@@ -95,14 +91,6 @@ internal fun ScheduleLayout(
         is24Hour = is24Hour,
       )
     }
-  }
-}
-
-@Composable
-private fun ShowTopBeforeNextLayout(listState: LazyListState) {
-  DisposableEffect(listState) {
-    listState.requestScrollToItem(0)
-    onDispose {}
   }
 }
 

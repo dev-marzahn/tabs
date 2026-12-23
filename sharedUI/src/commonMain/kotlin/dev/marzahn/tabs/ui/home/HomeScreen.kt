@@ -22,7 +22,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.derivedStateOf
@@ -158,7 +160,15 @@ internal fun HomeScreenContent(
   modifier: Modifier = Modifier,
 ) {
   val listState = rememberLazyListState()
-  val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+  val topBarState = rememberTopAppBarState()
+  val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
+  val requestTop = remember(listState, topBarState) {
+    {
+      listState.requestScrollToItem(0)
+      topBarState.heightOffset = 0f
+      topBarState.contentOffset = 0f
+    }
+  }
   val snackbarHostState = remember { SnackbarHostState() }
   val isFabExpanded by remember(listState) {
     derivedStateOf {
@@ -194,6 +204,7 @@ internal fun HomeScreenContent(
   ) { innerPadding ->
     HomeScaffoldBody(
       uiState = uiState,
+      requestTop = requestTop,
       listState = listState,
       is24Hour = is24Hour,
       intakeNavigation = intakeNavigation,
@@ -278,6 +289,7 @@ private fun AddMedicationFab(
 @Composable
 private fun HomeScaffoldBody(
   uiState: HomeUiState,
+  requestTop: () -> Unit,
   listState: LazyListState,
   is24Hour: Boolean,
   intakeNavigation: IntakeNavigation,
@@ -298,8 +310,12 @@ private fun HomeScaffoldBody(
           .widthIn(max = maxWidth),
       )
       is HomeUiState.Content -> {
+        val notices = todayNotices(uiState.notices, is24Hour, noticeActions.onCloseRestored)
+        if (notices.isRestoredClosed) {
+          ShowTopBeforeNextLayout(requestTop)
+        }
         HomeLoadedContent(
-          notices = todayNotices(uiState.notices, is24Hour, noticeActions.onCloseRestored),
+          notices = notices,
           state = uiState,
           listState = listState,
           is24Hour = is24Hour,
@@ -326,6 +342,14 @@ private fun HomeScaffoldBody(
         }
       }
     }
+  }
+}
+
+@Composable
+private fun ShowTopBeforeNextLayout(requestTop: () -> Unit) {
+  DisposableEffect(requestTop) {
+    requestTop()
+    onDispose {}
   }
 }
 
@@ -390,9 +414,10 @@ private fun EmptyLayout(
   val spacing = TabsTheme.spacing
   val sizes = TabsTheme.sizes
   if (notices.shown.anyVisible) {
+    val scrollState = key(notices.isRestoredClosed) { rememberScrollState() }
     Column(
       modifier = modifier
-        .verticalScroll(rememberScrollState())
+        .verticalScroll(scrollState)
         .padding(horizontal = spacing.screenMargin),
     ) {
       Spacer(modifier = Modifier.height(spacing.large))

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.room.Room
@@ -35,6 +37,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.assertStatusDirectlyBelowAmount
+import dev.marzahn.tabs.android.awaitNode
 import dev.marzahn.tabs.logic.backup.DeviceRestoreNotice
 import dev.marzahn.tabs.logic.database.RoomTransactionRunner
 import dev.marzahn.tabs.logic.database.TabsDatabase
@@ -72,6 +75,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -193,8 +197,9 @@ class MissedDoseAndIntakeInstrumentedTest {
   @Test
   fun theNextItemCanBeFocusedAFrameBeforeItIsSoThatTalkBackHearsOfTheMove() {
     showTodayWithEachItemBelowTheRestoreNotice { nextItem, _ ->
+      val close = compose.awaitNode(hasText("Close"))
       compose.mainClock.autoAdvance = false
-      compose.onNodeWithText("Close").performClick()
+      close.performClick()
       compose.waitUntil(UI_STATE_TIMEOUT_MS) {
         compose.mainClock.advanceTimeByFrame()
         compose.onAllNodesWithText("Restored from Android's backup").fetchSemanticsNodes().isEmpty()
@@ -204,18 +209,47 @@ class MissedDoseAndIntakeInstrumentedTest {
     }
   }
 
-  @OptIn(ExperimentalTestApi::class)
   @Test
-  fun closingTheRestoreNoticeAfterScrollingToItsEndFocusesAndShowsTheNextItem() {
-    showTodayWithEachItemBelowTheRestoreNotice(FontScale.Double) { nextItem, _ ->
-      val list = compose.onNode(hasScrollToNodeAction())
-      val close = compose.onNodeWithText("Close")
-      val distanceToClose = close.fetchSemanticsNode().positionInRoot.y - list.fetchSemanticsNode().positionInRoot.y
-      list.performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, distanceToClose) }
-      close.performClick()
-      compose.waitUntilExactlyOneExists(isFocused() and nextItem, UI_STATE_TIMEOUT_MS)
-      compose.onNode(isFocused() and nextItem).assertIsDisplayed()
+  fun closingTheRestoreNoticeAfterScrollingShowsTheNextItemBelowTheExpandedHeader() {
+    listOf(FontScale.Default, FontScale.Double).forEach { fontScale ->
+      showTodayWithEachItemBelowTheRestoreNotice(fontScale) { nextItem, _ ->
+        assertClosingAfterScrollingShowsBelowTheExpandedHeader(nextItem)
+      }
     }
+  }
+
+  @Test
+  fun withEveryMedicationArchivedClosingTheRestoreNoticeAfterScrollingPutsTheNextNoticeInItsPlace() {
+    fixture.archiveEveryMedication()
+    val viewModel = fixture.homeViewModel(FixedPermissions(areGranted = false), restoredNotice())
+    showToday(FontScale.Double, viewModel) {
+      val restoredTitleTop = topOfText("Restored from Android's backup")
+      assertClosingAfterScrollingShowsBelowTheExpandedHeader(hasText("Notifications are off"))
+      assertEquals(restoredTitleTop, topOfText("Notifications are off"))
+    }
+  }
+
+  @OptIn(ExperimentalTestApi::class)
+  private fun assertClosingAfterScrollingShowsBelowTheExpandedHeader(nextItem: SemanticsMatcher) {
+    val expandedHeaderBottom = headerBottom()
+    scrollToTheEndOfTheRestoreNotice()
+    assertTrue("The header collapses while Today scrolls", headerBottom() < expandedHeaderBottom)
+    compose.onNodeWithText("Close").performClick()
+    compose.waitUntilExactlyOneExists(isFocused() and nextItem, UI_STATE_TIMEOUT_MS)
+    compose.onNode(isFocused() and nextItem).assertIsDisplayed()
+    assertEquals(expandedHeaderBottom, headerBottom())
+  }
+
+  private fun topOfText(text: String): Dp =
+    compose.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot().top
+
+  private fun headerBottom(): Dp = compose.onNode(hasScrollAction()).getUnclippedBoundsInRoot().top
+
+  private fun scrollToTheEndOfTheRestoreNotice() {
+    val today = compose.onNode(hasScrollAction())
+    val close = compose.onNodeWithText("Close")
+    val distanceToClose = close.fetchSemanticsNode().positionInRoot.y - today.fetchSemanticsNode().positionInRoot.y
+    today.performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, distanceToClose) }
   }
 
   private fun showTodayWithEachItemBelowTheRestoreNotice(
@@ -418,6 +452,10 @@ class MissedDoseAndIntakeInstrumentedTest {
     fun skipTheDueDose() = runBlocking {
       val due = doses.dueAt(Instant.parse("2026-12-15T18:00:00Z"), utc).single()
       intakes.record(Intake.Skipped(medicationId = due.medication.id, dose = due.ref, skippedAt = clock.current))
+    }
+
+    fun archiveEveryMedication() = runBlocking {
+      medications.observeActive().first().forEach { medications.archive(it.id) }
     }
 
     fun homeViewModel(
