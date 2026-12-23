@@ -45,7 +45,9 @@ Android can bring your medications, their schedules and stock, and your history 
 - **From your Google account:** On the old phone, turn on backup in Android's settings and set a screen lock (PIN, pattern or password). Tabs lets Android send your data only if Android encrypts it end to end. Android decides when to back up, and sends nothing new while Tabs holds more than 25 MB. Tabs can't see whether a backup worked. The new phone needs the same Android version as the old one or a later one. When you set it up, sign in to the same Google account and choose the old phone's backup. Android may ask for the old phone's PIN, pattern or password. If you don't have it, your data can't be restored from this backup. If Android doesn't install Tabs during setup, install it yourself, and Android restores the data before you can open it.
 - **Straight from the old phone:** Copy the old phone to the new one while you set up the new one. This doesn't need a screen lock.
 
-Then open Tabs on the new phone and allow notifications and “Alarms & reminders” if it asks, so that your reminders can arrive on time.
+Then open Tabs on the new phone. It shows the welcome screen again, even if your data came along. Tap **Get started**, then allow notifications and “Alarms & reminders” if it asks, so that your reminders can arrive on time.
+
+If any medications came along, **Today** shows the notice **Restored from Android's backup**. It gives the date and time your data is from, which is when the backup or copy was made. The notice stays until you tap **Close**.
 
 These don't come back:
 
