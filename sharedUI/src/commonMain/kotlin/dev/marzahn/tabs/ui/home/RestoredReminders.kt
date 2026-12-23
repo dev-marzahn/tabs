@@ -4,6 +4,7 @@ import dev.marzahn.tabs.logic.backup.DataInTabs
 import dev.marzahn.tabs.logic.backup.RemindersAfterRestore
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import dev.marzahn.tabs.logic.reminders.tryReschedule
+import dev.marzahn.tabs.ui.backup.RestoredBackupNotices
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -15,16 +16,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retry
+import kotlinx.coroutines.flow.update
 import kotlin.time.Duration.Companion.seconds
 
 private val PauseAfterFailedRead = 5.seconds
 
-enum class RestoredRemindersNotice { NotSet, SetByRetry }
+sealed interface RestoredRemindersNotice {
+  data class NotSet(val data: DataInTabs, val onceSet: BackupRestored? = null) : RestoredRemindersNotice
+  data object SetByRetry : RestoredRemindersNotice
+  data class BackupRestored(val medicationCount: Int) : RestoredRemindersNotice
+}
 
 class RestoredReminders(
   afterRestore: RemindersAfterRestore,
   private val scheduler: ReminderScheduler,
-) {
+) : RestoredBackupNotices {
   private val scopeOutlivingToday = CoroutineScope(SupervisorJob() + Dispatchers.Main)
   private val _notice = MutableStateFlow<RestoredRemindersNotice?>(null)
   val notice: StateFlow<RestoredRemindersNotice?> = _notice.asStateFlow()
@@ -36,18 +42,20 @@ class RestoredReminders(
         failure is Exception
       }
       .onEach { data ->
-        if (data == DataInTabs.Restored) {
-          _notice.value = RestoredRemindersNotice.NotSet
-        } else {
-          dismiss(RestoredRemindersNotice.NotSet)
-        }
+        _notice.update { if (data == null) it.onceRemindersAreSet() else it.whileNotSetFor(data) }
       }
       .launchIn(scopeOutlivingToday)
   }
 
+  override fun post(medicationCount: Int, remindersAreSet: Boolean) {
+    val restored = RestoredRemindersNotice.BackupRestored(medicationCount)
+    _notice.value =
+      if (remindersAreSet) restored else RestoredRemindersNotice.NotSet(DataInTabs.Restored, onceSet = restored)
+  }
+
   suspend fun tryAgain(): Boolean = scopeOutlivingToday.async {
     scheduler.tryReschedule().also { areSet ->
-      if (areSet) _notice.value = RestoredRemindersNotice.SetByRetry
+      if (areSet) _notice.update { it.onceRemindersAreSet() ?: RestoredRemindersNotice.SetByRetry }
     }
   }.await()
 
@@ -55,3 +63,9 @@ class RestoredReminders(
     _notice.compareAndSet(answered, null)
   }
 }
+
+private fun RestoredRemindersNotice?.onceRemindersAreSet(): RestoredRemindersNotice? =
+  if (this is RestoredRemindersNotice.NotSet) onceSet else this
+
+private fun RestoredRemindersNotice?.whileNotSetFor(data: DataInTabs): RestoredRemindersNotice.NotSet =
+  if (this is RestoredRemindersNotice.NotSet && this.data == data) this else RestoredRemindersNotice.NotSet(data)

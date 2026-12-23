@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.ui.home
 
+import dev.marzahn.tabs.ui.backup.RestoredBackupNotices
 import dev.marzahn.tabs.ui.navigation.AddMedication
 import dev.marzahn.tabs.ui.navigation.EditIntake
 import dev.marzahn.tabs.ui.navigation.History
@@ -12,6 +13,7 @@ import org.koin.compose.koinInject
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
+import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.dsl.navigation3.navigation
 
@@ -37,7 +39,7 @@ val homeUiModule = module {
       deviceRestoreNotice = get(),
     )
   }
-  singleOf(::RestoredReminders)
+  singleOf(::RestoredReminders) bind RestoredBackupNotices::class
   navigation<Home> {
     val navigator = koinInject<TabsNavigator>()
     HomeScreen(

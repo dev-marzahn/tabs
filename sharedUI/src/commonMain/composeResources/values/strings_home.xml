@@ -14,7 +14,12 @@
     <string name="home_notice_restored_body">Your data is from %1$s %2$s, %3$s. Anything you recorded after that isn't here, and neither are changes to your medications, schedules and stock, so check them. Doses since then can show as due or missed even if you took them, and their reminders may not have come.</string>
     <string name="home_notice_restored_action">Close</string>
     <string name="home_restored_reminders_not_set">Backup restored, but Tabs couldn't set its reminders. Its doses still appear here.</string>
+    <string name="home_restore_cut_off_reminders_not_set">The restore was cut off, so nothing was restored. Tabs couldn't set its reminders, but its doses still appear here.</string>
     <string name="home_reminders_set">Reminders set.</string>
+    <plurals name="home_backup_restored">
+        <item quantity="one">Backup restored with %1$d medication.</item>
+        <item quantity="other">Backup restored with %1$d medications.</item>
+    </plurals>
     <string name="home_notice_notifications_title">Notifications are off</string>
     <string name="home_notice_notifications_body">Reminders can't show. Your doses still appear here.</string>
     <string name="home_notice_notifications_action">Turn on</string>

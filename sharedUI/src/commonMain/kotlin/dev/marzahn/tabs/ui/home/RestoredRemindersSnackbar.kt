@@ -6,13 +6,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import dev.marzahn.tabs.logic.backup.DataInTabs
 import dev.marzahn.tabs.ui.common.PassingSnackbarEffect
 import dev.marzahn.tabs.ui.common.ReminderSnackbarPrompt
 import dev.marzahn.tabs.ui.common.showReminderSnackbar
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.common_retry
+import dev.marzahn.tabs.ui.resources.home_backup_restored
 import dev.marzahn.tabs.ui.resources.home_reminders_set
+import dev.marzahn.tabs.ui.resources.home_restore_cut_off_reminders_not_set
 import dev.marzahn.tabs.ui.resources.home_restored_reminders_not_set
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -24,21 +28,40 @@ internal fun RestoredRemindersSnackbarEffect(
 ) {
   when (notice) {
     null -> Unit
-    RestoredRemindersNotice.NotSet -> RemindersNotSetEffect(
+    is RestoredRemindersNotice.NotSet -> RemindersNotSetEffect(
+      message = notSetMessage(notice.data),
       snackbarHostState = snackbarHostState,
       onRetry = onRetry,
-      onClose = { onDismiss(RestoredRemindersNotice.NotSet) },
+      onClose = { onDismiss(notice) },
     )
     RestoredRemindersNotice.SetByRetry -> PassingSnackbarEffect(
       message = stringResource(Res.string.home_reminders_set),
       snackbarHostState = snackbarHostState,
-      onAcknowledge = { onDismiss(RestoredRemindersNotice.SetByRetry) },
+      onAcknowledge = { onDismiss(notice) },
+    )
+    is RestoredRemindersNotice.BackupRestored -> PassingSnackbarEffect(
+      message = pluralStringResource(
+        Res.plurals.home_backup_restored,
+        notice.medicationCount,
+        notice.medicationCount,
+      ),
+      snackbarHostState = snackbarHostState,
+      onAcknowledge = { onDismiss(notice) },
     )
   }
 }
 
 @Composable
+private fun notSetMessage(data: DataInTabs): String = stringResource(
+  when (data) {
+    DataInTabs.Restored -> Res.string.home_restored_reminders_not_set
+    DataInTabs.FromBeforeTheRestore -> Res.string.home_restore_cut_off_reminders_not_set
+  },
+)
+
+@Composable
 private fun RemindersNotSetEffect(
+  message: String,
   snackbarHostState: SnackbarHostState,
   onRetry: suspend () -> Boolean,
   onClose: () -> Unit,
@@ -46,7 +69,7 @@ private fun RemindersNotSetEffect(
   val currentOnRetry by rememberUpdatedState(onRetry)
   val currentOnClose by rememberUpdatedState(onClose)
   val prompt = ReminderSnackbarPrompt.RetryableFailure(
-    message = stringResource(Res.string.home_restored_reminders_not_set),
+    message = message,
     retryLabel = stringResource(Res.string.common_retry),
   )
   LaunchedEffect(prompt) {
