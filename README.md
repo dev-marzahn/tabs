@@ -23,15 +23,33 @@ A reminder says how many medications are due and when. It doesn't name them unti
 
 With names on, these can read them:
 
-- Anyone who can see your lock screen.
+- Anyone who can see your phone's lock screen.
 - Anyone who can see a paired watch that shows your phone's notifications.
 - Apps with notification access.
 
 With names off, the watch and those apps still get the number due and the time.
 
+## App lock
+
+The app lock keeps someone who is holding your unlocked phone from reading what you take. To turn it on, tap the gear on **Today**, then **App lock** under **Privacy**, and confirm with your fingerprint or face. You need one set up in your phone's settings, and it must be one that Android lets apps use. Some phones have a face unlock that only unlocks the phone. Without one that apps can use, you can't turn the app lock on. On Android 8 and 9, only a fingerprint works.
+
+While the app lock is on, Tabs asks for your fingerprint or face:
+
+- Each time Tabs starts, also after your phone restarts.
+- When you come back after Tabs was off the screen for a minute or more.
+- When you turn the screen back on after it went off with Tabs open.
+
+If your fingerprint or face doesn't work, or you removed it from the phone, use the phone's PIN, pattern or password, both to open Tabs and to turn the app lock off. Anyone who knows your PIN, pattern or password, or has a fingerprint or face set up on your phone, can open Tabs.
+
+If you remove the PIN, pattern or password from your phone, Tabs has nothing left to ask for. The next time it would ask, it opens, turns the app lock off and tells you so.
+
+Reminders still arrive while Tabs is locked, and you can answer them from the notification without unlocking Tabs. If you tap the reminder itself, Tabs asks before it opens. The app lock doesn't hide [names in reminders](#names-in-reminders).
+
+While the app lock is on, screenshots don't show Tabs, and the recent-apps view shows an empty card for it.
+
 ## Backup files
 
-A backup file holds your medications, their schedules and stock, and your history. To save one, tap the gear on **Today**, then **Save a backup**. Choose **With a password** or **No password**, tap **Choose where to save** and pick a place. You need at least one medication in Tabs.
+A backup file holds your medications, their schedules and stock, and your history. It doesn't hold your choices under **Privacy**, and the [app lock](#app-lock) doesn't protect it. To save one, tap the gear on **Today**, then **Save a backup**. Choose **With a password** or **No password**, tap **Choose where to save** and pick a place. You need at least one medication in Tabs.
 
 - With a password, the file is encrypted. Use at least 8 characters and type it twice. Tabs doesn't keep the password and can't recover it. If you lose it, the file can't be opened.
 - Without a password, anyone who has the file can read it.
@@ -45,7 +63,7 @@ Android can bring your medications, their schedules and stock, and your history 
 - **From your Google account:** On the old phone, turn on backup in Android's settings and set a screen lock (PIN, pattern or password). Tabs lets Android send your data only if Android encrypts it end to end. Android decides when to back up, and sends nothing new while Tabs holds more than 25 MB. Tabs can't see whether a backup worked. The new phone needs the same Android version as the old one or a later one. When you set it up, sign in to the same Google account and choose the old phone's backup. Android may ask for the old phone's PIN, pattern or password. If you don't have it, your data can't be restored from this backup. If Android doesn't install Tabs during setup, install it yourself, and Android restores the data before you can open it.
 - **Straight from the old phone:** Copy the old phone to the new one while you set up the new one. This doesn't need a screen lock.
 
-Then open Tabs on the new phone and allow notifications and “Alarms & reminders” if it asks, so that your reminders can arrive on time.
+Then open Tabs on the new phone and allow notifications and “Alarms & reminders” if it asks, so that your reminders can arrive on time. If the [app lock](#app-lock) was on, it is on there too, unless the new phone has no PIN, pattern or password. Then it turns itself off when you open Tabs.
 
 These don't come back:
 
@@ -53,7 +71,7 @@ These don't come back:
 - Reminders that were showing or snoozed on the old phone. Tabs also doesn't remind you of doses whose time passed before it set your reminders on the new phone.
 - Your choice to show [names in reminders](#names-in-reminders). Names are off on the new phone. If you had them on, turn them on again there.
 
-If Android can't restore all of the data, or the new phone has an older version of Tabs than the backup, Tabs starts empty.
+If Android can't restore all of the data, or the new phone has an older version of Tabs than the backup, Tabs starts empty and with the app lock off.
 
 On Android 8, or if you use neither way, save a [backup file](#backup-files) to keep a copy of your data, and add your medications again on the new phone.
 
