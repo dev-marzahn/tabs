@@ -6,7 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -14,12 +16,15 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isNotFocused
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
@@ -177,16 +182,50 @@ class MissedDoseAndIntakeInstrumentedTest {
   @OptIn(ExperimentalTestApi::class)
   @Test
   fun closingTheRestoreNoticeMovesFocusToTheNextItem() {
-    mapOf(false to "Notifications are off", true to "8:00")
-      .forEach { (areGranted, nextItem) ->
-        val permissions = FixedPermissions(areGranted)
-        showToday(FontScale.Default, fixture.homeViewModel(permissions, restoredNotice())) { capture ->
-          capture("today-restored")
-          compose.onNodeWithText("Close").performClick()
-          compose.waitUntilExactlyOneExists(isFocused() and hasText(nextItem, substring = true), UI_STATE_TIMEOUT_MS)
-          compose.onNodeWithText("Restored from Android's backup").assertDoesNotExist()
-        }
+    showTodayWithEachItemBelowTheRestoreNotice { nextItem, capture ->
+      capture("today-restored")
+      compose.onNodeWithText("Close").performClick()
+      compose.waitUntilExactlyOneExists(isFocused() and nextItem, UI_STATE_TIMEOUT_MS)
+      compose.onNodeWithText("Restored from Android's backup").assertDoesNotExist()
+    }
+  }
+
+  @Test
+  fun theNextItemCanBeFocusedAFrameBeforeItIsSoThatTalkBackHearsOfTheMove() {
+    showTodayWithEachItemBelowTheRestoreNotice { nextItem, _ ->
+      compose.mainClock.autoAdvance = false
+      compose.onNodeWithText("Close").performClick()
+      compose.waitUntil(UI_STATE_TIMEOUT_MS) {
+        compose.mainClock.advanceTimeByFrame()
+        compose.onAllNodesWithText("Restored from Android's backup").fetchSemanticsNodes().isEmpty()
       }
+      compose.onNode(isNotFocused() and nextItem).assertExists()
+      compose.mainClock.autoAdvance = true
+    }
+  }
+
+  @OptIn(ExperimentalTestApi::class)
+  @Test
+  fun closingTheRestoreNoticeAfterScrollingToItsEndFocusesAndShowsTheNextItem() {
+    showTodayWithEachItemBelowTheRestoreNotice(FontScale.Double) { nextItem, _ ->
+      val list = compose.onNode(hasScrollToNodeAction())
+      val close = compose.onNodeWithText("Close")
+      val distanceToClose = close.fetchSemanticsNode().positionInRoot.y - list.fetchSemanticsNode().positionInRoot.y
+      list.performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, distanceToClose) }
+      close.performClick()
+      compose.waitUntilExactlyOneExists(isFocused() and nextItem, UI_STATE_TIMEOUT_MS)
+      compose.onNode(isFocused() and nextItem).assertIsDisplayed()
+    }
+  }
+
+  private fun showTodayWithEachItemBelowTheRestoreNotice(
+    fontScale: FontScale = FontScale.Default,
+    verify: (nextItem: SemanticsMatcher, capture: (String) -> Unit) -> Unit,
+  ) {
+    mapOf(false to "Notifications are off", true to "8:00").forEach { (areGranted, nextItem) ->
+      val viewModel = fixture.homeViewModel(FixedPermissions(areGranted), restoredNotice())
+      showToday(fontScale, viewModel) { capture -> verify(hasText(nextItem, substring = true), capture) }
+    }
   }
 
   private fun restoredNotice() = FakeDeviceRestoreNotice(backedUpAt = Instant.parse("2026-12-15T02:00:00Z"))
