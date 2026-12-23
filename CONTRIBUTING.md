@@ -60,7 +60,7 @@ Use Room with the bundled SQLite driver in `sharedLogic`.
 - For a new table, add its records to `RecordPageDao` and to the check in `DatabaseCopy.kt` that reads every record, so that Tabs refuses a backup file with an unreadable one.
 - You don't need restore code for a new table: `replaceEveryRow` in `DatabaseReplacement.kt` replaces the rows of every table it finds in the database. It skips names that start with `sqlite_` or `room_`, so don't use those. Add a record to `recordEveryKindOfRecord` in `BackupHarness.kt`, because `RestoreBackupTest` fails if a table is empty.
 - Don't regenerate the files in `sharedLogic/src/jvmTest/resources/backup/`. `EarlierBackupFilesTest` uses them to check that older backup files still open with every record.
-- Wrap multi-row writes in a single transaction so a crash cannot leave a partial update.
+- Run every write from a screen, even of one row, in the `TransactionRunner` that Koin injects. A crash then can't leave a partial update. Once a restore has replaced the data, this `TransactionRunner` (`ScreenWrites`) also refuses writes from screens that show the old data, so that they can't end up in the restored data. Only answers from Reminder actions use another one, because `ReminderCoordinator` [keeps them out itself](#reminders-and-restoring-a-backup).
 - Store each Amount as an exact value. Don't use floating point or calculate, suggest or change an Amount for the user.
 
 ### Device backup
@@ -70,7 +70,7 @@ Android's [device backup](GLOSSARY.md#backups) holds only what the rules in `and
 - `files/device-backup/`, where `TabsBackupAgent` writes every record as a backup file without a password. It deletes the file when the backup ends. `TabsApplication` deletes one left by a backup that was stopped.
 - The `tabs_app_lock` preferences, if that file exists.
 
-Everything else stays on the phone: the live database file, first run's preferences, the Reminder state, the record of the last device restore, and all of `noBackupFilesDir`, which holds the [choice to show names in Reminders](#privacy-and-logging), temporary backup copies and the record of an unfinished save.
+Everything else stays on the phone: the live database file, first run's preferences, the Reminder state, the record of the last device restore, and all of `noBackupFilesDir`, which holds the [choice to show names in Reminders](#privacy-and-logging), temporary backup copies and the records of an unfinished save and a failed restore.
 
 When you add something to store:
 
