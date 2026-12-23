@@ -40,6 +40,7 @@ import dev.marzahn.tabs.ui.common.FormTopBar
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.common.formatClockTime
+import dev.marzahn.tabs.ui.home.formatAmountParts
 import dev.marzahn.tabs.ui.home.formatAmountWithUnit
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.ic_addmed_delete
@@ -55,7 +56,8 @@ import dev.marzahn.tabs.ui.resources.intake_log_title
 import dev.marzahn.tabs.ui.resources.intake_picker_cancel
 import dev.marzahn.tabs.ui.resources.intake_picker_ok
 import dev.marzahn.tabs.ui.resources.intake_remove
-import dev.marzahn.tabs.ui.resources.intake_remove_body
+import dev.marzahn.tabs.ui.resources.intake_remove_body_more
+import dev.marzahn.tabs.ui.resources.intake_remove_body_one
 import dev.marzahn.tabs.ui.resources.intake_remove_cancel
 import dev.marzahn.tabs.ui.resources.intake_remove_confirm
 import dev.marzahn.tabs.ui.resources.intake_remove_title
@@ -274,12 +276,7 @@ private fun IntakeDialogs(
     IntakeDialog.Remove -> state.saved?.let { saved ->
       ConfirmDialog(
         title = stringResource(Res.string.intake_remove_title),
-        body = stringResource(
-          Res.string.intake_remove_body,
-          formatAmountWithUnit(saved.amount, saved.medication.unit),
-          saved.medication.name,
-          formatClockTime(saved.takenAt, is24Hour),
-        ),
+        body = removeIntakeQuestion(saved, is24Hour),
         confirmLabel = stringResource(Res.string.intake_remove_confirm),
         dismissLabel = stringResource(Res.string.intake_remove_cancel),
         onConfirm = actions.onConfirmRemove,
@@ -288,6 +285,17 @@ private fun IntakeDialogs(
     }
     null -> Unit
   }
+}
+
+@Composable
+internal fun removeIntakeQuestion(saved: SavedIntakeSummary, is24Hour: Boolean): String {
+  val amount = formatAmountParts(saved.amount, saved.medication.unit)
+  return stringResource(
+    if (amount.isPlural) Res.string.intake_remove_body_more else Res.string.intake_remove_body_one,
+    formatAmountWithUnit(amount),
+    saved.medication.name,
+    formatClockTime(saved.takenAt, is24Hour),
+  )
 }
 
 @Suppress("LongParameterList")

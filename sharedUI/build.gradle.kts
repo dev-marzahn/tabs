@@ -42,6 +42,10 @@ kotlin {
       implementation(conventions.kotlinx.coroutines.test)
       implementation(conventions.kotlinx.serialization.json)
     }
+    jvmTest.dependencies {
+      implementation(compose.desktop.currentOs)
+      implementation(conventions.compose.ui.test)
+    }
   }
 }
 

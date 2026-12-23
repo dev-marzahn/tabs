@@ -82,7 +82,11 @@ When you add something to store:
 
 ## Strings
 
-Put screen text in Compose resources under `sharedUI/src/commonMain/composeResources/values/`, split by screen (for example, `strings_home.xml`). Access it through `dev.marzahn.tabs.ui.resources.Res`. Use plurals and format placeholders so translators can change word order.
+Put screen text in Compose resources under `sharedUI/src/commonMain/composeResources/values/`, split by screen (for example, `strings_home.xml`). Access it through `dev.marzahn.tabs.ui.resources.Res`. Use format placeholders so translators can change word order. Use `plurals` for counts of whole things, such as medications.
+
+If the wording depends on an Amount, write two strings instead, like `intake_remove_body_one` and `intake_remove_body_more`. The `_one` string is for an Amount up to 1 and for any Amount in a measure such as ml. The `_more` string is for every other Amount. Choose between them with `isPlural` from `formatAmountParts` in `HomeFormatting.kt`.
+
+`plurals` doesn't work for Amounts, because it takes only whole numbers and an Amount can be a fraction. It also picks the text by the phone's language, but the app's text is English only. On a phone set to Japanese, which has no singular form, it would show “1 tablets”.
 
 Keep the launcher label and Android Reminder text in `androidApp/src/main/res/values/`.
 
@@ -158,7 +162,7 @@ Use the `conventions` catalog for shared dependencies and `gradle/libs.versions.
 | `./gradlew check` | The local check with the full unit test suite, including heavy tests. Like `fastCheck`, it skips Android Lint and device tests. |
 | `./gradlew lint` | Android Lint. An error fails the build. |
 
-Both `fastCheck` and `check` run the [copy-paste check](https://github.com/dev-marzahn/conventions/blob/101.0.0/docs/quality.md#copy-paste-check). If `cpdCheck` flags Kotlin code in your change, extract the shared code and call it from each site.
+Both `fastCheck` and `check` run the [copy-paste check](https://github.com/dev-marzahn/conventions/blob/101.0.1/docs/quality.md#copy-paste-check). If `cpdCheck` flags Kotlin code in your change, extract the shared code and call it from each site.
 
 Run `./gradlew cpdBaseline` only when adopting the check. It replaces each module's `config/cpd/baseline.txt` with all current matches, so don't use it to clear a failure. Review and commit the baselines with the conventions version bump.
 
