@@ -52,6 +52,8 @@ class ReminderCoordinator(
   override val exactAlarmsAllowed: Boolean
     get() = alarmGateway.exactAlarmsAllowed
 
+  override val lastRestoreId: Int get() = stateStore.readMark().restoreId
+
   override val restoreWithUnsetReminders: StateFlow<Int?>
     get() = reset.restoreWithUnsetReminders
 

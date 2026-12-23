@@ -9,6 +9,9 @@
     <string name="settings_save_backup">Save a backup</string>
     <string name="settings_save_backup_body">Everything in Tabs, in one file you keep</string>
     <string name="settings_nothing_to_save">Nothing to save yet. Add a medication first.</string>
+    <string name="settings_restore_backup">Restore a backup</string>
+    <string name="settings_restore_backup_body">Replaces what's in Tabs with a backup file</string>
+    <string name="settings_restore_backup_body_empty">Brings back your medications from a backup file</string>
     <string name="settings_android_backup_title">Android's own backup</string>
     <string name="settings_android_backup_conditions">Android backs up Tabs only if backup is turned on in the phone's settings, this phone has a screen lock and Tabs holds no more than 25 MB of data. Tabs can't see whether that backup worked. A backup file you save needs none of this.</string>
     <string name="settings_android_backup_unavailable">Android doesn't back up Tabs on this phone. To have a copy or to move to a new phone, save a backup file.</string>

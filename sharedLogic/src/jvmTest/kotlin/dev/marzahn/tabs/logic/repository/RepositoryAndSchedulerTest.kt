@@ -53,7 +53,7 @@ class RepositoryAndSchedulerTest {
       )
       val medications =
         MedicationRepository(db.medicationDao(), db.stockDao(), versioning, db.intakeDao(), tx, scheduler, clock)
-      val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
+      val intakes = IntakeRepository(tx, db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
       val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
       TestFixture(
         clock = clock,

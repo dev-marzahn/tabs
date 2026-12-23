@@ -602,7 +602,7 @@ class ReminderCoordinatorTest {
         coordinator,
         clock,
       )
-      intakeRepository = IntakeRepository(intakeDao, scheduleDao, coordinator, clock, zoneProvider)
+      intakeRepository = IntakeRepository(tx, intakeDao, scheduleDao, coordinator, clock, zoneProvider)
       doses = Doses(medicationRepository, scheduleRepository, intakeRepository, clock, zoneProvider)
 
       return TestHarness(

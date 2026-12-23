@@ -38,4 +38,42 @@
     <string name="backup_not_saved_notice_older_file">The file where you chose to save may be an older one, which Tabs didn't change. Check its date and size before you delete it.</string>
     <string name="backup_cut_off_notice">Tabs was closed, so no backup was saved.</string>
     <string name="backup_cut_off_notice_retry">Try again.</string>
+    <string name="backup_restore_title">Restore a backup</string>
+    <string name="backup_restore_opening_file">Opening the backup…</string>
+    <string name="backup_restore_password_title">This backup has a password</string>
+    <string name="backup_restore_password_body">Enter the password it was saved with.</string>
+    <string name="backup_restore_password_missing">Enter the password.</string>
+    <string name="backup_restore_password_wrong">This password doesn't open this file. Try again.</string>
+    <string name="backup_restore_password_info">If the password is lost, this file can't be opened. If you still have the phone it came from, save a new backup there.</string>
+    <string name="backup_restore_open">Open backup</string>
+    <string name="backup_restore_opening">Opening…</string>
+    <string name="backup_restore_confirm_title">Restore this backup?</string>
+    <string name="backup_restore_saved">Saved</string>
+    <string name="backup_restore_saved_at">%1$s %2$s, %3$s</string>
+    <string name="backup_restore_holds">Holds</string>
+    <plurals name="backup_restore_medications">
+        <item quantity="one">%1$d medication</item>
+        <item quantity="other">%1$d medications, archived ones included</item>
+    </plurals>
+    <string name="backup_restore_replaces_title">This replaces everything in Tabs</string>
+    <plurals name="backup_restore_replaces_body">
+        <item quantity="one">The medication in Tabs now, with its schedule and history, is replaced. This can't be undone. To keep it, save a backup first.</item>
+        <item quantity="other">The %1$d medications in Tabs now, with their schedules and history, are replaced. This can't be undone. To keep them, save a backup first.</item>
+    </plurals>
+    <string name="backup_restore_since_saved">Anything recorded after it was saved isn't in it. Doses due since then come back unanswered. If you took a missed one, you can mark it as taken in History.</string>
+    <string name="backup_restore_cancel">Cancel</string>
+    <string name="backup_restore_confirm">Restore</string>
+    <string name="backup_restore_confirm_replace">Replace</string>
+    <string name="backup_restore_restoring">Restoring your backup…</string>
+    <string name="backup_restore_failed_title">Nothing was restored</string>
+    <string name="backup_restore_failed_body">Everything in Tabs is as it was, reminders included. The phone's storage may be full. Free some space, then try again.</string>
+    <string name="backup_restore_choose_another">Choose another file</string>
+    <string name="backup_restore_unopened_title">This file couldn't be opened</string>
+    <string name="backup_restore_unopened_body">Nothing in Tabs changed. The phone may be offline or its storage full, or the file may have moved. Go online or free some space, then try again. If there is space, you can also copy the file to this phone first.</string>
+    <string name="backup_restore_damaged_title">This backup is damaged or incomplete</string>
+    <string name="backup_restore_damaged_body">Nothing was restored, and nothing in Tabs changed. If you have another copy of the file, choose that one.</string>
+    <string name="backup_restore_not_tabs_title">This isn't a Tabs backup</string>
+    <string name="backup_restore_not_tabs_body">Nothing in Tabs changed. Choose a file you saved with “Save a backup” in Tabs.</string>
+    <string name="backup_restore_newer_title">This backup is from a newer Tabs</string>
+    <string name="backup_restore_newer_body">Nothing in Tabs changed. Update Tabs on this phone, then restore this file again.</string>
 </resources>

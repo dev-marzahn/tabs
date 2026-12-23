@@ -523,7 +523,7 @@ class AddMedicationViewModelTest {
       reminderScheduler,
       clock,
     )
-    val intakeRepository = IntakeRepository(intakeDao, scheduleDao, reminderScheduler, clock, timeZoneProvider)
+    val intakeRepository = IntakeRepository(tx, intakeDao, scheduleDao, reminderScheduler, clock, timeZoneProvider)
     val doses = Doses(
       medicationRepository = medicationRepository,
       scheduleRepository = scheduleRepository,

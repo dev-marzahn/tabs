@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 
 interface ReminderReset {
+  val lastRestoreId: Int
   val restoreWithUnsetReminders: StateFlow<Int?>
 
   suspend fun resetAfter(

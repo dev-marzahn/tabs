@@ -88,8 +88,14 @@ internal class FakeFilePicker : BackupFilePicker {
   val suggestedNames = mutableListOf<BackupFileName>()
   private var pending = CompletableDeferred<FileChoice<BackupDestination>>()
 
+  private var pendingFile = CompletableDeferred<FileChoice<BackupSource>>()
+
   fun answer(choice: FileChoice<BackupDestination>) {
     pending.complete(choice)
+  }
+
+  fun answerOpening(choice: FileChoice<BackupSource>) {
+    pendingFile.complete(choice)
   }
 
   override suspend fun chooseWhereToSave(suggestedName: BackupFileName): FileChoice<BackupDestination> {
@@ -98,5 +104,8 @@ internal class FakeFilePicker : BackupFilePicker {
     return pending.await()
   }
 
-  override suspend fun chooseFileToOpen(): FileChoice<BackupSource> = error("Not opened here")
+  override suspend fun chooseFileToOpen(): FileChoice<BackupSource> {
+    pendingFile = CompletableDeferred()
+    return pendingFile.await()
+  }
 }

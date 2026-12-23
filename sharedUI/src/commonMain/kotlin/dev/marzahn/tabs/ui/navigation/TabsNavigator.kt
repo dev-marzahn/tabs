@@ -4,12 +4,15 @@ import androidx.navigation3.runtime.NavKey
 
 class TabsNavigator {
   private var backStack: MutableList<NavKey>? = null
+  private var openOnceAttached: TabsRoute? = null
 
   val currentRoute: TabsRoute?
     get() = backStack?.lastOrNull() as? TabsRoute
 
   fun attach(backStack: MutableList<NavKey>) {
     this.backStack = backStack
+    openOnceAttached?.let(backStack::add)
+    openOnceAttached = null
   }
 
   fun detach(backStack: MutableList<NavKey>) {
@@ -19,6 +22,7 @@ class TabsNavigator {
   }
 
   fun navigate(route: TabsRoute) {
+    if (backStack == null) openOnceAttached = route
     backStack?.add(route)
   }
 

@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.android.reminders
 
+import dev.marzahn.tabs.logic.files.syncToDisk
 import dev.marzahn.tabs.logic.reminders.ReminderNames
 import dev.marzahn.tabs.logic.reminders.ShownReminders
 import dev.marzahn.tabs.logic.reminders.tryRefresh
@@ -14,8 +15,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-import java.nio.channels.FileChannel
-import java.nio.file.StandardOpenOption
 
 class FileReminderNames(
   private val directory: File,
@@ -53,5 +52,3 @@ class FileReminderNames(
     false
   }
 }
-
-private fun File.syncToDisk() = FileChannel.open(toPath(), StandardOpenOption.READ).use { it.force(true) }

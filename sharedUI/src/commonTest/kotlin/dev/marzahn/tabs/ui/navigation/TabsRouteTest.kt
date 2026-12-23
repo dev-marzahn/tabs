@@ -30,6 +30,7 @@ class TabsRouteTest {
       History,
       Settings,
       SaveBackup,
+      RestoreBackup,
       Stock(medicationId = 42L),
       StockCount(medicationId = 42L, replacesCount = true),
     )

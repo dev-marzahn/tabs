@@ -313,7 +313,7 @@ private fun PermissionPageBody(
 }
 
 @Composable
-private fun HeroBadge(
+internal fun HeroBadge(
   shape: Shape,
   containerColor: Color,
   contentColor: Color,

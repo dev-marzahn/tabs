@@ -12,7 +12,7 @@ private const val SYNCHRONOUS_FULL = 2
 internal suspend fun TabsDatabase.lastRestoreId(): Int =
   useReaderConnection { it.readPragma("application_id") }
 
-internal suspend fun TabsDatabase.replaceEveryRow(copyPath: String, restoreId: Int) =
+internal suspend fun TabsDatabase.replaceEveryRow(copyPath: String, restoreId: Int, onReplaced: () -> Unit) =
   useWriterConnection { connection ->
     connection.usePrepared("ATTACH DATABASE ? AS backup") { statement ->
       statement.bindText(1, copyPath)
@@ -28,6 +28,7 @@ internal suspend fun TabsDatabase.replaceEveryRow(copyPath: String, restoreId: I
               "The backup breaks a foreign key"
             }
           }
+          onReplaced()
         }
       }
     } finally {

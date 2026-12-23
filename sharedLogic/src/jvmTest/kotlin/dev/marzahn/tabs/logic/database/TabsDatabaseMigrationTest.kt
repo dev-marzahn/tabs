@@ -184,14 +184,10 @@ class TabsDatabaseMigrationTest {
       scheduler,
       clock,
     )
-    val intakes = IntakeRepository(migratedDb.intakeDao(), migratedDb.scheduleDao(), scheduler, clock, timeZoneProvider)
-    val unscheduled = UnscheduledIntakeRepository(
-      migratedDb.intakeDao(),
-      migratedDb.medicationDao(),
-      tx,
-      clock,
-      timeZoneProvider,
-    )
+    val intakes =
+      IntakeRepository(tx, migratedDb.intakeDao(), migratedDb.scheduleDao(), scheduler, clock, timeZoneProvider)
+    val unscheduled =
+      UnscheduledIntakeRepository(migratedDb.intakeDao(), migratedDb.medicationDao(), tx, clock, timeZoneProvider)
     val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
 
     val med = medications.getAll().single()
