@@ -1,6 +1,6 @@
 [versions]
 androidx-biometric = "1.4.0"
-androidx-compose-test = "1.13.0"
+androidx-compose-test = "1.13.1"
 androidx-concurrent = "1.2.0"
 androidx-room = "2.8.5"
 androidx-sqlite = "2.6.2"
