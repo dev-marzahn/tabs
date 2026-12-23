@@ -2,23 +2,24 @@ name: Nightly
 
 on:
   schedule:
-    - cron: '17 3 * * *'
+    - cron: '15 2 * * *'
   workflow_dispatch:
-
-permissions: {}
 
 concurrency:
   group: nightly
   cancel-in-progress: false
+
+env:
+  ORG_GRADLE_PROJECT_conventionsChannel: nightly
 
 jobs:
   tests:
     permissions:
       actions: read
       contents: read
-    uses: dev-marzahn/conventions/.github/workflows/nightly.yml@101.0.1
+    uses: dev-marzahn/conventions/.github/workflows/nightly.yml@106.1.2
     with:
-      device-test-task: ':androidApp:connectedDebugAndroidTest'
+      device-test-task: connectedDebugAndroidTest
       device-api-levels: '[26, "37.0"]'
 
   version:
@@ -26,24 +27,35 @@ jobs:
     if: needs.tests.outputs.tested == 'true'
     permissions:
       contents: read
-    uses: dev-marzahn/conventions/.github/workflows/prerelease-version.yml@101.0.1
+    uses: dev-marzahn/conventions/.github/workflows/prerelease-version.yml@106.1.2
 
-  apk:
+  build:
     needs: version
     permissions:
       contents: read
     uses: ./.github/workflows/package-apk.yml
     with:
+      channel: nightly
       version: ${{ needs.version.outputs.version }}
-      asset-name: tabs-nightly.apk
     secrets: inherit
 
+  smoke:
+    needs: tests
+    if: needs.tests.outputs.tested == 'true'
+    permissions:
+      contents: read
+    uses: dev-marzahn/conventions/.github/workflows/smoke.yml@106.1.2
+    with:
+      channel: nightly
+      application-id: dev.marzahn.tabs
+      smoke-task: ':smoke-test:connectedSmokeAndroidTest'
+      monkey-events: 500
+
   publish:
-    needs: [tests, version, apk]
-    if: needs.apk.outputs.built == 'true'
+    needs: [version, build, smoke]
     permissions:
       contents: write
-    uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@101.0.1
+    uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@106.1.2
     with:
       channel: nightly
       built-version: ${{ needs.version.outputs.version }}

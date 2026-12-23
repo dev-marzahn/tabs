@@ -3,112 +3,64 @@ name: Package APK
 on:
   workflow_call:
     inputs:
+      channel:
+        description: canary, nightly or release, the channel whose feature flags and signing environment the build gets
+        type: string
+        required: true
       version:
         description: The app version or release tag the APK is built with, X.Y.Z, vX.Y.Z, or a prerelease version
         type: string
         required: true
-      asset-name:
-        description: The file name the signed APK is published under; defaults to tabs-<version>.apk
-        type: string
-        default: ''
-      stable-release:
-        description: true signs with the release environment, needs the full Catalogue and fails without a secret; false signs with the canary environment and builds nothing without one
-        type: boolean
-        default: false
-    outputs:
-      built:
-        description: true when the signed APK was uploaded as the apk artifact; false when a canary or nightly secret is missing
-        value: ${{ jobs.apk.outputs.built }}
 
 permissions: {}
 
+env:
+  ORG_GRADLE_PROJECT_conventionsChannel: ${{ inputs.channel }}
+
 jobs:
-  apk:
+  build:
     name: Build the signed APK
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    environment: ${{ inputs.stable-release && 'release' || 'canary' }}
+    environment: ${{ inputs.channel == 'release' && 'release' || 'canary' }}
     permissions:
       contents: read
-    outputs:
-      built: ${{ steps.secrets.outputs.ready }}
     env:
+      CHANNEL: ${{ inputs.channel }}
       VERSION: ${{ inputs.version }}
-      ASSET_NAME: ${{ inputs.asset-name }}
     steps:
-      - name: Check the secrets
-        id: secrets
-        env:
-          STABLE_RELEASE: ${{ inputs.stable-release }}
-          ANDROID_KEYSTORE_BASE64_SET: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
-          ANDROID_KEYSTORE_PASSWORD_SET: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
-          ANDROID_KEY_ALIAS_SET: ${{ secrets.ANDROID_KEY_ALIAS != '' }}
-          ANDROID_KEY_PASSWORD_SET: ${{ secrets.ANDROID_KEY_PASSWORD != '' }}
-          TRUD_API_KEY_SET: ${{ secrets.TRUD_API_KEY != '' }}
-        run: |
-          required=(ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD)
-          [ "$STABLE_RELEASE" = true ] && required+=(TRUD_API_KEY)
-          missing=()
-          for secret in "${required[@]}"; do
-            is_set="${secret}_SET"
-            [ "${!is_set}" = true ] || missing+=("$secret")
-          done
-          if (( ${#missing[@]} == 0 )); then
-            echo "ready=true" >>"$GITHUB_OUTPUT"
-          elif [ "$STABLE_RELEASE" = true ]; then
-            echo "::error::The release environment lacks ${missing[*]}, so no release is built"
-            exit 1
-          else
-            echo "::warning::The canary environment lacks ${missing[*]}, so nothing is built or published"
-            echo "**Nothing published:** the \`canary\` environment lacks ${missing[*]}." >>"$GITHUB_STEP_SUMMARY"
-            echo "ready=false" >>"$GITHUB_OUTPUT"
-          fi
-      - if: steps.secrets.outputs.ready == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - if: steps.secrets.outputs.ready == 'true'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: '25'
-      - if: steps.secrets.outputs.ready == 'true'
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
-      - name: Prepare Android signing
-        if: steps.secrets.outputs.ready == 'true'
-        uses: dev-marzahn/conventions/.github/android-signing@101.0.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
+      - uses: dev-marzahn/conventions/.github/android-signing@106.1.2
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      - name: Build the release APK
-        if: steps.secrets.outputs.ready == 'true'
+      - name: Build the APK with the real Catalogue
         env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           TRUD_API_KEY: ${{ secrets.TRUD_API_KEY }}
-        run: ./gradlew :androidApp:assembleRelease -Ptabs.version="${VERSION#v}"
-      - name: Verify the signature and name the APK
-        if: steps.secrets.outputs.ready == 'true'
         run: |
-          shopt -s nullglob
-          apks=(androidApp/build/outputs/apk/release/*.apk)
-          (( ${#apks[@]} == 1 )) || { echo "::error::Expected one release APK, found ${#apks[@]}"; exit 1; }
-          apksigner="$(command -v apksigner || true)"
-          if [ -z "$apksigner" ]; then
-            sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-            [ -n "$sdk_root" ] || { echo "::error::ANDROID_HOME is not set and apksigner is not on PATH"; exit 1; }
-            candidates=("$sdk_root"/build-tools/*/apksigner)
-            (( ${#candidates[@]} > 0 )) || { echo "::error::No apksigner found under $sdk_root/build-tools"; exit 1; }
-            apksigner="$(printf '%s\n' "${candidates[@]}" | sort -V | tail -n 1)"
-          fi
-          [ -x "$apksigner" ] || { echo "::error::apksigner is not executable: $apksigner"; exit 1; }
-          "$apksigner" verify "${apks[0]}" || { echo "::error::The release APK is not signed"; exit 1; }
-          asset_name="${ASSET_NAME:-tabs-${VERSION#v}.apk}"
-          mkdir -p "$RUNNER_TEMP/apk"
-          mv "${apks[0]}" "$RUNNER_TEMP/apk/$asset_name"
-      - if: steps.secrets.outputs.ready == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+          : "${TRUD_API_KEY:?is missing, so the APK would hold the made-up Catalogue}"
+          ./gradlew :androidApp:assembleRelease -Ptabs.version="${VERSION#v}"
+      - name: Name the signed APK after its channel or version
+        run: |
+          case "$CHANNEL" in
+            release) suffix="${VERSION#v}" ;;
+            *) suffix="$CHANNEL" ;;
+          esac
+          mkdir "$RUNNER_TEMP/apk"
+          mv androidApp/build/outputs/apk/release/androidApp-release.apk "$RUNNER_TEMP/apk/tabs-$suffix.apk"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: apk
           path: ${{ runner.temp }}/apk/
