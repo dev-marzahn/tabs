@@ -11,6 +11,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -22,6 +24,8 @@ import dev.marzahn.tabs.android.awaitNode
 import dev.marzahn.tabs.android.click
 import dev.marzahn.tabs.android.lock.FakeOwnerPrompt
 import dev.marzahn.tabs.android.reminders.ReminderIntents
+import dev.marzahn.tabs.android.reminders.launchTabsWithIntentMatchingAReminderTap
+import dev.marzahn.tabs.android.settings.openSettings
 import dev.marzahn.tabs.android.text
 import dev.marzahn.tabs.logic.backup.BackupFiles
 import dev.marzahn.tabs.logic.backup.BackupOpenResult
@@ -51,7 +55,6 @@ import dev.marzahn.tabs.ui.resources.backup_repeated_password
 import dev.marzahn.tabs.ui.resources.backup_saved
 import dev.marzahn.tabs.ui.resources.backup_saved_with_password
 import dev.marzahn.tabs.ui.resources.dose_answer_go_to_today
-import dev.marzahn.tabs.ui.resources.home_action_settings
 import dev.marzahn.tabs.ui.resources.lock_title
 import dev.marzahn.tabs.ui.resources.settings_save_backup
 import kotlinx.coroutines.runBlocking
@@ -99,7 +102,7 @@ class SaveBackupInstrumentedTest {
 
   @Test
   fun aFailedSaveIsToldOnTodayWhenAReminderOpensOverItsUnansweredDialog() {
-    ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { activity ->
+    launchTabsWithIntentMatchingAReminderTap().use { activity ->
       openSaveForm()
       compose.click(hasText(text(Res.string.backup_no_password)))
       whileFilePickerAnswersWith(File(context.cacheDir, "missing/new.tabsbackup")) {
@@ -178,8 +181,8 @@ class SaveBackupInstrumentedTest {
   }
 
   private fun openSaveForm() {
-    compose.click(hasContentDescription(text(Res.string.home_action_settings)))
-    compose.click(hasText(text(Res.string.settings_save_backup)))
+    compose.openSettings()
+    compose.awaitNode(hasText(text(Res.string.settings_save_backup))).performScrollTo().performClick()
   }
 
   private fun whileFilePickerAnswersWith(file: File, block: () -> Unit) {

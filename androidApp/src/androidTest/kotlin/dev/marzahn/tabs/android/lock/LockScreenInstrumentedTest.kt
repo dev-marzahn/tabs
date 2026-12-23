@@ -20,6 +20,7 @@ import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.awaitNode
 import dev.marzahn.tabs.android.click
 import dev.marzahn.tabs.android.reminders.ReminderIntents
+import dev.marzahn.tabs.android.reminders.launchTabsWithIntentMatchingAReminderTap
 import dev.marzahn.tabs.android.runShellCommand
 import dev.marzahn.tabs.android.text
 import dev.marzahn.tabs.logic.lock.AppLock
@@ -128,7 +129,7 @@ class LockScreenInstrumentedTest {
 
   @Test
   fun aReminderTappedWhileTabsIsOpenAndLockedAsksAgainAndLandsOnItsDoses() {
-    openTabs {
+    launchTabsWithIntentMatchingAReminderTap().use {
       compose.awaitNode(lockTitle)
       owner.answer(PromptAnswer.Cancelled)
 
