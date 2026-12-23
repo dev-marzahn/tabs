@@ -716,7 +716,7 @@ class EditMedicationViewModelTest {
       medicationDao, stockDao, versioning, intakeDao, tx, reminderScheduler, clock,
     )
     val intakeRepository = IntakeRepository(
-      intakeDao, scheduleDao, reminderScheduler, clock, timeZoneProvider,
+      tx, intakeDao, scheduleDao, reminderScheduler, clock, timeZoneProvider,
     )
     val medicationEditor = MedicationEditor(
       medicationDao, stockDao, scheduleDao, {}, versioning, intakeDao, tx, reminderScheduler, clock, timeZoneProvider,

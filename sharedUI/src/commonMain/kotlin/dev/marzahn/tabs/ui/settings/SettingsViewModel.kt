@@ -8,6 +8,7 @@ import dev.marzahn.tabs.logic.lock.PromptAnswer
 import dev.marzahn.tabs.logic.lock.TurnOnWords
 import dev.marzahn.tabs.logic.reminders.ReminderNames
 import dev.marzahn.tabs.logic.repository.MedicationRepository
+import dev.marzahn.tabs.ui.backup.RestoreFileChooser
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.settings_lock_still_off
 import dev.marzahn.tabs.ui.resources.settings_lock_still_off_locked_out
@@ -40,6 +41,7 @@ internal class SettingsViewModel(
   medicationRepository: MedicationRepository,
   private val reminderNames: ReminderNames,
   private val appLock: AppLock,
+  private val restoreFileChooser: RestoreFileChooser,
 ) : ViewModel() {
   val namesAreShown: StateFlow<Boolean> = reminderNames.areShown
 
@@ -76,6 +78,10 @@ internal class SettingsViewModel(
 
   fun acknowledge(failure: ChangeFailure) {
     _untoldFailure.compareAndSet(expect = failure, update = null)
+  }
+
+  fun chooseFileToRestore() {
+    viewModelScope.launch { restoreFileChooser.choose() }
   }
 
   private fun changeAppLock(

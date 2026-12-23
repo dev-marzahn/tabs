@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.ui.backup.BackupSaveSnackbarEffect
 import dev.marzahn.tabs.ui.backup.BackupSaver
+import dev.marzahn.tabs.ui.backup.RestoreFileChooser
+import dev.marzahn.tabs.ui.backup.RestoreFileEffect
 import dev.marzahn.tabs.ui.common.ActionRow
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.FormSection
@@ -28,6 +30,7 @@ import dev.marzahn.tabs.ui.common.SwitchRow
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.ic_notifications_active
+import dev.marzahn.tabs.ui.resources.ic_settings_backup_restore
 import dev.marzahn.tabs.ui.resources.ic_settings_save
 import dev.marzahn.tabs.ui.resources.settings_backup_section
 import dev.marzahn.tabs.ui.resources.settings_error
@@ -36,6 +39,9 @@ import dev.marzahn.tabs.ui.resources.settings_names_off_body
 import dev.marzahn.tabs.ui.resources.settings_names_on_body
 import dev.marzahn.tabs.ui.resources.settings_nothing_to_save
 import dev.marzahn.tabs.ui.resources.settings_privacy_section
+import dev.marzahn.tabs.ui.resources.settings_restore_backup
+import dev.marzahn.tabs.ui.resources.settings_restore_backup_body
+import dev.marzahn.tabs.ui.resources.settings_restore_backup_body_empty
 import dev.marzahn.tabs.ui.resources.settings_save_backup
 import dev.marzahn.tabs.ui.resources.settings_save_backup_body
 import dev.marzahn.tabs.ui.resources.settings_title
@@ -48,6 +54,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SettingsScreen(
   viewModel: SettingsViewModel,
   backupSaver: BackupSaver,
+  restoreFileChooser: RestoreFileChooser,
   onBack: () -> Unit,
   onSaveBackup: () -> Unit,
   modifier: Modifier = Modifier,
@@ -59,6 +66,7 @@ internal fun SettingsScreen(
   val backupSave by backupSaver.save.collectAsStateWithLifecycle()
   val snackbarHostState = remember { SnackbarHostState() }
   BackupSaveSnackbarEffect(backupSave, snackbarHostState, onAcknowledge = backupSaver::acknowledgeResult)
+  RestoreFileEffect(restoreFileChooser, snackbarHostState)
   untoldFailure?.let { failure ->
     key(failure) {
       PassingSnackbarEffect(
@@ -77,7 +85,7 @@ internal fun SettingsScreen(
   ) { innerPadding ->
     FormScrollColumn(innerPadding) {
       SettingsGroup(Res.string.settings_privacy_section) {
-        Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.hairline)) {
+        SegmentedRows {
           NamesInRemindersRow(
             areShown = namesAreShown,
             shape = segmentedItemShape(index = 0, count = 2),
@@ -91,7 +99,7 @@ internal fun SettingsScreen(
           )
         }
       }
-      BackupSection(backupSection, onSaveBackup)
+      BackupSection(backupSection, onSaveBackup, onRestoreBackup = viewModel::chooseFileToRestore)
     }
   }
 }
@@ -111,14 +119,24 @@ private fun NamesInRemindersRow(areShown: Boolean, shape: Shape, onChange: (Bool
 }
 
 @Composable
-private fun BackupSection(state: BackupSectionState, onSaveBackup: () -> Unit) {
+private fun BackupSection(state: BackupSectionState, onSaveBackup: () -> Unit, onRestoreBackup: () -> Unit) {
   when (state) {
     BackupSectionState.Loading -> Unit
     is BackupSectionState.Error -> SettingsGroup(Res.string.settings_backup_section) {
       Text(stringResource(Res.string.settings_error))
     }
     is BackupSectionState.Content -> SettingsGroup(Res.string.settings_backup_section) {
-      SaveBackupRow(enabled = state.hasMedications, onClick = onSaveBackup)
+      SegmentedRows {
+        SaveBackupRow(enabled = state.hasMedications, onClick = onSaveBackup)
+        RestoreBackupRow(
+          subtitle = if (state.hasMedications) {
+            Res.string.settings_restore_backup_body
+          } else {
+            Res.string.settings_restore_backup_body_empty
+          },
+          onClick = onRestoreBackup,
+        )
+      }
       AndroidBackupCard(modifier = Modifier.padding(top = TabsTheme.spacing.extraSmall))
     }
   }
@@ -130,6 +148,10 @@ private fun SettingsGroup(title: StringResource, content: @Composable ColumnScop
 }
 
 @Composable
+private fun SegmentedRows(rows: @Composable ColumnScope.() -> Unit) =
+  Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.hairline), content = rows)
+
+@Composable
 private fun SaveBackupRow(enabled: Boolean, onClick: () -> Unit) {
   ActionRow(
     label = stringResource(Res.string.settings_save_backup),
@@ -139,5 +161,18 @@ private fun SaveBackupRow(enabled: Boolean, onClick: () -> Unit) {
     icon = Res.drawable.ic_settings_save,
     enabled = enabled,
     onClick = onClick,
+    shape = segmentedItemShape(index = 0, count = 2),
+  )
+}
+
+@Composable
+private fun RestoreBackupRow(subtitle: StringResource, onClick: () -> Unit) {
+  ActionRow(
+    icon = Res.drawable.ic_settings_backup_restore,
+    label = stringResource(Res.string.settings_restore_backup),
+    subtitle = stringResource(subtitle),
+    enabled = true,
+    onClick = onClick,
+    shape = segmentedItemShape(index = 1, count = 2),
   )
 }

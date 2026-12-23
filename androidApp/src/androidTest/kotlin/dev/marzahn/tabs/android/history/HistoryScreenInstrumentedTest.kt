@@ -362,7 +362,7 @@ class HistoryScreenInstrumentedTest {
     )
     val medications =
       MedicationRepository(db.medicationDao(), db.stockDao(), versioning, db.intakeDao(), tx, scheduler, clock)
-    val intakes = IntakeRepository(db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
+    val intakes = IntakeRepository(tx, db.intakeDao(), db.scheduleDao(), scheduler, clock, timeZoneProvider)
     val unscheduled = UnscheduledIntakeRepository(db.intakeDao(), db.medicationDao(), tx, clock, timeZoneProvider)
     val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
     val history = History(doses, medications, intakes, unscheduled, clock, timeZoneProvider)

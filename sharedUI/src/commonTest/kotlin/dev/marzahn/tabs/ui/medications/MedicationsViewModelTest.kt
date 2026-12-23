@@ -459,6 +459,7 @@ private class MedicationsTestHarness(
   )
 
   val intakeRepository = IntakeRepository(
+    transactionRunner = transactionRunner,
     intakeDao = intakeDao,
     scheduleDao = scheduleDao,
     reminderScheduler = reminderScheduler,

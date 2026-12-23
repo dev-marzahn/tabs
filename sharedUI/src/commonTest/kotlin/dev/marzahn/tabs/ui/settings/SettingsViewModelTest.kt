@@ -10,6 +10,10 @@ import dev.marzahn.tabs.logic.lock.UnlockMeans
 import dev.marzahn.tabs.logic.reminders.ReminderNames
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
+import dev.marzahn.tabs.ui.backup.BackupFileName
+import dev.marzahn.tabs.ui.backup.BackupFilePicker
+import dev.marzahn.tabs.ui.backup.RestoreFileChooser
+import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.settings_lock_off_none_set_up_body
 import dev.marzahn.tabs.ui.resources.settings_lock_off_none_usable_body
@@ -81,7 +85,7 @@ class SettingsViewModelTest {
 
   @Test
   fun aChoiceThatCannotBeSavedStaysAsItWasAndIsToldUntilASaveWorks() = runTest(dispatcher) {
-    val viewModel = SettingsViewModel(medicationRepository, reminderNames, appLock)
+    val viewModel = createViewModel()
 
     reminderNames.canSave = false
     viewModel.showNames(true)
@@ -98,7 +102,7 @@ class SettingsViewModelTest {
 
   @Test
   fun acknowledgingAFailureLeavesALaterOneUntold() = runTest(dispatcher) {
-    val viewModel = SettingsViewModel(medicationRepository, reminderNames, appLock)
+    val viewModel = createViewModel()
     reminderNames.canSave = false
     viewModel.showNames(true)
     runCurrent()
@@ -116,7 +120,7 @@ class SettingsViewModelTest {
   @Test
   fun namesCanBeTurnedOnWhileTheMedicationsCannotBeRead() = runTest(dispatcher) {
     medicationDao.failObserve = true
-    val viewModel = SettingsViewModel(medicationRepository, reminderNames, appLock)
+    val viewModel = createViewModel()
     runCurrent()
     assertIs<BackupSectionState.Error>(viewModel.backupSection.value)
 
@@ -129,7 +133,7 @@ class SettingsViewModelTest {
   @Test
   fun theLockChangesOnlyOnceTheOwnerIsConfirmedAlsoWhileTheMedicationsCannotBeRead() = runTest(dispatcher) {
     medicationDao.failObserve = true
-    val viewModel = SettingsViewModel(medicationRepository, reminderNames, appLock)
+    val viewModel = createViewModel()
 
     for (turnOn in listOf(true, false)) {
       viewModel.tapLock(turnOn)
@@ -145,7 +149,7 @@ class SettingsViewModelTest {
 
   @Test
   fun aLockThatWasNotChangedStaysAsItWasAndSaysWhy() = runTest(dispatcher) {
-    val viewModel = SettingsViewModel(medicationRepository, reminderNames, appLock)
+    val viewModel = createViewModel()
     fun messageAfter(answer: PromptAnswer): StringResource? {
       val wasOn = viewModel.appLockSetting.value.isOn
       viewModel.tapLock(turnOn = !wasOn)
@@ -178,7 +182,7 @@ class SettingsViewModelTest {
 
   @Test
   fun comingBackFromThePhonesPinPageWithoutAnAnswerSaysNothing() = runTest(dispatcher) {
-    val viewModel = SettingsViewModel(medicationRepository, reminderNames, appLock)
+    val viewModel = createViewModel()
     viewModel.tapLock(turnOn = true)
     owner.answer(PromptAnswer.Confirmed)
     runCurrent()
@@ -204,7 +208,7 @@ class SettingsViewModelTest {
 
   @Test
   fun aPromptThatEndedWithTabsLockedSaysNothing() = runTest(dispatcher) {
-    val viewModel = SettingsViewModel(medicationRepository, reminderNames, appLock)
+    val viewModel = createViewModel()
     viewModel.tapLock(turnOn = true)
     owner.answer(PromptAnswer.Confirmed)
     runCurrent()
@@ -223,7 +227,7 @@ class SettingsViewModelTest {
     for (isPromptOpen in listOf(false, true)) {
       owner.means = UnlockMeans.UsableBiometric
       appLock.cameOnScreen()
-      val viewModel = SettingsViewModel(medicationRepository, reminderNames, appLock)
+      val viewModel = createViewModel()
 
       if (!isPromptOpen) owner.means = UnlockMeans.NoBiometricSetUp
       viewModel.tapLock(turnOn = true)
@@ -241,7 +245,7 @@ class SettingsViewModelTest {
 
   @Test
   fun aSensorThatStopsWhileTurningOnLeavesTheRowUsableAndSaysTheLockIsStillOff() = runTest(dispatcher) {
-    val viewModel = SettingsViewModel(medicationRepository, reminderNames, appLock)
+    val viewModel = createViewModel()
     viewModel.tapLock(turnOn = true)
     runCurrent()
 
@@ -257,7 +261,7 @@ class SettingsViewModelTest {
   fun theLockCanBeTurnedOnOnceABiometricIsSetUpAndOffWhateverThePhoneHasLeft() = runTest(dispatcher) {
     owner.means = UnlockMeans.NoBiometricSetUp
     appLock.cameOnScreen()
-    val viewModel = SettingsViewModel(medicationRepository, reminderNames, appLock)
+    val viewModel = createViewModel()
     assertFalse(viewModel.appLockSetting.value.canBeChanged)
 
     owner.means = UnlockMeans.UsableBiometric
@@ -292,7 +296,7 @@ class SettingsViewModelTest {
     val lineBySensor = listOf(true, false).associateWith { hasUsableSensor ->
       owner.hasUsableSensor = hasUsableSensor
       appLock.cameOnScreen()
-      SettingsViewModel(medicationRepository, reminderNames, appLock).appLockSetting.value.line
+      createViewModel().appLockSetting.value.line
     }
 
     assertEquals(
@@ -306,7 +310,7 @@ class SettingsViewModelTest {
 
   @Test
   fun aSecondTapWhileThePromptIsOpenAsksNoSecondTime() = runTest(dispatcher) {
-    val viewModel = SettingsViewModel(medicationRepository, reminderNames, appLock)
+    val viewModel = createViewModel()
 
     repeat(2) {
       viewModel.tapLock(turnOn = true)
@@ -317,6 +321,13 @@ class SettingsViewModelTest {
 
     assertEquals(1, owner.asks)
   }
+
+  private fun createViewModel() = SettingsViewModel(
+    medicationRepository,
+    reminderNames,
+    appLock,
+    RestoreFileChooser(UnusedFilePicker, TabsNavigator()),
+  )
 }
 
 private fun SettingsViewModel.tapLock(turnOn: Boolean) {
@@ -354,6 +365,12 @@ private class AnsweringOwner : OwnerPrompt {
     asks++
     return answers.receive()
   }
+}
+
+private object UnusedFilePicker : BackupFilePicker {
+  override suspend fun chooseWhereToSave(suggestedName: BackupFileName) = error("Not saved here")
+
+  override suspend fun chooseFileToOpen() = error("Not opened here")
 }
 
 private class InMemoryReminderNames : ReminderNames {

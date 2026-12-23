@@ -49,6 +49,7 @@ import dev.marzahn.tabs.ui.resources.ic_addmed_info
 import dev.marzahn.tabs.ui.resources.ic_addmed_lock
 import dev.marzahn.tabs.ui.resources.ic_medications_archive
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -127,7 +128,13 @@ internal fun <T> ConnectedToggleGroup(
 }
 
 @Composable
-internal fun FormInfoCard(
+internal fun FormInfoCard(heading: String?, text: String, modifier: Modifier = Modifier) {
+  FormNoteCard(Res.drawable.ic_addmed_info, heading, text, modifier)
+}
+
+@Composable
+internal fun FormNoteCard(
+  leadingIcon: DrawableResource,
   heading: String?,
   text: String,
   modifier: Modifier = Modifier,
@@ -145,7 +152,7 @@ internal fun FormInfoCard(
       verticalAlignment = Alignment.Top,
     ) {
       Icon(
-        painter = painterResource(Res.drawable.ic_addmed_info),
+        painter = painterResource(leadingIcon),
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(InfoCardIconSize),

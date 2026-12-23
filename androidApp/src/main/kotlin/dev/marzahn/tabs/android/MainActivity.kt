@@ -53,8 +53,9 @@ class MainActivity : ComponentActivity() {
     notificationRelay.bindTo(lifecycle, launchNotificationPermission)
     backupSaver.recoverAfterStop()
     filePicker.bindTo(this, onPlaceChosenAfterStop = backupSaver::placeChosenAfterStop)
+    val isNewlyOpened = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
     val initialRoute = ReminderIntents.resolveInitialRoute(
-      dueAtIso = intent?.getStringExtra(ReminderIntents.EXTRA_DUE_AT_ISO),
+      dueAtIso = intent.takeIf { isNewlyOpened }?.getStringExtra(ReminderIntents.EXTRA_DUE_AT_ISO),
       firstRunCompleted = firstRunStorage.isCompleted(),
     )
     setContent {

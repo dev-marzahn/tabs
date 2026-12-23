@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.android.reminders
 
 import dev.marzahn.tabs.logic.backup.ReminderReset
+import dev.marzahn.tabs.logic.di.answersFromReminders
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.reminders.ActiveReminders
 import dev.marzahn.tabs.logic.reminders.ReminderNames
@@ -30,7 +31,7 @@ val remindersModule = module {
   single {
     ReminderCoordinator(
       doses = lazy { get<Doses>() },
-      intakeRepository = lazy { get<IntakeRepository>() },
+      intakeRepository = lazy { get<IntakeRepository>(answersFromReminders) },
       clock = get(),
       timeZoneProvider = get(),
       stateStore = get(),

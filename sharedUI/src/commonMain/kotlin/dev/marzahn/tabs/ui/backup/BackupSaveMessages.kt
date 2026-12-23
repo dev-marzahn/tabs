@@ -1,10 +1,10 @@
 package dev.marzahn.tabs.ui.backup
 
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import dev.marzahn.tabs.ui.common.InFrontEffect
 import dev.marzahn.tabs.ui.common.PassingSnackbarEffect
+import dev.marzahn.tabs.ui.common.showUntilClosed
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_cut_off_notice
 import dev.marzahn.tabs.ui.resources.backup_cut_off_notice_retry
@@ -35,7 +35,7 @@ internal fun BackupSaveSnackbarEffect(
   val message = joinedSentences(notice.sentences)
   if (notice.staysUntilClosed) {
     InFrontEffect(message) {
-      snackbarHostState.showSnackbar(message, withDismissAction = true, duration = SnackbarDuration.Indefinite)
+      snackbarHostState.showUntilClosed(message)
       onAcknowledge()
     }
   } else {

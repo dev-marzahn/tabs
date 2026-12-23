@@ -3,16 +3,16 @@ package dev.marzahn.tabs.ui.home
 import androidx.compose.foundation.focusable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.semantics
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatLongDate
@@ -50,6 +50,7 @@ internal class TodayNotices(
   val shown: HomeNotices,
   private val is24Hour: Boolean,
   private val onCloseRestored: () -> Unit,
+  val isRestoredClosed: Boolean,
   val firstItemModifier: Modifier,
 ) {
   val firstItemBelowModifier = if (shown.anyVisible) Modifier else firstItemModifier
@@ -68,17 +69,36 @@ internal fun todayNotices(
   is24Hour: Boolean,
   onCloseRestoreNotice: () -> Unit,
 ): TodayNotices {
-  val focusAfterClosing = remember { FocusAfterClosing() }
+  val nextItem = remember { FocusRequester() }
+  var hasTappedClose by remember { mutableStateOf(false) }
+  val isClosed = hasTappedClose && shown.restoredDataFrom == null
+  if (isClosed) {
+    LaunchedEffect(nextItem) {
+      awaitScreenReaderKnowsTheNewLayout()
+      nextItem.requestFocus()
+    }
+  }
   return TodayNotices(
     shown = shown,
     is24Hour = is24Hour,
     onCloseRestored = {
-      focusAfterClosing.onClosed()
+      hasTappedClose = true
       onCloseRestoreNotice()
     },
-    firstItemModifier = if (shown.restoredDataFrom == null) focusAfterClosing.nextItemModifier else Modifier,
+    isRestoredClosed = isClosed,
+    firstItemModifier = if (isClosed) Modifier.focusableNextItem(nextItem) else Modifier,
   )
 }
+
+private const val FRAMES_UNTIL_LAYOUT_IS_REPORTED = 2
+
+private suspend fun awaitScreenReaderKnowsTheNewLayout() =
+  repeat(FRAMES_UNTIL_LAYOUT_IS_REPORTED) { withFrameNanos {} }
+
+private fun Modifier.focusableNextItem(requester: FocusRequester): Modifier = this
+  .focusRequester(requester)
+  .semantics(mergeDescendants = true) {}
+  .focusable()
 
 @Composable
 private fun restoredNotice(dataFrom: LocalDateTime, is24Hour: Boolean, onClose: () -> Unit) = TodayNotice(
@@ -127,26 +147,3 @@ private fun permissionNoticeColors() = NoticeColors(
   icon = MaterialTheme.colorScheme.onTertiaryContainer,
   action = MaterialTheme.colorScheme.onTertiaryContainer,
 )
-
-@Stable
-private class FocusAfterClosing {
-  private val requester = FocusRequester()
-  private var hasClosed by mutableStateOf(false)
-  private var isFocusDue = false
-
-  val nextItemModifier: Modifier
-    get() = if (hasClosed) {
-      Modifier
-        .focusRequester(requester)
-        .onGloballyPositioned { if (isFocusDue) isFocusDue = !requester.requestFocus() }
-        .semantics(mergeDescendants = true) {}
-        .focusable()
-    } else {
-      Modifier
-    }
-
-  fun onClosed() {
-    isFocusDue = true
-    hasClosed = true
-  }
-}

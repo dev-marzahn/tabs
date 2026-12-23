@@ -2,6 +2,7 @@ package dev.marzahn.tabs.logic.repository
 
 import dev.marzahn.tabs.logic.database.IntakeDao
 import dev.marzahn.tabs.logic.database.ScheduleDao
+import dev.marzahn.tabs.logic.database.TransactionRunner
 import dev.marzahn.tabs.logic.database.toColumns
 import dev.marzahn.tabs.logic.database.toDomain
 import dev.marzahn.tabs.logic.database.toEntity
@@ -20,6 +21,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 class IntakeRepository(
+  private val transactionRunner: TransactionRunner,
   private val intakeDao: IntakeDao,
   private val scheduleDao: ScheduleDao,
   private val reminderScheduler: ReminderScheduler,
@@ -29,10 +31,10 @@ class IntakeRepository(
   suspend fun record(
     intake: Intake,
     timeZone: TimeZone = timeZoneProvider.current(),
-  ): Intake {
+  ): Intake = transactionRunner.runThenReschedule(reminderScheduler) {
     val dose = requireNotNull(intake.dose) { "Intake must reference a Dose" }
     scheduleDao.validateDoseIntake(intake, dose, timeZone, clock.now())
-    return intake.withId(save(intake, dose))
+    intake.withId(save(intake, dose))
   }
 
   @Suppress("LongParameterList")
@@ -43,7 +45,7 @@ class IntakeRepository(
     takenAt: Instant,
     recordedAt: Instant,
     timeZone: TimeZone = timeZoneProvider.current(),
-  ): Intake.Taken {
+  ): Intake.Taken = transactionRunner.runThenReschedule(reminderScheduler) {
     val intake = Intake.Taken(
       medicationId = medicationId,
       dose = dose,
@@ -55,14 +57,11 @@ class IntakeRepository(
     require(scheduleTime.amount == amount) {
       "Intake amount must match the Dose's scheduled amount"
     }
-    return intake.copy(id = save(intake, dose))
+    intake.copy(id = save(intake, dose))
   }
 
-  private suspend fun save(intake: Intake, dose: DoseRef): Long {
-    val id = intakeDao.upsertForDose(intake.toEntity(), dose.toColumns())
-    reminderScheduler.reschedule()
-    return id
-  }
+  private suspend fun save(intake: Intake, dose: DoseRef): Long =
+    intakeDao.upsertForDose(intake.toEntity(), dose.toColumns())
 
   suspend fun recordAll(intakes: List<Intake>): List<Intake> {
     if (intakes.isEmpty()) return emptyList()
@@ -73,19 +72,17 @@ class IntakeRepository(
     require(entries.mapTo(mutableSetOf()) { it.second }.size == entries.size) {
       "Duplicate DoseRef in batch"
     }
-    val ids = intakeDao.upsertAllForDose(entries)
-    reminderScheduler.reschedule()
+    val ids = transactionRunner.runThenReschedule(reminderScheduler) { intakeDao.upsertAllForDose(entries) }
     return intakes.zip(ids) { intake, id -> intake.withId(id) }
   }
 
-  suspend fun clearForDose(dose: DoseRef) {
+  suspend fun clearForDose(dose: DoseRef) = transactionRunner.runThenReschedule(reminderScheduler) {
     intakeDao.deleteForDose(dose.scheduleId, dose.scheduledAt.toString())
-    reminderScheduler.reschedule()
   }
 
   suspend fun deleteById(id: Long) {
     val existing = intakeDao.getById(id) ?: return
-    intakeDao.deleteById(id)
+    transactionRunner.runInTransaction { intakeDao.deleteById(id) }
     if (existing.dose != null) {
       reminderScheduler.reschedule()
     }
