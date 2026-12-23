@@ -18,6 +18,8 @@ import dev.marzahn.tabs.android.awaitNode
 import dev.marzahn.tabs.android.click
 import dev.marzahn.tabs.android.reminders.ReminderIntents
 import dev.marzahn.tabs.android.reminders.launchTabsWithIntentMatchingAReminderTap
+import dev.marzahn.tabs.android.settings.openSettings
+import dev.marzahn.tabs.android.settings.scrollToSettingsRowAndClick
 import dev.marzahn.tabs.android.text
 import dev.marzahn.tabs.logic.backup.BackupFiles
 import dev.marzahn.tabs.logic.backup.BackupOpenResult
@@ -108,7 +110,7 @@ class RestoreBackupInstrumentedTest {
   @Test
   fun aRestoreEndingBehindAnotherScreenLeavesOnlyTodayWhereTheNextSaveIsStored() {
     ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-      compose.click(hasContentDescription(text(Res.string.home_action_settings)))
+      compose.openSettings()
       compose.awaitNode(hasText(text(Res.string.settings_save_backup)))
 
       assertEquals(RestoreResult.Restored, restore(openedFile()))
@@ -126,7 +128,7 @@ class RestoreBackupInstrumentedTest {
   fun aReminderTappedAfterARestoreOpensItsDosesOverTodayWhereTheNextSaveIsStored() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     launchTabsWithIntentMatchingAReminderTap().use { scenario ->
-      compose.click(hasContentDescription(text(Res.string.home_action_settings)))
+      compose.openSettings()
       compose.awaitNode(hasText(text(Res.string.settings_save_backup)))
       scenario.moveToState(Lifecycle.State.CREATED)
       assertEquals(RestoreResult.Restored, restore(openedFile()))
@@ -181,9 +183,9 @@ class RestoreBackupInstrumentedTest {
 
   private fun whileConfirmingTheBackup(block: () -> Unit) {
     ActivityScenario.launch(MainActivity::class.java).use {
-      compose.click(hasContentDescription(text(Res.string.home_action_settings)))
+      compose.openSettings()
       whileFilePickerAnswersWith(file, IntentFilter(Intent.ACTION_OPEN_DOCUMENT).apply { addDataType("*/*") }) {
-        compose.click(hasText(text(Res.string.settings_restore_backup)))
+        compose.scrollToSettingsRowAndClick(Res.string.settings_restore_backup)
         compose.awaitNode(hasText(text(Res.string.backup_restore_confirm_title)))
       }
       block()

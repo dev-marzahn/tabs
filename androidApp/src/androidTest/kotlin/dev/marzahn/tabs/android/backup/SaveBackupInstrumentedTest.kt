@@ -9,8 +9,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -23,6 +21,7 @@ import dev.marzahn.tabs.android.lock.FakeOwnerPrompt
 import dev.marzahn.tabs.android.reminders.ReminderIntents
 import dev.marzahn.tabs.android.reminders.launchTabsWithIntentMatchingAReminderTap
 import dev.marzahn.tabs.android.settings.openSettings
+import dev.marzahn.tabs.android.settings.scrollToSettingsRowAndClick
 import dev.marzahn.tabs.android.text
 import dev.marzahn.tabs.logic.backup.BackupFiles
 import dev.marzahn.tabs.logic.backup.BackupOpenResult
@@ -179,7 +178,7 @@ class SaveBackupInstrumentedTest {
 
   private fun openSaveForm() {
     compose.openSettings()
-    compose.awaitNode(hasText(text(Res.string.settings_save_backup))).performScrollTo().performClick()
+    compose.scrollToSettingsRowAndClick(Res.string.settings_save_backup)
   }
 
   private fun whileFilePickerAnswersWith(file: File, block: () -> Unit) = whileFilePickerAnswersWith(
