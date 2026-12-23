@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,20 +51,16 @@ internal fun NoticesColumn(
     modifier = modifier,
     verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.medium),
   ) {
-    notices.inOrder(onTurnOnNotifications, onAllowExactAlarms).forEachIndexed { index, notice ->
-      NoticeCard(
-        icon = notice.icon,
-        text = {
-          NoticeText(
-            title = notice.title,
-            body = notice.body,
-            modifier = if (index == 0) notices.firstItemModifier else Modifier,
-          )
-        },
-        actionLabel = stringResource(notice.actionLabel),
-        colors = notice.colors,
-        onAction = notice.onAction,
-      )
+    notices.inOrder(onTurnOnNotifications, onAllowExactAlarms).forEach { notice ->
+      key(notice.kind) {
+        NoticeCard(
+          icon = notice.kind.icon,
+          text = { NoticeText(notice.kind.title, notice.body, notice.textModifier) },
+          actionLabel = stringResource(notice.kind.actionLabel),
+          colors = noticeColors(notice.kind),
+          onAction = notice.onAction,
+        )
+      }
     }
   }
 }

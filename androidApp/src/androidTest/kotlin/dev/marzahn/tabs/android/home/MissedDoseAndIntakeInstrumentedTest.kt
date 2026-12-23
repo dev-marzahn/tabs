@@ -210,6 +210,18 @@ class MissedDoseAndIntakeInstrumentedTest {
   }
 
   @Test
+  fun withEveryMedicationArchivedClosingTheOnlyNoticeKeepsFocusOnTheTextBelowIt() {
+    fixture.archiveEveryMedication()
+    val viewModel = fixture.homeViewModel(deviceRestoreNotice = restoredNotice())
+    showToday(FontScale.Default, viewModel) {
+      val close = compose.awaitNode(hasText("Close"))
+      close.performClick()
+      compose.awaitNode(isFocused() and hasText("archived", substring = true))
+      close.assertDoesNotExist()
+    }
+  }
+
+  @Test
   fun closingTheRestoreNoticeAfterScrollingShowsTheNextItemBelowTheExpandedHeader() {
     listOf(FontScale.Default, FontScale.Double).forEach { fontScale ->
       showTodayWithEachItemBelowTheRestoreNotice(fontScale) { nextItem, _ ->
