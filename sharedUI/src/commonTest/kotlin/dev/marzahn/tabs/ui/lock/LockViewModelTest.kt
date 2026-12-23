@@ -8,10 +8,14 @@ import dev.marzahn.tabs.logic.lock.OwnerPrompt
 import dev.marzahn.tabs.logic.lock.PromptAnswer
 import dev.marzahn.tabs.logic.lock.TurnOnWords
 import dev.marzahn.tabs.logic.lock.UnlockMeans
+import dev.marzahn.tabs.ui.navigation.DoseAnswer
 import dev.marzahn.tabs.ui.navigation.History
 import dev.marzahn.tabs.ui.navigation.Home
+import dev.marzahn.tabs.ui.navigation.RestoreBackup
+import dev.marzahn.tabs.ui.navigation.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
@@ -21,6 +25,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDateTime
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -37,6 +42,7 @@ class LockViewModelTest {
   private val owner = AnsweringOwner()
   private val time = TestTimeSource()
   private val backStack = MutableStateFlow<List<NavKey>>(listOf(Home))
+  private val reminderRoute = DoseAnswer(LocalDateTime(2026, 1, 5, 8, 0))
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -100,6 +106,46 @@ class LockViewModelTest {
     assertEquals(3, owner.asks)
     owner.answer(PromptAnswer.Confirmed)
     assertFalse(lock.isLocked.value)
+  }
+
+  @Test
+  fun aRestoreThatEndsBehindAnOpenPromptOpensNoSecondOneWhenThatIsCancelled() = runLockTest {
+    backStack.value = listOf(reminderRoute, RestoreBackup)
+    val screen = LockViewModel(startLocked())
+    val beforeRestore = openLockScreen(screen)
+
+    reopenAfterRestore(beforeRestore, screen, listOf(Home))
+    owner.answer(PromptAnswer.Cancelled)
+    assertEquals(1, owner.asks)
+
+    screen.askAgain(TITLE)
+    assertEquals(2, owner.asks)
+  }
+
+  @Test
+  fun aRestoreThatEndsAfterThePromptWasCancelledOpensNoneUntilAReminderIsTapped() = runLockTest {
+    backStack.value = listOf(Home, Settings, RestoreBackup)
+    val screen = LockViewModel(startLocked())
+    val beforeRestore = openLockScreen(screen)
+    owner.answer(PromptAnswer.Cancelled)
+
+    reopenAfterRestore(beforeRestore, screen, listOf(Home))
+    assertEquals(1, owner.asks)
+
+    backStack.value += reminderRoute
+    assertEquals(2, owner.asks)
+  }
+
+  @Test
+  fun aReminderTappedAsARestoreEndsStillOpensThePrompt() = runLockTest {
+    backStack.value = listOf(Home, Settings, RestoreBackup)
+    val screen = LockViewModel(startLocked())
+    val beforeRestore = openLockScreen(screen)
+    owner.answer(PromptAnswer.Cancelled)
+
+    reopenAfterRestore(beforeRestore, screen, listOf(Home, reminderRoute))
+
+    assertEquals(2, owner.asks)
   }
 
   @Test
@@ -183,6 +229,12 @@ class LockViewModelTest {
 
   private fun TestScope.openLockScreen(screen: LockViewModel) =
     backgroundScope.launch { screen.askWhenDue(backStack, TITLE) }
+
+  private fun TestScope.reopenAfterRestore(beforeRestore: Job, screen: LockViewModel, restoredTo: List<NavKey>) {
+    beforeRestore.cancel()
+    backStack.value = restoredTo
+    openLockScreen(screen)
+  }
 
   private fun startLocked() = BiometricAppLock(TurnedOnStorage, owner, time).apply { cameOnScreen() }
 

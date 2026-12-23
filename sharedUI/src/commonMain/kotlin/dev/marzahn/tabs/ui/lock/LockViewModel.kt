@@ -21,7 +21,7 @@ internal class LockViewModel(private val lock: AppLock) : ViewModel() {
   private val pastTries = MutableStateFlow(PastTries.NoneFailed)
   private val onePromptAtATime = Mutex()
   private val messagesOfClosedPrompts = Channel<LockMessage>(Channel.CONFLATED)
-  private var backStackAskedFor: List<NavKey>? = null
+  private var lastBackStack: List<NavKey>? = null
 
   val message = combine(lock.unlockMeans, pastTries) { means, tries -> tries.messageWith(means) }
     .stateIn(viewModelScope, SharingStarted.Eagerly, currentMessage())
@@ -29,10 +29,9 @@ internal class LockViewModel(private val lock: AppLock) : ViewModel() {
 
   suspend fun askWhenDue(backStacks: Flow<List<NavKey>>, promptTitle: String) =
     combine(lock.isAskDue, backStacks, ::Pair).collect { (isAskDue, backStack) ->
-      if (isAskDue || backStack != backStackAskedFor) {
-        backStackAskedFor = backStack
-        ask(promptTitle)
-      }
+      val isScreenOpened = lastBackStack?.let(backStack::hasScreenOpenedSince) ?: true
+      lastBackStack = backStack
+      if (isAskDue || isScreenOpened) ask(promptTitle)
     }
 
   fun askAgain(promptTitle: String) {
@@ -52,4 +51,9 @@ internal class LockViewModel(private val lock: AppLock) : ViewModel() {
   }
 
   private fun currentMessage() = pastTries.value.messageWith(lock.unlockMeans.value)
+}
+
+private fun List<NavKey>.hasScreenOpenedSince(earlier: List<NavKey>): Boolean {
+  val screensOverFirst = drop(1)
+  return screensOverFirst != earlier.drop(1).take(screensOverFirst.size)
 }
