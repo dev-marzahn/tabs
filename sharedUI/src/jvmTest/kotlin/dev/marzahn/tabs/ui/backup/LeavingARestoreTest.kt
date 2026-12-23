@@ -4,6 +4,7 @@ import dev.marzahn.tabs.logic.backup.RestoreResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -57,6 +58,28 @@ class LeavingARestoreTest {
     runCurrent()
     viewModel.close()
     assertEquals(RestoreExit.Today, viewModel.exit)
+  }
+
+  @Test
+  fun aFailureCountsAsSaidOnlyOnceItsPageIsClosed() = runTest(dispatcher) {
+    val pageThatGoes = failedRestore()
+    harness.screen.clear()
+    assertIs<RestoreStep.NothingRestored>(pageThatGoes.step)
+    assertEquals(0, harness.notices.failuresSaid)
+
+    failedRestore().close()
+    assertEquals(1, harness.notices.failuresSaid)
+  }
+
+  context(scope: TestScope)
+  private fun failedRestore(): RestoreBackupViewModel {
+    val files = FakeRestoreFiles()
+    val viewModel = harness.openPickedFile(files)
+    viewModel.restore()
+    scope.runCurrent()
+    files.endRestore(RestoreResult.NothingRestored)
+    scope.runCurrent()
+    return viewModel
   }
 
   @Test

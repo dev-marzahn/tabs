@@ -92,6 +92,7 @@ class RestoreBackupViewModel(
     val step = stepUnderway?.takeIf { it != RestoreStep.Restoring } ?: return
     opening?.cancel()
     step.closeHeldBackup()
+    if (step is RestoreStep.NothingRestored) notices.failureWasSaid()
     _progress.value = RestoreProgress.Ended(step, RestoreExit.Back)
   }
 

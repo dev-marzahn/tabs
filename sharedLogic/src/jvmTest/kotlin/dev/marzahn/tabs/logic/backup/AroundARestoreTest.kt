@@ -65,7 +65,7 @@ class AroundARestoreTest {
 
     for ((name, tap) in everyKindOfTap) {
       backups.restore(open(file).opened())
-      logic.screenWrites.onlyRestoredDataIsOnScreen()
+      logic.screenWrites.onlyRestoredDataIsOnScreen(reminders.lastRestoreId)
 
       logic.tap()
 
@@ -88,16 +88,34 @@ class AroundARestoreTest {
   }
 
   @Test
+  fun aTapRecordsNothingAfterARestoreThatWasStoredThoughSqliteReportedAnError() =
+    withWatchedCommits(directory, driver) {
+      val file = save()
+      val saved = database.everyTable()
+      val opened = open(file).opened()
+      val taken = logic.takenNow()
+      driver.afterCommit = {
+        driver.afterCommit = {}
+        failAsWithFullStorage()
+      }
+
+      assertEquals(RestoreResult.Restored, backups.restore(opened))
+
+      assertFailsWith<ReplacedDataException> { logic.intakes.record(taken) }
+      assertEquals(saved, database.everyTable())
+    }
+
+  @Test
   fun aTapHandledOnlyOnceTheRestoredDataIsOnScreenStillRecordsNothing() = runBlocking {
     lateinit var writes: ScreenWrites
     val heldUntilTheRestoredDataShows = object : TransactionRunner {
       override suspend fun <T> runInTransaction(block: suspend () -> T): T {
-        writes.onDataReplaced()
-        writes.onlyRestoredDataIsOnScreen()
+        writes.onDataReplaced(restoreId = 1)
+        writes.onlyRestoredDataIsOnScreen(restoreId = 1)
         return block()
       }
     }
-    writes = ScreenWrites(heldUntilTheRestoredDataShows)
+    writes = ScreenWrites(heldUntilTheRestoredDataShows, lastRestoreId = 0)
     var recorded = false
 
     assertFailsWith<ReplacedDataException> { writes.runInTransaction { recorded = true } }

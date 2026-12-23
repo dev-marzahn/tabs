@@ -7,6 +7,8 @@ import dev.marzahn.tabs.logic.backup.DataInTabs
 import dev.marzahn.tabs.logic.backup.PassedDoses
 import dev.marzahn.tabs.logic.backup.RemindersAfterRestore
 import dev.marzahn.tabs.logic.backup.ReminderReset
+import dev.marzahn.tabs.logic.backup.RestoreFailure
+import dev.marzahn.tabs.logic.backup.RestoreFailures
 import dev.marzahn.tabs.logic.database.TabsDatabase
 import dev.marzahn.tabs.logic.database.buildTabsDatabase
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
@@ -42,6 +44,7 @@ class RestoredRemindersTest {
     Room.inMemoryDatabaseBuilder<TabsDatabase>().addCallback(databaseOpening),
   )
   private val phone = FakePhoneReminders()
+  private val failures = FakeRestoreFailures()
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(dispatcher)
@@ -82,7 +85,8 @@ class RestoredRemindersTest {
 
   @Test
   fun aBackupIsOnlyToldAsRestoredOnceARetrySetsItsReminders() = runTest(dispatcher) {
-    val reminders = remindersOfABackupPostedBeforeTheyAreKnownNotSet()
+    val reminders = restoredReminders()
+    reminders.postABackupBeforeTheyAreKnownNotSet(phone)
     assertIs<RestoredRemindersNotice.NotSet>(reminders.notice.value)
 
     assertFalse(reminders.tryAgain())
@@ -97,7 +101,8 @@ class RestoredRemindersTest {
 
   @Test
   fun aBackupIsStillToldAsRestoredWhenAnythingElseSetsItsReminders() = runTest(dispatcher) {
-    val reminders = remindersOfABackupPostedBeforeTheyAreKnownNotSet()
+    val reminders = restoredReminders()
+    reminders.postABackupBeforeTheyAreKnownNotSet(phone)
 
     phone.canSetReminders = true
     phone.reschedule()
@@ -137,21 +142,41 @@ class RestoredRemindersTest {
     reminders.notice.first { it == restoredDataNotSet }
 
     reminders.dismiss(RestoredRemindersNotice.SetByRetry)
+    runCurrent()
     assertEquals(restoredDataNotSet, reminders.notice.value)
 
     reminders.dismiss(restoredDataNotSet)
+    runCurrent()
     assertNull(reminders.notice.value)
   }
 
-  private fun restoredReminders() = RestoredReminders(RemindersAfterRestore(phone, database), phone)
-
-  private suspend fun remindersOfABackupPostedBeforeTheyAreKnownNotSet(): RestoredReminders {
+  @Test
+  fun aFailedRestoreIsToldBeforeAnEarlierOnesRemindersUntilItWasSaid() = runTest(dispatcher) {
     phone.restoreWithUnsetReminders.value = RESTORE_IN_AN_EMPTY_DATABASE
-    return restoredReminders().also { reminders ->
-      reminders.post(medicationCount = 3, remindersAreSet = false)
-      phone.restoreWithUnsetReminders.lastDelivered.first { it == RESTORE_IN_AN_EMPTY_DATABASE }
-    }
+    val reminders = restoredReminders()
+    reminders.notice.first { it == restoredDataNotSet }
+
+    val closedOnToday = RestoreFailure()
+    failures.unsaid.value = closedOnToday
+    runCurrent()
+    assertEquals(RestoredRemindersNotice.NothingRestored(closedOnToday), reminders.notice.value)
+    reminders.dismiss(RestoredRemindersNotice.NothingRestored(closedOnToday))
+    runCurrent()
+    assertEquals(restoredDataNotSet, reminders.notice.value)
+
+    failures.unsaid.value = RestoreFailure()
+    reminders.failureWasSaid()
+    runCurrent()
+    assertEquals(restoredDataNotSet, reminders.notice.value)
   }
+
+  private fun restoredReminders() = RestoredReminders(RemindersAfterRestore(phone, database), phone, failures)
+}
+
+private suspend fun RestoredReminders.postABackupBeforeTheyAreKnownNotSet(phone: FakePhoneReminders) {
+  phone.restoreWithUnsetReminders.value = RESTORE_IN_AN_EMPTY_DATABASE
+  post(medicationCount = 3, remindersAreSet = false)
+  phone.restoreWithUnsetReminders.lastDelivered.first { it == RESTORE_IN_AN_EMPTY_DATABASE }
 }
 
 private class DatabaseOpening : RoomDatabase.Callback() {
@@ -178,7 +203,16 @@ private class DeliveryTrackingStateFlow<T>(
   }
 }
 
+private class FakeRestoreFailures : RestoreFailures {
+  override val unsaid = MutableStateFlow<RestoreFailure?>(null)
+
+  override suspend fun markAsSaid(failure: RestoreFailure) {
+    unsaid.compareAndSet(failure, null)
+  }
+}
+
 private class FakePhoneReminders: ReminderReset, ReminderScheduler {
+  override val lastRestoreId = 0
   override val restoreWithUnsetReminders = DeliveryTrackingStateFlow<Int?>(null)
   override val exactAlarmsAllowed = true
   var canSetReminders = false

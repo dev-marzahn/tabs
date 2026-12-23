@@ -10,6 +10,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -18,6 +19,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PassingSnackbarTest {
@@ -57,6 +59,7 @@ class PassingSnackbarTest {
     val passing = launchPassingSnackbar()
     other.cancel()
     settle()
+    letItBeSeen()
     assertEquals("Backup saved", host.currentSnackbarData?.visuals?.message)
     assertEquals(0, acknowledgements)
 
@@ -82,6 +85,7 @@ class PassingSnackbarTest {
 
     screen.lifecycle.currentState = Lifecycle.State.RESUMED
     settle()
+    letItBeSeen()
     assertEquals("Backup saved", host.currentSnackbarData?.visuals?.message)
     host.currentSnackbarData?.dismiss()
     settle()
@@ -90,10 +94,26 @@ class PassingSnackbarTest {
     assertEquals(1, acknowledgements)
   }
 
+  @Test
+  fun aSnackbarCoveredAsSoonAsItIsUpIsNotAcknowledged() = runTest(dispatcher) {
+    val covered = launchPassingSnackbar()
+    assertEquals("Backup saved", host.currentSnackbarData?.visuals?.message)
+
+    screen.lifecycle.currentState = Lifecycle.State.STARTED
+    letItBeSeen()
+    covered.cancel()
+    runCurrent()
+
+    assertEquals(0, acknowledgements)
+  }
+
   context(scope: TestScope)
   private fun launchPassingSnackbar() = scope.launch {
     host.showPassingSnackbar("Backup saved", screen.lifecycle) { acknowledgements++ }
   }.also { settle() }
+
+  context(scope: TestScope)
+  private fun letItBeSeen() = scope.advanceTimeBy(1.seconds)
 
   context(scope: TestScope)
   private fun settle() {

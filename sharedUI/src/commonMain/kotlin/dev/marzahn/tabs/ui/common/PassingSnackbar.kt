@@ -12,8 +12,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
+
+private val TimeToBeSeen = 500.milliseconds
 
 @Composable
 internal fun PassingSnackbarEffect(message: String, snackbarHostState: SnackbarHostState, onAcknowledge: () -> Unit) {
@@ -29,6 +33,9 @@ internal fun InFrontEffect(message: String, show: suspend (Lifecycle) -> Unit) {
     currentShow(lifecycle)
   }
 }
+
+internal suspend fun SnackbarHostState.showUntilClosed(message: String) =
+  showSnackbar(message, withDismissAction = true, duration = SnackbarDuration.Indefinite)
 
 internal suspend fun SnackbarHostState.showPassingSnackbar(
   message: String,
@@ -53,6 +60,7 @@ private suspend fun SnackbarHostState.showOnce(
 ) = coroutineScope {
   val watchingForItsTurn = launch {
     snapshotFlow { currentSnackbarData?.visuals }.first { it === visuals }
+    delay(TimeToBeSeen)
     lifecycle.withResumed(onSeen)
   }
   showSnackbar(visuals)

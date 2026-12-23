@@ -66,9 +66,15 @@ internal data class PostedNotice(val medicationCount: Int, val remindersAreSet: 
 
 internal class FakeRestoredBackupNotices : RestoredBackupNotices {
   val posted = mutableListOf<PostedNotice>()
+  var failuresSaid = 0
+    private set
 
   override fun post(medicationCount: Int, remindersAreSet: Boolean) {
     posted += PostedNotice(medicationCount, remindersAreSet)
+  }
+
+  override fun failureWasSaid() {
+    failuresSaid++
   }
 }
 

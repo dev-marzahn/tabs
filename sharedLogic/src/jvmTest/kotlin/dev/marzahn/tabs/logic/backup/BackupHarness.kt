@@ -52,16 +52,17 @@ internal class FakeReminderReset : ReminderReset {
   override val restoreWithUnsetReminders = MutableStateFlow<Int?>(null)
   var canSetReminders = true
   var latestPassedDoses: PassedDoses? = null
-  private var restores = 0
+  override var lastRestoreId = 0
+    private set
 
   override suspend fun resetAfter(
     passedDoses: PassedDoses,
     replaceData: suspend (restoreId: Int) -> Unit,
   ): Boolean {
-    restores += 1
+    lastRestoreId += 1
     latestPassedDoses = passedDoses
-    replaceData(restores)
-    if (!canSetReminders) restoreWithUnsetReminders.value = restores
+    replaceData(lastRestoreId)
+    if (!canSetReminders) restoreWithUnsetReminders.value = lastRestoreId
     return canSetReminders
   }
 }

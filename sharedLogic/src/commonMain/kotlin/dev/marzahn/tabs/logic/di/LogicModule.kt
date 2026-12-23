@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.logic.di
 
+import dev.marzahn.tabs.logic.backup.ReminderReset
 import dev.marzahn.tabs.logic.backup.RemindersAfterRestore
 import dev.marzahn.tabs.logic.backup.backupModule
 import dev.marzahn.tabs.logic.catalogue.Catalogue
@@ -34,7 +35,8 @@ val logicModule = module {
   single<TimeZoneProvider> { TimeZoneProvider(TimeZone::currentSystemDefault) }
   single<TabsDatabase> { buildTabsDatabase(get()) }
   single { RoomTransactionRunner(get()) }
-  single { ScreenWrites(get<RoomTransactionRunner>()) } bind TransactionRunner::class
+  single { ScreenWrites(get<RoomTransactionRunner>(), get<ReminderReset>().lastRestoreId) } bind
+    TransactionRunner::class
   single { get<TabsDatabase>().medicationDao() }
   single { get<TabsDatabase>().scheduleDao() }
   single { get<TabsDatabase>().intakeDao() }

@@ -8,15 +8,21 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performTouchInput
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.marzahn.tabs.android.APP_UPDATE_TIMEOUT_MILLIS
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.awaitNode
 import dev.marzahn.tabs.android.click
+import dev.marzahn.tabs.android.reminders.ReminderIntents
 import dev.marzahn.tabs.android.text
 import dev.marzahn.tabs.logic.backup.BackupFiles
-import dev.marzahn.tabs.logic.database.ScreenWrites
+import dev.marzahn.tabs.logic.backup.BackupOpenResult
+import dev.marzahn.tabs.logic.backup.OpenedBackup
+import dev.marzahn.tabs.logic.backup.RestoreFailures
+import dev.marzahn.tabs.logic.backup.RestoreResult
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.repository.MedicationRepository
@@ -25,13 +31,18 @@ import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_close
 import dev.marzahn.tabs.ui.resources.backup_restore_confirm
 import dev.marzahn.tabs.ui.resources.backup_restore_confirm_title
+import dev.marzahn.tabs.ui.resources.dose_answer_back
+import dev.marzahn.tabs.ui.resources.dose_answer_empty_title
 import dev.marzahn.tabs.ui.resources.home_action_settings
+import dev.marzahn.tabs.ui.resources.home_nothing_restored
 import dev.marzahn.tabs.ui.resources.settings_restore_backup
 import dev.marzahn.tabs.ui.resources.settings_save_backup
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDateTime
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -65,7 +76,6 @@ class RestoreBackupInstrumentedTest {
   @After
   fun deleteWhatWasRestored() {
     file.delete()
-    koin.get<ScreenWrites>().onlyRestoredDataIsOnScreen()
     runBlocking { medicationsInTabs().forEach { medicationRepository.delete(it.id) } }
   }
 
@@ -87,6 +97,72 @@ class RestoreBackupInstrumentedTest {
     }
 
     assertEquals(emptyList<Medication>(), runBlocking { medicationsInTabs() })
+  }
+
+  @Test
+  fun aRestoreEndingBehindAnotherScreenLeavesOnlyTodayWhereTheNextSaveIsStored() {
+    ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+      compose.click(hasContentDescription(text(Res.string.home_action_settings)))
+      compose.awaitNode(hasText(text(Res.string.settings_save_backup)))
+
+      assertEquals(RestoreResult.Restored, restore(openedFile()))
+
+      compose.awaitNode(hasContentDescription(text(Res.string.home_action_settings)))
+      saveSamplex()
+
+      scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+      compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) { !scenario.state.isAtLeast(Lifecycle.State.STARTED) }
+    }
+    assertEquals(listOf("Examplin", "Samplex"), runBlocking { medicationsInTabs().map { it.name } })
+  }
+
+  @Test
+  fun aReminderTappedAfterARestoreOpensItsDosesOverTodayWhereTheNextSaveIsStored() {
+    ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+      compose.click(hasContentDescription(text(Res.string.home_action_settings)))
+      compose.awaitNode(hasText(text(Res.string.settings_save_backup)))
+      scenario.moveToState(Lifecycle.State.CREATED)
+      assertEquals(RestoreResult.Restored, restore(openedFile()))
+
+      val context = ApplicationProvider.getApplicationContext<Context>()
+      ReminderIntents.openDoseAnswerPendingIntent(context, LocalDateTime(2026, 12, 15, 9, 0)).send()
+      compose.awaitNode(hasText(text(Res.string.dose_answer_empty_title)))
+      saveSamplex()
+
+      compose.click(hasContentDescription(text(Res.string.dose_answer_back)))
+      compose.awaitNode(hasContentDescription(text(Res.string.home_action_settings)))
+    }
+    assertEquals(listOf("Examplin", "Samplex"), runBlocking { medicationsInTabs().map { it.name } })
+  }
+
+  @Test
+  fun todaySaysThatARestoreFailedUntilThatIsClosed() {
+    val failures = koin.get<RestoreFailures>()
+    ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+      val incomplete = openedFile().apply { close() }
+      assertEquals(RestoreResult.NothingRestored, restore(incomplete))
+      compose.awaitNode(hasText(text(Res.string.home_nothing_restored)))
+
+      scenario.recreate()
+      compose.awaitNode(hasText(text(Res.string.home_nothing_restored)))
+      assertNotNull(failures.unsaid.value)
+
+      compose.click(hasContentDescription("Dismiss"))
+      compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) { failures.unsaid.value == null }
+    }
+  }
+
+  private fun openedFile(): OpenedBackup = runBlocking {
+    val result = koin.get<BackupFiles>().open({ file.inputStream() }, password = null)
+    (result as BackupOpenResult.Opened).backup
+  }
+
+  private fun restore(backup: OpenedBackup): RestoreResult = runBlocking { koin.get<BackupFiles>().restore(backup) }
+
+  private fun saveSamplex() = runBlocking {
+    medicationRepository.add(
+      Medication(name = "Samplex", form = MedicationForm.Tablet, unit = "tablet", isAsNeeded = true),
+    )
   }
 
   private fun whileConfirmingTheBackup(block: () -> Unit) {

@@ -73,7 +73,8 @@ class RestoreInstrumentedTest {
   }
 
   @After
-  fun leaveNoScreenWithReplacedData() = koin.get<ScreenWrites>().onlyRestoredDataIsOnScreen()
+  fun leaveNoScreenWithReplacedData() =
+    koin.get<ScreenWrites>().run { onlyRestoredDataIsOnScreen(lastRestoreId.value) }
 
   @Test
   fun aRestoreBringsTheSavedMedicationsBackClearsTheShadeAndSetsTheNextAlarm() = runBlocking {

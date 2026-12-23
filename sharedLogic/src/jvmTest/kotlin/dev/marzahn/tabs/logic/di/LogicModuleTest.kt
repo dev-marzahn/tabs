@@ -47,7 +47,7 @@ class LogicModuleTest {
   @Test
   fun onlyAnswersFromRemindersAreStoredWhileScreensStillShowReplacedData() = withLogicModule {
     val dose = DoseRef(scheduleId = 1, scheduledAt = LocalDateTime(2026, 12, 14, 9, 0))
-    get<ScreenWrites>().onDataReplaced()
+    get<ScreenWrites>().onDataReplaced(restoreId = 1)
 
     assertFailsWith<ReplacedDataException> { get<IntakeRepository>().clearForDose(dose) }
     get<IntakeRepository>(answersFromReminders).clearForDose(dose)

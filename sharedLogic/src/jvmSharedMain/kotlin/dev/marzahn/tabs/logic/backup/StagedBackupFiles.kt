@@ -80,10 +80,10 @@ internal class StagedBackupFiles(
 
   private suspend fun replaceLiveRows(backup: OpenedBackup, restoreId: Int) {
     try {
-      liveDatabase.replaceEveryRow(backup.databasePath, restoreId, screenWrites::onDataReplaced)
+      liveDatabase.replaceEveryRow(backup.databasePath, restoreId) { screenWrites.onDataReplaced(restoreId) }
     } catch (failure: SQLiteException) {
       val committed = liveDatabase.lastRestoreId() == restoreId
-      if (!committed) throw failure
+      if (committed) screenWrites.onDataReplaced(restoreId) else throw failure
     }
   }
 

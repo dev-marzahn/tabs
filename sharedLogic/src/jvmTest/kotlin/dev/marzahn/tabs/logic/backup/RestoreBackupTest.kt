@@ -224,14 +224,22 @@ internal fun failAsWithFullStorage(): Nothing =
 
 internal class CommitWatchingDriver(private val driver: SQLiteDriver = BundledSQLiteDriver()) : SQLiteDriver {
   var beforeCommit: () -> Unit = {}
+  var afterCommit: () -> Unit = {}
 
   override fun open(fileName: String): SQLiteConnection {
     val connection = driver.open(fileName)
     return object : SQLiteConnection by connection {
       override fun prepare(sql: String): SQLiteStatement {
-        if (sql.startsWith("END")) beforeCommit()
-        return connection.prepare(sql)
+        val statement = connection.prepare(sql)
+        return if (sql.startsWith("END")) WatchedCommit(statement) else statement
       }
+    }
+  }
+
+  private inner class WatchedCommit(private val commit: SQLiteStatement) : SQLiteStatement by commit {
+    override fun step(): Boolean {
+      beforeCommit()
+      return commit.step().also { afterCommit() }
     }
   }
 }
