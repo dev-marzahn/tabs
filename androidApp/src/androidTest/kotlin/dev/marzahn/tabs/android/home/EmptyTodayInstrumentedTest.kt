@@ -208,6 +208,7 @@ class EmptyTodayInstrumentedTest {
       timeZoneProvider = timeZoneProvider,
       reminderPermissions = permissions,
       reminderScheduler = scheduler,
+      deviceRestoreNotice = FakeDeviceRestoreNotice(),
     )
   }
 

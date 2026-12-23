@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,10 +26,11 @@ internal fun FilledStatusCircle(containerColor: Color, contentColor: Color, icon
   IconBadge(icon, CircleShape, containerColor, contentColor, TabsTheme.sizes.statusIcon, TabsTheme.sizes.statusGlyph)
 
 @Composable
-internal fun FirstLineIcon(icon: DrawableResource, size: Dp) = Icon(
+internal fun FirstLineIcon(icon: DrawableResource, size: Dp, tint: Color = LocalContentColor.current) = Icon(
   painter = painterResource(icon),
   contentDescription = null,
   modifier = Modifier.padding(top = TabsTheme.spacing.hairline).size(size),
+  tint = tint,
 )
 
 @Suppress("LongParameterList")

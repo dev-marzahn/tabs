@@ -477,6 +477,24 @@ class HomeViewModelTest {
   }
 
   @Test
+  fun aRestoredDeviceBackupIsDatedInThisPhonesTimeZoneUntilItsNoticeIsClosed() = withHarness(
+    initialNow = Instant.parse("2026-07-15T08:30:00Z"),
+    timeZone = london,
+  ) {
+    val viewModel = createViewModel(
+      deviceRestoreNotice = FakeDeviceRestoreNotice(
+        backedUpAt = Instant.parse("2026-07-14T23:30:00Z"),
+        closeFailure = IllegalStateException("disk full"),
+      ),
+    )
+    assertEquals(LocalDateTime(2026, 7, 15, 0, 30), awaitContent(viewModel).notices.restoredDataFrom)
+
+    viewModel.onCloseRestoreNotice()
+
+    assertFalse(awaitContent(viewModel).notices.anyVisible)
+  }
+
+  @Test
   fun repeatedWriteFailuresEmitDistinctErrorIdsAndCatchNonRuntimeExceptions() = withHarness {
     val demoxil = medications.add(
       Medication(name = "Demoxil", strength = "250 mg", form = MedicationForm.Capsule, unit = "capsule"),

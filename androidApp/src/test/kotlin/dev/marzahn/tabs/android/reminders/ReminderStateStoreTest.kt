@@ -152,20 +152,45 @@ class ReminderStateStoreTest {
   }
 
   @Test
+  fun aRestoreMarkFromBeforeDeviceRestoresHoldsNoDosesReminderBack() {
+    val storage = InMemoryReminderStateStorage(
+      rawMark = """{"restoreId":7,"resetStep":{"type":"set","caughtUpTo":"2026-12-15T08:00:30Z"}}""",
+    )
+    val store = SharedPreferencesReminderStateStore(storage = storage, onCorruptState = { error("Unreadable") })
+
+    val step = ResetStep.SetReminders(caughtUpTo = Instant.parse("2026-12-15T08:00:30Z"))
+    assertEquals(RestoreMark(7, step, remindersFrom = Instant.DISTANT_PAST), store.readMark())
+  }
+
+  @Test
+  fun theNextAlarmIsKnownAtTheNextStartUntilNoneIsSet() {
+    val storage = InMemoryReminderStateStorage()
+    fun storeAtAStart() = SharedPreferencesReminderStateStore(storage = storage, onCorruptState = {})
+    val nextAlarm = Instant.parse("2026-12-15T08:00:00Z")
+
+    storeAtAStart().writeNextAlarm(nextAlarm)
+    assertEquals(nextAlarm, storeAtAStart().readNextAlarm())
+
+    storeAtAStart().writeNextAlarm(null)
+    assertNull(storeAtAStart().readNextAlarm())
+  }
+
+  @Test
   fun aRestoreMarkIsReadBackAtTheNextStartAndOneThatCantBeSavedIsRefused() = runBlocking<Unit> {
     val storage = InMemoryReminderStateStorage()
     val store = SharedPreferencesReminderStateStore(storage = storage, onCorruptState = {})
-    val steps = listOf(
-      ResetStep.ClearOldReminders,
-      ResetStep.SetReminders(caughtUpTo = Instant.parse("2026-12-15T08:00:30Z")),
-      null,
+    val setReminders = ResetStep.SetReminders(caughtUpTo = Instant.parse("2026-12-15T08:00:30Z"))
+    val marks = listOf(
+      RestoreMark(restoreId = 7, resetStep = ResetStep.ClearOldReminders, remindersFrom = Instant.DISTANT_FUTURE),
+      RestoreMark(restoreId = 7, resetStep = setReminders, remindersFrom = Instant.parse("2026-12-15T08:00:00Z")),
+      RestoreMark(restoreId = 7),
     )
 
-    for (step in steps) {
-      store.saveDurably(RestoreMark(restoreId = 7, resetStep = step), emptyList())
+    for (mark in marks) {
+      store.saveDurably(mark, emptyList())
 
       val nextStart = SharedPreferencesReminderStateStore(storage = storage, onCorruptState = {})
-      assertEquals(RestoreMark(restoreId = 7, resetStep = step), nextStart.readMark())
+      assertEquals(mark, nextStart.readMark())
     }
     storage.isFull = true
     assertFailsWith<IllegalStateException> { store.saveDurably(RestoreMark(restoreId = 8), emptyList()) }

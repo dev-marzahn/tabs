@@ -6,19 +6,24 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,13 +32,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -59,6 +72,9 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+
+private val WelcomeIconMinWindowHeight = 700.dp
+private const val WELCOME_ICON_FONT_SCALE_LIMIT = 1.5f
 
 @Composable
 fun FirstRunScreen(
@@ -104,42 +120,51 @@ internal fun FirstRunContent(
   val spacing = TabsTheme.spacing
   val sizes = TabsTheme.sizes
   val labels = firstRunActionLabelResources(state.currentPage)
-  Box(
+  val scrollState = key(state.currentIndex) { rememberScrollState() }
+  val isWelcome = state.currentPage is FirstRunPageState.Welcome
+  val contentWidth = Modifier
+    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+    .widthIn(max = sizes.maxContentWidth)
+    .fillMaxWidth()
+    .padding(horizontal = spacing.firstRunMargin)
+  Column(
     modifier = modifier
       .fillMaxSize()
       .background(MaterialTheme.colorScheme.surface)
-      .safeDrawingPadding(),
-    contentAlignment = Alignment.TopCenter,
+      .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
+    horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Column(
       modifier = Modifier
-        .widthIn(max = sizes.maxContentWidth)
-        .fillMaxSize()
-        .padding(horizontal = spacing.firstRunMargin),
+        .weight(1f)
+        .then(contentWidth)
+        .verticalScroll(scrollState)
+        .padding(top = spacing.pageTop),
     ) {
-      Column(
-        modifier = Modifier
-          .weight(1f)
-          .fillMaxWidth()
-          .verticalScroll(rememberScrollState()),
-      ) {
-        Spacer(modifier = Modifier.height(spacing.pageTop))
-        when (val page = state.currentPage) {
-          FirstRunPageState.Welcome -> WelcomePageBody()
-          is FirstRunPageState.Notifications -> NotificationsPageBody(page = page)
-          is FirstRunPageState.ExactAlarms -> ExactAlarmsPageBody(page = page)
+      when (val page = state.currentPage) {
+        FirstRunPageState.Welcome -> {
+          WelcomePageBody()
+          Spacer(modifier = Modifier.weight(1f))
+          Text(
+            text = stringResource(Res.string.first_run_welcome_disclaimer),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = spacing.screenMargin),
+          )
         }
+        is FirstRunPageState.Notifications -> NotificationsPageBody(page = page)
+        is FirstRunPageState.ExactAlarms -> ExactAlarmsPageBody(page = page)
       }
-
-      if (state.currentPage is FirstRunPageState.Welcome) {
-        Text(
-          text = stringResource(Res.string.first_run_welcome_disclaimer),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.padding(top = spacing.screenMargin),
-        )
-      }
-
+    }
+    HorizontalDivider(
+      modifier = Modifier.drawWithContent {
+        if (isWelcome && scrollState.canScrollForward) {
+          drawContent()
+        }
+      },
+      color = MaterialTheme.colorScheme.outlineVariant,
+    )
+    Box(modifier = contentWidth) {
       FirstRunActions(
         state = state,
         labels = labels,
@@ -150,19 +175,28 @@ internal fun FirstRunContent(
   }
 }
 
+@Composable
+@ReadOnlyComposable
+private fun hasRoomForWelcomeIcon(): Boolean =
+  LocalWindowInfo.current.containerDpSize.height >= WelcomeIconMinWindowHeight &&
+    LocalDensity.current.fontScale < WELCOME_ICON_FONT_SCALE_LIMIT
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun WelcomePageBody() {
   val spacing = TabsTheme.spacing
-  Column(modifier = Modifier.fillMaxWidth()) {
-    HeroBadge(
-      shape = MaterialShapes.Pill.toShape(),
-      containerColor = MaterialTheme.colorScheme.primaryContainer,
-      contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-      icon = Res.drawable.ic_medication,
-    )
-    Spacer(modifier = Modifier.height(spacing.section))
+  Column {
+    if (hasRoomForWelcomeIcon()) {
+      HeroBadge(
+        shape = MaterialShapes.Pill.toShape(),
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        icon = Res.drawable.ic_medication,
+      )
+      Spacer(modifier = Modifier.height(spacing.section))
+    }
     Text(
+      modifier = Modifier.semantics { heading() },
       text = stringResource(Res.string.first_run_welcome_title),
       style = MaterialTheme.typography.displaySmallEmphasized,
       color = MaterialTheme.colorScheme.onSurface,

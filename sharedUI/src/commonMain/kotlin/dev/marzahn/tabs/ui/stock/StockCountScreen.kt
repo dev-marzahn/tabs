@@ -142,7 +142,10 @@ private fun StockCountForm(
       }
     }
     FormInfoCard(
-      stringResource(if (form.currentLevel == null) Res.string.stock_set_info else Res.string.stock_new_count_info),
+      heading = null,
+      text = stringResource(
+        if (form.currentLevel == null) Res.string.stock_set_info else Res.string.stock_new_count_info,
+      ),
     )
   }
 }

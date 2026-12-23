@@ -106,7 +106,7 @@ internal fun ScheduleSection(
         )
         else -> stringResource(Res.string.edit_medication_unit_changed_info_no_unit)
       }
-      FormInfoCard(text = infoText)
+      FormInfoCard(heading = null, text = infoText)
     }
 
     state.times.forEachIndexed { index, entry ->
