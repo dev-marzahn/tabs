@@ -65,5 +65,9 @@ _Avoid_: Compliance, score
 ## Backups
 
 **Backup file**:
-A file the user saves from Tabs with every Medication, Schedule and Intake, with or without a password. The app calls it a backup. Android's device backup is separate.
-_Avoid_: Export, archive
+A file the user saves from Tabs with every Medication and its stock, Schedule and Intake, with or without a password. The app calls it a backup.
+_Avoid_: Export, archive, device backup
+
+**Device backup**:
+The copy of the user's data that Android makes, either in their Google account or straight on a new phone. The app calls it Android's own backup. [Android 8 makes none for Tabs](README.md#moving-to-a-new-phone).
+_Avoid_: Backup file, cloud backup, sync

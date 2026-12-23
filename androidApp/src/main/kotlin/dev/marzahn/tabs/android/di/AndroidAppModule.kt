@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.android.di
 
 import dev.marzahn.tabs.android.backup.backupFilesModule
+import dev.marzahn.tabs.android.devicebackup.deviceBackupModule
 import dev.marzahn.tabs.android.firstrun.firstRunModule
 import dev.marzahn.tabs.android.lock.appLockModule
 import dev.marzahn.tabs.android.permissions.permissionsModule
@@ -19,6 +20,7 @@ val androidAppModule = module {
     logicModule,
     uiModule,
     backupFilesModule,
+    deviceBackupModule,
     permissionsModule,
     firstRunModule,
     remindersModule,

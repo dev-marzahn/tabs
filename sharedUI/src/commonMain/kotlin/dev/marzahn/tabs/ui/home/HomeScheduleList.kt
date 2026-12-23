@@ -32,7 +32,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun ScheduleLayout(
   today: LocalDate,
-  notices: HomeNotices,
+  notices: TodayNotices,
   body: HomeBody.Schedule,
   listState: LazyListState,
   is24Hour: Boolean,
@@ -53,7 +53,7 @@ internal fun ScheduleLayout(
       bottom = sizes.fabBottomClearance,
     ),
   ) {
-    if (notices.anyVisible) {
+    if (notices.shown.anyVisible) {
       item(key = "notices") {
         Spacer(modifier = Modifier.height(spacing.large))
         NoticesColumn(
@@ -69,12 +69,13 @@ internal fun ScheduleLayout(
           text = stringResource(Res.string.home_no_doses_today),
           style = MaterialTheme.typography.bodyLarge,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.padding(top = spacing.extraLarge),
+          modifier = notices.firstItemBelowModifier.padding(top = spacing.extraLarge),
         )
       }
     }
     doseGroupItems(
       groups = body.groups,
+      firstHeaderModifier = if (body.showNoDosesToday) Modifier else notices.firstItemBelowModifier,
       is24Hour = is24Hour,
       onDoseClick = onDoseClick,
       onIntakeClick = intakeNavigation.onEditIntake,
@@ -95,13 +96,18 @@ internal fun ScheduleLayout(
 
 private fun LazyListScope.doseGroupItems(
   groups: List<HomeDoseGroup>,
+  firstHeaderModifier: Modifier,
   is24Hour: Boolean,
   onDoseClick: (HomeDoseItem) -> Unit,
   onIntakeClick: (Long) -> Unit,
 ) {
-  groups.forEach { group ->
+  groups.forEachIndexed { groupIndex, group ->
     item(key = "group-header:${group.key}") {
-      DoseGroupHeader(group = group, is24Hour = is24Hour)
+      DoseGroupHeader(
+        group = group,
+        is24Hour = is24Hour,
+        modifier = if (groupIndex == 0) firstHeaderModifier else Modifier,
+      )
     }
     itemsIndexed(
       items = group.doses,

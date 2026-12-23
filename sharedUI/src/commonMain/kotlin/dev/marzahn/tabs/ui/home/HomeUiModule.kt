@@ -10,6 +10,7 @@ import dev.marzahn.tabs.ui.navigation.Settings
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import org.koin.compose.koinInject
 import org.koin.core.annotation.KoinExperimentalAPI
+import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import org.koin.dsl.navigation3.navigation
@@ -33,8 +34,10 @@ val homeUiModule = module {
       timeZoneProvider = get(),
       reminderPermissions = get(),
       reminderScheduler = get(),
+      deviceRestoreNotice = get(),
     )
   }
+  singleOf(::RestoredReminders)
   navigation<Home> {
     val navigator = koinInject<TabsNavigator>()
     HomeScreen(

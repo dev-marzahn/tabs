@@ -11,11 +11,12 @@ import kotlinx.datetime.LocalTime
 import kotlin.time.Instant
 
 data class HomeNotices(
+  val restoredDataFrom: LocalDateTime? = null,
   val notificationsOff: Boolean = false,
   val exactAlarmsOff: Boolean = false,
 ) {
   val anyVisible: Boolean
-    get() = notificationsOff || exactAlarmsOff
+    get() = this != HomeNotices()
 }
 
 data class HomeDoseItem(

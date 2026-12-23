@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.android
 
 import android.app.Application
+import dev.marzahn.tabs.android.devicebackup.deviceBackupRecords
 import dev.marzahn.tabs.android.di.ApplicationScope
 import dev.marzahn.tabs.android.di.androidAppModule
 import dev.marzahn.tabs.android.reminders.ReminderNotifier
@@ -17,6 +18,7 @@ class TabsApplication : Application() {
       modules(androidAppModule)
     }.koin
     koin.get<BackupStaging>().deleteLeftovers()
+    deviceBackupRecords().delete()
     koin.get<ReminderNotifier>().ensureChannel()
     koin.get<ApplicationScope>().launch {
       koin.get<ReminderScheduler>().reschedule()

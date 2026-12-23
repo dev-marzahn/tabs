@@ -198,7 +198,7 @@ private suspend fun LogicFixture.whatTheUserSees(): List<Any?> {
 private suspend fun TabsDatabase.connectionSettings(): List<List<String?>> =
   listOf("foreign_keys", "synchronous").flatMap { rowsOf("PRAGMA $it") }
 
-private suspend fun TabsDatabase.everyTable(): Map<String, List<List<String?>>> =
+internal suspend fun TabsDatabase.everyTable(): Map<String, List<List<String?>>> =
   rowsOf("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%' AND name NOT LIKE 'room%'")
     .associate { (table) -> checkNotNull(table) to rowsOf("SELECT * FROM $table ORDER BY id") }
 

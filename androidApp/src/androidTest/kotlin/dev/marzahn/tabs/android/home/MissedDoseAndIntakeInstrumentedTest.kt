@@ -10,8 +10,10 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -28,6 +30,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.assertStatusDirectlyBelowAmount
+import dev.marzahn.tabs.logic.backup.DeviceRestoreNotice
 import dev.marzahn.tabs.logic.database.RoomTransactionRunner
 import dev.marzahn.tabs.logic.database.TabsDatabase
 import dev.marzahn.tabs.logic.doses.Doses
@@ -154,8 +157,45 @@ class MissedDoseAndIntakeInstrumentedTest {
     }
   }
 
-  private fun showToday(fontScale: FontScale, verify: ((String) -> Unit) -> Unit) {
-    val viewModel = fixture.homeViewModel()
+  @OptIn(ExperimentalTestApi::class)
+  @Test
+  fun atDoubleFontScaleADueDoseBelowEveryNoticeCanBeAnswered() {
+    val viewModel = fixture.homeViewModel(FixedPermissions(areGranted = false), restoredNotice())
+    showToday(FontScale.Double, viewModel) { capture ->
+      val list = compose.onNode(hasScrollToNodeAction())
+      compose.onNodeWithText("Tuesday 15 December 2026", substring = true).assertExists()
+      capture("today-restored-every-notice")
+      val dueDose = hasContentDescription("1 tablet, due", substring = true)
+      list.performScrollToNode(dueDose)
+      compose.onNode(dueDose).performClick()
+      compose.waitUntilExactlyOneExists(hasText("Take"), UI_STATE_TIMEOUT_MS)
+      compose.onNodeWithText("Take").performClick()
+      compose.waitUntilDoesNotExist(dueDose, UI_STATE_TIMEOUT_MS)
+    }
+  }
+
+  @OptIn(ExperimentalTestApi::class)
+  @Test
+  fun closingTheRestoreNoticeMovesFocusToTheNextItem() {
+    mapOf(false to "Notifications are off", true to "8:00")
+      .forEach { (areGranted, nextItem) ->
+        val permissions = FixedPermissions(areGranted)
+        showToday(FontScale.Default, fixture.homeViewModel(permissions, restoredNotice())) { capture ->
+          capture("today-restored")
+          compose.onNodeWithText("Close").performClick()
+          compose.waitUntilExactlyOneExists(isFocused() and hasText(nextItem, substring = true), UI_STATE_TIMEOUT_MS)
+          compose.onNodeWithText("Restored from Android's backup").assertDoesNotExist()
+        }
+      }
+  }
+
+  private fun restoredNotice() = FakeDeviceRestoreNotice(backedUpAt = Instant.parse("2026-12-15T02:00:00Z"))
+
+  private fun showToday(
+    fontScale: FontScale,
+    viewModel: HomeViewModel = fixture.homeViewModel(),
+    verify: ((String) -> Unit) -> Unit,
+  ) {
     show(viewModel, fontScale, {
       HomeScreen(
         onAddMedication = {},
@@ -341,7 +381,10 @@ class MissedDoseAndIntakeInstrumentedTest {
       intakes.record(Intake.Skipped(medicationId = due.medication.id, dose = due.ref, skippedAt = clock.current))
     }
 
-    fun homeViewModel(): HomeViewModel = HomeViewModel(
+    fun homeViewModel(
+      permissions: ReminderPermissions = FixedPermissions(areGranted = true),
+      deviceRestoreNotice: DeviceRestoreNotice = FakeDeviceRestoreNotice(),
+    ): HomeViewModel = HomeViewModel(
       scheduleLoader = HomeScheduleLoader(
         medicationRepository = medications,
         scheduleRepository = schedules,
@@ -352,8 +395,9 @@ class MissedDoseAndIntakeInstrumentedTest {
       intakeRepository = intakes,
       clock = clock,
       timeZoneProvider = timeZoneProvider,
-      reminderPermissions = GrantedPermissions,
+      reminderPermissions = permissions,
       reminderScheduler = scheduler,
+      deviceRestoreNotice = deviceRestoreNotice,
     )
 
     fun intakeViewModel(target: IntakeTarget): IntakeFormViewModel = IntakeFormViewModel(
@@ -370,12 +414,12 @@ class MissedDoseAndIntakeInstrumentedTest {
     }
   }
 
-  private object GrantedPermissions : ReminderPermissions {
+  private class FixedPermissions(private val areGranted: Boolean) : ReminderPermissions {
     override fun currentState(): ReminderPermissionState = ReminderPermissionState(
-      notificationsRequired = false,
-      notificationsGranted = true,
-      exactAlarmsRequired = false,
-      exactAlarmsGranted = true,
+      notificationsRequired = !areGranted,
+      notificationsGranted = areGranted,
+      exactAlarmsRequired = !areGranted,
+      exactAlarmsGranted = areGranted,
     )
 
     override fun requestNotifications() = Unit
