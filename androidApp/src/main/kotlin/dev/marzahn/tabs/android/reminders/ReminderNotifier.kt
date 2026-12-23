@@ -14,6 +14,7 @@ import kotlinx.datetime.LocalDateTime
 
 interface ReminderNotifier {
   fun ensureChannel()
+  fun isShowing(dueAt: LocalDateTime): Boolean
   fun show(group: ReminderGroup, snoozed: Boolean, alert: Boolean)
   fun cancel(dueAt: LocalDateTime)
   fun cancelAll()
@@ -51,6 +52,7 @@ class AndroidReminderNotifier internal constructor(
   private val context: Context,
   private val formatter: ReminderTextFormatter,
   private val restoreId: () -> Int,
+  private val areNamesShown: () -> Boolean,
   private val is24HourFormat: () -> Boolean = { readSystem24HourFormat(context) },
   private val shade: ReminderShade = AndroidReminderShade(context),
 ) : ReminderNotifier {
@@ -67,20 +69,19 @@ class AndroidReminderNotifier internal constructor(
     shade.ensureChannel(channel)
   }
 
+  override fun isShowing(dueAt: LocalDateTime): Boolean = shade.active(ReminderIntents.notificationId(dueAt)) != null
+
   override fun show(group: ReminderGroup, snoozed: Boolean, alert: Boolean) {
     if (!shade.canPost()) return
     val id = ReminderIntents.notificationId(group.dueAt)
-    val content = formatter.format(group, snoozed, is24Hour = is24HourFormat())
-    if (!alert && shade.active(id)?.let(::extractNotificationContent) == content) return
+    val content = contentOf(group, snoozed)
+    val nameless = namelessBuilder(group.dueAt, content, alert).build()
+    val notification = content.namedDoses
+      ?.let { namelessBuilder(group.dueAt, content, alert).naming(it).setPublicVersion(nameless).build() }
+      ?: nameless
+    if (!alert && shade.active(id)?.wording() == notification.wording()) return
     ensureChannel()
-    val builder = baseBuilder(group.dueAt, content, alert)
-      .setContentTitle(content.publicTitle)
-      .setContentText(content.publicText)
-      .setVisibility(Notification.VISIBILITY_PUBLIC)
-    if (!alert) {
-      builder.setGroup("silent-$id").setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
-    }
-    shade.post(id, builder.build())
+    shade.post(id, notification)
   }
 
   override fun cancel(dueAt: LocalDateTime) {
@@ -89,7 +90,16 @@ class AndroidReminderNotifier internal constructor(
 
   override fun cancelAll() = shade.cancelAll()
 
-  private fun baseBuilder(
+  private fun contentOf(group: ReminderGroup, snoozed: Boolean): ReminderNotificationContent =
+    formatter.format(
+      group = group,
+      snoozed = snoozed,
+      is24Hour = is24HourFormat(),
+      areNamesShown = areNamesShown(),
+      fontScale = context.resources.configuration.fontScale,
+    )
+
+  private fun namelessBuilder(
     dueAt: LocalDateTime,
     content: ReminderNotificationContent,
     alert: Boolean,
@@ -101,11 +111,20 @@ class AndroidReminderNotifier internal constructor(
     val snoozeIntent = ReminderIntents.actionPendingIntent(context, ReminderIntents.ACTION_SNOOZE, reminder)
     val skipIntent = ReminderIntents.actionPendingIntent(context, ReminderIntents.ACTION_SKIP_ALL, reminder)
 
-    return Notification.Builder(context, CHANNEL_ID)
+    val builder = Notification.Builder(context, CHANNEL_ID)
+    if (!alert) {
+      builder
+        .setGroup("silent-${ReminderIntents.notificationId(dueAt)}")
+        .setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
+    }
+    return builder
       .setSmallIcon(R.drawable.ic_notification_tabs)
       .setColor(REMINDER_ACCENT_COLOR)
       .setCategory(Notification.CATEGORY_REMINDER)
       .setAutoCancel(false)
+      .setContentTitle(content.publicTitle)
+      .setContentText(content.publicText)
+      .setVisibility(Notification.VISIBILITY_PUBLIC)
       .setOnlyAlertOnce(!alert)
       .setContentIntent(openIntent)
       .setDeleteIntent(dismissIntent)
@@ -120,21 +139,20 @@ class AndroidReminderNotifier internal constructor(
   }
 }
 
-private const val EXPECTED_ACTION_COUNT = 3
+private fun Notification.Builder.naming(doses: NamedDoses): Notification.Builder =
+  setContentText(doses.collapsed)
+    .setStyle(Notification.BigTextStyle().bigText(doses.expanded))
+    .setVisibility(Notification.VISIBILITY_PRIVATE)
 
-private fun extractNotificationContent(notification: Notification): ReminderNotificationContent? {
-  val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
-  val text = notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
-  val actions = notification.actions.orEmpty().mapNotNull { it.title?.toString() }
-  return if (title != null && text != null && actions.size == EXPECTED_ACTION_COUNT) {
-    ReminderNotificationContent(
-      publicTitle = title,
-      publicText = text,
-      takeActionLabel = actions[0],
-      snoozeActionLabel = actions[1],
-      skipActionLabel = actions[2],
-    )
-  } else {
-    null
-  }
-}
+private data class Wording(
+  val texts: List<String?>,
+  val actions: List<String>,
+  val publicVersion: Wording?,
+)
+
+private fun Notification.wording(): Wording = Wording(
+  texts = listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT)
+    .map { extras.getCharSequence(it)?.toString() },
+  actions = actions.orEmpty().map { it.title.toString() },
+  publicVersion = publicVersion?.wording(),
+)

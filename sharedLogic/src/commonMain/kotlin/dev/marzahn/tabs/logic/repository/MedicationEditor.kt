@@ -12,6 +12,8 @@ import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.Schedule
 import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
+import dev.marzahn.tabs.logic.reminders.ShownReminders
+import dev.marzahn.tabs.logic.reminders.tryRefresh
 import dev.marzahn.tabs.logic.reminders.tryReschedule
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
@@ -38,6 +40,7 @@ class MedicationEditor(
   private val medicationDao: MedicationDao,
   private val stockDao: StockDao,
   private val scheduleDao: ScheduleDao,
+  private val shownReminders: ShownReminders,
   private val scheduleVersioning: ScheduleVersioning,
   private val intakeDao: IntakeDao,
   private val transactionRunner: TransactionRunner,
@@ -76,6 +79,7 @@ class MedicationEditor(
     val reminderScheduled = if (needsReschedule) {
       reminderScheduler.tryReschedule()
     } else {
+      shownReminders.tryRefresh()
       true
     }
     return SaveMedicationEditResult.Saved(

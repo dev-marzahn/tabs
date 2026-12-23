@@ -39,7 +39,7 @@ class ReminderTextFormatterTest {
   fun formatsSingleDoseWithoutNamingMedication() {
     val group = singleDoseGroupAt(LocalTime(8, 0))
 
-    val content = formatter.format(group, snoozed = false, is24Hour = true)
+    val content = formatWithNamesOff(group, snoozed = false, is24Hour = true)
 
     assertEquals("1 medication due", content.publicTitle)
     assertEquals("Due 08:00", content.publicText)
@@ -75,7 +75,7 @@ class ReminderTextFormatterTest {
       ),
     )
 
-    val content = formatter.format(group, snoozed = false, is24Hour = true)
+    val content = formatWithNamesOff(group, snoozed = false, is24Hour = true)
 
     assertEquals("2 medications due", content.publicTitle)
     assertEquals("Due 08:00", content.publicText)
@@ -94,7 +94,7 @@ class ReminderTextFormatterTest {
       amount = Amount.parse("0.5"),
     )
 
-    val content = formatter.format(singleGroup, snoozed = true, is24Hour = true)
+    val content = formatWithNamesOff(singleGroup, snoozed = true, is24Hour = true)
 
     assertEquals("1 medication due", content.publicTitle)
     assertEquals("Due 08:00 \u00b7 snoozed", content.publicText)
@@ -127,7 +127,7 @@ class ReminderTextFormatterTest {
     )
 
     for (case in cases) {
-      val content = formatter.format(
+      val content = formatWithNamesOff(
         group = singleDoseGroupAt(case.time),
         snoozed = case.snoozed,
         is24Hour = case.is24Hour,
@@ -135,6 +135,9 @@ class ReminderTextFormatterTest {
       assertEquals(case.expected, content.publicText)
     }
   }
+
+  private fun formatWithNamesOff(group: ReminderGroup, snoozed: Boolean, is24Hour: Boolean) =
+    formatter.format(group, snoozed, is24Hour, areNamesShown = false, fontScale = 1f)
 
   private fun singleDoseGroupAt(
     time: LocalTime,

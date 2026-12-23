@@ -126,6 +126,7 @@ class ReminderLifecycleAlarmInstrumentedTest {
       context = context,
       formatter = ReminderTextFormatter(AndroidReminderStrings(context)),
       restoreId = { 0 },
+      areNamesShown = { false },
     )
     realNotifier.ensureChannel()
     val latchingNotifier = LatchingReminderNotifier(realNotifier)
@@ -323,6 +324,8 @@ class ReminderLifecycleAlarmInstrumentedTest {
 
     override fun ensureChannel() = delegate.ensureChannel()
 
+    override fun isShowing(dueAt: LocalDateTime): Boolean = delegate.isShowing(dueAt)
+
     override fun show(group: ReminderGroup, snoozed: Boolean, alert: Boolean) {
       delegate.show(group, snoozed, alert)
       shownHistory.add(group.dueAt)
@@ -345,6 +348,7 @@ class ReminderLifecycleAlarmInstrumentedTest {
 
   private object NoOpReminderNotifier : ReminderNotifier {
     override fun ensureChannel() = Unit
+    override fun isShowing(dueAt: LocalDateTime): Boolean = false
     override fun show(group: ReminderGroup, snoozed: Boolean, alert: Boolean) = Unit
     override fun cancel(dueAt: LocalDateTime) = Unit
     override fun cancelAll() = Unit

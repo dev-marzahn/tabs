@@ -19,6 +19,8 @@ import kotlin.time.Instant
 internal class LogicFixture(db: TabsDatabase, now: Instant) {
   val clock = FakeClock(now)
   val scheduler = FakeReminderScheduler()
+  var shownRemindersRefreshes = 0
+    private set
   val scheduleDao = db.scheduleDao()
   private val timeZoneProvider = TimeZoneProvider { TimeZone.UTC }
   private val transactions = RoomTransactionRunner(db)
@@ -38,6 +40,7 @@ internal class LogicFixture(db: TabsDatabase, now: Instant) {
     db.medicationDao(),
     db.stockDao(),
     scheduleDao,
+    { shownRemindersRefreshes += 1 },
     versioning,
     db.intakeDao(),
     transactions,

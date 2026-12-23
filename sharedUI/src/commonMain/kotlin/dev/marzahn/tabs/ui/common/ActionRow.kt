@@ -18,12 +18,26 @@ internal fun ActionRow(
   enabled: Boolean,
   onClick: () -> Unit,
 ) {
+  val interaction = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+  SingleRowCard(label, subtitle, icon, interaction, enabled)
+}
+
+@Composable
+internal fun SingleRowCard(
+  label: String,
+  subtitle: String,
+  icon: DrawableResource,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  trailing: @Composable () -> Unit = {},
+) {
   val shape = segmentedItemShape(index = 0, count = 1)
   val colors = MaterialTheme.colorScheme
   val disabledColor = colors.onSurface.copy(alpha = DISABLED_ALPHA)
   MedicationRowCard(
     label = label,
     labelColor = if (enabled) colors.onSurface else disabledColor,
+    labelMaxLines = Int.MAX_VALUE,
     subtitle = subtitle,
     subtitleMaxLines = Int.MAX_VALUE,
     shape = shape,
@@ -34,8 +48,7 @@ internal fun ActionRow(
         icon = icon,
       )
     },
-    modifier = Modifier
-      .clip(shape)
-      .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+    trailing = trailing,
+    modifier = Modifier.clip(shape).then(modifier),
   )
 }

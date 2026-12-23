@@ -1,5 +1,10 @@
 <resources>
     <string name="settings_title">Settings</string>
+    <string name="settings_privacy_section">Privacy</string>
+    <string name="settings_names">Names in reminders</string>
+    <string name="settings_names_off_body">Reminders say only how many medications are due. If you turn this on, anyone who can see the lock screen can read the names. They can also show on a paired watch and in apps with notification access.</string>
+    <string name="settings_names_on_body">Reminders name each medication, with its strength and amount. Anyone who can see the lock screen can read the names. They can also show on a paired watch and in apps with notification access.</string>
+    <string name="settings_not_saved">Tabs couldn't save this setting. Nothing changed. The phone's storage may be full.</string>
     <string name="settings_backup_section">Backup</string>
     <string name="settings_save_backup">Save a backup</string>
     <string name="settings_save_backup_body">Everything in Tabs, in one file you keep</string>

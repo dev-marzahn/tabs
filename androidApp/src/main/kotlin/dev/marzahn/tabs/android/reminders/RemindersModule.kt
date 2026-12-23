@@ -3,8 +3,11 @@ package dev.marzahn.tabs.android.reminders
 import dev.marzahn.tabs.logic.backup.ReminderReset
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.reminders.ActiveReminders
+import dev.marzahn.tabs.logic.reminders.ReminderNames
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
+import dev.marzahn.tabs.logic.reminders.ShownReminders
 import dev.marzahn.tabs.logic.repository.IntakeRepository
+import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
 val remindersModule = module {
@@ -13,9 +16,16 @@ val remindersModule = module {
   single<ReminderAlarmGateway> { AndroidAlarmGateway(get()) }
   single<ReminderStrings> { AndroidReminderStrings(get()) }
   single { ReminderTextFormatter(get()) }
+  single<ReminderNames> { FileReminderNames(androidContext().noBackupFilesDir, lazy { get<ShownReminders>() }) }
   single<ReminderNotifier> {
     val stateStore = get<ReminderStateStore>()
-    AndroidReminderNotifier(get(), get(), restoreId = { stateStore.readMark().restoreId })
+    val names = get<ReminderNames>()
+    AndroidReminderNotifier(
+      get(),
+      get(),
+      restoreId = { stateStore.readMark().restoreId },
+      areNamesShown = { names.areShown.value },
+    )
   }
   single {
     ReminderCoordinator(
@@ -30,4 +40,5 @@ val remindersModule = module {
   }
   single<ReminderScheduler> { get<ReminderCoordinator>() }
   single<ReminderReset> { get<ReminderCoordinator>() }
+  single<ShownReminders> { get<ReminderCoordinator>().shownReminders }
 }

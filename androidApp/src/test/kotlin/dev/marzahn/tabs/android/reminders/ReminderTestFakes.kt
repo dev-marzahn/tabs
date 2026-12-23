@@ -28,6 +28,10 @@ internal object TestReminderStrings : ReminderStrings {
 
   override fun dueTimeSnoozed(formattedTime: String): String = "Due $formattedTime \u00b7 snoozed"
 
+  override fun namedDose(medication: String, amount: String): String = "$medication, $amount"
+
+  override fun moreDoses(count: Int): String = "and $count more"
+
   override val actionTakeAll: String = "Take all"
   override val actionTake: String = "Take"
   override val actionSnooze: String = "Snooze"
@@ -114,6 +118,7 @@ internal data class ShownNotification(
 
 internal class FakeReminderNotifier(
   private val formatter: ReminderTextFormatter,
+  private val areNamesShown: () -> Boolean,
   var use24Hour: Boolean = true,
 ) : ReminderNotifier {
   val shown = mutableListOf<ShownNotification>()
@@ -123,7 +128,7 @@ internal class FakeReminderNotifier(
   override fun ensureChannel() = Unit
 
   override fun show(group: ReminderGroup, snoozed: Boolean, alert: Boolean) {
-    val content = formatter.format(group, snoozed, is24Hour = use24Hour)
+    val content = formatter.format(group, snoozed, use24Hour, areNamesShown(), fontScale = 1f)
     if (!alert && activeInShade[group.dueAt] == content) return
     shown.add(ShownNotification(group, snoozed, alert))
     activeInShade[group.dueAt] = content
@@ -136,7 +141,9 @@ internal class FakeReminderNotifier(
 
   override fun cancelAll() = clearShade()
 
-  fun isShowing(dueAt: LocalDateTime): Boolean = dueAt in activeInShade
+  override fun isShowing(dueAt: LocalDateTime): Boolean = dueAt in activeInShade
+
+  fun namesShowing(): List<String?> = activeInShade.values.map { it.namedDoses?.collapsed }
 
   fun showing(): Set<LocalDateTime> = activeInShade.keys.toSet()
 
