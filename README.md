@@ -1,6 +1,6 @@
 # Tabs
 
-Tabs reminds you to take your medication and keeps a log of what you took. It has no ads, no account and no network access. Your data stays on your phone, apart from Android's own device backup and the backup files you save.
+Tabs reminds you to take your medication and keeps a log of what you took. It has no ads, no account and no network access. Your data can leave your phone when [Android backs it up or copies it to a new phone](#moving-to-a-new-phone) and in the [backup files](#backup-files) you save. A paired watch and apps with notification access can also get your reminders, which say how many medications are due and when, but don't name them.
 
 Tabs is for Android 8 and later.
 
@@ -19,10 +19,30 @@ Download a [signed APK](CONTRIBUTING.md#ci-and-publication) and open it on your 
 
 ## Backup files
 
-A backup file holds your medications, their schedules and your history. To save one, tap the gear on **Today**, then **Save a backup**. Choose **With a password** or **No password**, tap **Choose where to save** and pick a place. You need at least one medication in Tabs.
+A backup file holds your medications, their schedules and stock, and your history. To save one, tap the gear on **Today**, then **Save a backup**. Choose **With a password** or **No password**, tap **Choose where to save** and pick a place. You need at least one medication in Tabs.
 
 - With a password, the file is encrypted. Use at least 8 characters and type it twice. Tabs doesn't keep the password and can't recover it. If you lose it, the file can't be opened.
 - Without a password, anyone who has the file can read it.
+
+Tabs has no screen for restoring a backup file.
+
+## Moving to a new phone
+
+Android can bring your medications, their schedules and stock, and your history to a new Android phone. The old phone needs Android 9 or later. There are two ways:
+
+- **From your Google account:** On the old phone, turn on backup in Android's settings and set a screen lock (PIN, pattern or password). Tabs lets Android send your data only if Android encrypts it end to end. Android decides when to back up, and sends nothing new while Tabs holds more than 25 MB. Tabs can't see whether a backup worked. The new phone needs the same Android version as the old one or a later one. When you set it up, sign in to the same Google account and choose the old phone's backup. Android may ask for the old phone's PIN, pattern or password. If you don't have it, your data can't be restored from this backup. If Android doesn't install Tabs during setup, install it yourself, and Android restores the data before you can open it.
+- **Straight from the old phone:** Copy the old phone to the new one while you set up the new one. This doesn't need a screen lock.
+
+Then open Tabs on the new phone and allow notifications and “Alarms & reminders” if it asks, so that your reminders can arrive on time.
+
+These don't come back:
+
+- Anything you recorded or changed after the backup or copy was made. A dose you took since then can show as due or missed.
+- Reminders that were showing or snoozed on the old phone. Tabs also doesn't remind you of doses whose time passed before it set your reminders on the new phone.
+
+If Android can't restore all of the data, or the new phone has an older version of Tabs than the backup, Tabs starts empty.
+
+On Android 8, or if you use neither way, save a [backup file](#backup-files) to keep a copy of your data, and add your medications again on the new phone.
 
 ## License
 

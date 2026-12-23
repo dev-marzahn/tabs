@@ -63,6 +63,23 @@ Use Room with the bundled SQLite driver in `sharedLogic`.
 - Wrap multi-row writes in a single transaction so a crash cannot leave a partial update.
 - Store each Amount as an exact value. Don't use floating point or calculate, suggest or change an Amount for the user.
 
+### Device backup
+
+Android's [device backup](GLOSSARY.md#backups) holds only what the rules in `androidApp/src/main/res/xml/` list:
+
+- `files/device-backup/`, where `TabsBackupAgent` writes every record as a backup file without a password. It deletes the file when the backup ends. `TabsApplication` deletes one left by a backup that was stopped.
+- The `tabs_app_lock` preferences, if that file exists.
+
+Everything else stays on the phone: the live database file, first run's preferences, the Reminder state, the record of the last device restore, and all of `noBackupFilesDir`, which holds temporary backup copies and the record of an unfinished save.
+
+When you add something to store:
+
+- **A record** goes in the database, so it is in the backup without a new rule. Follow the [Storage](#storage) rules for new tables.
+- **A setting or a file** stays out until you list it. Leave it out if it describes this phone or if bringing it along could show more on the new phone than the user chose there. To bring it along, add an `<include>` to all three lists: `<cloud-backup>` and `<device-transfer>` in `device_backup.xml`, and the one list in `device_backup_before_android_12.xml`. Android never backs up files in `noBackupFilesDir`, even if you list them.
+- **If no records are restored,** nothing else may be. Delete each listed setting or file in `TabsBackupAgent.onRestoreFinished` when the result is `NothingRestored`, as it does for `tabs_app_lock`.
+
+`TabsBackupAgent` hands over data only if `mayLeaveThePhone` finds that Android encrypts the backup end to end or copies it straight to a new phone. Android reports this from Android 9 on, so on Android 8 the agent hands over nothing. Don't loosen this check or remove `disableIfNoEncryptionCapabilities` from `<cloud-backup>`.
+
 ## Strings
 
 Put screen text in Compose resources under `sharedUI/src/commonMain/composeResources/values/`, split by screen (for example, `strings_home.xml`). Access it through `dev.marzahn.tabs.ui.resources.Res`. Use plurals and format placeholders so translators can change word order.
@@ -79,15 +96,19 @@ Use `AlarmManager.setAlarmClock()` with `SCHEDULE_EXACT_ALARM` for Reminders tha
 
 ### Reminders and restoring a backup
 
-`BackupFiles.restore` replaces all records through `ReminderCoordinator.resetAfter`, which then clears every notification and the stored Reminder state and sets the Reminders for the restored data. A `RestoreMark` stored with the Reminder state holds the restore's number and the reset step still to do. If Tabs stops during a restore, the next start, alarm or Reminder action does what is left.
+`BackupFiles.restore` and `DeviceBackup.restoreFrom` replace all records through `ReminderCoordinator.resetAfter`, which then clears every notification and the stored Reminder state and sets the Reminders for the restored data. A `RestoreMark` stored with the Reminder state holds the restore's number and the reset step still to do. If Tabs stops during a restore, the next start, alarm or Reminder action does what is left.
+
+After a backup file's restore, Tabs reminds of today's Doses that are still due. After a device backup's restore, it never reminds of Doses that passed before the Reminders were set, because the user may have taken them on the old phone. The mark's `remindersFrom` holds that time.
 
 When you change the Reminder code:
 
 - Run each new entry point of `ReminderCoordinator` through `handle`. It waits while a restore replaces the data and finishes a cut-off reset before your work runs. Keep the `reschedule()` call in `TabsApplication`, which does this at every start.
 - Send each new notification action through `handleTapOn` with the `ShownReminder` it belongs to. Every action carries the number of the last restore when its Reminder was shown. If that number differs from the mark's, the action must record nothing, because the Doses it answers may be from replaced data.
 - To record an Intake from a Reminder, hold `answering` until the Intake is saved, as `answerAll` does. A restore waits for that lock, so the answer can't end up in the restored data. Save after `handleTapOn` returns: saving reschedules, which needs the lock that `handle` holds.
+- When you look for overdue Doses, start no earlier than the mark's `remindersFrom`, as `onBootCompleted` does.
+- Set alarms only in `ReminderAlarms.saveAndSchedule`, which also stores the time of the next one. Android drops an alarm that comes due while it backs Tabs up. `onAlarmsHeldBack` uses the stored time to show those Reminders when the backup ends.
 - End the reset only in `saveAndSchedule`, after the next alarm is set. Let a failure to set it leave `handle`, so that the step stays for the next try and `RemindersAfterRestore` reports that the Reminders aren't set.
-- Save the mark with `saveDurably` before the data is replaced and after old Reminders are cleared. It returns once the mark and the Reminder state are on disk. `writeMark` and `writeAll` don't wait for the disk, so a stop can lose what they wrote.
+- Save the mark with `saveDurably` before the data is replaced and after old Reminders are cleared. It returns once the mark and the Reminder state are on disk. `writeMark`, `writeAll` and `writeNextAlarm` don't wait for the disk, so a stop can lose what they wrote unless you call `flush` after them.
 - If a restore fails, put the earlier mark back and keep the Reminder state, so that snoozed Reminders and held alarms and actions still work.
 
 `ReminderRestoreTest` covers held alarms and actions, and failed and cut-off restores. `RestoreInstrumentedTest` checks the notifications, the next alarm and a real **Take** action on a device.
@@ -96,7 +117,7 @@ When you change the Reminder code:
 
 - Never log a Medication name, strength, Amount, Schedule, Intake or other user-entered medication detail. This includes exceptions, crash reports and test output.
 - Show the number due rather than Medication names in Reminder notifications.
-- Keep networking libraries and the `INTERNET` permission out of the app. Android device backup is enabled (`allowBackup="true"`).
+- Keep networking libraries and the `INTERNET` permission out of the app. Let records leave the phone only in backup files the user saves and in Android's [device backup](#device-backup).
 
 ## Build and checks
 
