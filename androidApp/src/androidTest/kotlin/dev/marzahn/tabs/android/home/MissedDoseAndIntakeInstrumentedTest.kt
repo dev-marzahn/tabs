@@ -6,21 +6,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isNotFocused
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.room.Room
@@ -30,6 +37,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.assertStatusDirectlyBelowAmount
+import dev.marzahn.tabs.android.awaitNode
 import dev.marzahn.tabs.logic.backup.DeviceRestoreNotice
 import dev.marzahn.tabs.logic.database.RoomTransactionRunner
 import dev.marzahn.tabs.logic.database.TabsDatabase
@@ -67,6 +75,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -177,16 +186,80 @@ class MissedDoseAndIntakeInstrumentedTest {
   @OptIn(ExperimentalTestApi::class)
   @Test
   fun closingTheRestoreNoticeMovesFocusToTheNextItem() {
-    mapOf(false to "Notifications are off", true to "8:00")
-      .forEach { (areGranted, nextItem) ->
-        val permissions = FixedPermissions(areGranted)
-        showToday(FontScale.Default, fixture.homeViewModel(permissions, restoredNotice())) { capture ->
-          capture("today-restored")
-          compose.onNodeWithText("Close").performClick()
-          compose.waitUntilExactlyOneExists(isFocused() and hasText(nextItem, substring = true), UI_STATE_TIMEOUT_MS)
-          compose.onNodeWithText("Restored from Android's backup").assertDoesNotExist()
-        }
+    showTodayWithEachItemBelowTheRestoreNotice { nextItem, capture ->
+      capture("today-restored")
+      compose.onNodeWithText("Close").performClick()
+      compose.waitUntilExactlyOneExists(isFocused() and nextItem, UI_STATE_TIMEOUT_MS)
+      compose.onNodeWithText("Restored from Android's backup").assertDoesNotExist()
+    }
+  }
+
+  @Test
+  fun theNextItemCanBeFocusedAFrameBeforeItIsSoThatTalkBackHearsOfTheMove() {
+    showTodayWithEachItemBelowTheRestoreNotice { nextItem, _ ->
+      val close = compose.awaitNode(hasText("Close"))
+      compose.mainClock.autoAdvance = false
+      close.performClick()
+      compose.waitUntil(UI_STATE_TIMEOUT_MS) {
+        compose.mainClock.advanceTimeByFrame()
+        compose.onAllNodesWithText("Restored from Android's backup").fetchSemanticsNodes().isEmpty()
       }
+      compose.onNode(isNotFocused() and nextItem).assertExists()
+      compose.mainClock.autoAdvance = true
+    }
+  }
+
+  @Test
+  fun closingTheRestoreNoticeAfterScrollingShowsTheNextItemBelowTheExpandedHeader() {
+    listOf(FontScale.Default, FontScale.Double).forEach { fontScale ->
+      showTodayWithEachItemBelowTheRestoreNotice(fontScale) { nextItem, _ ->
+        assertClosingAfterScrollingShowsBelowTheExpandedHeader(nextItem)
+      }
+    }
+  }
+
+  @Test
+  fun withEveryMedicationArchivedClosingTheRestoreNoticeAfterScrollingPutsTheNextNoticeInItsPlace() {
+    fixture.archiveEveryMedication()
+    val viewModel = fixture.homeViewModel(FixedPermissions(areGranted = false), restoredNotice())
+    showToday(FontScale.Double, viewModel) {
+      val restoredTitleTop = topOfText("Restored from Android's backup")
+      assertClosingAfterScrollingShowsBelowTheExpandedHeader(hasText("Notifications are off"))
+      assertEquals(restoredTitleTop, topOfText("Notifications are off"))
+    }
+  }
+
+  @OptIn(ExperimentalTestApi::class)
+  private fun assertClosingAfterScrollingShowsBelowTheExpandedHeader(nextItem: SemanticsMatcher) {
+    val expandedHeaderBottom = headerBottom()
+    scrollToTheEndOfTheRestoreNotice()
+    assertTrue("The header collapses while Today scrolls", headerBottom() < expandedHeaderBottom)
+    compose.onNodeWithText("Close").performClick()
+    compose.waitUntilExactlyOneExists(isFocused() and nextItem, UI_STATE_TIMEOUT_MS)
+    compose.onNode(isFocused() and nextItem).assertIsDisplayed()
+    assertEquals(expandedHeaderBottom, headerBottom())
+  }
+
+  private fun topOfText(text: String): Dp =
+    compose.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot().top
+
+  private fun headerBottom(): Dp = compose.onNode(hasScrollAction()).getUnclippedBoundsInRoot().top
+
+  private fun scrollToTheEndOfTheRestoreNotice() {
+    val today = compose.onNode(hasScrollAction())
+    val close = compose.onNodeWithText("Close")
+    val distanceToClose = close.fetchSemanticsNode().positionInRoot.y - today.fetchSemanticsNode().positionInRoot.y
+    today.performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, distanceToClose) }
+  }
+
+  private fun showTodayWithEachItemBelowTheRestoreNotice(
+    fontScale: FontScale = FontScale.Default,
+    verify: (nextItem: SemanticsMatcher, capture: (String) -> Unit) -> Unit,
+  ) {
+    mapOf(false to "Notifications are off", true to "8:00").forEach { (areGranted, nextItem) ->
+      val viewModel = fixture.homeViewModel(FixedPermissions(areGranted), restoredNotice())
+      showToday(fontScale, viewModel) { capture -> verify(hasText(nextItem, substring = true), capture) }
+    }
   }
 
   private fun restoredNotice() = FakeDeviceRestoreNotice(backedUpAt = Instant.parse("2026-12-15T02:00:00Z"))
@@ -379,6 +452,10 @@ class MissedDoseAndIntakeInstrumentedTest {
     fun skipTheDueDose() = runBlocking {
       val due = doses.dueAt(Instant.parse("2026-12-15T18:00:00Z"), utc).single()
       intakes.record(Intake.Skipped(medicationId = due.medication.id, dose = due.ref, skippedAt = clock.current))
+    }
+
+    fun archiveEveryMedication() = runBlocking {
+      medications.observeActive().first().forEach { medications.archive(it.id) }
     }
 
     fun homeViewModel(
