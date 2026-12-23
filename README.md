@@ -51,6 +51,7 @@ These don't come back:
 
 - Anything you recorded or changed after the backup or copy was made. A dose you took since then can show as due or missed.
 - Reminders that were showing or snoozed on the old phone. Tabs also doesn't remind you of doses whose time passed before it set your reminders on the new phone.
+- Your choice to show [names in reminders](#names-in-reminders). Names are off on the new phone. If you had them on, turn them on again there.
 
 If Android can't restore all of the data, or the new phone has an older version of Tabs than the backup, Tabs starts empty.
 
