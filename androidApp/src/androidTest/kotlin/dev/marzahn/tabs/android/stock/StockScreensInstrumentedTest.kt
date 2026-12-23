@@ -4,6 +4,9 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.doubleClick
@@ -19,6 +22,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.reminders.ReminderIntents
@@ -84,13 +88,12 @@ class StockScreensInstrumentedTest {
   fun settingStockKeepsTheFormsUnsavedChangesAndWhatWasTypedWhenThePhoneTurns() {
     val samplex = seedAsNeeded()
     launchAt(EditMedication(samplex.id)).use { scenario ->
-      awaitText("Set stock")
-      compose.onNode(hasSetTextAction() and hasText(SAVED_STRENGTH)).performTextReplacement("400 mg")
-      clickText("Set stock")
+      bringIntoView(savedStrengthField).performTextReplacement(UNSAVED_STRENGTH)
+      clickInForm("Set stock")
 
       awaitCountField()
       compose.onNode(countField).performTextInput("10")
-      compose.onNode(hasContentDescription("Add a half")).performClick()
+      clickInForm("Add a half")
       scenario.recreate()
       awaitCountField()
       compose.onNode(countField and hasText("10")).assertExists()
@@ -103,8 +106,8 @@ class StockScreensInstrumentedTest {
       awaitText("Stock set: 10½ tablets left.")
 
       clickText("Back")
-      awaitText("10½ tablets left")
-      compose.onNode(hasSetTextAction() and hasText("400 mg")).assertExists()
+      bringIntoView(unsavedStrengthField).assertIsDisplayed()
+      bringIntoView(clickable("10½ tablets left")).assertIsDisplayed()
     }
   }
 
@@ -112,18 +115,17 @@ class StockScreensInstrumentedTest {
   fun doubleTappingOutOfStockKeepsTheFormsUnsavedChanges() {
     val samplex = seedAsNeeded()
     launchAt(EditMedication(samplex.id)).use {
-      awaitText("Set stock")
-      compose.onNode(hasSetTextAction() and hasText(SAVED_STRENGTH)).performTextReplacement("400 mg")
-      clickText("Set stock")
+      bringIntoView(savedStrengthField).performTextReplacement(UNSAVED_STRENGTH)
+      clickInForm("Set stock")
       awaitCountField()
       doubleTap("Close")
-      awaitText("400 mg")
+      bringIntoView(unsavedStrengthField).assertIsDisplayed()
 
       runBlocking { setCount(samplex.id, "10") }
-      clickText("10 tablets left")
+      clickInForm("10 tablets left")
       awaitText("Stop keeping stock")
       doubleTap("Back")
-      awaitText("400 mg")
+      bringIntoView(unsavedStrengthField).assertIsDisplayed()
     }
   }
 
@@ -134,13 +136,13 @@ class StockScreensInstrumentedTest {
       awaitText("10 tablets left")
       clickText("10 tablets left")
       awaitText("Add a refill or change the count")
-      clickText("10 tablets left")
-      clickText("Enter a new count")
+      clickInForm("10 tablets left")
+      clickInForm("Enter a new count")
       awaitCountField()
       compose.onNode(countField).performTextInput("0")
       clickText("Save")
       awaitText("Stock set: none left.")
-      clickText("Stop keeping stock")
+      clickInForm("Stop keeping stock")
       awaitText("Stop keeping stock?")
       clickText("Stop")
       awaitText("Tabs no longer keeps stock of ${samplex.name}.")
@@ -156,13 +158,14 @@ class StockScreensInstrumentedTest {
     val samplex = seedAsNeeded(count = "10")
     launchAt(EditMedication(samplex.id)).use {
       awaitText("10 tablets left")
-      compose.onNode(hasSetTextAction() and hasText("tablet")).performTextReplacement("ml")
-      awaitText(
+      bringIntoView(hasSetTextAction() and hasText("tablet")).performTextReplacement("ml")
+      val unitStopsStock = hasText(
         "Saving the new unit stops this medication's stock, because it was counted in tablets. " +
           "You can enter a new count after saving.",
       )
-      compose.onNode(hasText("10 tablets left") and hasText("Save the new unit first.")).assertIsNotEnabled()
-      compose.onNode(hasText("Delete medication")).performScrollTo().performClick()
+      bringIntoView(unitStopsStock).assertIsDisplayed()
+      bringIntoView(hasText("10 tablets left") and hasText("Save the new unit first.")).assertIsNotEnabled()
+      clickInForm("Delete medication")
       awaitText("It has no intakes yet. It and its stock are deleted, and this can't be undone.")
     }
   }
@@ -257,14 +260,29 @@ class StockScreensInstrumentedTest {
   private fun awaitText(text: String) = compose.waitUntilAtLeastOneExists(hasText(text), SCREEN_UPDATE_TIMEOUT_MS)
 
   private fun clickText(label: String) {
-    val target = (hasText(label) or hasContentDescription(label)) and hasClickAction()
+    awaitWithKeyboardClosed(clickable(label)).performClick()
+  }
+
+  private fun clickInForm(label: String) {
+    bringIntoView(clickable(label)).performClick()
+  }
+
+  private fun bringIntoView(target: SemanticsMatcher) = awaitWithKeyboardClosed(target).performScrollTo()
+
+  private fun awaitWithKeyboardClosed(target: SemanticsMatcher): SemanticsNodeInteraction {
     compose.waitUntilExactlyOneExists(target, SCREEN_UPDATE_TIMEOUT_MS)
-    compose.onNode(target).performClick()
+    Espresso.closeSoftKeyboard()
+    return compose.onNode(target)
   }
 
   private companion object {
     const val SAVED_STRENGTH = "200 mg"
+    const val UNSAVED_STRENGTH = "400 mg"
     const val SCREEN_UPDATE_TIMEOUT_MS = 5_000L
     val countField = hasSetTextAction() and hasContentDescription("How much you have now, in tablets")
+    val savedStrengthField = hasSetTextAction() and hasText(SAVED_STRENGTH)
+    val unsavedStrengthField = hasSetTextAction() and hasText(UNSAVED_STRENGTH)
+
+    fun clickable(label: String) = (hasText(label) or hasContentDescription(label)) and hasClickAction()
   }
 }
