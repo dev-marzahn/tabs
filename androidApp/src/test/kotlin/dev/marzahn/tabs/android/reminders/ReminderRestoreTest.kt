@@ -142,6 +142,17 @@ class ReminderRestoreTest {
   }
 
   @Test
+  fun refreshingTheRemindersShowingAfterACutOffRestoreEndsItsResetAndSetsTheAlarm() = withDoseAtEight {
+    stopDuringARestore()
+    alarmGateway.scheduledAlarm = null
+
+    coordinator.shownReminders.refresh()
+
+    assertNull(stateStore.readMark().resetStep)
+    assertEquals(Instant.parse("2026-12-15T08:00:00Z"), nextAlarm())
+  }
+
+  @Test
   fun unsetRemindersAreToldAtEachStartUntilTheyAreSet() = withDoseAtEight {
     stopDuringARestore()
     alarmGateway.isRefusing = true

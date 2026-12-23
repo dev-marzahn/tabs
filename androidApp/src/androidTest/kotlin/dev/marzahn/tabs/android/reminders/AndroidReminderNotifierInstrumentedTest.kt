@@ -1,7 +1,6 @@
 package dev.marzahn.tabs.android.reminders
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.test.core.app.ApplicationProvider
@@ -16,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,10 +31,12 @@ class AndroidReminderNotifierInstrumentedTest {
   private val both = single.copy(doses = single.doses + sampleDose(2L, "Sampline", "5 mg"))
   private val shade = TestShade()
   private var use24Hour = DateFormat.is24HourFormat(context)
+  private var areNamesShown = false
   private val notifier = AndroidReminderNotifier(
     context,
     ReminderTextFormatter(AndroidReminderStrings(context)),
     restoreId = { 0 },
+    areNamesShown = { areNamesShown },
     is24HourFormat = { use24Hour },
     shade = shade,
   )
@@ -68,6 +70,7 @@ class AndroidReminderNotifierInstrumentedTest {
       context,
       ReminderTextFormatter(AndroidReminderStrings(context)),
       restoreId = { 0 },
+      areNamesShown = { false },
     )
     try {
       systemNotifier.show(both, snoozed = false, alert = true)
@@ -129,6 +132,53 @@ class AndroidReminderNotifierInstrumentedTest {
   }
 
   @Test
+  fun namesAreForAnUnlockedPhoneAndThePublicVersionHasTheActionsWithoutThem() {
+    use24Hour = true
+    areNamesShown = true
+    notifier.show(both, snoozed = false, alert = true)
+
+    val notification = shade.current()
+    assertEquals(Notification.VISIBILITY_PRIVATE, notification.visibility)
+    assertEquals("2 medications due", notification.text(Notification.EXTRA_TITLE))
+    assertEquals(
+      "Due 08:00 · Examplin 10 mg, 1 tablet · Sampline 5 mg, 1 tablet",
+      notification.text(Notification.EXTRA_TEXT),
+    )
+    assertEquals(
+      "Due 08:00\nExamplin 10 mg, 1 tablet\nSampline 5 mg, 1 tablet",
+      notification.text(Notification.EXTRA_BIG_TEXT),
+    )
+    assertTrue("Examplin" in notification.everyField())
+    val publicVersion = notification.publicVersion
+    assertEquals("Due 08:00", publicVersion.text(Notification.EXTRA_TEXT))
+    assertEquals(notification.actions.map { it.title }, publicVersion.actions.map { it.title })
+    assertNoNamesIn(publicVersion)
+
+    areNamesShown = false
+    notifier.show(both, snoozed = false, alert = false)
+    assertNull(shade.current().publicVersion)
+    assertNoNamesIn(shade.current())
+  }
+
+  @Test
+  fun refreshReplacesAReminderWhoseExpandedViewOrPublicVersionIsOutOfDate() {
+    areNamesShown = true
+    notifier.show(both, snoozed = false, alert = true)
+    val original = shade.current()
+    notifier.show(both, snoozed = false, alert = false)
+    assertSame(original, shade.current())
+
+    original.extras.putCharSequence(Notification.EXTRA_BIG_TEXT, "Out of date")
+    notifier.show(both, snoozed = false, alert = false)
+    val expandedAgain = shade.current()
+    assertNotSame(original, expandedAgain)
+
+    expandedAgain.publicVersion.extras.putCharSequence(Notification.EXTRA_TEXT, "Out of date")
+    notifier.show(both, snoozed = false, alert = false)
+    assertNotSame(expandedAgain, shade.current())
+  }
+
+  @Test
   fun refreshRepairsMissingActionsButLeavesValidNotificationAlone() {
     notifier.show(single, snoozed = false, alert = true)
     val active = shade.current()
@@ -143,27 +193,17 @@ class AndroidReminderNotifierInstrumentedTest {
     assertEquals(3, shade.current().actions.size)
   }
 
-  private inner class TestShade : ReminderShade {
-    private val posted = mutableMapOf<Int, Notification>()
+  private fun Notification.text(key: String): String? = extras.getCharSequence(key)?.toString()
 
-    override fun canPost(): Boolean = true
-
-    override fun ensureChannel(channel: NotificationChannel) = Unit
-
-    override fun active(id: Int): Notification? = posted[id]
-
-    override fun post(id: Int, notification: Notification) {
-      posted[id] = notification
+  private fun assertNoNamesIn(notification: Notification) {
+    for (medicationDetail in listOf("Examplin", "Sampline", "10 mg", "5 mg", "tablet")) {
+      assertFalse(medicationDetail in notification.everyField())
     }
-
-    override fun cancel(id: Int) {
-      posted.remove(id)
-    }
-
-    override fun cancelAll() = posted.clear()
-
-    fun current(): Notification = posted.getValue(ReminderIntents.notificationId(dueAt))
   }
+
+  private fun Notification.everyField(): String = "$extras $tickerText"
+
+  private fun TestShade.current(): Notification = showing(dueAt)
 
   private fun expectedEightAmDueText(): String = if (use24Hour) "Due 08:00" else "Due 8:00 am"
 

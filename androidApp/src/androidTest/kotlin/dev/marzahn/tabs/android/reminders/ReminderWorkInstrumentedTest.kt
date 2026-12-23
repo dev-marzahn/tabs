@@ -146,6 +146,8 @@ class ReminderWorkInstrumentedTest {
 
     override fun ensureChannel() = Unit
 
+    override fun isShowing(dueAt: LocalDateTime): Boolean = false
+
     override fun show(group: ReminderGroup, snoozed: Boolean, alert: Boolean) {
       shown.trySend(group.dueAt)
     }

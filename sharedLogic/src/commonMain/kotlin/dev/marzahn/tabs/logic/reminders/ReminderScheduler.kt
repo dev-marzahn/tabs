@@ -7,10 +7,12 @@ interface ReminderScheduler {
   suspend fun reschedule()
 }
 
+suspend fun ReminderScheduler.tryReschedule(): Boolean = succeeds { reschedule() }
+
 @Suppress("TooGenericExceptionCaught")
-suspend fun ReminderScheduler.tryReschedule(): Boolean =
+internal suspend fun succeeds(work: suspend () -> Unit): Boolean =
   try {
-    reschedule()
+    work()
     true
   } catch (e: CancellationException) {
     throw e

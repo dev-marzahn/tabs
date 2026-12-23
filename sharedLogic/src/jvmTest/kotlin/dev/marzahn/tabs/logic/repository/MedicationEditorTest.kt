@@ -205,6 +205,29 @@ class MedicationEditorTest {
   }
 
   @Test
+  fun aNewNameReachesTheRemindersShowingAndLeavesTheAlarmsAlone() = withLogicFixture(
+    now = Instant.parse("2026-03-10T09:00:00Z"),
+  ) {
+    val times = listOf(ScheduleTime(LocalTime(8, 0), Amount.parse("1")))
+    val saved = schedules.addMedicationWithSchedule(
+      medication = Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"),
+      times = times,
+      dayPattern = DayPattern.Daily,
+      startDate = LocalDate(2026, 3, 10),
+    )
+    val reschedulesBefore = scheduler.rescheduleCount
+
+    editor.saveEdit(
+      medicationId = saved.medication.id,
+      details = MedicationDetailsUpdate(name = "Sampline", form = MedicationForm.Tablet, unit = "tablet"),
+      scheduleEdit = ScheduleEditData(times, DayPattern.Daily, LocalDate(2026, 3, 10), endDate = null),
+    )
+
+    assertEquals(1, shownRemindersRefreshes)
+    assertEquals(reschedulesBefore, scheduler.rescheduleCount)
+  }
+
+  @Test
   fun saveEditRefusesUnitChangeOnceMedicationHasAnIntake() = withLogicFixture(
     now = Instant.parse("2026-03-10T07:00:00Z"),
   ) {
