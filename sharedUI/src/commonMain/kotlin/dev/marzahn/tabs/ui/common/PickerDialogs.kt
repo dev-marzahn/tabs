@@ -17,8 +17,8 @@ import androidx.compose.material3.TimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.retain.retain
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.intl.Locale
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -101,7 +101,7 @@ internal fun TabsDatePickerDialog(
   } else {
     DatePickerDefaults.AllDates
   }
-  val locale = Locale.current.platformLocale
+  val locale = LocalLocale.current.platformLocale
   val pickerState = retain(locale, minDate, maxDate) {
     DatePickerState(
       locale = locale,

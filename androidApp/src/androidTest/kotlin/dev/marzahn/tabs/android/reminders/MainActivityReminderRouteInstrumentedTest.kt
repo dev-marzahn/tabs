@@ -2,7 +2,6 @@ package dev.marzahn.tabs.android.reminders
 
 import android.content.Context
 import android.content.Intent
-import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -10,9 +9,9 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.awaitNode
+import dev.marzahn.tabs.android.runShellCommand
 import dev.marzahn.tabs.android.text
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
 import dev.marzahn.tabs.ui.resources.Res
@@ -96,13 +95,6 @@ class MainActivityReminderRouteInstrumentedTest {
       compose.waitUntilExactlyOneExists(hasText("Due at 09:30"), SCREEN_LOAD_TIMEOUT_MS)
     }
   }
-
-  private fun runShellCommand(command: String): String =
-    InstrumentationRegistry.getInstrumentation().uiAutomation
-      .executeShellCommand(command)
-      .let { descriptor ->
-        ParcelFileDescriptor.AutoCloseInputStream(descriptor).bufferedReader().use { it.readText() }
-      }
 
   private companion object {
     const val SCREEN_LOAD_TIMEOUT_MS = 5_000L

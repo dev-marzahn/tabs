@@ -4,7 +4,15 @@ dependencyResolutionManagement {
   repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
   repositories {
     exclusiveContent {
-      forRepository { maven("https://jitpack.io") }
+      forRepository {
+        maven(
+          if (providers.gradleProperty("conventionsRepo").orNull == "jitpack") {
+            "https://jitpack.io"
+          } else {
+            "https://dev-marzahn.github.io/conventions/maven"
+          },
+        )
+      }
       filter { includeGroup("com.github.dev-marzahn.conventions") }
     }
     google {
@@ -19,7 +27,7 @@ dependencyResolutionManagement {
   }
   versionCatalogs {
     create("conventions") {
-      from("com.github.dev-marzahn.conventions:catalog:101.0.1")
+      from("com.github.dev-marzahn.conventions:catalog:106.1.2")
     }
     create("libs") {
       from(files("../gradle/libs.versions.toml"))
