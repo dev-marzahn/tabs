@@ -69,48 +69,28 @@
     <string name="home_intake_removed">Intake removed.</string>
     <string name="home_intake_gone">This intake was removed, so it wasn't changed.</string>
 
-    <plurals name="home_unit_tablet">
-        <item quantity="one">%1$s tablet</item>
-        <item quantity="other">%1$s tablets</item>
-    </plurals>
-    <plurals name="home_unit_capsule">
-        <item quantity="one">%1$s capsule</item>
-        <item quantity="other">%1$s capsules</item>
-    </plurals>
-    <plurals name="home_unit_patch">
-        <item quantity="one">%1$s patch</item>
-        <item quantity="other">%1$s patches</item>
-    </plurals>
-    <plurals name="home_unit_drop">
-        <item quantity="one">%1$s drop</item>
-        <item quantity="other">%1$s drops</item>
-    </plurals>
-    <plurals name="home_unit_puff">
-        <item quantity="one">%1$s puff</item>
-        <item quantity="other">%1$s puffs</item>
-    </plurals>
-    <plurals name="home_unit_spray">
-        <item quantity="one">%1$s spray</item>
-        <item quantity="other">%1$s sprays</item>
-    </plurals>
-    <plurals name="home_unit_injection">
-        <item quantity="one">%1$s injection</item>
-        <item quantity="other">%1$s injections</item>
-    </plurals>
-    <plurals name="home_unit_sachet">
-        <item quantity="one">%1$s sachet</item>
-        <item quantity="other">%1$s sachets</item>
-    </plurals>
-    <plurals name="home_unit_suppository">
-        <item quantity="one">%1$s suppository</item>
-        <item quantity="other">%1$s suppositories</item>
-    </plurals>
-    <plurals name="home_unit_lozenge">
-        <item quantity="one">%1$s lozenge</item>
-        <item quantity="other">%1$s lozenges</item>
-    </plurals>
-    <plurals name="home_unit_dose">
-        <item quantity="one">%1$s dose</item>
-        <item quantity="other">%1$s doses</item>
-    </plurals>
+    <string name="home_unit_tablet_one">%1$s tablet</string>
+    <string name="home_unit_tablet_more">%1$s tablets</string>
+    <string name="home_unit_capsule_one">%1$s capsule</string>
+    <string name="home_unit_capsule_more">%1$s capsules</string>
+    <string name="home_unit_patch_one">%1$s patch</string>
+    <string name="home_unit_patch_more">%1$s patches</string>
+    <string name="home_unit_drop_one">%1$s drop</string>
+    <string name="home_unit_drop_more">%1$s drops</string>
+    <string name="home_unit_puff_one">%1$s puff</string>
+    <string name="home_unit_puff_more">%1$s puffs</string>
+    <string name="home_unit_spray_one">%1$s spray</string>
+    <string name="home_unit_spray_more">%1$s sprays</string>
+    <string name="home_unit_injection_one">%1$s injection</string>
+    <string name="home_unit_injection_more">%1$s injections</string>
+    <string name="home_unit_sachet_one">%1$s sachet</string>
+    <string name="home_unit_sachet_more">%1$s sachets</string>
+    <string name="home_unit_application_one">%1$s application</string>
+    <string name="home_unit_application_more">%1$s applications</string>
+    <string name="home_unit_suppository_one">%1$s suppository</string>
+    <string name="home_unit_suppository_more">%1$s suppositories</string>
+    <string name="home_unit_lozenge_one">%1$s lozenge</string>
+    <string name="home_unit_lozenge_more">%1$s lozenges</string>
+    <string name="home_unit_dose_one">%1$s dose</string>
+    <string name="home_unit_dose_more">%1$s doses</string>
 </resources>
