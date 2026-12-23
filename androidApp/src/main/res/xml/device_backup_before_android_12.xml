@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="file" path="device-backup/" />
+    <include domain="sharedpref" path="tabs_app_lock.xml" />
+</full-backup-content>

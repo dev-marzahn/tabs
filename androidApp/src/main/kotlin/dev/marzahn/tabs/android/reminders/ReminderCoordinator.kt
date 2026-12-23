@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.android.reminders
 
+import dev.marzahn.tabs.logic.backup.PassedDoses
 import dev.marzahn.tabs.logic.backup.ReminderReset
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
@@ -8,14 +9,12 @@ import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.ReminderGroup
 import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
-import dev.marzahn.tabs.logic.reminders.earliestMissedAt
 import dev.marzahn.tabs.logic.reminders.hasAnyStillDueAt
 import dev.marzahn.tabs.logic.reminders.reminderDosesDue
 import dev.marzahn.tabs.logic.reminders.tryReschedule
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -40,6 +39,7 @@ class ReminderCoordinator(
   private val answering = Mutex()
   private val reconciler = ReminderReconciler(doses, notifier)
   private val reset = RestoreReset(stateStore, notifier, reconciler)
+  private val alarms = ReminderAlarms(doses, stateStore, alarmGateway, reconciler, reset)
 
   override val exactAlarmsAllowed: Boolean
     get() = alarmGateway.exactAlarmsAllowed
@@ -47,30 +47,23 @@ class ReminderCoordinator(
   override val restoreWithUnsetReminders: StateFlow<Int?>
     get() = reset.restoreWithUnsetReminders
 
-  override suspend fun resetAfter(replaceData: suspend (restoreId: Int) -> Unit): Boolean =
+  override suspend fun resetAfter(
+    passedDoses: PassedDoses,
+    replaceData: suspend (restoreId: Int) -> Unit,
+  ): Boolean =
     answering.withLock {
-      mutex.withLock { reset.replaceUnderNewMark(replaceData) }
+      mutex.withLock { reset.replaceUnderNewMark(passedDoses, replaceData) }
       tryReschedule()
     }
 
   override suspend fun reschedule() = handle(::rescheduleLocked)
 
-  suspend fun onAlarmFired(scheduledFireAt: Instant?) {
-    handle { now, zone ->
-      val updated = reconciler.processDue(
-        reminders = stateStore.readAll(),
-        now = now,
-        zone = zone,
-        nextRepeatAt = truncateToMinute(now) + REPEAT_INTERVAL,
-      )
-      val newlyFired = reconciler.fireNewlyDue(
-        trackedDueAts = updated.map { it.dueAt }.toSet(),
-        scheduledFireAt = scheduledFireAt,
-        now = now,
-        zone = zone,
-      )
-      saveAndSchedule(updated + newlyFired, now, zone)
-    }
+  suspend fun onAlarmFired(scheduledFireAt: Instant?) =
+    handle { now, zone -> alarms.showDueSince(scheduledFireAt, now, zone) }
+
+  suspend fun onAlarmsHeldBack() = handle { now, zone ->
+    alarms.showHeldBack(now, zone)
+    stateStore.flush()
   }
 
   suspend fun onAction(reminder: ShownReminder, action: ReminderAction) = when (action) {
@@ -83,9 +76,9 @@ class ReminderCoordinator(
   suspend fun onBootCompleted() {
     handle { now, zone ->
       val restored = reconciler.restore(stateStore.readAll(), now, zone)
-      val overdue = reconciler.overdueToday(restored, since = Instant.DISTANT_PAST, now, zone)
+      val overdue = reconciler.overdueToday(restored, since = stateStore.readMark().remindersFrom, now, zone)
       val caughtUp = reconciler.processDue(overdue, now, zone, nextRepeatAt = now)
-      saveAndSchedule(restored + caughtUp, now, zone, nextScheduledFrom = now)
+      alarms.saveAndSchedule(restored + caughtUp, now, zone, nextScheduledFrom = now)
     }
   }
 
@@ -109,7 +102,7 @@ class ReminderCoordinator(
 
   private suspend fun rescheduleLocked(now: Instant, zone: TimeZone) {
     val activeReminders = reconciler.restore(stateStore.readAll(), now, zone)
-    saveAndSchedule(activeReminders, now, zone, nextScheduledFrom = now)
+    alarms.saveAndSchedule(activeReminders, now, zone, nextScheduledFrom = now)
   }
 
   private suspend fun answerAll(
@@ -132,18 +125,7 @@ class ReminderCoordinator(
   ) = handleTapOn(reminder) { now, zone ->
     notifier.cancel(reminder.dueAt)
     val others = stateStore.readAll().filterNot { it.dueAt == reminder.dueAt }
-    saveAndSchedule(others + listOfNotNull(comingBackAs(now, zone)), now, zone)
-  }
-
-  private suspend fun saveAndSchedule(
-    activeReminders: List<ActiveReminder>,
-    now: Instant,
-    zone: TimeZone,
-    nextScheduledFrom: Instant = truncateToMinute(now) + 1.minutes,
-  ) {
-    stateStore.writeAll(activeReminders)
-    scheduleNextAlarm(activeReminders, now, zone, doses.value, alarmGateway, nextScheduledFrom)
-    reset.onRemindersSet()
+    alarms.saveAndSchedule(others + listOfNotNull(comingBackAs(now, zone)), now, zone)
   }
 
   companion object {
@@ -175,36 +157,6 @@ private suspend fun Doses.snoozedReminder(dueAt: LocalDateTime, now: Instant, zo
   val wakeAt = truncateToMinute(now) + ReminderCoordinator.SNOOZE_INTERVAL
   return ActiveReminder(dueAt = dueAt, phase = ReminderPhase.Snoozed(wakeAt), isSnoozed = true)
     .takeIf { reminderDosesDue(dueAt, now, zone).hasAnyStillDueAt(wakeAt) }
-}
-
-private suspend fun scheduleNextAlarm(
-  activeReminders: List<ActiveReminder>,
-  now: Instant,
-  zone: TimeZone,
-  doses: Doses,
-  alarmGateway: ReminderAlarmGateway,
-  nextScheduledFrom: Instant,
-) {
-  val activeDueAts = activeReminders.mapTo(mutableSetOf()) { it.dueAt }
-  val nextScheduled = doses.upcomingGroups(from = nextScheduledFrom, zone = zone)
-    .firstOrNull { it.dueAt !in activeDueAts }
-  val triggerTimes = buildList {
-    if (nextScheduled != null) add(nextScheduled.fireAt)
-    activeReminders.forEach { active ->
-      active.phase.nextTriggerAt?.let(::add)
-      if (active.phase.isVisible) {
-        doses.reminderDosesDue(active.dueAt, now, zone)
-          .earliestMissedAt()
-          ?.let(::add)
-      }
-    }
-  }
-  val earliest = triggerTimes.minOrNull()
-  if (earliest != null) {
-    alarmGateway.schedule(triggerAtMillis = earliest.toEpochMilliseconds())
-  } else {
-    alarmGateway.cancel()
-  }
 }
 
 internal fun Doses.upcomingGroups(from: Instant, zone: TimeZone): Flow<ReminderGroup> = flow {

@@ -1,9 +1,12 @@
 package dev.marzahn.tabs.android.reminders
 
+import kotlin.time.Instant
+
 internal class InMemoryReminderStateStore : ReminderStateStore {
   var reminders: List<ActiveReminder> = emptyList()
   var isFull = false
   private var mark = RestoreMark()
+  private var nextAlarm: Instant? = null
 
   override fun readAll(): List<ActiveReminder> = reminders
 
@@ -17,9 +20,17 @@ internal class InMemoryReminderStateStore : ReminderStateStore {
     this.mark = mark
   }
 
+  override fun readNextAlarm(): Instant? = nextAlarm
+
+  override fun writeNextAlarm(at: Instant?) {
+    nextAlarm = at
+  }
+
   override suspend fun saveDurably(mark: RestoreMark, reminders: List<ActiveReminder>) {
-    check(!isFull) { "The storage is full" }
+    flush()
     writeMark(mark)
     writeAll(reminders)
   }
+
+  override suspend fun flush() = check(!isFull) { "The storage is full" }
 }
