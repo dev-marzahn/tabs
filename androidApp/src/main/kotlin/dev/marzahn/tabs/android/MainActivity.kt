@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    dropInsetsLeftOverByTheirAnimations()
     hideFromRecentAppsAndScreenshotsWhile(appLock.isOn)
     lifecycle.addObserver(screenWatch)
     ownerPrompt.bindTo(this)

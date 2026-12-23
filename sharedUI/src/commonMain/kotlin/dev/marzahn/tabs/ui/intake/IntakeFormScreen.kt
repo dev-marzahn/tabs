@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +34,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.ui.addmedication.AmountFraction
-import dev.marzahn.tabs.ui.common.FormSaveBar
+import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.FormTopBar
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
@@ -158,12 +159,12 @@ private fun IntakeFormContent(
       )
     },
     bottomBar = {
-      if (form != null) {
-        FormSaveBar(
+      if (state is IntakeUiState.Form) {
+        BottomActionBar(
           label = stringResource(Res.string.intake_save),
-          enabled = !form.isSaving,
+          enabled = !state.isSaving,
           isWorking = false,
-          onSave = actions.onSave,
+          onPress = actions.onSave,
         )
       }
     },
@@ -208,7 +209,7 @@ private fun IntakeFormBody(
   innerPadding: PaddingValues,
   actions: IntakeFormActions,
 ) {
-  var isPickingTime by remember { mutableStateOf(false) }
+  var isPickingTime by retain { mutableStateOf(false) }
   FormScrollColumn(innerPadding = innerPadding) {
     MedicationSection(state = state, onSelect = actions.onSelectMedication)
     AmountSection(

@@ -82,7 +82,6 @@ class MainActivityReminderRouteInstrumentedTest {
   @Test
   fun newIntentWhileRunningNavigatesToDoseAnswerScreen() {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    val launchIntent = Intent(context, MainActivity::class.java)
     val dueAt = LocalDateTime(2026, 12, 15, 9, 30)
     val tapIntent = Intent(context, MainActivity::class.java).apply {
       flags = Intent.FLAG_ACTIVITY_NEW_TASK or
@@ -91,7 +90,7 @@ class MainActivityReminderRouteInstrumentedTest {
       putExtra(ReminderIntents.EXTRA_DUE_AT_ISO, dueAt.toString())
     }
 
-    ActivityScenario.launch<MainActivity>(launchIntent).use {
+    launchTabsWithIntentMatchingAReminderTap().use {
       compose.waitForIdle()
       context.startActivity(tapIntent)
       compose.waitUntilExactlyOneExists(hasText("Due at 09:30"), SCREEN_LOAD_TIMEOUT_MS)
