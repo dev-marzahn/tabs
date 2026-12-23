@@ -545,7 +545,7 @@ class DoseAnswerViewModelTest {
       scheduler,
       clock,
     )
-    val intakeRepository = IntakeRepository(gatedIntakeDao, scheduleDao, scheduler, clock, timeZoneProvider)
+    val intakeRepository = IntakeRepository(tx, gatedIntakeDao, scheduleDao, scheduler, clock, timeZoneProvider)
     val doses = Doses(
       medicationRepository = medicationRepository,
       scheduleRepository = scheduleRepository,

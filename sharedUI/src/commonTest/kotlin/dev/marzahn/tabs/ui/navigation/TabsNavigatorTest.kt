@@ -2,6 +2,7 @@ package dev.marzahn.tabs.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
 import dev.marzahn.tabs.ui.stock.showSavedCount
+import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -27,6 +28,21 @@ class TabsNavigatorTest {
 
     navigator.pop()
     assertEquals(listOf<NavKey>(Home), backStack)
+  }
+
+  @Test
+  fun aNotificationTappedBeforeTheScreensAreThereOpensOverThemOnce() {
+    val backStack = mutableListOf<NavKey>(Home)
+    val nextStack = mutableListOf<NavKey>(Home)
+    val doses = DoseAnswer(LocalDateTime(2026, 12, 15, 9, 0))
+    val navigator = TabsNavigator()
+
+    navigator.navigate(doses)
+    navigator.attach(backStack)
+    navigator.attach(nextStack)
+
+    assertEquals(listOf<NavKey>(Home, doses), backStack)
+    assertEquals(listOf<NavKey>(Home), nextStack)
   }
 
   @Test

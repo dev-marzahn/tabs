@@ -84,7 +84,8 @@ class MedicationRepository(
   private val clock: Clock,
 ) {
   suspend fun add(medication: Medication): Medication {
-    val id = medicationDao.insert(medication.copy(id = 0).toEntity())
+    val entity = medication.copy(id = 0).toEntity()
+    val id = transactionRunner.runInTransaction { medicationDao.insert(entity) }
     return medication.copy(id = id)
   }
 

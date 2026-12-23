@@ -122,6 +122,7 @@ class ReminderWorkInstrumentedTest {
       zoneProvider,
     )
     intakeRepository = IntakeRepository(
+      tx,
       database.intakeDao(),
       database.scheduleDao(),
       coordinator,

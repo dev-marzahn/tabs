@@ -1,7 +1,5 @@
 package dev.marzahn.tabs.android.backup
 
-import android.app.Activity
-import android.app.Instrumentation.ActivityResult
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -15,7 +13,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import dev.marzahn.tabs.android.APP_UPDATE_TIMEOUT_MILLIS
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.awaitNode
@@ -148,19 +145,11 @@ class SaveBackupInstrumentedTest {
     compose.click(hasText(text(Res.string.settings_save_backup)))
   }
 
-  private fun whileFilePickerAnswersWith(file: File, block: () -> Unit) {
-    val instrumentation = InstrumentationRegistry.getInstrumentation()
-    val filePicker = instrumentation.addMonitor(
-      IntentFilter(Intent.ACTION_CREATE_DOCUMENT).apply { addDataType("application/octet-stream") },
-      ActivityResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(file))),
-      true,
-    )
-    try {
-      block()
-    } finally {
-      instrumentation.removeMonitor(filePicker)
-    }
-  }
+  private fun whileFilePickerAnswersWith(file: File, block: () -> Unit) = whileFilePickerAnswersWith(
+    file = file,
+    request = IntentFilter(Intent.ACTION_CREATE_DOCUMENT).apply { addDataType("application/octet-stream") },
+    block = block,
+  )
 
   private fun type(password: String, field: StringResource) {
     compose.awaitNode(hasText(text(field)) and hasSetTextAction()).performTextInput(password)

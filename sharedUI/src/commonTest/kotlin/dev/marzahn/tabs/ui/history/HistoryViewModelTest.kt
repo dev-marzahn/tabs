@@ -84,7 +84,7 @@ class HistoryViewModelTest {
     val versioning = ScheduleVersioning(schedDao)
     val scheduleRepo = ScheduleRepository(schedDao, versioning, medDao, tx, scheduler, clock, timeZoneProvider)
     val medRepo = MedicationRepository(medDao, NoStockDao, versioning, intakeDao, tx, scheduler, clock)
-    val intakeRepo = IntakeRepository(intakeDao, schedDao, scheduler, clock, timeZoneProvider)
+    val intakeRepo = IntakeRepository(tx, intakeDao, schedDao, scheduler, clock, timeZoneProvider)
     val unscheduledRepo = UnscheduledIntakeRepository(intakeDao, medDao, tx, clock, timeZoneProvider)
     val doses = Doses(medRepo, scheduleRepo, intakeRepo, clock, timeZoneProvider)
     val history = History(doses, medRepo, intakeRepo, unscheduledRepo, clock, timeZoneProvider)

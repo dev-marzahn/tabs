@@ -5,26 +5,55 @@ import androidx.room.RoomDatabase
 import dev.marzahn.tabs.logic.backup.BackupFiles
 import dev.marzahn.tabs.logic.backup.BackupStaging
 import dev.marzahn.tabs.logic.backup.FakeReminderReset
+import dev.marzahn.tabs.logic.backup.FileRestoreFailures
 import dev.marzahn.tabs.logic.backup.ReminderReset
 import dev.marzahn.tabs.logic.backup.RemindersAfterRestore
+import dev.marzahn.tabs.logic.database.ReplacedDataException
+import dev.marzahn.tabs.logic.database.ScreenWrites
 import dev.marzahn.tabs.logic.database.TabsDatabase
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.History
+import dev.marzahn.tabs.logic.model.DoseRef
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
 import dev.marzahn.tabs.logic.test.FakeReminderScheduler
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDateTime
+import org.koin.core.Koin
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 
 class LogicModuleTest {
   @Test
-  fun logicModuleResolvesDatabaseRepositoriesAndDoses() {
+  fun logicModuleResolvesDatabaseRepositoriesAndDoses() = withLogicModule {
+    assertNotNull(get<TabsDatabase>())
+    assertNotNull(get<MedicationRepository>())
+    assertNotNull(get<ScheduleRepository>())
+    assertNotNull(get<IntakeRepository>())
+    assertNotNull(get<UnscheduledIntakeRepository>())
+    assertNotNull(get<Doses>())
+    assertNotNull(get<History>())
+    assertNotNull(get<BackupFiles>())
+    assertNotNull(get<RemindersAfterRestore>())
+  }
+
+  @Test
+  fun onlyAnswersFromRemindersAreStoredWhileScreensStillShowReplacedData() = withLogicModule {
+    val dose = DoseRef(scheduleId = 1, scheduledAt = LocalDateTime(2026, 12, 14, 9, 0))
+    get<ScreenWrites>().onDataReplaced(restoreId = 1)
+
+    assertFailsWith<ReplacedDataException> { get<IntakeRepository>().clearForDose(dose) }
+    get<IntakeRepository>(answersFromReminders).clearForDose(dose)
+  }
+
+  private fun withLogicModule(block: suspend Koin.() -> Unit) = runBlocking {
     val app = koinApplication {
       modules(
         logicModule,
@@ -33,19 +62,12 @@ class LogicModuleTest {
           single<ReminderScheduler> { FakeReminderScheduler() }
           single<ReminderReset> { FakeReminderReset() }
           single { BackupStaging(File("unused")) { path -> Room.databaseBuilder<TabsDatabase>(path) } }
+          single { FileRestoreFailures(File("unused")) }
         },
       )
     }
     try {
-      assertNotNull(app.koin.get<TabsDatabase>())
-      assertNotNull(app.koin.get<MedicationRepository>())
-      assertNotNull(app.koin.get<ScheduleRepository>())
-      assertNotNull(app.koin.get<IntakeRepository>())
-      assertNotNull(app.koin.get<UnscheduledIntakeRepository>())
-      assertNotNull(app.koin.get<Doses>())
-      assertNotNull(app.koin.get<History>())
-      assertNotNull(app.koin.get<BackupFiles>())
-      assertNotNull(app.koin.get<RemindersAfterRestore>())
+      app.koin.block()
     } finally {
       app.koin.get<TabsDatabase>().close()
       app.close()
