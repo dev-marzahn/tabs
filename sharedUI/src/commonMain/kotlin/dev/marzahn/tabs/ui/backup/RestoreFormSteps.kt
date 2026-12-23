@@ -108,7 +108,7 @@ internal fun RestorePasswordStep(
   FormScrollColumn(innerPadding, sectionSpacing = TabsTheme.spacing.extraLarge) {
     RestoreStepIntro(Res.string.backup_restore_password_title, Res.string.backup_restore_password_body)
     PasswordField(
-      password = step.password,
+      initialPassword = step.password,
       onPasswordChange = onChangePassword,
       labels = PasswordFieldLabels.Password,
       enabled = !step.isChecking,

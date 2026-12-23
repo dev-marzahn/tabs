@@ -2,6 +2,7 @@
     <string name="add_medication_title">Add medication</string>
     <string name="add_medication_close">Close</string>
     <string name="add_medication_back">Back</string>
+    <string name="find_search">Search</string>
     <string name="find_placeholder">Search by name</string>
     <string name="find_clear">Clear search</string>
     <string name="find_help">Find it in the catalogue of UK medications, or type any name to add it as written.</string>

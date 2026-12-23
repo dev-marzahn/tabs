@@ -2,10 +2,8 @@ name: Size
 
 on:
   pull_request:
-    branches: [main]
     types: [opened, synchronize, reopened, labeled, unlabeled]
-
-permissions: {}
+  merge_group:
 
 concurrency:
   group: size-${{ github.ref }}
@@ -15,4 +13,4 @@ jobs:
   pr-size:
     permissions:
       contents: read
-    uses: dev-marzahn/conventions/.github/workflows/pr-size.yml@101.0.1
+    uses: dev-marzahn/conventions/.github/workflows/pr-size.yml@107.0.0

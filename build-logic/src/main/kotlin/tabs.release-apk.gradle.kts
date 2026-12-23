@@ -13,6 +13,8 @@ android {
 
 androidComponents {
   onVariants(selector().withBuildType("release")) {
-    wireReleaseApkPackaging(signed = android.buildTypes.getByName("release").signingConfig != null)
+    if (android.buildTypes.getByName("release").signingConfig == null) {
+      warnAboutUnsignedReleaseApk()
+    }
   }
 }

@@ -26,10 +26,9 @@ class ReleaseApkPluginTest {
     }
     android.buildTypes.getByName("release").signingConfig = releaseSigning
 
-    val packageRelease = project.applyReleaseApkAndEvaluate()
+    project.applyReleaseApkAndEvaluate()
 
     assertNull(project.tasks.findByName("warnUnsignedReleaseApk"))
-    assertDependsOnLint(packageRelease)
     assertEquals(releaseSigning, android.buildTypes.getByName("release").signingConfig)
     assertEquals("1.2.3", android.defaultConfig.versionName)
   }
@@ -43,7 +42,6 @@ class ReleaseApkPluginTest {
     val warnUnsigned = project.tasks.getByName("warnUnsignedReleaseApk")
     assertContains(packageRelease.finalizedBy.getDependencies(packageRelease), warnUnsigned)
     assertTrue(warnUnsigned.actions.isNotEmpty())
-    assertDependsOnLint(packageRelease)
   }
 
   private fun androidAppProject(): Project {
@@ -64,10 +62,5 @@ class ReleaseApkPluginTest {
   private fun Project.applyReleaseApkAndEvaluate(): Task {
     pluginManager.apply("tabs.release-apk")
     return getTasksByName("packageRelease", false).single()
-  }
-
-  private fun assertDependsOnLint(packageRelease: Task) {
-    val lintRelease = packageRelease.project.tasks.getByName("lintRelease")
-    assertContains(packageRelease.taskDependencies.getDependencies(packageRelease), lintRelease)
   }
 }

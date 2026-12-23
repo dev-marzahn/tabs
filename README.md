@@ -8,7 +8,7 @@ Tabs is not a medical device and does not diagnose, treat, cure or prevent any m
 
 ## Getting started
 
-Download a [signed APK](CONTRIBUTING.md#ci-and-publication) and open it on your phone to install Tabs. You can also [build and run Tabs from source](CONTRIBUTING.md#running-the-app).
+Download a [signed APK](CONTRIBUTING.md#published-apks) and open it on your phone to install Tabs. You can also [build and run Tabs from source](CONTRIBUTING.md#running-the-app).
 
 1. Open Tabs and tap **Get started** on the welcome screen.
    - If you see **Allow notifications**, tap it and grant permission.

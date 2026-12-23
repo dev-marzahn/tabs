@@ -166,7 +166,7 @@ private fun PasswordFields(form: SaveBackupForm, enabled: Boolean, actions: Save
 
   Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.extraLarge)) {
     PasswordField(
-      password = form.password,
+      initialPassword = form.password,
       onPasswordChange = actions.onChangePassword,
       labels = PasswordFieldLabels.Password,
       enabled = enabled,
@@ -177,7 +177,7 @@ private fun PasswordFields(form: SaveBackupForm, enabled: Boolean, actions: Save
       modifier = Modifier.focusRequester(passwordFocus),
     )
     PasswordField(
-      password = form.repeatedPassword,
+      initialPassword = form.repeatedPassword,
       onPasswordChange = actions.onChangeRepeatedPassword,
       labels = PasswordFieldLabels.RepeatedPassword,
       enabled = enabled,

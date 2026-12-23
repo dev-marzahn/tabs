@@ -4,34 +4,43 @@ on:
   push:
     branches: [main]
 
-permissions: {}
-
 concurrency:
   group: canary
   cancel-in-progress: false
+
+env:
+  ORG_GRADLE_PROJECT_conventionsChannel: canary
 
 jobs:
   version:
     permissions:
       contents: read
-    uses: dev-marzahn/conventions/.github/workflows/prerelease-version.yml@101.0.1
+    uses: dev-marzahn/conventions/.github/workflows/prerelease-version.yml@107.0.0
 
-  apk:
+  build:
     needs: version
     permissions:
       contents: read
     uses: ./.github/workflows/package-apk.yml
     with:
+      channel: canary
       version: ${{ needs.version.outputs.version }}
-      asset-name: tabs-canary.apk
     secrets: inherit
 
+  smoke:
+    permissions:
+      contents: read
+    uses: dev-marzahn/conventions/.github/workflows/smoke.yml@107.0.0
+    with:
+      channel: canary
+      application-id: dev.marzahn.tabs
+      smoke-task: ':smoke-test:connectedSmokeAndroidTest'
+
   publish:
-    needs: [version, apk]
-    if: needs.apk.outputs.built == 'true'
+    needs: [version, build, smoke]
     permissions:
       contents: write
-    uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@101.0.1
+    uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@107.0.0
     with:
       channel: canary
       built-version: ${{ needs.version.outputs.version }}
