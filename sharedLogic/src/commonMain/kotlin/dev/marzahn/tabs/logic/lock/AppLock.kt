@@ -6,6 +6,7 @@ interface AppLock {
   val isOn: StateFlow<Boolean>
   val isLocked: StateFlow<Boolean>
   val unlockMeans: StateFlow<UnlockMeans>
+  val isBiometricPossible: StateFlow<Boolean>
   val isTurnedOffNoticeDue: StateFlow<Boolean>
 
   suspend fun unlock(title: String): UnlockEnding

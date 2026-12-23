@@ -16,13 +16,20 @@ internal fun SwitchRow(
   icon: DrawableResource,
   checked: Boolean,
   onCheckedChange: (Boolean) -> Unit,
+  enabled: Boolean = true,
 ) {
-  val interaction = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-  SingleRowCard(label, subtitle, icon, interaction) {
+  val interaction = Modifier.toggleable(
+    value = checked,
+    enabled = enabled,
+    role = Role.Switch,
+    onValueChange = onCheckedChange,
+  )
+  SingleRowCard(label, subtitle, icon, interaction, enabled) {
     Switch(
       checked = checked,
       onCheckedChange = null,
       modifier = Modifier.padding(start = TabsTheme.spacing.large),
+      enabled = enabled,
     )
   }
 }

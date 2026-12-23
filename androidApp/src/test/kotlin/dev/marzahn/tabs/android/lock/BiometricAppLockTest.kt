@@ -150,6 +150,22 @@ class BiometricAppLockTest {
   }
 
   @Test
+  fun turningOffIsCancelledByComingBackFromTheScreenLockPageHoweverThePromptBeforeItFailed() = runBlocking {
+    for (timeOnThePage in listOf(59.seconds, 1.minutes)) {
+      for (failure in listOf(PromptAnswer.LockedOut, PromptAnswer.BiometricGone)) {
+        val lock = startTabsUnlocked()
+        val ending = async(start = CoroutineStart.UNDISPATCHED) { lock.turnOff(TITLE) }
+
+        lock.leaveFor(timeOnThePage)
+        owner.answer(failure)
+
+        assertEquals(PromptAnswer.Cancelled, ending.await())
+        assertTrue(lock.isOn.value)
+      }
+    }
+  }
+
+  @Test
   fun aSecondRequestToUnlockShowsNoSecondPromptOnceTabsIsOpen() = runBlocking {
     storage.kept = KeptAppLock.On
     val lock = startTabs()

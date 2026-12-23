@@ -29,7 +29,6 @@ import dev.marzahn.tabs.ui.resources.settings_error
 import dev.marzahn.tabs.ui.resources.settings_names
 import dev.marzahn.tabs.ui.resources.settings_names_off_body
 import dev.marzahn.tabs.ui.resources.settings_names_on_body
-import dev.marzahn.tabs.ui.resources.settings_not_saved
 import dev.marzahn.tabs.ui.resources.settings_nothing_to_save
 import dev.marzahn.tabs.ui.resources.settings_privacy_section
 import dev.marzahn.tabs.ui.resources.settings_save_backup
@@ -49,15 +48,16 @@ internal fun SettingsScreen(
   modifier: Modifier = Modifier,
 ) {
   val namesAreShown by viewModel.namesAreShown.collectAsStateWithLifecycle()
-  val untoldSaveFailure by viewModel.untoldSaveFailure.collectAsStateWithLifecycle()
+  val appLockSetting by viewModel.appLockSetting.collectAsStateWithLifecycle()
+  val untoldFailure by viewModel.untoldFailure.collectAsStateWithLifecycle()
   val backupSection by viewModel.backupSection.collectAsStateWithLifecycle()
   val backupSave by backupSaver.save.collectAsStateWithLifecycle()
   val snackbarHostState = remember { SnackbarHostState() }
   BackupSaveSnackbarEffect(backupSave, snackbarHostState, onAcknowledge = backupSaver::acknowledgeResult)
-  untoldSaveFailure?.let { failure ->
+  untoldFailure?.let { failure ->
     key(failure) {
       PassingSnackbarEffect(
-        message = stringResource(Res.string.settings_not_saved),
+        message = stringResource(failure.message),
         snackbarHostState = snackbarHostState,
         onAcknowledge = { viewModel.acknowledge(failure) },
       )
@@ -73,6 +73,7 @@ internal fun SettingsScreen(
     FormScrollColumn(innerPadding) {
       SettingsGroup(Res.string.settings_privacy_section) {
         NamesInRemindersRow(areShown = namesAreShown, onChange = viewModel::showNames)
+        AppLockRow(appLockSetting, onTurnOn = viewModel::turnAppLockOn, onTurnOff = viewModel::turnAppLockOff)
       }
       BackupSection(backupSection, onSaveBackup)
     }
