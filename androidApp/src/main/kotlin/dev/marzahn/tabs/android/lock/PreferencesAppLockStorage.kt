@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+internal const val APP_LOCK_PREFERENCES = "tabs_app_lock"
 private const val KEY_ON = "app_lock_on"
 private const val KEY_TURNED_ITSELF_OFF = "app_lock_turned_itself_off"
 
