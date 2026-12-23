@@ -6,8 +6,7 @@ import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
+import dev.marzahn.tabs.android.LatestStarted
 import dev.marzahn.tabs.logic.backup.BackupSource
 import dev.marzahn.tabs.ui.backup.BackupDestination
 import dev.marzahn.tabs.ui.backup.BackupFileName
@@ -26,7 +25,7 @@ class SystemFilePicker(context: Context) : BackupFilePicker {
   )
 
   private val resolver = context.contentResolver
-  private var launchers: Launchers? = null
+  private val screens = LatestStarted<Launchers>()
   private var pendingChoice: CompletableDeferred<Uri?>? = null
 
   fun bindTo(activity: ComponentActivity, onPlaceChosenAfterStop: (BackupDestination) -> Unit) {
@@ -37,12 +36,7 @@ class SystemFilePicker(context: Context) : BackupFilePicker {
       },
       open = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { deliver(it) },
     )
-    launchers = bound
-    activity.lifecycle.addObserver(
-      LifecycleEventObserver { _, event ->
-        if (event == Lifecycle.Event.ON_DESTROY && launchers === bound) launchers = null
-      },
-    )
+    screens.follow(activity.lifecycle, bound)
   }
 
   override suspend fun chooseWhereToSave(suggestedName: BackupFileName): FileChoice<BackupDestination> {
@@ -59,7 +53,7 @@ class SystemFilePicker(context: Context) : BackupFilePicker {
     val choice = CompletableDeferred<Uri?>()
     pendingChoice = choice
     return try {
-      checkNotNull(launchers) { "No activity can show the file picker" }.launch()
+      checkNotNull(screens.current.value) { "No activity can show the file picker" }.launch()
       choice.await()?.let { FileChoice.Chosen(toFile(it)) } ?: FileChoice.Closed
     } catch (_: ActivityNotFoundException) {
       FileChoice.NoPicker

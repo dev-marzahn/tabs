@@ -57,6 +57,7 @@ dependencies {
   implementation(projects.sharedLogic)
   implementation(projects.sharedUI)
   implementation(conventions.androidx.activity.compose)
+  implementation(libs.androidx.biometric)
   implementation(conventions.jetbrains.navigation3.ui)
   implementation(conventions.koin.android)
   implementation(conventions.kotlinx.coroutines.core)
@@ -64,6 +65,7 @@ dependencies {
   implementation(conventions.kotlinx.serialization.json)
 
   testImplementation(conventions.koin.test)
+  testImplementation(conventions.kotlinx.coroutines.test)
 
   androidTestImplementation(libs.androidx.compose.test)
   androidTestImplementation(libs.androidx.test.core)
