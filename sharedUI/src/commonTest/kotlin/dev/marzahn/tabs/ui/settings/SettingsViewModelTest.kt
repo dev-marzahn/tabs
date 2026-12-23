@@ -3,6 +3,10 @@ package dev.marzahn.tabs.ui.settings
 import dev.marzahn.tabs.logic.reminders.ReminderNames
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
+import dev.marzahn.tabs.ui.backup.BackupFileName
+import dev.marzahn.tabs.ui.backup.BackupFilePicker
+import dev.marzahn.tabs.ui.backup.RestoreFileChooser
+import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.test.FakeClock
 import dev.marzahn.tabs.ui.test.FakeReminderScheduler
 import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
@@ -52,7 +56,7 @@ class SettingsViewModelTest {
 
   @Test
   fun aChoiceThatCannotBeSavedStaysAsItWasAndIsToldUntilASaveWorks() = runTest(dispatcher) {
-    val viewModel = SettingsViewModel(medicationRepository, reminderNames)
+    val viewModel = createViewModel()
 
     reminderNames.canSave = false
     viewModel.showNames(true)
@@ -69,7 +73,7 @@ class SettingsViewModelTest {
 
   @Test
   fun acknowledgingAFailureLeavesALaterOneUntold() = runTest(dispatcher) {
-    val viewModel = SettingsViewModel(medicationRepository, reminderNames)
+    val viewModel = createViewModel()
     reminderNames.canSave = false
     viewModel.showNames(true)
     runCurrent()
@@ -87,7 +91,7 @@ class SettingsViewModelTest {
   @Test
   fun namesCanBeTurnedOnWhileTheMedicationsCannotBeRead() = runTest(dispatcher) {
     medicationDao.failObserve = true
-    val viewModel = SettingsViewModel(medicationRepository, reminderNames)
+    val viewModel = createViewModel()
     runCurrent()
     assertIs<BackupSectionState.Error>(viewModel.backupSection.value)
 
@@ -96,6 +100,15 @@ class SettingsViewModelTest {
 
     assertTrue(viewModel.namesAreShown.value)
   }
+
+  private fun createViewModel() =
+    SettingsViewModel(medicationRepository, reminderNames, RestoreFileChooser(UnusedFilePicker, TabsNavigator()))
+}
+
+private object UnusedFilePicker : BackupFilePicker {
+  override suspend fun chooseWhereToSave(suggestedName: BackupFileName) = error("Not saved here")
+
+  override suspend fun chooseFileToOpen() = error("Not opened here")
 }
 
 private class InMemoryReminderNames : ReminderNames {

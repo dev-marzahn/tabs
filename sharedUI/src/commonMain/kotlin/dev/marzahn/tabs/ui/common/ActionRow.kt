@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import org.jetbrains.compose.resources.DrawableResource
 
@@ -17,9 +18,10 @@ internal fun ActionRow(
   icon: DrawableResource,
   enabled: Boolean,
   onClick: () -> Unit,
+  shape: Shape = segmentedItemShape(index = 0, count = 1),
 ) {
   val interaction = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-  SingleRowCard(label, subtitle, icon, interaction, enabled)
+  SingleRowCard(label, subtitle, icon, interaction, enabled, shape)
 }
 
 @Composable
@@ -29,9 +31,9 @@ internal fun SingleRowCard(
   icon: DrawableResource,
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
+  shape: Shape = segmentedItemShape(index = 0, count = 1),
   trailing: @Composable () -> Unit = {},
 ) {
-  val shape = segmentedItemShape(index = 0, count = 1)
   val colors = MaterialTheme.colorScheme
   val disabledColor = colors.onSurface.copy(alpha = DISABLED_ALPHA)
   MedicationRowCard(

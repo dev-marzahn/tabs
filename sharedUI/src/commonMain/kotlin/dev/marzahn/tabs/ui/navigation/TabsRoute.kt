@@ -48,6 +48,9 @@ data object Settings : TabsRoute
 data object SaveBackup : TabsRoute
 
 @Serializable
+data object RestoreBackup : TabsRoute
+
+@Serializable
 data class Stock(val medicationId: Long) : TabsRoute
 
 @Serializable
@@ -68,6 +71,7 @@ val tabsBackStackConfiguration: SavedStateConfiguration = SavedStateConfiguratio
       subclass(History::class)
       subclass(Settings::class)
       subclass(SaveBackup::class)
+      subclass(RestoreBackup::class)
       subclass(Stock::class)
       subclass(StockCount::class)
     }

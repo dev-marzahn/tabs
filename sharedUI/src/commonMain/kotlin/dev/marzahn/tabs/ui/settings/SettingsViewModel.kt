@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.marzahn.tabs.logic.reminders.ReminderNames
 import dev.marzahn.tabs.logic.repository.MedicationRepository
+import dev.marzahn.tabs.ui.backup.RestoreFileChooser
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +27,7 @@ class SaveFailure
 class SettingsViewModel(
   medicationRepository: MedicationRepository,
   private val reminderNames: ReminderNames,
+  private val restoreFileChooser: RestoreFileChooser,
 ) : ViewModel() {
   val namesAreShown: StateFlow<Boolean> = reminderNames.areShown
 
@@ -46,5 +48,9 @@ class SettingsViewModel(
 
   fun acknowledge(failure: SaveFailure) {
     _untoldSaveFailure.compareAndSet(expect = failure, update = null)
+  }
+
+  fun chooseFileToRestore() {
+    viewModelScope.launch { restoreFileChooser.choose() }
   }
 }
