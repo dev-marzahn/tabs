@@ -17,10 +17,8 @@
     <string name="home_restore_cut_off_reminders_not_set">The restore was cut off, so nothing was restored. Tabs couldn't set its reminders, but its doses still appear here.</string>
     <string name="home_nothing_restored">Nothing was restored. Everything in Tabs is as it was, reminders included. The phone's storage may be full. Free some space, then use “Restore a backup” again.</string>
     <string name="home_reminders_set">Reminders set.</string>
-    <plurals name="home_backup_restored">
-        <item quantity="one">Backup restored with %1$d medication.</item>
-        <item quantity="other">Backup restored with %1$d medications.</item>
-    </plurals>
+    <string name="home_backup_restored_one">Backup restored with %1$d medication.</string>
+    <string name="home_backup_restored_more">Backup restored with %1$d medications.</string>
     <string name="home_notice_notifications_title">Notifications are off</string>
     <string name="home_notice_notifications_body">Reminders can't show. Your doses still appear here.</string>
     <string name="home_notice_notifications_action">Turn on</string>

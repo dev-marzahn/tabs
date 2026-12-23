@@ -1,31 +1,24 @@
 package dev.marzahn.tabs.ui.intake
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.ui.test.runComposeUiTestOnAPhoneSetTo
 import kotlinx.datetime.LocalTime
 import java.util.Locale
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class RemoveIntakeQuestionTest {
-  private val originalLocale = Locale.getDefault()
-
-  @AfterTest
-  fun restoreLocale() = Locale.setDefault(originalLocale)
-
   @Test
   fun theVerbAndTheUnitFitTheAmount() = assertQuestionsReadRightOnAPhoneSetTo(Locale.UK)
 
   @Test
   fun aPhoneLanguageWithoutASingularKeepsTheEnglishOne() = assertQuestionsReadRightOnAPhoneSetTo(Locale.JAPAN)
 
-  private fun assertQuestionsReadRightOnAPhoneSetTo(locale: Locale) = runComposeUiTest {
-    Locale.setDefault(locale)
+  private fun assertQuestionsReadRightOnAPhoneSetTo(language: Locale) = runComposeUiTestOnAPhoneSetTo(language) {
     val questions = mapOf(
       intake("0.5", "tablet") to "½ tablet of Samplex at 09:02 comes off your log.",
       intake("1", "tablet") to "1 tablet of Samplex at 09:02 comes off your log.",

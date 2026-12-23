@@ -10,16 +10,17 @@ import dev.marzahn.tabs.logic.backup.DataInTabs
 import dev.marzahn.tabs.ui.common.InFrontEffect
 import dev.marzahn.tabs.ui.common.PassingSnackbarEffect
 import dev.marzahn.tabs.ui.common.ReminderSnackbarPrompt
+import dev.marzahn.tabs.ui.common.countStringResource
 import dev.marzahn.tabs.ui.common.showReminderSnackbar
 import dev.marzahn.tabs.ui.common.showUntilClosed
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.common_retry
-import dev.marzahn.tabs.ui.resources.home_backup_restored
+import dev.marzahn.tabs.ui.resources.home_backup_restored_more
+import dev.marzahn.tabs.ui.resources.home_backup_restored_one
 import dev.marzahn.tabs.ui.resources.home_nothing_restored
 import dev.marzahn.tabs.ui.resources.home_reminders_set
 import dev.marzahn.tabs.ui.resources.home_restore_cut_off_reminders_not_set
 import dev.marzahn.tabs.ui.resources.home_restored_reminders_not_set
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -50,10 +51,10 @@ internal fun RestoredRemindersSnackbarEffect(
       onAcknowledge = { onDismiss(notice) },
     )
     is RestoredRemindersNotice.BackupRestored -> PassingSnackbarEffect(
-      message = pluralStringResource(
-        Res.plurals.home_backup_restored,
+      message = countStringResource(
         notice.medicationCount,
-        notice.medicationCount,
+        one = Res.string.home_backup_restored_one,
+        more = Res.string.home_backup_restored_more,
       ),
       snackbarHostState = snackbarHostState,
       onAcknowledge = { onDismiss(notice) },

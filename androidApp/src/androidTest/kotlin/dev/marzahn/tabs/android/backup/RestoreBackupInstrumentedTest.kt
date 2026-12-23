@@ -37,14 +37,12 @@ import dev.marzahn.tabs.ui.resources.backup_restore_confirm_title
 import dev.marzahn.tabs.ui.resources.dose_answer_back
 import dev.marzahn.tabs.ui.resources.dose_answer_empty_title
 import dev.marzahn.tabs.ui.resources.home_action_settings
-import dev.marzahn.tabs.ui.resources.home_backup_restored
 import dev.marzahn.tabs.ui.resources.home_nothing_restored
 import dev.marzahn.tabs.ui.resources.settings_restore_backup
 import dev.marzahn.tabs.ui.resources.settings_save_backup
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
-import org.jetbrains.compose.resources.getPluralString
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -139,7 +137,7 @@ class RestoreBackupInstrumentedTest {
 
       compose.click(hasContentDescription(text(Res.string.dose_answer_back)))
       compose.awaitNode(hasContentDescription(text(Res.string.home_action_settings)))
-      compose.awaitNode(hasText(runBlocking { getPluralString(Res.plurals.home_backup_restored, 1, 1) }))
+      compose.awaitNode(hasText("Backup restored with 1 medication."))
     }
     assertEquals(listOf("Examplin", "Samplex"), runBlocking { medicationsInTabs().map { it.name } })
   }

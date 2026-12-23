@@ -51,15 +51,11 @@
     <string name="backup_restore_saved">Saved</string>
     <string name="backup_restore_saved_at">%1$s %2$s, %3$s</string>
     <string name="backup_restore_holds">Holds</string>
-    <plurals name="backup_restore_medications">
-        <item quantity="one">%1$d medication</item>
-        <item quantity="other">%1$d medications, archived ones included</item>
-    </plurals>
+    <string name="backup_restore_medications_one">%1$d medication</string>
+    <string name="backup_restore_medications_more">%1$d medications, archived ones included</string>
     <string name="backup_restore_replaces_title">This replaces everything in Tabs</string>
-    <plurals name="backup_restore_replaces_body">
-        <item quantity="one">The medication in Tabs now, with its schedule and history, is replaced. This can't be undone. To keep it, save a backup first.</item>
-        <item quantity="other">The %1$d medications in Tabs now, with their schedules and history, are replaced. This can't be undone. To keep them, save a backup first.</item>
-    </plurals>
+    <string name="backup_restore_replaces_body_one">The medication in Tabs now, with its schedule and history, is replaced. This can't be undone. To keep it, save a backup first.</string>
+    <string name="backup_restore_replaces_body_more">The %1$d medications in Tabs now, with their schedules and history, are replaced. This can't be undone. To keep them, save a backup first.</string>
     <string name="backup_restore_since_saved">Anything recorded after it was saved isn't in it. Doses due since then come back unanswered. If you took a missed one, you can mark it as taken in History.</string>
     <string name="backup_restore_cancel">Cancel</string>
     <string name="backup_restore_confirm">Restore</string>

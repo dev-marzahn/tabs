@@ -52,6 +52,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DoseRef
 import dev.marzahn.tabs.ui.common.CenteredMessage
+import dev.marzahn.tabs.ui.common.countStringResource
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatFullDate
 import dev.marzahn.tabs.ui.common.segmentedItemShape
@@ -71,7 +72,8 @@ import dev.marzahn.tabs.ui.resources.dose_answer_empty_title
 import dev.marzahn.tabs.ui.resources.dose_answer_error_body
 import dev.marzahn.tabs.ui.resources.dose_answer_error_title
 import dev.marzahn.tabs.ui.resources.dose_answer_go_to_today
-import dev.marzahn.tabs.ui.resources.dose_answer_remaining
+import dev.marzahn.tabs.ui.resources.dose_answer_remaining_more
+import dev.marzahn.tabs.ui.resources.dose_answer_remaining_one
 import dev.marzahn.tabs.ui.resources.dose_answer_save_error
 import dev.marzahn.tabs.ui.resources.dose_answer_take_all
 import dev.marzahn.tabs.ui.resources.dose_answer_taken_at_label
@@ -85,7 +87,6 @@ import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -438,7 +439,11 @@ private fun ActiveBottomBar(
       ),
   ) {
     Text(
-      text = pluralStringResource(Res.plurals.dose_answer_remaining, remainingCount, remainingCount),
+      text = countStringResource(
+        remainingCount,
+        one = Res.string.dose_answer_remaining_one,
+        more = Res.string.dose_answer_remaining_more,
+      ),
       style = MaterialTheme.typography.bodyMedium,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
