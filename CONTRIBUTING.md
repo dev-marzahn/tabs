@@ -192,6 +192,8 @@ Find signed APKs on [GitHub Releases](https://github.com/dev-marzahn/tabs/releas
 | Nightly (03:17 UTC or manual run on `main`) | `Nightly X.Y.Z+N` | `tabs-nightly.apk` |
 | Push a stable tag `vX.Y.Z` | `X.Y.Z` | `tabs-X.Y.Z.apk` |
 
+Not every push to `main` gets its own canary. While one canary runs, only the run for the newest push waits, and GitHub cancels any older run that is still waiting. The newest canary holds the commits of the cancelled ones. Nightly runs queue the same way, separately from canaries.
+
 Nightly and stable release workflows run `heavyTest` and `lint`. They also run `:androidApp:connectedDebugAndroidTest` on API 26 and 37.0. A scheduled nightly skips a commit that already passed nightly. A tag on such a commit reuses that result. CI packages all three APKs with `assembleRelease`, so canaries also pass [`lintRelease`](#release-apks).
 
 Keep signing secrets in GitHub Environments: `canary` for canary and nightly builds on `main`, `release` for `v*` tags. In each, store `ANDROID_KEYSTORE_BASE64` instead of a file path, plus the same password and alias variables as for local signing. Before running Gradle, the packaging job passes those four secrets to the shared `dev-marzahn/conventions/.github/android-signing` action. The job verifies the APK signature before publication.
