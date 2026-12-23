@@ -45,7 +45,12 @@ If you remove the PIN, pattern or password from your phone, Tabs has nothing lef
 
 Reminders still arrive while Tabs is locked, and you can answer them from the notification without unlocking Tabs. If you tap the reminder itself, Tabs asks before it opens. The app lock doesn't hide [names in reminders](#names-in-reminders).
 
-While the app lock is on, screenshots don't show Tabs, and the recent-apps view shows an empty card for it.
+While the app lock is on, screenshots don't show Tabs. The recent-apps view shows an empty card for it, with two exceptions:
+
+- **Opened straight from Tabs, on Android 12 and later:** The card can show the screen you have open in Tabs, including medication names. To get an empty card, go to the home screen first, then open recent apps.
+- **In split screen:** Tabs's half can show in the same way.
+
+In both cases Tabs is still on the screen, so it doesn't lock after a minute. To lock it at once, turn the screen off. While Tabs is locked, the card shows nothing you entered.
 
 ## Backup files
 
@@ -69,7 +74,7 @@ Then open Tabs on the new phone. It shows the welcome screen again, even if your
 
 If the [app lock](#app-lock) was on, it is on there too, and Tabs asks you to unlock it before it shows the welcome screen. If the new phone has no PIN, pattern or password, the app lock turns itself off when you open Tabs.
 
-If any medications came along, **Today** shows the notice **Restored from Android's backup**. It gives the date and time your data is from, which is when the backup or copy was made. The notice stays until you tap **Close**.
+If any medications came along, **Today** shows the notice **Restored from Android's backup**. It gives the date and time your data is from, which is when the backup or copy was made. The notice stays until you tap **Close** or restore a [backup file](#backup-files).
 
 These don't come back:
 
