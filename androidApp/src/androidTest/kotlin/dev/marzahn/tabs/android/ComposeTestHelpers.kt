@@ -2,6 +2,8 @@ package dev.marzahn.tabs.android
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.filterToOne
@@ -9,10 +11,29 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.junit.Assert.assertEquals
+
+internal const val APP_UPDATE_TIMEOUT_MILLIS = 15_000L
+
+internal fun text(resource: StringResource): String = runBlocking { getString(resource) }
+
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeTestRule.awaitNode(matcher: SemanticsMatcher): SemanticsNodeInteraction {
+  waitUntilExactlyOneExists(matcher, APP_UPDATE_TIMEOUT_MILLIS)
+  return onNode(matcher)
+}
+
+internal fun ComposeTestRule.click(matcher: SemanticsMatcher) {
+  awaitNode(matcher).performClick()
+}
 
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.assertListDisplaysText(text: String) {

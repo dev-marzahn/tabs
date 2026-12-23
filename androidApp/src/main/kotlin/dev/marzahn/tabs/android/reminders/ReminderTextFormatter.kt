@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.android.reminders
 
 import android.content.Context
+import androidx.annotation.PluralsRes
 import dev.marzahn.tabs.android.R
 import dev.marzahn.tabs.logic.model.ReminderGroup
 import dev.marzahn.tabs.ui.common.formatClockTime
@@ -9,6 +10,8 @@ interface ReminderStrings {
   fun medicationsDue(count: Int): String
   fun dueTime(formattedTime: String): String
   fun dueTimeSnoozed(formattedTime: String): String
+  fun namedDose(medication: String, amount: String): String
+  fun moreDoses(count: Int): String
   val actionTakeAll: String
   val actionTake: String
   val actionSnooze: String
@@ -19,14 +22,18 @@ interface ReminderStrings {
 class AndroidReminderStrings(
   private val context: Context,
 ) : ReminderStrings {
-  override fun medicationsDue(count: Int): String =
-    context.resources.getQuantityString(R.plurals.reminder_medications_due, count, count)
+  override fun medicationsDue(count: Int): String = counted(R.plurals.reminder_medications_due, count)
 
   override fun dueTime(formattedTime: String): String =
     context.getString(R.string.reminder_due_time, formattedTime)
 
   override fun dueTimeSnoozed(formattedTime: String): String =
     context.getString(R.string.reminder_due_time_snoozed, formattedTime)
+
+  override fun namedDose(medication: String, amount: String): String =
+    context.getString(R.string.reminder_named_dose, medication, amount)
+
+  override fun moreDoses(count: Int): String = counted(R.plurals.reminder_more_doses, count)
 
   override val actionTakeAll: String
     get() = context.getString(R.string.reminder_action_take_all)
@@ -42,6 +49,9 @@ class AndroidReminderStrings(
 
   override val actionSkip: String
     get() = context.getString(R.string.reminder_action_skip)
+
+  private fun counted(@PluralsRes text: Int, count: Int): String =
+    context.resources.getQuantityString(text, count, count)
 }
 
 data class ReminderNotificationContent(
@@ -50,6 +60,7 @@ data class ReminderNotificationContent(
   val takeActionLabel: String,
   val snoozeActionLabel: String,
   val skipActionLabel: String,
+  val namedDoses: NamedDoses?,
 )
 
 class ReminderTextFormatter(
@@ -59,6 +70,8 @@ class ReminderTextFormatter(
     group: ReminderGroup,
     snoozed: Boolean,
     is24Hour: Boolean,
+    areNamesShown: Boolean,
+    fontScale: Float,
   ): ReminderNotificationContent {
     val formattedTime = formatClockTime(group.dueAt.time, is24Hour = is24Hour)
     val dueText = if (snoozed) {
@@ -73,6 +86,7 @@ class ReminderTextFormatter(
       takeActionLabel = if (singleDose) strings.actionTake else strings.actionTakeAll,
       snoozeActionLabel = strings.actionSnooze,
       skipActionLabel = if (singleDose) strings.actionSkip else strings.actionSkipAll,
+      namedDoses = if (areNamesShown) strings.nameDoses(dueText, group.doses, fontScale) else null,
     )
   }
 }

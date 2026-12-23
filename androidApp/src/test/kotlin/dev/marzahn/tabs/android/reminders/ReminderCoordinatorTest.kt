@@ -557,11 +557,12 @@ class ReminderCoordinatorTest {
     internal fun createHarness(
       initialNow: Instant,
       zoneProvider: TimeZoneProvider = TimeZoneProvider { TimeZone.UTC },
+      areNamesShown: () -> Boolean = { false },
     ): TestHarness {
       val clock = FakeClock(initialNow)
       val stateStore = InMemoryReminderStateStore()
       val alarmGateway = FakeAlarmGateway()
-      val notifier = FakeReminderNotifier(ReminderTextFormatter(TestReminderStrings))
+      val notifier = FakeReminderNotifier(ReminderTextFormatter(TestReminderStrings), areNamesShown)
       val medicationDao = FakeMedicationDao()
       val scheduleDao = FakeScheduleDao()
       val intakeDao = FakeIntakeDao()

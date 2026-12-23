@@ -116,7 +116,9 @@ When you change the Reminder code:
 ## Privacy and logging
 
 - Never log a Medication name, strength, Amount, Schedule, Intake or other user-entered medication detail. This includes exceptions, crash reports and test output.
-- Show the number due rather than Medication names in Reminder notifications.
+- Never put a Medication name, strength or Amount in a Reminder unless the user turned on **Names in reminders** in Settings (`ReminderNames.areShown`). Keep it off by default.
+- Give a Reminder with names `VISIBILITY_PRIVATE` and a public version without them, as `AndroidReminderNotifier` does. A phone set to hide sensitive notifications then shows the public version on its lock screen, even if Tabs has stopped.
+- Keep the names choice out of backup files and Android's device backup, so that names start off on a new phone. `FileReminderNames` stores it in `noBackupFilesDir`.
 - Keep networking libraries and the `INTERNET` permission out of the app. Let records leave the phone only in backup files the user saves and in Android's [device backup](#device-backup).
 
 ## Build and checks

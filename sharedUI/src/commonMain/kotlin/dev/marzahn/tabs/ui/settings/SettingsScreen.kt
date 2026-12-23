@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.ui.settings
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -8,6 +9,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -16,17 +18,26 @@ import dev.marzahn.tabs.ui.backup.BackupSaver
 import dev.marzahn.tabs.ui.common.ActionRow
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.FormSection
+import dev.marzahn.tabs.ui.common.PassingSnackbarEffect
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.ScreenTopBar
+import dev.marzahn.tabs.ui.common.SwitchRow
 import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.ic_notifications_active
 import dev.marzahn.tabs.ui.resources.ic_settings_save
 import dev.marzahn.tabs.ui.resources.settings_backup_section
 import dev.marzahn.tabs.ui.resources.settings_error
+import dev.marzahn.tabs.ui.resources.settings_names
+import dev.marzahn.tabs.ui.resources.settings_names_off_body
+import dev.marzahn.tabs.ui.resources.settings_names_on_body
+import dev.marzahn.tabs.ui.resources.settings_not_saved
 import dev.marzahn.tabs.ui.resources.settings_nothing_to_save
+import dev.marzahn.tabs.ui.resources.settings_privacy_section
 import dev.marzahn.tabs.ui.resources.settings_save_backup
 import dev.marzahn.tabs.ui.resources.settings_save_backup_body
 import dev.marzahn.tabs.ui.resources.settings_title
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -38,10 +49,21 @@ internal fun SettingsScreen(
   onSaveBackup: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val namesAreShown by viewModel.namesAreShown.collectAsStateWithLifecycle()
+  val untoldSaveFailure by viewModel.untoldSaveFailure.collectAsStateWithLifecycle()
+  val backupSection by viewModel.backupSection.collectAsStateWithLifecycle()
   val backupSave by backupSaver.save.collectAsStateWithLifecycle()
   val snackbarHostState = remember { SnackbarHostState() }
   BackupSaveSnackbarEffect(backupSave, snackbarHostState, onAcknowledge = backupSaver::acknowledgeResult)
+  untoldSaveFailure?.let { failure ->
+    key(failure) {
+      PassingSnackbarEffect(
+        message = stringResource(Res.string.settings_not_saved),
+        snackbarHostState = snackbarHostState,
+        onAcknowledge = { viewModel.acknowledge(failure) },
+      )
+    }
+  }
 
   PinnedBarScaffold(
     modifier = modifier,
@@ -49,20 +71,45 @@ internal fun SettingsScreen(
     contentWindowInsets = WindowInsets.safeDrawing,
     topBar = { ScreenTopBar(Res.string.settings_title, onBack, it) },
   ) { innerPadding ->
-    when (val state = uiState) {
-      SettingsUiState.Loading -> Unit
-      is SettingsUiState.Error -> FormScrollColumn(innerPadding) { Text(stringResource(Res.string.settings_error)) }
-      is SettingsUiState.Content -> FormScrollColumn(innerPadding) {
-        FormSection(
-          title = stringResource(Res.string.settings_backup_section),
-          spacing = TabsTheme.spacing.small,
-        ) {
-          SaveBackupRow(enabled = state.hasMedications, onClick = onSaveBackup)
-          AndroidBackupCard(modifier = Modifier.padding(top = TabsTheme.spacing.extraSmall))
-        }
+    FormScrollColumn(innerPadding) {
+      SettingsGroup(Res.string.settings_privacy_section) {
+        NamesInRemindersRow(areShown = namesAreShown, onChange = viewModel::showNames)
       }
+      BackupSection(backupSection, onSaveBackup)
     }
   }
+}
+
+@Composable
+private fun NamesInRemindersRow(areShown: Boolean, onChange: (Boolean) -> Unit) {
+  SwitchRow(
+    label = stringResource(Res.string.settings_names),
+    subtitle = stringResource(
+      if (areShown) Res.string.settings_names_on_body else Res.string.settings_names_off_body,
+    ),
+    icon = Res.drawable.ic_notifications_active,
+    checked = areShown,
+    onCheckedChange = onChange,
+  )
+}
+
+@Composable
+private fun BackupSection(state: BackupSectionState, onSaveBackup: () -> Unit) {
+  when (state) {
+    BackupSectionState.Loading -> Unit
+    is BackupSectionState.Error -> SettingsGroup(Res.string.settings_backup_section) {
+      Text(stringResource(Res.string.settings_error))
+    }
+    is BackupSectionState.Content -> SettingsGroup(Res.string.settings_backup_section) {
+      SaveBackupRow(enabled = state.hasMedications, onClick = onSaveBackup)
+      AndroidBackupCard(modifier = Modifier.padding(top = TabsTheme.spacing.extraSmall))
+    }
+  }
+}
+
+@Composable
+private fun SettingsGroup(title: StringResource, content: @Composable ColumnScope.() -> Unit) {
+  FormSection(title = stringResource(title), spacing = TabsTheme.spacing.small, content = content)
 }
 
 @Composable
