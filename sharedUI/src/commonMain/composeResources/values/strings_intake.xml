@@ -33,7 +33,8 @@
     <string name="intake_discard_confirm">Discard</string>
     <string name="intake_remove">Remove intake</string>
     <string name="intake_remove_title">Remove this intake?</string>
-    <string name="intake_remove_body">%1$s of %2$s at %3$s comes off your log.</string>
+    <string name="intake_remove_body_one">%1$s of %2$s at %3$s comes off your log.</string>
+    <string name="intake_remove_body_more">%1$s of %2$s at %3$s come off your log.</string>
     <string name="intake_remove_cancel">Cancel</string>
     <string name="intake_remove_confirm">Remove</string>
     <string name="intake_save_error">Couldn't save that change. Try again.</string>

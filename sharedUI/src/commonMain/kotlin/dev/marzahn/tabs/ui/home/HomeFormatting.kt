@@ -7,17 +7,30 @@ import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_amount_with_unit
 import dev.marzahn.tabs.ui.resources.home_next_day_time
 import dev.marzahn.tabs.ui.resources.home_next_tomorrow
-import dev.marzahn.tabs.ui.resources.home_unit_capsule
-import dev.marzahn.tabs.ui.resources.home_unit_dose
-import dev.marzahn.tabs.ui.resources.home_unit_drop
-import dev.marzahn.tabs.ui.resources.home_unit_injection
-import dev.marzahn.tabs.ui.resources.home_unit_lozenge
-import dev.marzahn.tabs.ui.resources.home_unit_patch
-import dev.marzahn.tabs.ui.resources.home_unit_puff
-import dev.marzahn.tabs.ui.resources.home_unit_sachet
-import dev.marzahn.tabs.ui.resources.home_unit_spray
-import dev.marzahn.tabs.ui.resources.home_unit_suppository
-import dev.marzahn.tabs.ui.resources.home_unit_tablet
+import dev.marzahn.tabs.ui.resources.home_unit_application_more
+import dev.marzahn.tabs.ui.resources.home_unit_application_one
+import dev.marzahn.tabs.ui.resources.home_unit_capsule_more
+import dev.marzahn.tabs.ui.resources.home_unit_capsule_one
+import dev.marzahn.tabs.ui.resources.home_unit_dose_more
+import dev.marzahn.tabs.ui.resources.home_unit_dose_one
+import dev.marzahn.tabs.ui.resources.home_unit_drop_more
+import dev.marzahn.tabs.ui.resources.home_unit_drop_one
+import dev.marzahn.tabs.ui.resources.home_unit_injection_more
+import dev.marzahn.tabs.ui.resources.home_unit_injection_one
+import dev.marzahn.tabs.ui.resources.home_unit_lozenge_more
+import dev.marzahn.tabs.ui.resources.home_unit_lozenge_one
+import dev.marzahn.tabs.ui.resources.home_unit_patch_more
+import dev.marzahn.tabs.ui.resources.home_unit_patch_one
+import dev.marzahn.tabs.ui.resources.home_unit_puff_more
+import dev.marzahn.tabs.ui.resources.home_unit_puff_one
+import dev.marzahn.tabs.ui.resources.home_unit_sachet_more
+import dev.marzahn.tabs.ui.resources.home_unit_sachet_one
+import dev.marzahn.tabs.ui.resources.home_unit_spray_more
+import dev.marzahn.tabs.ui.resources.home_unit_spray_one
+import dev.marzahn.tabs.ui.resources.home_unit_suppository_more
+import dev.marzahn.tabs.ui.resources.home_unit_suppository_one
+import dev.marzahn.tabs.ui.resources.home_unit_tablet_more
+import dev.marzahn.tabs.ui.resources.home_unit_tablet_one
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.daysUntil
@@ -26,14 +39,11 @@ import kotlinx.datetime.format.DayOfWeekNames
 import kotlinx.datetime.format.MonthNames
 import kotlinx.datetime.format.Padding
 import kotlinx.datetime.format.char
-import org.jetbrains.compose.resources.PluralStringResource
-import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val TOMORROW_OFFSET_DAYS = 1
 private const val WEEK_END_OFFSET_DAYS = 6
-private const val SINGULAR_QUANTITY = 1
-private const val PLURAL_QUANTITY = 2
 
 private val NonPluralUnits = setOf("ml", "mg", "mcg", "µg", "g", "kg", "l", "%", "iu")
 private val OneAmount = Amount.parse("1")
@@ -58,18 +68,19 @@ private val ShortDateFormat = LocalDate.Format {
   monthName(MonthNames.ENGLISH_ABBREVIATED)
 }
 
-internal enum class KnownPluralUnit(val resource: PluralStringResource) {
-  Tablet(Res.plurals.home_unit_tablet),
-  Capsule(Res.plurals.home_unit_capsule),
-  Patch(Res.plurals.home_unit_patch),
-  Drop(Res.plurals.home_unit_drop),
-  Puff(Res.plurals.home_unit_puff),
-  Spray(Res.plurals.home_unit_spray),
-  Injection(Res.plurals.home_unit_injection),
-  Sachet(Res.plurals.home_unit_sachet),
-  Suppository(Res.plurals.home_unit_suppository),
-  Lozenge(Res.plurals.home_unit_lozenge),
-  Dose(Res.plurals.home_unit_dose),
+internal enum class KnownPluralUnit(val one: StringResource, val more: StringResource) {
+  Tablet(Res.string.home_unit_tablet_one, Res.string.home_unit_tablet_more),
+  Capsule(Res.string.home_unit_capsule_one, Res.string.home_unit_capsule_more),
+  Patch(Res.string.home_unit_patch_one, Res.string.home_unit_patch_more),
+  Drop(Res.string.home_unit_drop_one, Res.string.home_unit_drop_more),
+  Puff(Res.string.home_unit_puff_one, Res.string.home_unit_puff_more),
+  Spray(Res.string.home_unit_spray_one, Res.string.home_unit_spray_more),
+  Injection(Res.string.home_unit_injection_one, Res.string.home_unit_injection_more),
+  Sachet(Res.string.home_unit_sachet_one, Res.string.home_unit_sachet_more),
+  Application(Res.string.home_unit_application_one, Res.string.home_unit_application_more),
+  Suppository(Res.string.home_unit_suppository_one, Res.string.home_unit_suppository_more),
+  Lozenge(Res.string.home_unit_lozenge_one, Res.string.home_unit_lozenge_more),
+  Dose(Res.string.home_unit_dose_one, Res.string.home_unit_dose_more),
 }
 
 private val KnownUnitsByKey = mapOf(
@@ -89,6 +100,8 @@ private val KnownUnitsByKey = mapOf(
   "injections" to KnownPluralUnit.Injection,
   "sachet" to KnownPluralUnit.Sachet,
   "sachets" to KnownPluralUnit.Sachet,
+  "application" to KnownPluralUnit.Application,
+  "applications" to KnownPluralUnit.Application,
   "suppository" to KnownPluralUnit.Suppository,
   "suppositories" to KnownPluralUnit.Suppository,
   "lozenge" to KnownPluralUnit.Lozenge,
@@ -131,16 +144,16 @@ internal fun formatAmountParts(amount: Amount, unit: String): FormattedAmountPar
 }
 
 @Composable
-internal fun formatAmountWithUnit(amount: Amount, unit: String): String {
-  val parts = formatAmountParts(amount, unit)
-  val known = parts.knownUnit
-  return if (known != null) {
-    val pluralQuantity = if (parts.isPlural) PLURAL_QUANTITY else SINGULAR_QUANTITY
-    pluralStringResource(known.resource, pluralQuantity, parts.quantityText)
+internal fun formatAmountWithUnit(amount: Amount, unit: String): String =
+  formatAmountWithUnit(formatAmountParts(amount, unit))
+
+@Composable
+internal fun formatAmountWithUnit(parts: FormattedAmountParts): String =
+  if (parts.knownUnit != null) {
+    stringResource(if (parts.isPlural) parts.knownUnit.more else parts.knownUnit.one, parts.quantityText)
   } else {
     stringResource(Res.string.home_amount_with_unit, parts.quantityText, parts.unitText)
   }
-}
 
 internal fun classifyNextDoseWhen(
   dueAt: LocalDateTime,
