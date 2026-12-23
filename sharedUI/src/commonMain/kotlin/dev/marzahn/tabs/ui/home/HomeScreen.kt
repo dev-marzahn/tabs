@@ -256,6 +256,7 @@ private fun AddMedicationFab(
   expanded: Boolean,
   onClick: () -> Unit,
 ) {
+  val label = stringResource(Res.string.home_add_medication)
   ExtendedFloatingActionButton(
     onClick = onClick,
     expanded = expanded,
@@ -265,10 +266,10 @@ private fun AddMedicationFab(
     icon = {
       Icon(
         painter = painterResource(Res.drawable.ic_home_add),
-        contentDescription = null,
+        contentDescription = label,
       )
     },
-    text = { Text(text = stringResource(Res.string.home_add_medication)) },
+    text = { Text(text = label) },
     modifier = Modifier.height(TabsTheme.sizes.mainButtonHeight),
   )
 }
