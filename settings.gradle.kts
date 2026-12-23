@@ -30,7 +30,7 @@ pluginManagement {
   resolutionStrategy {
     eachPlugin {
       if (requested.id.namespace == "conventions") {
-        useModule("com.github.dev-marzahn.conventions:plugins:106.1.2")
+        useModule("com.github.dev-marzahn.conventions:plugins:107.0.0")
       }
     }
   }
@@ -62,7 +62,7 @@ dependencyResolutionManagement {
   }
   versionCatalogs {
     create("conventions") {
-      from("com.github.dev-marzahn.conventions:catalog:106.1.2")
+      from("com.github.dev-marzahn.conventions:catalog:107.0.0")
       library("koin-test", "io.insert-koin", "koin-test").versionRef("koin")
       library("kotlinx-serialization-core", "org.jetbrains.kotlinx", "kotlinx-serialization-core")
         .versionRef("kotlinx-serialization")
