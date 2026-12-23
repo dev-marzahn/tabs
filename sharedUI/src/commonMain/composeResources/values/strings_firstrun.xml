@@ -1,8 +1,8 @@
 <resources>
     <string name="first_run_welcome_title">Tabs</string>
-    <string name="first_run_welcome_tagline">Your medication, on your phone only.</string>
+    <string name="first_run_welcome_tagline">Your medication, on your phone.</string>
     <string name="first_run_welcome_body_reminders">Tabs reminds you when a dose is due and keeps a log of what you took.</string>
-    <string name="first_run_welcome_body_privacy">No account, no ads, no internet. Nothing leaves this phone.</string>
+    <string name="first_run_welcome_body_privacy">No account, no ads, no internet access. Your data can leave this phone when Android backs it up or copies it to a new phone, and in backup files you save.</string>
     <string name="first_run_welcome_disclaimer">Tabs is not a medical device. Ask your doctor or pharmacist about your medication.</string>
     <string name="first_run_get_started">Get started</string>
     <string name="first_run_notifications_title">Allow notifications</string>

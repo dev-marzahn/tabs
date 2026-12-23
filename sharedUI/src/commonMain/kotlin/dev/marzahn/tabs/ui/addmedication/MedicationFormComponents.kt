@@ -28,6 +28,7 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.ui.common.FormSection
@@ -127,12 +128,14 @@ internal fun <T> ConnectedToggleGroup(
 
 @Composable
 internal fun FormInfoCard(
+  heading: String?,
   text: String,
   modifier: Modifier = Modifier,
 ) {
   val spacing = TabsTheme.spacing
   Surface(
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    contentColor = MaterialTheme.colorScheme.onSurface,
     shape = MaterialTheme.shapes.largeIncreased,
     modifier = modifier.fillMaxWidth(),
   ) {
@@ -147,12 +150,15 @@ internal fun FormInfoCard(
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(InfoCardIconSize),
       )
-      Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurface,
+      Column(
         modifier = Modifier.weight(1f),
-      )
+        verticalArrangement = Arrangement.spacedBy(spacing.extraSmall),
+      ) {
+        if (heading != null) {
+          Text(text = heading, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+        }
+        Text(text = text, style = MaterialTheme.typography.bodyMedium)
+      }
     }
   }
 }
@@ -219,7 +225,7 @@ internal fun WhenSection(
       )
     }
     if (isAsNeeded) {
-      FormInfoCard(text = stringResource(Res.string.add_medication_when_as_needed_info))
+      FormInfoCard(heading = null, text = stringResource(Res.string.add_medication_when_as_needed_info))
     }
   }
 }

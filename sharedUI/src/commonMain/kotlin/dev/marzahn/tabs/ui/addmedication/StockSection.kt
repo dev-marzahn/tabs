@@ -60,6 +60,7 @@ internal fun UnitStopsStockCard(savedUnit: String, typedUnit: String) {
   }
   key(hasTypingPaused) {
     FormInfoCard(
+      heading = null,
       text = stringResource(Res.string.edit_medication_unit_stops_stock, pluralUnit(savedUnit)),
       modifier = Modifier.semantics(mergeDescendants = true) {
         if (hasTypingPaused) liveRegion = LiveRegionMode.Polite

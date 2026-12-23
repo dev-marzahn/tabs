@@ -161,9 +161,12 @@ private fun SaveBackupFields(form: SaveBackupForm, enabled: Boolean, actions: Sa
     when (form.choice) {
       PasswordChoice.WithPassword -> {
         PasswordFields(form = form, enabled = enabled, actions = actions)
-        FormInfoCard(text = stringResource(Res.string.backup_password_info))
+        FormInfoCard(heading = null, text = stringResource(Res.string.backup_password_info))
       }
-      PasswordChoice.NoPassword -> FormInfoCard(text = stringResource(Res.string.backup_no_password_info))
+      PasswordChoice.NoPassword -> FormInfoCard(
+        heading = null,
+        text = stringResource(Res.string.backup_no_password_info),
+      )
     }
   }
 }
