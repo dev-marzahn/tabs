@@ -4,18 +4,17 @@ import kotlin.time.Instant
 
 enum class MedicationForm(
   val defaultUnit: String?,
-  val pluralUnit: String? = defaultUnit,
   val usesVulgarFractions: Boolean = false,
 ) {
-  Tablet("tablet", pluralUnit = "tablets", usesVulgarFractions = true),
-  Capsule("capsule", pluralUnit = "capsules", usesVulgarFractions = true),
-  Liquid("ml", pluralUnit = "ml"),
-  Inhaler("puff", pluralUnit = "puffs"),
-  Patch("patch", pluralUnit = "patches"),
-  Injection("injection", pluralUnit = "injections"),
-  Drops("drop", pluralUnit = "drops"),
-  Sachet("sachet", pluralUnit = "sachets"),
-  Cream("application", pluralUnit = "applications"),
+  Tablet("tablet", usesVulgarFractions = true),
+  Capsule("capsule", usesVulgarFractions = true),
+  Liquid("ml"),
+  Inhaler("puff"),
+  Patch("patch"),
+  Injection("injection"),
+  Drops("drop"),
+  Sachet("sachet"),
+  Cream("application"),
   Other(null),
 }
 

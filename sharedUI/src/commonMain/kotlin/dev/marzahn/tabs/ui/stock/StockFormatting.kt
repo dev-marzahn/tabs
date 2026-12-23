@@ -1,9 +1,7 @@
 package dev.marzahn.tabs.ui.stock
 
 import androidx.compose.runtime.Composable
-import dev.marzahn.tabs.logic.model.Amount
-import dev.marzahn.tabs.logic.model.MedicationForm
-import dev.marzahn.tabs.logic.model.formatAmountWithUnit
+import dev.marzahn.tabs.logic.model.formatStockQuantity
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.logic.stock.StockQuantity
 import dev.marzahn.tabs.ui.common.formatClockTime
@@ -14,14 +12,6 @@ import dev.marzahn.tabs.ui.resources.stock_excess
 import dev.marzahn.tabs.ui.resources.stock_left
 import kotlinx.datetime.LocalDateTime
 import org.jetbrains.compose.resources.stringResource
-
-internal fun formatStockQuantity(quantity: StockQuantity, unit: String): String {
-  val decimal = quantity.toDecimalString()
-  return Amount.parseOrNull(decimal)?.let { formatAmountWithUnit(it, unit) } ?: "$decimal $unit"
-}
-
-internal fun pluralUnit(unit: String): String =
-  MedicationForm.entries.firstOrNull { it.defaultUnit.equals(unit, ignoreCase = true) }?.pluralUnit ?: unit
 
 @Composable
 internal fun formatStockLeft(level: StockLevel, unit: String, wording: StockWording = StockWording.Shown): String {

@@ -31,7 +31,6 @@
     <string name="home_next_subtitle">%1$s · %2$s</string>
     <string name="home_next_tomorrow">Tomorrow %1$s</string>
     <string name="home_next_day_time">%1$s %2$s</string>
-    <string name="home_amount_with_unit">%1$s %2$s</string>
     <string name="home_sheet_due_today">%1$s · due %2$s</string>
     <string name="home_sheet_due_yesterday">%1$s · due yesterday %2$s</string>
     <string name="home_sheet_taken_date_yesterday">Yesterday</string>
@@ -72,29 +71,4 @@
     <string name="home_intake_saved">Intake saved.</string>
     <string name="home_intake_removed">Intake removed.</string>
     <string name="home_intake_gone">This intake was removed, so it wasn't changed.</string>
-
-    <string name="home_unit_tablet_one">%1$s tablet</string>
-    <string name="home_unit_tablet_more">%1$s tablets</string>
-    <string name="home_unit_capsule_one">%1$s capsule</string>
-    <string name="home_unit_capsule_more">%1$s capsules</string>
-    <string name="home_unit_patch_one">%1$s patch</string>
-    <string name="home_unit_patch_more">%1$s patches</string>
-    <string name="home_unit_drop_one">%1$s drop</string>
-    <string name="home_unit_drop_more">%1$s drops</string>
-    <string name="home_unit_puff_one">%1$s puff</string>
-    <string name="home_unit_puff_more">%1$s puffs</string>
-    <string name="home_unit_spray_one">%1$s spray</string>
-    <string name="home_unit_spray_more">%1$s sprays</string>
-    <string name="home_unit_injection_one">%1$s injection</string>
-    <string name="home_unit_injection_more">%1$s injections</string>
-    <string name="home_unit_sachet_one">%1$s sachet</string>
-    <string name="home_unit_sachet_more">%1$s sachets</string>
-    <string name="home_unit_application_one">%1$s application</string>
-    <string name="home_unit_application_more">%1$s applications</string>
-    <string name="home_unit_suppository_one">%1$s suppository</string>
-    <string name="home_unit_suppository_more">%1$s suppositories</string>
-    <string name="home_unit_lozenge_one">%1$s lozenge</string>
-    <string name="home_unit_lozenge_more">%1$s lozenges</string>
-    <string name="home_unit_dose_one">%1$s dose</string>
-    <string name="home_unit_dose_more">%1$s doses</string>
 </resources>
