@@ -17,6 +17,16 @@ Download a [signed APK](CONTRIBUTING.md#published-apks) and open it on your phon
 3. Check the form and unit. Choose **On a schedule**, set the time and amount, choose the days and tap **Save**.
 4. On the reminder notification, tap **Take** to log a dose you took, **Snooze** to postpone the reminder, or **Skip** to record that you skipped it. For several doses due together, the options are **Take all**, **Snooze** and **Skip all**.
 
+### Checking a release
+
+You can check that the APK of a release comes from this repository. On a computer, install the [GitHub CLI](https://cli.github.com) and log in with `gh auth login`. In the folder with the download, run this with your version in the file name:
+
+```sh
+gh attestation verify tabs-1.2.3.apk --repo dev-marzahn/tabs --signer-repo dev-marzahn/conventions
+```
+
+If the check passes, the command prints `Verification succeeded!`. Canaries and nightlies have no attestation, so the check fails for them.
+
 ## Names in reminders
 
 A reminder says how many medications are due and when. It doesn't name them until you turn names on: tap the gear on **Today**, then **Names in reminders** under **Privacy**. Reminders then give each medication's name, strength and amount. If they don't all fit, the reminder says how many more there are.
