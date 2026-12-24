@@ -22,7 +22,7 @@ Download a [signed APK](CONTRIBUTING.md#published-apks) and open it on your phon
 You can check that the APK of a release comes from this repository. On a computer, install the [GitHub CLI](https://cli.github.com) and log in with `gh auth login`. In the folder with the download, run this with your version in the file name:
 
 ```sh
-gh attestation verify tabs-1.2.3.apk --repo dev-marzahn/tabs --signer-repo dev-marzahn/conventions
+gh attestation verify tabs-100.1.0.apk --repo dev-marzahn/tabs --signer-repo dev-marzahn/conventions
 ```
 
 If the check passes, the command prints `Verification succeeded!`. Canaries and nightlies have no attestation, so the check fails for them.

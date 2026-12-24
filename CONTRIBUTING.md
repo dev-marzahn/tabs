@@ -153,7 +153,7 @@ Turn the app lock off before you take screenshots. In a device test, load `FakeO
 
 ## Build and checks
 
-Use the `conventions` catalog for shared dependencies and `gradle/libs.versions.toml` for Tabs-specific entries. Keep the `dev-marzahn/conventions` version in sync across `settings.gradle.kts`, `build-logic/settings.gradle.kts`, the workflows in `.github/workflows/` and the links in this file. Renovate extends `github>dev-marzahn/conventions` and updates all of them but the links. Gradle [verifies the signature](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/catalog.md#verifying-signatures) of each conventions artifact.
+Use the `conventions` catalog for shared dependencies and `gradle/libs.versions.toml` for Tabs-specific entries. Keep the `dev-marzahn/conventions` version in sync across `settings.gradle.kts`, `build-logic/settings.gradle.kts`, the workflows in `.github/workflows/` and the links in this file. Renovate extends `github>dev-marzahn/conventions` and updates all of them but the links. Gradle [verifies the signature](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/catalog.md#verifying-signatures) of each conventions artifact.
 
 `conventions.android-app` and `conventions.kmp-library` apply the shared detekt, test-tier and Android Lint conventions. `tabs.checks` adds Compose rules, `config/lint.xml` and the merged manifest checks.
 
@@ -163,13 +163,13 @@ Run this on your change while you work and before you push:
 ./gradlew affectedCheck
 ```
 
-It compiles the debug build and the tests, device tests included. It runs detekt on the Kotlin files you changed, the `build-logic` checks and the [fast tests your change can reach](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/quality.md#which-tests-it-runs). It leaves these to [CI](#ci-and-publication):
+It compiles the debug build and the tests, device tests included. It runs detekt on the Kotlin files you changed, the `build-logic` checks and the [fast tests your change can reach](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/quality.md#which-tests-it-runs). It leaves these to [CI](#ci-and-publication):
 
 - **On the pull request:** the other fast tests, detekt on whole modules, the copy-paste check, the check for the `INTERNET` permission, and the release build with its Lint and `detektNonDebug`.
 - **Before a canary or nightly:** the [walk through the shrunk app](#the-walk-through-the-shrunk-app).
 - **In the nightly:** heavy tests, device tests and `lint`.
 
-The conventions' docs list [changes whose tests it can miss](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/quality.md#what-it-cant-see).
+The conventions' docs list [changes whose tests it can miss](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/quality.md#what-it-cant-see).
 
 To run more than `affectedCheck` does:
 
@@ -178,17 +178,17 @@ To run more than `affectedCheck` does:
 | `./gradlew fastCheck` | The pull request's check: compilation, typed detekt (including Android API checks), all unit tests not marked heavy, `build-logic` checks, the copy-paste check and `verifyNoInternetPermission*` on app and library manifests. It runs `androidApp`'s unit tests on the debug build only. |
 | `./gradlew check` | The same checks, plus `androidApp`'s unit tests on the release build. CI doesn't run those unless they are marked heavy. |
 | `./gradlew detektNonDebug` | Typed detekt on what the other checks leave out: device tests, release and smoke code, and `smoke-test`. |
-| `./gradlew heavyTest` | The unit tests [marked heavy](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/quality.md#marking-a-test-heavy). |
+| `./gradlew heavyTest` | The unit tests [marked heavy](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/quality.md#marking-a-test-heavy). |
 | `./gradlew lint` | Android Lint. A warning or an error fails the build. |
 | `./gradlew :androidApp:connectedDebugAndroidTest` | The device tests, on a connected device or emulator. |
 
-If the [copy-paste check](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/quality.md#copy-paste-check), `cpdCheck`, flags Kotlin code in your change, extract the shared code and call it from each site. Don't clear a failure with `./gradlew cpdBaseline`.
+If the [copy-paste check](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/quality.md#copy-paste-check), `cpdCheck`, flags Kotlin code in your change, extract the shared code and call it from each site. Don't clear a failure with `./gradlew cpdBaseline`.
 
-To see which heavy and device tests failed or were skipped in a nightly, read its [job summary](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/workflows.md#failed-and-skipped-tests).
+To see which heavy and device tests failed or were skipped in a nightly, read its [job summary](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/workflows.md#failed-and-skipped-tests).
 
 ### The walk through the shrunk app
 
-`FirstDoseWalk` in the `smoke-test` module opens Tabs on an emulator and goes from first run to a taken Dose. It walks the [smoke build](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/plugins.md#the-smoke-build), a copy of the release build that R8 shrinks by the same rules, signed with the debug key. See [when CI runs the walk](#published-apks).
+`FirstDoseWalk` in the `smoke-test` module opens Tabs on an emulator and goes from first run to a taken Dose. It walks the [smoke build](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/plugins.md#the-smoke-build), a copy of the release build that R8 shrinks by the same rules, signed with the debug key. See [when CI runs the walk](#published-apks).
 
 To run it yourself, start an emulator, uninstall any `dev.marzahn.tabs` signed with another key, and run:
 
@@ -205,12 +205,12 @@ The walk changes the emulator's time zone and doesn't set it back.
 To build a release APK locally, pass its version as `conventionsVersion`:
 
 ```sh
-./gradlew :androidApp:assembleRelease -PconventionsVersion=1.2.3
+./gradlew :androidApp:assembleRelease -PconventionsVersion=100.1.0
 ```
 
-The build runs [`lintRelease`](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/quality.md#android-lint) before it packages the APK. Look for the APK in `androidApp/build/outputs/apk/release/`. It is unsigned (`androidApp-release-unsigned.apk`) unless you set [the four signing variables](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/plugins.md#signing-the-release-build).
+The build runs [`lintRelease`](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/quality.md#android-lint) before it packages the APK. Look for the APK in `androidApp/build/outputs/apk/release/`. It is unsigned (`androidApp-release-unsigned.apk`) unless you set [the four signing variables](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/plugins.md#signing-the-release-build).
 
-The conventions' docs list [the versions you can pass](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/plugins.md#the-apps-version), the version a build gets without the property, and [how `versionCode` follows from it](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/plugins.md#how-versioncodes-are-ordered).
+The conventions' docs list [the versions you can pass](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/plugins.md#the-apps-version), the version a build gets without the property, and [how `versionCode` follows from it](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/plugins.md#how-versioncodes-are-ordered).
 
 ## CI and publication
 
@@ -218,26 +218,26 @@ Pull requests merge into `main` through GitHub's merge queue, which tests each o
 
 | Trigger | What GitHub Actions runs |
 | --- | --- |
-| Pull request | `fastCheck`, the [size check](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/workflows.md#pull-request-size) and the [release build](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/workflows.md#release-build) |
+| Pull request | `fastCheck`, the [size check](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/workflows.md#pull-request-size) and the [release build](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/workflows.md#release-build) |
 | Merge queue | `fastCheck` and the release build |
 | Push to `main` | `fastCheck`, and separately the canary: the signed APK and the [walk through the shrunk app](#the-walk-through-the-shrunk-app) |
-| Nightly (02:15 UTC or manual run on `main`) | [Unless a scheduled run finds that the commit already passed](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/workflows.md#nightly-tests): `heavyTest`, `lint`, `detektNonDebug`, and `connectedDebugAndroidTest` on API 26 and 37.0. If they pass, the signed APK and the walk, followed by random input events. |
+| Nightly (02:15 UTC or manual run on `main`) | [Unless a scheduled run finds that the commit already passed](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/workflows.md#nightly-tests): `heavyTest`, `lint`, `detektNonDebug`, and `connectedDebugAndroidTest` on API 26 and 37.0. If they pass, the signed APK and the walk, followed by random input events. |
 | **Promote a nightly** (manual run on `main`) | The signed APK of [a release](#releasing) |
-| Drift check (02:45 UTC or manual run) | The [conventions drift check](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/keeping-up.md#the-drift-check) |
+| Drift check (02:45 UTC or manual run) | The [conventions drift check](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/keeping-up.md#the-drift-check) |
 
-A failed test doesn't always fail a pull request's check: some open an issue labelled `flaky-test` instead. The conventions' docs explain [how CI treats flaky tests](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/workflows.md#flaky-tests) and when to close such an issue.
+A failed test doesn't always fail a pull request's check: some open an issue labelled `flaky-test` instead. The conventions' docs explain [how CI treats flaky tests](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/workflows.md#flaky-tests) and when to close such an issue.
 
 ### Releasing
 
 A release is a nightly that testers have used, built again from the same commit with the release's version. To release one, open the repository's **Actions** tab, choose **Promote a nightly** and run it on `main` with the version and the nightly's commit. Or use the GitHub CLI:
 
 ```sh
-gh workflow run promote.yml -f version=1.2.3 -f nightly=<commit>
+gh workflow run promote.yml -f version=100.1.0 -f nightly=<commit>
 ```
 
-The run waits until a reviewer of the `release` environment approves the APK build. It then tags the nightly's commit `v1.2.3` and publishes the release with its notes. No tests run again.
+The run builds and signs the APK and writes the release notes. It then waits for one review in the GitHub environment `release`. Once a reviewer approves, it tags the nightly's commit `v100.1.0` and publishes the release. No tests run again.
 
-The conventions' docs say [where to find the nightly's commit and which versions you can use](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/workflows.md#promoting-a-nightly), and [what to do when a promotion is refused](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/workflows.md#when-a-promotion-is-refused).
+The conventions' docs say [how to review a release](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/workflows.md#the-review-before-a-release) and [what to do when one is rejected or its review expires](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/workflows.md#when-a-release-is-rejected-or-expires). They also say [where to find the nightly's commit and which versions you can use](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/workflows.md#promoting-a-nightly), and [what to do when a promotion is refused](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/workflows.md#when-a-promotion-is-refused).
 
 ### Published APKs
 
@@ -249,17 +249,17 @@ Find signed APKs on [GitHub Releases](https://github.com/dev-marzahn/tabs/releas
 | Nightly | `Nightly X.Y.Z+N` | `tabs-nightly.apk` |
 | [Promoted nightly](#releasing), tagged `vX.Y.Z` | `X.Y.Z` | `tabs-X.Y.Z.apk` |
 
-Each release also has [`SHA256SUMS`](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/workflows.md#checksums-and-file-names), the APK's checksum. Only a promoted nightly's files have an attestation, which [the README says how to check](README.md#checking-a-release).
+Each release also has [`SHA256SUMS`](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/workflows.md#checksums-and-file-names), the APK's checksum. Only a promoted nightly's files have an attestation, which [the README says how to check](README.md#checking-a-release).
 
-CI publishes a canary or nightly only after the `smoke-test` module opened the shrunk app on an emulator and [walked through it](#the-walk-through-the-shrunk-app). If the walk fails, or Tabs crashes or stops responding, CI publishes nothing. The conventions' docs say [how to read the failure](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/workflows.md#when-the-smoke-job-fails).
+CI publishes a canary or nightly only after the `smoke-test` module opened the shrunk app on an emulator and [walked through it](#the-walk-through-the-shrunk-app). If the walk fails, or Tabs crashes or stops responding, CI publishes nothing. The conventions' docs say [how to read the failure](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/workflows.md#when-the-smoke-job-fails).
 
-Not every push to `main` gets its own canary, and a green run can publish nothing. The conventions' docs explain [both](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/workflows.md#canary-and-nightly). If GitHub finds no runner for a job of a canary or nightly, `retry.yml` [runs it again](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/workflows.md#when-github-has-no-runner).
+Not every push to `main` gets its own canary, and a green run can publish nothing. The conventions' docs explain [both](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/workflows.md#canary-and-nightly). If GitHub finds no runner for a job of a canary or nightly, `retry.yml` [runs it again](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/workflows.md#when-github-has-no-runner).
 
 ### Secrets
 
-The conventions' [four signing secrets](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/workflows.md#signing) are in two GitHub environments: `canary`, for canaries and nightlies, and `release`. Both deploy only from `main`. The conventions' docs say [what each build does if one is missing](https://github.com/dev-marzahn/conventions/blob/107.2.0/docs/workflows.md#the-apks-secrets).
+The conventions' [four signing secrets](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/workflows.md#signing) and `TRUD_API_KEY` are in the GitHub environment `signing`. Canaries, nightlies and promoted releases are built and signed there. The environment `release` only holds back publishing a release until [the review](#releasing). Both environments deploy only from `main`. The conventions' docs say [what each build does if a secret is missing](https://github.com/dev-marzahn/conventions/blob/108.0.0/docs/workflows.md#the-apks-secrets).
 
-Tabs also needs `TRUD_API_KEY` in both environments, to download dm+d for the [Catalogue](#catalogue). Without it:
+The build uses `TRUD_API_KEY` to download dm+d for the [Catalogue](#catalogue). Without it:
 
 - A release fails before the build.
 - A canary or nightly is published with the made-up Catalogue, and its run shows a warning.
