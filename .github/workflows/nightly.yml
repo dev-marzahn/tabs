@@ -17,7 +17,7 @@ jobs:
     permissions:
       actions: read
       contents: read
-    uses: dev-marzahn/conventions/.github/workflows/nightly.yml@107.0.0
+    uses: dev-marzahn/conventions/.github/workflows/nightly.yml@107.2.0
     with:
       device-test-task: connectedDebugAndroidTest
       device-api-levels: '[26, "37.0"]'
@@ -27,24 +27,31 @@ jobs:
     if: needs.tests.outputs.tested == 'true'
     permissions:
       contents: read
-    uses: dev-marzahn/conventions/.github/workflows/prerelease-version.yml@107.0.0
+    uses: dev-marzahn/conventions/.github/workflows/prerelease-version.yml@107.2.0
 
-  build:
+  apk:
     needs: version
     permissions:
       contents: read
-    uses: ./.github/workflows/package-apk.yml
+    uses: dev-marzahn/conventions/.github/workflows/android-apk.yml@107.2.0
     with:
-      channel: nightly
+      app-name: tabs
       version: ${{ needs.version.outputs.version }}
-    secrets: inherit
+      channel: nightly
+      build-secret-names: TRUD_API_KEY
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      BUILD_SECRET_1: ${{ secrets.TRUD_API_KEY }}
 
   smoke:
     needs: tests
     if: needs.tests.outputs.tested == 'true'
     permissions:
       contents: read
-    uses: dev-marzahn/conventions/.github/workflows/smoke.yml@107.0.0
+    uses: dev-marzahn/conventions/.github/workflows/smoke.yml@107.2.0
     with:
       channel: nightly
       application-id: dev.marzahn.tabs
@@ -52,11 +59,13 @@ jobs:
       monkey-events: 500
 
   publish:
-    needs: [version, build, smoke]
+    needs: [version, apk, smoke]
+    if: needs.apk.outputs.built == 'true'
     permissions:
       contents: write
-    uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@107.0.0
+    uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@107.2.0
     with:
       channel: nightly
       built-version: ${{ needs.version.outputs.version }}
-      assets-artifact: apk
+      assets-artifact: android-apk
+      required-assets: tabs-nightly.apk
