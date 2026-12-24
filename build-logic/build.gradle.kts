@@ -32,8 +32,5 @@ normalization {
 
 tasks.test {
   inputs.dir("../sharedLogic/src/catalogueFixture").withPathSensitivity(PathSensitivity.RELATIVE)
-  inputs.files("../local.properties").withPathSensitivity(PathSensitivity.RELATIVE)
-  inputs.property("androidHome", providers.environmentVariable("ANDROID_HOME")).optional(true)
-  inputs.property("androidSdkRoot", providers.environmentVariable("ANDROID_SDK_ROOT")).optional(true)
   useJUnitPlatform()
 }

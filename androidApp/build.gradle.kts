@@ -6,7 +6,6 @@ plugins {
   alias(conventions.plugins.kotlin.compose)
   id("tabs.serialization")
   id("tabs.checks")
-  id("tabs.release-apk")
 }
 
 android {
