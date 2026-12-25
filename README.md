@@ -46,8 +46,10 @@ The app lock keeps someone who is holding your unlocked phone from reading what 
 While the app lock is on, Tabs asks for your fingerprint or face:
 
 - Each time Tabs starts, also after your phone restarts.
-- When you come back after Tabs was off the screen for a minute or more.
+- When you come back after Tabs was off the screen for a minute or more. On Android 12 and later, the minute also runs while something else is in front of Tabs, such as recent apps, the notification shade or a dialog of the phone.
 - When you turn the screen back on after it went off with Tabs open.
+
+If you close the prompt, Tabs stays locked. It asks again when you tap **Unlock** or when you leave Tabs and come back. On Android 12 and later, it also asks again when you close the notification shade or a dialog of the phone, except in split screen.
 
 If your fingerprint or face doesn't work, or you removed it from the phone, use the phone's PIN, pattern or password, both to open Tabs and to turn the app lock off. Anyone who knows your PIN, pattern or password, or has a fingerprint or face set up on your phone, can open Tabs.
 
@@ -55,12 +57,9 @@ If you remove the PIN, pattern or password from your phone, Tabs has nothing lef
 
 Reminders still arrive while Tabs is locked, and you can answer them from the notification without unlocking Tabs. If you tap the reminder itself, Tabs asks before it opens. The app lock doesn't hide [names in reminders](#names-in-reminders).
 
-While the app lock is on, screenshots don't show Tabs. The recent-apps view shows an empty card for it, with two exceptions:
+While the app lock is on, screenshots don't show Tabs, and its card in recent apps shows nothing you entered. On Android 12 and later, Tabs hides what you entered while something else is in front of it. On those versions, your screen can show for a moment as recent apps opens, and an open keyboard is closed when you come back.
 
-- **Opened straight from Tabs, on Android 12 and later:** The card can show the screen you have open in Tabs, including medication names. To get an empty card, go to the home screen first, then open recent apps.
-- **In split screen:** Tabs's half can show in the same way.
-
-In both cases Tabs is still on the screen, so it doesn't lock after a minute. To lock it at once, turn the screen off. While Tabs is locked, the card shows nothing you entered.
+In split screen, Tabs doesn't hide what you entered, because it can't tell what is in front of it. Its half stays readable while you use the other app, and it can show in recent apps, including medication names. As long as it is on the screen, Tabs also doesn't lock after a minute. To lock it at once, turn the screen off. While Tabs is locked, its half shows nothing you entered.
 
 ## Backup files
 
