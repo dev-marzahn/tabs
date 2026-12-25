@@ -119,13 +119,13 @@ class StockScreensInstrumentedTest {
       clickInForm("Set stock")
       awaitCountField()
       doubleTap("Close")
-      bringIntoView(unsavedStrengthField).assertIsDisplayed()
+      assertUnsavedChangesShowWithoutQuestion()
 
       runBlocking { setCount(samplex.id, "10") }
       clickInForm("10 tablets left")
       awaitText("Stop keeping stock")
       doubleTap("Back")
-      bringIntoView(unsavedStrengthField).assertIsDisplayed()
+      assertUnsavedChangesShowWithoutQuestion()
     }
   }
 
@@ -254,6 +254,11 @@ class StockScreensInstrumentedTest {
 
   private fun doubleTap(label: String) =
     compose.onNode(hasContentDescription(label) and hasClickAction()).performTouchInput { doubleClick() }
+
+  private fun assertUnsavedChangesShowWithoutQuestion() {
+    bringIntoView(unsavedStrengthField).assertIsDisplayed()
+    compose.onNode(hasText("Discard your changes?")).assertDoesNotExist()
+  }
 
   private fun awaitCountField() = compose.waitUntilExactlyOneExists(countField, SCREEN_UPDATE_TIMEOUT_MS)
 
