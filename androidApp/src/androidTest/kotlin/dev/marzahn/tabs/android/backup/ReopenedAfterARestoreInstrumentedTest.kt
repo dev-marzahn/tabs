@@ -11,7 +11,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.awaitNode
-import dev.marzahn.tabs.android.click
+import dev.marzahn.tabs.android.settings.openSettings
 import dev.marzahn.tabs.android.text
 import dev.marzahn.tabs.logic.backup.BackupFiles
 import dev.marzahn.tabs.logic.backup.BackupOpenResult
@@ -46,7 +46,7 @@ class ReopenedAfterARestoreInstrumentedTest {
   fun screensSavedBeforeARestoreComeBackOnlyUntilTheRestore() {
     ActivityScenario.launch(MainActivity::class.java).use { scenario ->
       val opened = scenario.openTabsFrom(savedState = null)
-      compose.click(hasContentDescription(text(Res.string.home_action_settings)))
+      compose.openSettings()
       compose.awaitNode(hasText(text(Res.string.settings_save_backup)))
       val savedInSettings = scenario.closeTabs(opened)
 

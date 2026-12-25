@@ -10,6 +10,7 @@ import android.os.Process
 import android.util.Log
 import androidx.annotation.RequiresApi
 import dev.marzahn.tabs.android.di.androidAppModule
+import dev.marzahn.tabs.android.lock.APP_LOCK_PREFERENCES
 import dev.marzahn.tabs.logic.backup.DeviceBackup
 import dev.marzahn.tabs.logic.backup.RestoreResult
 import kotlinx.coroutines.runBlocking
@@ -19,7 +20,6 @@ import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 
 private const val TAG = "TabsBackupAgent"
-private const val APP_LOCK_PREFERENCES = "tabs_app_lock"
 
 class TabsBackupAgent : BackupAgent() {
   @Suppress("TooGenericExceptionCaught")

@@ -8,21 +8,18 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.marzahn.tabs.ui.common.DoseDisplayState
 import dev.marzahn.tabs.ui.common.FullHeightBottomSheet
+import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
@@ -52,7 +49,7 @@ internal fun DoseBottomSheet(
   onDismiss: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  var showTimePicker by remember { mutableStateOf(false) }
+  var showTimePicker by retain { mutableStateOf(false) }
 
   FullHeightBottomSheet(onDismiss = onDismiss, modifier = modifier) {
     DoseSheetContent(
@@ -67,9 +64,13 @@ internal fun DoseBottomSheet(
   }
 
   if (showTimePicker) {
-    TakenTimePickerDialog(
+    TabsTimePickerDialog(
       initialTime = sheet.selectedTakenAt,
       is24Hour = is24Hour,
+      title = stringResource(Res.string.home_sheet_time_picker_title),
+      titleStyle = MaterialTheme.typography.headlineSmall,
+      confirmLabel = stringResource(Res.string.home_sheet_time_picker_confirm),
+      cancelLabel = stringResource(Res.string.home_sheet_time_picker_cancel),
       onConfirm = { picked ->
         showTimePicker = false
         onSelectTakenTime(picked)
@@ -167,35 +168,4 @@ private fun DoseSheetHeader(item: HomeDoseItem, is24Hour: Boolean, modifier: Mod
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
   }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TakenTimePickerDialog(
-  initialTime: LocalTime,
-  is24Hour: Boolean,
-  onConfirm: (LocalTime) -> Unit,
-  onDismiss: () -> Unit,
-) {
-  val pickerState = rememberTimePickerState(
-    initialHour = initialTime.hour,
-    initialMinute = initialTime.minute,
-    is24Hour = is24Hour,
-  )
-
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text(text = stringResource(Res.string.home_sheet_time_picker_title)) },
-    text = { TimePicker(state = pickerState) },
-    confirmButton = {
-      TextButton(onClick = { onConfirm(LocalTime(pickerState.hour, pickerState.minute)) }) {
-        Text(text = stringResource(Res.string.home_sheet_time_picker_confirm))
-      }
-    },
-    dismissButton = {
-      TextButton(onClick = onDismiss) {
-        Text(text = stringResource(Res.string.home_sheet_time_picker_cancel))
-      }
-    },
-  )
 }

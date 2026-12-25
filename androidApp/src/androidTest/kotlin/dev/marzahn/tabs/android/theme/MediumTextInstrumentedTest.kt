@@ -55,7 +55,7 @@ class MediumTextInstrumentedTest {
 
   private fun SemanticsNodeInteraction.shownTypeface(): Typeface {
     val layouts = mutableListOf<TextLayoutResult>()
-    performSemanticsAction(SemanticsActions.GetTextLayoutResult) { readInto -> readInto(layouts) }
+    performSemanticsAction(SemanticsActions.GetTextLayoutResult) { readInto -> val _ = readInto(layouts) }
     val shown = layouts.single().layoutInput
     return shown.fontFamilyResolver.resolveAsTypeface(
       fontFamily = shown.style.fontFamily,

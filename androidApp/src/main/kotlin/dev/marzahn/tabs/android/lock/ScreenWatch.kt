@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.android.lock
 
+import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -31,6 +32,8 @@ class ScreenWatch(
     if (activitiesOnScreen > 0) return
     context.unregisterReceiver(screenOff)
     if (!power.isInteractive) lock.lock()
-    lock.wentOffScreen()
+    if (!owner.isBeingTurned()) lock.wentOffScreen()
   }
+
+  private fun LifecycleOwner.isBeingTurned() = this is Activity && isChangingConfigurations
 }

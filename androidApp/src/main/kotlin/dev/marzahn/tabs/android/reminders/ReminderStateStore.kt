@@ -3,6 +3,7 @@ package dev.marzahn.tabs.android.reminders
 import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
+import dev.marzahn.tabs.android.editAndCommit
 import dev.marzahn.tabs.logic.backup.PassedDoses
 import dev.marzahn.tabs.logic.reminders.ActiveReminders
 import dev.marzahn.tabs.logic.reminders.ReminderPhase
@@ -111,17 +112,12 @@ private class SharedPreferencesReminderStateStorage(
     prefs.edit { if (value == null) remove(KEY_NEXT_ALARM) else putLong(KEY_NEXT_ALARM, value) }
   }
 
-  override fun commit(rawMark: String, rawReminders: String): Boolean =
-    prefs.edit()
-      .putString(KEY_RESTORE_MARK, rawMark)
-      .putString(KEY_ACTIVE_REMINDERS, rawReminders)
-      .commit()
-
-  override fun commitEarlierWrites(): Boolean {
-    var isSaved = false
-    prefs.edit { isSaved = commit() }
-    return isSaved
+  override fun commit(rawMark: String, rawReminders: String): Boolean = prefs.editAndCommit {
+    putString(KEY_RESTORE_MARK, rawMark)
+    putString(KEY_ACTIVE_REMINDERS, rawReminders)
   }
+
+  override fun commitEarlierWrites(): Boolean = prefs.editAndCommit { }
 
   private companion object {
     const val PREFS_NAME = "tabs_reminders"

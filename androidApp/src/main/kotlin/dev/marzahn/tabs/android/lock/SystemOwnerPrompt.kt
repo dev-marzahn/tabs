@@ -33,16 +33,19 @@ class SystemOwnerPrompt(context: Context) : OwnerPrompt {
     screens.follow(activity.lifecycle, PromptScreen(activity, onFailedTry = ::countFailedTry))
   }
 
-  override fun unlockMeans(): UnlockMeans = when {
-    !keyguard.isDeviceSecure -> UnlockMeans.NoScreenLock
-    else -> when (biometrics.canAuthenticate(Authenticators.BIOMETRIC_WEAK)) {
+  override fun unlockMeans(): UnlockMeans =
+    if (keyguard.isDeviceSecure) meansBesideScreenLock() else UnlockMeans.NoScreenLock
+
+  override fun isBiometricPossible(): Boolean = meansBesideScreenLock() != UnlockMeans.NoUsableBiometric
+
+  private fun meansBesideScreenLock(): UnlockMeans =
+    when (biometrics.canAuthenticate(Authenticators.BIOMETRIC_WEAK)) {
       BiometricManager.BIOMETRIC_SUCCESS -> UnlockMeans.UsableBiometric
       BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED,
       BiometricManager.BIOMETRIC_STATUS_UNKNOWN,
       -> UnlockMeans.NoBiometricSetUp
       else -> UnlockMeans.NoUsableBiometric
     }
-  }
 
   override suspend fun askForBiometric(words: TurnOnWords): PromptAnswer {
     val request = biometricRequest(words.title, Fallback.CustomOption(words.cancel)) {

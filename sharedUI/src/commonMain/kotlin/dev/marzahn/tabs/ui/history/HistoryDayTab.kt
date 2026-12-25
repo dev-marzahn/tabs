@@ -26,7 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,7 +74,7 @@ internal fun HistoryDayTab(
   onOpenMissedSheet: (HistoryEntry.ScheduledDose) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  var showDatePicker by remember { mutableStateOf(false) }
+  var isPickingDate by retain { mutableStateOf(false) }
 
   Column(modifier = modifier.fillMaxSize()) {
     DayNavigationBar(
@@ -84,7 +84,7 @@ internal fun HistoryDayTab(
       canGoNext = state.canGoNext,
       onPreviousDay = onPreviousDay,
       onNextDay = onNextDay,
-      onPickDate = { showDatePicker = true },
+      onPickDate = { isPickingDate = true },
     )
     if (state.dayGroups.isEmpty()) {
       HistoryEmptyState(
@@ -104,16 +104,16 @@ internal fun HistoryDayTab(
     }
   }
 
-  if (showDatePicker) {
+  if (isPickingDate) {
     TabsDatePickerDialog(
       initialDate = state.selectedDate,
       confirmLabel = stringResource(Res.string.history_picker_ok),
       cancelLabel = stringResource(Res.string.history_picker_cancel),
       minDate = state.minDate,
       maxDate = state.today,
-      onDismiss = { showDatePicker = false },
+      onDismiss = { isPickingDate = false },
       onConfirm = { picked ->
-        showDatePicker = false
+        isPickingDate = false
         onSelectDate(picked)
       },
     )

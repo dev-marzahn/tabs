@@ -26,6 +26,8 @@ internal class FakeOwnerPrompt : OwnerPrompt {
 
   override fun unlockMeans(): UnlockMeans = means
 
+  override fun isBiometricPossible(): Boolean = means != UnlockMeans.NoUsableBiometric
+
   override suspend fun askForBiometric(words: TurnOnWords) = answerTo(Ask.Biometric)
 
   override suspend fun askForBiometricOrScreenLock(title: String) = answerTo(Ask.BiometricOrScreenLock)

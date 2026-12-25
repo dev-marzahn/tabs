@@ -1,0 +1,10 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>FallbackWithoutCause:ReminderIntents.kt:ReminderIntents$getOrNull()</ID>
+    <ID>LongParameterList:ReminderCoordinator.kt:ReminderCoordinator</ID>
+    <ID>LongParameterList:ReminderCoordinator.kt:private suspend fun fireNewlyDueReminders</ID>
+    <ID>NewApi:ReminderSystemReceiver.kt:ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -6,7 +6,15 @@ pluginManagement {
   includeBuild("build-logic")
   repositories {
     exclusiveContent {
-      forRepository { maven("https://jitpack.io") }
+      forRepository {
+        maven(
+          if (providers.gradleProperty("conventionsRepo").orNull == "jitpack") {
+            "https://jitpack.io"
+          } else {
+            "https://dev-marzahn.github.io/conventions/maven"
+          },
+        )
+      }
       filter { includeGroup("com.github.dev-marzahn.conventions") }
     }
     google {
@@ -22,7 +30,7 @@ pluginManagement {
   resolutionStrategy {
     eachPlugin {
       if (requested.id.namespace == "conventions") {
-        useModule("com.github.dev-marzahn.conventions:plugins:101.0.1")
+        useModule("com.github.dev-marzahn.conventions:plugins:108.1.0")
       }
     }
   }
@@ -32,7 +40,15 @@ dependencyResolutionManagement {
   repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
   repositories {
     exclusiveContent {
-      forRepository { maven("https://jitpack.io") }
+      forRepository {
+        maven(
+          if (providers.gradleProperty("conventionsRepo").orNull == "jitpack") {
+            "https://jitpack.io"
+          } else {
+            "https://dev-marzahn.github.io/conventions/maven"
+          },
+        )
+      }
       filter { includeGroup("com.github.dev-marzahn.conventions") }
     }
     google {
@@ -46,7 +62,7 @@ dependencyResolutionManagement {
   }
   versionCatalogs {
     create("conventions") {
-      from("com.github.dev-marzahn.conventions:catalog:101.0.1")
+      from("com.github.dev-marzahn.conventions:catalog:108.1.0")
       library("koin-test", "io.insert-koin", "koin-test").versionRef("koin")
       library("kotlinx-serialization-core", "org.jetbrains.kotlinx", "kotlinx-serialization-core")
         .versionRef("kotlinx-serialization")
@@ -59,3 +75,4 @@ dependencyResolutionManagement {
 include(":sharedLogic")
 include(":sharedUI")
 include(":androidApp")
+include(":smoke-test")
