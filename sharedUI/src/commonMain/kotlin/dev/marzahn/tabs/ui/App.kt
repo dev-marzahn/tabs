@@ -20,6 +20,7 @@ import dev.marzahn.tabs.ui.lock.BehindAppLock
 import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.navigation.TabsRoute
+import dev.marzahn.tabs.ui.navigation.keepSecondTapFromEditMedication
 import dev.marzahn.tabs.ui.navigation.tabsBackStackConfiguration
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.koin.compose.koinInject
@@ -62,6 +63,7 @@ private fun ScreensOfOneRestore(restoreId: Int, initialRoute: TabsRoute, modifie
       BehindAppLock(backStack) {
         NavDisplay(
           entries = entries,
+          modifier = Modifier.keepSecondTapFromEditMedication(backStack),
           onBack = navigator::pop,
         )
       }
