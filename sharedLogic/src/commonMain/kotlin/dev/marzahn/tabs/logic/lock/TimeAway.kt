@@ -8,10 +8,10 @@ private val timeAwayBeforeLocking = 1.minutes
 
 internal class TimeAway(private val timeSource: TimeSource) {
   private var since: TimeMark? = null
-  private var isBehind = false
 
   var isOffScreen = false
     private set
+  private var isBehind = false
   val isRunning get() = since != null
   val isLongEnoughToLock get() = since?.let { it.elapsedNow() >= timeAwayBeforeLocking } ?: false
 

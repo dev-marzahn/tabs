@@ -11,91 +11,63 @@ import dev.marzahn.tabs.android.LatestStarted
 import dev.marzahn.tabs.logic.lock.BiometricAppLock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import java.util.Collections
 import java.util.WeakHashMap
-import kotlin.time.Duration.Companion.milliseconds
-
-private val timeForTabsToTakeTheFocus = 500.milliseconds
-
-internal enum class InFront { Tabs, TabsAnyMoment, SomethingElse }
+import kotlin.time.TimeSource
 
 @RequiresApi(Build.VERSION_CODES.S)
-class FrontWatch(lock: BiometricAppLock, private val prompt: SystemOwnerPrompt) {
+class FrontWatch(lock: BiometricAppLock, prompt: SystemOwnerPrompt) {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-  private val inFront = MutableStateFlow(InFront.Tabs)
   private val windowsHeard = Collections.newSetFromMap(WeakHashMap<View, Boolean>())
   private val activities = LatestStarted<ComponentActivity>()
   private var isTopResumed = false
-  private var isFocusOnItsWay = true
+  private val inFront = TabsInFront(scope, prompt.isOpen, TimeSource.Monotonic, ::readWindows)
   private val tabsBehind = MutableStateFlow(false)
   val isTabsBehind = tabsBehind.asStateFlow()
 
   init {
     scope.launch {
-      inFront.isTabsBehind().collect { isBehind ->
-        if (isBehind) lock.wentBehind() else lock.cameInFront()
+      inFront.isTabsBehind.collect { isBehind ->
+        if (isBehind) lock.wentBehind() else lock.cameInFront(isInSplitScreen())
         tabsBehind.value = isBehind
       }
     }
-    scope.launch {
-      prompt.isOpen.drop(1).collect { isOpen ->
-        if (!isOpen) isFocusOnItsWay = true
-        look()
-      }
-    }
-    scope.launch { activities.current.filterNotNull().collect { look() } }
+    scope.launch { activities.current.filterNotNull().collect { inFront.look() } }
   }
 
   fun bindTo(activity: ComponentActivity) {
-    isFocusOnItsWay = true
+    inFront.screenCreated()
     hearFocusOf(activity.window.decorView)
     activities.follow(activity.lifecycle, activity)
-    activity.addOnMultiWindowModeChangedListener { look() }
+    activity.addOnMultiWindowModeChangedListener { inFront.look() }
   }
 
   fun topResumedChanged(isTopResumed: Boolean) {
     this.isTopResumed = isTopResumed
-    look()
+    inFront.look()
   }
 
   private fun hearFocusOf(window: View) {
     if (!windowsHeard.add(window)) return
     window.viewTreeObserver.addOnWindowFocusChangeListener { hasFocus ->
-      if (!hasFocus) isFocusOnItsWay = window.hasFocusableWindowOverIt()
-      look()
+      if (!hasFocus && window.hasFocusableWindowOverIt()) inFront.newerWindowOpened()
+      inFront.look()
     }
   }
 
-  private fun look() {
+  private fun isInSplitScreen() = activities.current.value?.isInMultiWindowMode == true
+
+  private fun readWindows(): TabsWindows {
     val windows = WindowInspector.getGlobalWindowViews()
     windows.forEach(::hearFocusOf)
-    val isInSplitScreen = activities.current.value?.isInMultiWindowMode == true
-    inFront.value = when {
-      isInSplitScreen || prompt.isOpen.value -> InFront.Tabs
-      !isTopResumed -> InFront.SomethingElse
-      windows.any(View::hasWindowFocus) -> InFront.Tabs
-      isFocusOnItsWay -> InFront.TabsAnyMoment
-      else -> InFront.SomethingElse
-    }
+    return TabsWindows(isInSplitScreen(), isTopResumed, hasFocus = windows.any(View::hasWindowFocus))
   }
 }
-
-@OptIn(ExperimentalCoroutinesApi::class)
-internal fun Flow<InFront>.isTabsBehind(): Flow<Boolean> = transformLatest { inFront ->
-  if (inFront == InFront.TabsAnyMoment) delay(timeForTabsToTakeTheFocus)
-  emit(inFront != InFront.Tabs)
-}.distinctUntilChanged()
 
 @RequiresApi(Build.VERSION_CODES.S)
 private fun View.hasFocusableWindowOverIt() =

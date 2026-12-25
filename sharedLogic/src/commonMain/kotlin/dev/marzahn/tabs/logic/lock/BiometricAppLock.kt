@@ -81,8 +81,11 @@ class BiometricAppLock(
 
   fun wentBehind() = timeAway.wentBehind()
 
-  fun cameInFront() {
-    if (timeAway.isLongEnoughToLock && !isLocked.value) state.lock()
+  fun cameInFront(isInSplitScreen: Boolean) {
+    when {
+      !isLocked.value -> if (timeAway.isLongEnoughToLock) lock()
+      !isInSplitScreen -> lock()
+    }
     timeAway.cameInFront()
   }
 

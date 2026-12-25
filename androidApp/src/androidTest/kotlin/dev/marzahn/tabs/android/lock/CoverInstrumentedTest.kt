@@ -3,6 +3,7 @@ package dev.marzahn.tabs.android.lock
 import android.os.Build
 import android.view.View
 import android.view.inspector.WindowInspector
+import androidx.annotation.RequiresApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -15,7 +16,9 @@ import dev.marzahn.tabs.android.awaitNode
 import dev.marzahn.tabs.android.runShellCommand
 import dev.marzahn.tabs.android.text
 import dev.marzahn.tabs.logic.lock.AppLock
+import dev.marzahn.tabs.logic.lock.BiometricAppLock
 import dev.marzahn.tabs.logic.lock.OwnerPrompt
+import dev.marzahn.tabs.logic.lock.PromptAnswer
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.lock_title
@@ -98,16 +101,58 @@ class CoverInstrumentedTest {
     }
   }
 
+  @Test
+  @SdkSuppress(minSdkVersion = Build.VERSION_CODES.S)
+  fun aLockedTabsAsksAgainOnceTheShadeOverItCloses() {
+    ActivityScenario.launch(MainActivity::class.java).use { activity ->
+      activity.lockAndCancelThePrompt()
+      activity.keepShadeOverTabsForAMinute()
+      awaitAsksToUnlock(2)
+    }
+  }
+
+  @Test
+  @SdkSuppress(maxSdkVersion = Build.VERSION_CODES.R)
+  fun beforeAndroid12ALockedTabsDoesNotAskAgainOnceTheShadeOverItCloses() {
+    ActivityScenario.launch(MainActivity::class.java).use { activity ->
+      activity.lockAndCancelThePrompt()
+      activity.keepShadeOverTabsForAMinute()
+      compose.waitForIdle()
+      assertEquals(1, asksToUnlock())
+    }
+  }
+
+  private fun ActivityScenario<MainActivity>.lockAndCancelThePrompt() {
+    awaitWindowFocus(hasFocus = true)
+    lock.turnOnAs(owner)
+    onActivity { koin.get<BiometricAppLock>().lock() }
+    awaitAsksToUnlock(1)
+    owner.answer(PromptAnswer.Cancelled)
+    compose.waitForIdle()
+  }
+
+  private fun awaitAsksToUnlock(count: Int) =
+    compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) { asksToUnlock() == count }
+
+  private fun asksToUnlock() = owner.asks.value.count { it == Ask.BiometricOrScreenLock }
+
   private fun ActivityScenario<MainActivity>.keepShadeOverTabsForAMinute(underTheShade: () -> Unit = {}) {
     awaitWindowFocus(hasFocus = true)
     runShellCommand("cmd statusbar expand-notifications")
     awaitWindowFocus(hasFocus = false)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) awaitTabsBehind()
     InstrumentationRegistry.getInstrumentation().waitForIdleSync()
     underTheShade()
     time += 1.minutes
     runShellCommand("cmd statusbar collapse")
     awaitWindowFocus(hasFocus = true)
     InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+  }
+
+  @RequiresApi(Build.VERSION_CODES.S)
+  private fun awaitTabsBehind() {
+    val isTabsBehind = koin.get<FrontWatch>().isTabsBehind
+    compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) { isTabsBehind.value }
   }
 
   private fun ActivityScenario<MainActivity>.awaitWindowFocus(hasFocus: Boolean) =

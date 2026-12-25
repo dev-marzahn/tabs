@@ -128,6 +128,16 @@ class BiometricAppLockTest {
   }
 
   @Test
+  fun aMinuteBehindSomethingElseLocksTabsAlsoWhenItComesBackInSplitScreen() = runBlocking {
+    val lock = startTabsUnlocked()
+
+    lock.beBehindFor(1.minutes, isInSplitScreen = true)
+
+    assertTrue(lock.isLocked.value)
+    assertTrue(lock.isAskDue.value)
+  }
+
+  @Test
   fun comingOnScreenUnderSomethingElseDoesNotStopTheMinute() = runBlocking {
     val lock = startTabsUnlocked()
 
@@ -136,7 +146,7 @@ class BiometricAppLockTest {
     time += 30.seconds
     assertFalse(lock.isLocked.value)
 
-    lock.cameInFront()
+    lock.cameInFront(isInSplitScreen = false)
     assertTrue(lock.isLocked.value)
   }
 
@@ -165,7 +175,7 @@ class BiometricAppLockTest {
     lock.cameOnScreen()
     assertFalse(lock.isLocked.value)
 
-    lock.cameInFront()
+    lock.cameInFront(isInSplitScreen = false)
     assertTrue(lock.isLocked.value)
     assertTrue(lock.isAskDue.value)
   }
@@ -309,10 +319,10 @@ class BiometricAppLockTest {
     cameOnScreen()
   }
 
-  private fun BiometricAppLock.beBehindFor(duration: Duration) {
+  private fun BiometricAppLock.beBehindFor(duration: Duration, isInSplitScreen: Boolean = false) {
     wentBehind()
     time += duration
-    cameInFront()
+    cameInFront(isInSplitScreen)
   }
 
   private class InMemoryStorage : AppLockStorage {
