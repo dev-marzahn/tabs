@@ -12,6 +12,7 @@
         android:dataExtractionRules="@xml/device_backup"
         android:fullBackupContent="@xml/device_backup_before_android_12"
         android:fullBackupOnly="true"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Tabs">

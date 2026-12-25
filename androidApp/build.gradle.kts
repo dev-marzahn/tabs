@@ -43,7 +43,7 @@ android {
   }
 
   lint {
-    disable += setOf("ChromeOsAbiSupport", "MissingApplicationIcon")
+    disable += "ChromeOsAbiSupport"
   }
 }
 

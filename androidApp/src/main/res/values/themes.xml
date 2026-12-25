@@ -3,5 +3,6 @@
     <style name="Theme.Tabs" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:colorAccent">#4E57A9</item>
         <item name="android:colorBackgroundFloating">#EAE7EC</item>
+        <item name="android:windowBackground">@color/surface</item>
     </style>
 </resources>
