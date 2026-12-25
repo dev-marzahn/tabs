@@ -109,10 +109,83 @@ class BiometricAppLockTest {
   }
 
   @Test
+  fun theMinuteStartsWhenSomethingCoversTabsAndRunsOnWhenTabsThenLeavesTheScreen() = runBlocking {
+    val lock = startTabsUnlocked()
+
+    lock.beBehindFor(59.seconds)
+    lock.beBehindFor(59.seconds)
+    assertFalse(lock.isLocked.value)
+
+    lock.beBehindFor(1.minutes)
+    assertTrue(lock.isLocked.value)
+
+    owner.answer(PromptAnswer.Confirmed)
+    lock.unlock(TITLE)
+    lock.wentBehind()
+    time += 30.seconds
+    lock.leaveFor(30.seconds)
+    assertTrue(lock.isLocked.value)
+  }
+
+  @Test
+  fun aMinuteBehindSomethingElseLocksTabsAlsoWhenItComesBackInSplitScreen() = runBlocking {
+    val lock = startTabsUnlocked()
+
+    lock.beBehindFor(1.minutes, isInSplitScreen = true)
+
+    assertTrue(lock.isLocked.value)
+    assertTrue(lock.isAskDue.value)
+  }
+
+  @Test
+  fun comingOnScreenUnderSomethingElseDoesNotStopTheMinute() = runBlocking {
+    val lock = startTabsUnlocked()
+
+    lock.wentBehind()
+    lock.leaveFor(30.seconds)
+    time += 30.seconds
+    assertFalse(lock.isLocked.value)
+
+    lock.cameInFront(isInSplitScreen = false)
+    assertTrue(lock.isLocked.value)
+  }
+
+  @Test
+  fun turningThePhoneUnderSomethingElseOpensNoSecondPrompt() = runBlocking {
+    storage.kept = KeptAppLock.On
+    val lock = startTabs()
+    owner.answer(PromptAnswer.Cancelled)
+    lock.unlock(TITLE)
+
+    lock.wentBehind()
+    lock.cameOnScreen()
+    assertFalse(lock.isAskDue.value)
+
+    time += 1.minutes
+    lock.cameOnScreen()
+    assertFalse(lock.isAskDue.value)
+  }
+
+  @Test
+  fun turningThePhoneAfterAMinuteUnderSomethingElseLeavesTheAskToComingBackInFront() = runBlocking {
+    val lock = startTabsUnlocked()
+
+    lock.wentBehind()
+    time += 1.minutes
+    lock.cameOnScreen()
+    assertFalse(lock.isLocked.value)
+
+    lock.cameInFront(isInSplitScreen = false)
+    assertTrue(lock.isLocked.value)
+    assertTrue(lock.isAskDue.value)
+  }
+
+  @Test
   fun tabsNeverLocksWhileTheLockIsOff() {
     val lock = startTabs()
 
     lock.leaveFor(5.minutes)
+    lock.beBehindFor(5.minutes)
     lock.lock()
 
     assertFalse(lock.isLocked.value)
@@ -244,6 +317,12 @@ class BiometricAppLockTest {
     wentOffScreen()
     time += duration
     cameOnScreen()
+  }
+
+  private fun BiometricAppLock.beBehindFor(duration: Duration, isInSplitScreen: Boolean = false) {
+    wentBehind()
+    time += duration
+    cameInFront(isInSplitScreen)
   }
 
   private class InMemoryStorage : AppLockStorage {

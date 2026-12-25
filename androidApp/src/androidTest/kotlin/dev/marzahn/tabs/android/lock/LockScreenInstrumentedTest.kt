@@ -4,12 +4,9 @@ import android.content.Context
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -30,18 +27,14 @@ import dev.marzahn.tabs.logic.lock.OwnerPrompt
 import dev.marzahn.tabs.logic.lock.PromptAnswer
 import dev.marzahn.tabs.logic.lock.UnlockMeans
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
-import dev.marzahn.tabs.ui.navigation.AddMedication
-import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_save
 import dev.marzahn.tabs.ui.resources.add_medication_time_picker_title
 import dev.marzahn.tabs.ui.resources.dose_answer_go_to_today
-import dev.marzahn.tabs.ui.resources.find_as_typed
 import dev.marzahn.tabs.ui.resources.home_action_settings
 import dev.marzahn.tabs.ui.resources.lock_title
 import dev.marzahn.tabs.ui.resources.lock_turned_off_ok
 import dev.marzahn.tabs.ui.resources.lock_turned_off_title
-import dev.marzahn.tabs.ui.resources.schedule_time_label
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -79,7 +72,6 @@ class LockScreenInstrumentedTest {
   private val lockTitle = hasText(text(Res.string.lock_title))
   private val turnedOffTitle = hasText(text(Res.string.lock_turned_off_title))
   private val name = hasText("Examplin")
-  private val timeField = hasContentDescription(text(Res.string.schedule_time_label))
 
   @Before
   fun turnLockOn() {
@@ -92,9 +84,8 @@ class LockScreenInstrumentedTest {
     openTabs { activity ->
       unlock()
       val picker = hasText(text(Res.string.add_medication_time_picker_title))
-      openFormForExamplin(activity)
-      compose.onNode(timeField).performScrollTo().performClick()
-      compose.awaitNode(picker)
+      compose.openFormForExamplin(activity)
+      compose.openTimePicker()
 
       lockByLeavingForAMinute(activity)
       compose.onNode(picker).assertDoesNotExist()
@@ -111,7 +102,7 @@ class LockScreenInstrumentedTest {
     runShellCommand("settings put secure show_ime_with_hard_keyboard 1")
     openTabs { activity ->
       unlock()
-      openFormForExamplin(activity)
+      compose.openFormForExamplin(activity)
       val save = hasText(text(Res.string.add_medication_save)) and hasClickAction()
       fun bottomOfSave() = compose.onNode(save).fetchSemanticsNode().boundsInRoot.bottom
       val bottomWithoutKeyboard = bottomOfSave()
@@ -175,14 +166,6 @@ class LockScreenInstrumentedTest {
 
   private fun openTabs(test: (ActivityScenario<MainActivity>) -> Unit) =
     ActivityScenario.launch(MainActivity::class.java).use(test)
-
-  private fun openFormForExamplin(activity: ActivityScenario<MainActivity>) {
-    activity.onActivity { koin.get<TabsNavigator>().navigate(AddMedication) }
-    compose.awaitNode(hasSetTextAction()).performTextReplacement("Examplin")
-    Espresso.closeSoftKeyboard()
-    compose.click(hasText(text(Res.string.find_as_typed, "Examplin")))
-    compose.awaitNode(timeField)
-  }
 
   private fun lockByLeavingForAMinute(activity: ActivityScenario<MainActivity>) {
     activity.moveToState(Lifecycle.State.CREATED)

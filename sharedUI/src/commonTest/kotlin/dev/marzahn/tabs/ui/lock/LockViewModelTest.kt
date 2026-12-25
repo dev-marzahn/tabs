@@ -109,6 +109,50 @@ class LockViewModelTest {
   }
 
   @Test
+  fun eachReturnFromUnderTheShadeOpensOnePrompt() = runLockTest {
+    val lock = startLocked()
+    openLockScreen(LockViewModel(lock))
+    owner.answer(PromptAnswer.Cancelled)
+
+    for (asks in 2..3) {
+      lock.wentBehind()
+      time += 1.seconds
+      lock.cameInFront(isInSplitScreen = false)
+      assertEquals(asks, owner.asks)
+
+      owner.answer(PromptAnswer.Cancelled)
+      assertEquals(asks, owner.asks)
+    }
+  }
+
+  @Test
+  fun tabsGettingTheFocusOnlyAfterItsPromptOpenedAsksNoSecondTime() = runLockTest {
+    val lock = startLocked()
+    lock.wentBehind()
+    openLockScreen(LockViewModel(lock))
+
+    lock.cameInFront(isInSplitScreen = false)
+    owner.answer(PromptAnswer.Cancelled)
+
+    assertEquals(1, owner.asks)
+  }
+
+  @Test
+  fun inSplitScreenOnlyComingOnScreenOpensThePrompt() = runLockTest {
+    val lock = startLocked()
+    openLockScreen(LockViewModel(lock))
+    owner.answer(PromptAnswer.Cancelled)
+
+    lock.wentBehind()
+    lock.cameInFront(isInSplitScreen = true)
+    assertEquals(1, owner.asks)
+
+    lock.wentOffScreen()
+    lock.cameOnScreen()
+    assertEquals(2, owner.asks)
+  }
+
+  @Test
   fun aRestoreThatEndsBehindAnOpenPromptOpensNoSecondOneWhenThatIsCancelled() = runLockTest {
     backStack.value = listOf(reminderRoute, RestoreBackup)
     val screen = LockViewModel(startLocked())

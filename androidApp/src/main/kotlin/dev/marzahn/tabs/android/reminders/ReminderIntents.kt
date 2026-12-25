@@ -64,32 +64,21 @@ object ReminderIntents {
       EXISTING_PENDING_INTENT_FLAGS,
     )
 
-  fun showAppPendingIntent(context: Context): PendingIntent {
-    val intent = Intent(context, MainActivity::class.java).apply {
-      flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-    }
-    return PendingIntent.getActivity(
+  fun showAppPendingIntent(context: Context): PendingIntent =
+    PendingIntent.getActivity(
       context,
       SHOW_APP_REQUEST_CODE,
-      intent,
+      openTabsIntent(context),
       PENDING_INTENT_FLAGS,
     )
-  }
 
-  fun openDoseAnswerPendingIntent(context: Context, dueAt: LocalDateTime): PendingIntent {
-    val intent = Intent(context, MainActivity::class.java).apply {
-      flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-        Intent.FLAG_ACTIVITY_CLEAR_TOP or
-        Intent.FLAG_ACTIVITY_SINGLE_TOP
-      putExtra(EXTRA_DUE_AT_ISO, dueAt.toString())
-    }
-    return PendingIntent.getActivity(
+  fun openDoseAnswerPendingIntent(context: Context, dueAt: LocalDateTime): PendingIntent =
+    PendingIntent.getActivity(
       context,
       requestCode(dueAt, OFFSET_OPEN),
-      intent,
+      openTabsIntent(context).putExtra(EXTRA_DUE_AT_ISO, dueAt.toString()),
       PENDING_INTENT_FLAGS,
     )
-  }
 
   fun actionPendingIntent(
     context: Context,
@@ -131,3 +120,10 @@ object ReminderIntents {
   private fun requestCode(dueAt: LocalDateTime, offset: Int): Int =
     notificationId(dueAt) * REQUEST_CODE_STRIDE + offset
 }
+
+private fun openTabsIntent(context: Context) =
+  Intent(context, MainActivity::class.java).setFlags(
+    Intent.FLAG_ACTIVITY_NEW_TASK or
+      Intent.FLAG_ACTIVITY_CLEAR_TOP or
+      Intent.FLAG_ACTIVITY_SINGLE_TOP,
+  )
