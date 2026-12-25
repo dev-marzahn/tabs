@@ -8,9 +8,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import dev.marzahn.tabs.android.backup.SystemFilePicker
+import dev.marzahn.tabs.android.lock.FrontWatch
 import dev.marzahn.tabs.android.lock.ScreenWatch
 import dev.marzahn.tabs.android.lock.SystemOwnerPrompt
+import dev.marzahn.tabs.android.lock.coverContentsWhile
 import dev.marzahn.tabs.android.lock.hideFromRecentAppsAndScreenshotsWhile
 import dev.marzahn.tabs.android.permissions.NotificationPermissionRelay
 import dev.marzahn.tabs.android.reminders.ReminderIntents
@@ -29,6 +32,7 @@ class MainActivity : ComponentActivity() {
   private val navigator: TabsNavigator by inject()
   private val appLock: AppLock by inject()
   private val screenWatch: ScreenWatch by inject()
+  private val frontWatch: FrontWatch by inject()
   private val ownerPrompt: SystemOwnerPrompt by inject()
 
   private val notificationPermissionLauncher = registerForActivityResult(
@@ -49,6 +53,10 @@ class MainActivity : ComponentActivity() {
     dropInsetsLeftOverByTheirAnimations()
     hideFromRecentAppsAndScreenshotsWhile(appLock.isOn)
     lifecycle.addObserver(screenWatch)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      frontWatch.bindTo(this)
+      coverContentsWhile(frontWatch.isTabsBehind, appLock)
+    }
     ownerPrompt.bindTo(this)
     notificationRelay.bindTo(lifecycle, launchNotificationPermission)
     backupSaver.recoverAfterStop()
@@ -61,6 +69,12 @@ class MainActivity : ComponentActivity() {
     setContent {
       App(initialRoute = initialRoute)
     }
+  }
+
+  @RequiresApi(Build.VERSION_CODES.Q)
+  override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+    super.onTopResumedActivityChanged(isTopResumedActivity)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) frontWatch.topResumedChanged(isTopResumedActivity)
   }
 
   override fun onNewIntent(intent: Intent) {

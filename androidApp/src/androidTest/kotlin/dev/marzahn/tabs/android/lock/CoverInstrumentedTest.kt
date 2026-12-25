@@ -1,0 +1,128 @@
+package dev.marzahn.tabs.android.lock
+
+import android.os.Build
+import android.view.View
+import android.view.inspector.WindowInspector
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.marzahn.tabs.android.APP_UPDATE_TIMEOUT_MILLIS
+import dev.marzahn.tabs.android.MainActivity
+import dev.marzahn.tabs.android.awaitNode
+import dev.marzahn.tabs.android.runShellCommand
+import dev.marzahn.tabs.android.text
+import dev.marzahn.tabs.logic.lock.AppLock
+import dev.marzahn.tabs.logic.lock.OwnerPrompt
+import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
+import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.lock_title
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
+import org.koin.dsl.module
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TestTimeSource
+import kotlin.time.TimeSource
+
+@RunWith(AndroidJUnit4::class)
+class CoverInstrumentedTest {
+  @get:Rule
+  val compose = createEmptyComposeRule()
+
+  private val owner = FakeOwnerPrompt()
+  private val time = TestTimeSource()
+  private val koin = GlobalContext.get().apply {
+    loadModules(
+      listOf(
+        module {
+          single<OwnerPrompt> { owner }
+          single<TimeSource> { time }
+        },
+      ),
+    )
+  }
+  private val lock = koin.get<AppLock>()
+
+  @Before
+  fun openOnToday() = koin.get<FirstRunStorage>().markCompleted()
+
+  @After
+  fun closeShade() {
+    runShellCommand("cmd statusbar collapse")
+  }
+
+  @Test
+  @SdkSuppress(minSdkVersion = Build.VERSION_CODES.S)
+  fun aDialogOpenSinceBeforeTheLockWentOnIsCoveredWithItsScreenUntilTheShadeCloses() {
+    ActivityScenario.launch(MainActivity::class.java).use { activity ->
+      compose.openFormForExamplin(activity)
+      compose.openTimePicker()
+      lock.turnOnAs(owner)
+
+      runShellCommand("cmd statusbar expand-notifications")
+      awaitWindowsOfFormAndDialog(covered = true)
+
+      runShellCommand("cmd statusbar collapse")
+      awaitWindowsOfFormAndDialog(covered = false)
+      assertFalse(lock.isLocked.value)
+    }
+  }
+
+  @Test
+  @SdkSuppress(minSdkVersion = Build.VERSION_CODES.S)
+  fun aMinuteUnderTheShadeMakesTabsAsk() {
+    ActivityScenario.launch(MainActivity::class.java).use { activity ->
+      lock.turnOnAs(owner)
+      activity.keepShadeOverTabsForAMinute()
+      compose.awaitNode(hasText(text(Res.string.lock_title)))
+    }
+  }
+
+  @Test
+  @SdkSuppress(maxSdkVersion = Build.VERSION_CODES.R)
+  fun beforeAndroid12TheShadeNeitherCoversNorLocksTabs() {
+    ActivityScenario.launch(MainActivity::class.java).use { activity ->
+      lock.turnOnAs(owner)
+      activity.keepShadeOverTabsForAMinute {
+        activity.onActivity { assertFalse(it.findViewById<View>(android.R.id.content).isCovered()) }
+      }
+      assertFalse(lock.isLocked.value)
+    }
+  }
+
+  private fun ActivityScenario<MainActivity>.keepShadeOverTabsForAMinute(underTheShade: () -> Unit = {}) {
+    awaitWindowFocus(hasFocus = true)
+    runShellCommand("cmd statusbar expand-notifications")
+    awaitWindowFocus(hasFocus = false)
+    InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+    underTheShade()
+    time += 1.minutes
+    runShellCommand("cmd statusbar collapse")
+    awaitWindowFocus(hasFocus = true)
+    InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+  }
+
+  private fun ActivityScenario<MainActivity>.awaitWindowFocus(hasFocus: Boolean) =
+    compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) {
+      var isFocused = !hasFocus
+      onActivity { isFocused = it.hasWindowFocus() }
+      isFocused == hasFocus
+    }
+
+  private fun awaitWindowsOfFormAndDialog(covered: Boolean) {
+    compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) {
+      WindowInspector.getGlobalWindowViews().all { it.findViewById<View>(android.R.id.content).isCovered() == covered }
+    }
+    assertEquals(2, WindowInspector.getGlobalWindowViews().size)
+  }
+
+  private fun View.isCovered() = layerType == View.LAYER_TYPE_HARDWARE
+}

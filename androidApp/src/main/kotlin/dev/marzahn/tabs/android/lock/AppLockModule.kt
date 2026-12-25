@@ -1,6 +1,8 @@
 package dev.marzahn.tabs.android.lock
 
 import android.content.Context
+import android.os.Build
+import androidx.annotation.RequiresApi
 import dev.marzahn.tabs.logic.lock.AppLock
 import dev.marzahn.tabs.logic.lock.AppLockStorage
 import dev.marzahn.tabs.logic.lock.BiometricAppLock
@@ -18,4 +20,10 @@ val appLockModule = module {
   single { SystemOwnerPrompt(androidContext()) } bind OwnerPrompt::class
   single { BiometricAppLock(get(), get(), get()) } bind AppLock::class
   single { ScreenWatch(androidContext(), get()) }
+  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) includes(frontWatchModule())
+}
+
+@RequiresApi(Build.VERSION_CODES.S)
+internal fun frontWatchModule() = module {
+  single { FrontWatch(get(), get()) }
 }
