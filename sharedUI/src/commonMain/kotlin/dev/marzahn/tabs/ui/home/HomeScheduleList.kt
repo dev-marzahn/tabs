@@ -53,7 +53,7 @@ internal fun ScheduleLayout(
       bottom = sizes.fabBottomClearance,
     ),
   ) {
-    if (notices.shown.anyVisible) {
+    if (notices.anyVisible) {
       item(key = "notices") {
         Spacer(modifier = Modifier.height(spacing.large))
         NoticesColumn(

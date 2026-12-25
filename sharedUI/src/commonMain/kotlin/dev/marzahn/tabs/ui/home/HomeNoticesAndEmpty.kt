@@ -20,12 +20,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import dev.marzahn.tabs.ui.common.CenteredMessage
+import dev.marzahn.tabs.ui.common.FirstLineIcon
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_all_archived_body
 import dev.marzahn.tabs.ui.resources.home_all_archived_title
@@ -49,20 +51,16 @@ internal fun NoticesColumn(
     modifier = modifier,
     verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.medium),
   ) {
-    notices.inOrder(onTurnOnNotifications, onAllowExactAlarms).forEachIndexed { index, notice ->
-      NoticeCard(
-        icon = notice.icon,
-        text = {
-          NoticeText(
-            title = notice.title,
-            body = notice.body,
-            modifier = if (index == 0) notices.firstItemModifier else Modifier,
-          )
-        },
-        actionLabel = stringResource(notice.actionLabel),
-        colors = notice.colors,
-        onAction = notice.onAction,
-      )
+    notices.inOrder(onTurnOnNotifications, onAllowExactAlarms).forEach { notice ->
+      key(notice.kind) {
+        NoticeCard(
+          icon = notice.kind.icon,
+          text = { NoticeText(notice.kind.title, notice.body, notice.textModifier) },
+          actionLabel = stringResource(notice.kind.actionLabel),
+          colors = noticeColors(notice.kind),
+          onAction = notice.onAction,
+        )
+      }
     }
   }
 }
@@ -113,14 +111,7 @@ private fun NoticeCard(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top,
       ) {
-        Icon(
-          painter = painterResource(icon),
-          contentDescription = null,
-          modifier = Modifier
-            .padding(top = spacing.hairline)
-            .size(sizes.noticeIcon),
-          tint = colors.icon,
-        )
+        FirstLineIcon(icon, sizes.noticeIcon, tint = colors.icon)
         Spacer(modifier = Modifier.width(spacing.medium))
         Box(modifier = Modifier.weight(1f)) { text() }
       }

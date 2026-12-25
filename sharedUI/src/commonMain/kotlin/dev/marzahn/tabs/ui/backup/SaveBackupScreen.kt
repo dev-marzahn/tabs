@@ -21,8 +21,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import dev.marzahn.tabs.ui.addmedication.ConnectedToggleGroup
 import dev.marzahn.tabs.ui.addmedication.FormInfoCard
-import dev.marzahn.tabs.ui.common.FormSaveBar
+import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.FormScrollColumn
+import dev.marzahn.tabs.ui.common.rememberScreenReader
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_choose_place
 import dev.marzahn.tabs.ui.resources.backup_no_password
@@ -85,11 +86,11 @@ internal fun SaveBackupScreen(viewModel: SaveBackupViewModel, modifier: Modifier
     onClose = viewModel::close,
     modifier = modifier,
     bottomBar = {
-      FormSaveBar(
+      BottomActionBar(
         label = stringResource(if (isLocked) Res.string.backup_saving else Res.string.backup_choose_place),
         enabled = !isLocked && !save.isBusy,
         isWorking = isLocked,
-        onSave = actions.onChooseWhereToSave,
+        onPress = actions.onChooseWhereToSave,
       )
     },
   ) { innerPadding ->
@@ -107,7 +108,7 @@ internal fun SaveBackupScreen(viewModel: SaveBackupViewModel, modifier: Modifier
 
 @Composable
 private fun SaveEffect(save: BackupSave.SinceStart, onSucceed: () -> Unit) {
-  val announce = rememberScreenReaderAnnouncer()
+  val screenReader = rememberScreenReader()
   val savingText = stringResource(Res.string.backup_saving)
   SideEffect(save) {
     when (save) {
@@ -115,7 +116,7 @@ private fun SaveEffect(save: BackupSave.SinceStart, onSucceed: () -> Unit) {
       BackupSave.CleaningUpAfterStop,
       is BackupSave.NotSaved,
       -> Unit
-      is BackupSave.InProgress -> announce(savingText)
+      is BackupSave.InProgress -> screenReader.announce(savingText)
       is BackupSave.Saved -> onSucceed()
     }
   }
@@ -149,7 +150,7 @@ private fun SaveBackupFields(form: SaveBackupForm, enabled: Boolean, actions: Sa
 private fun PasswordFields(form: SaveBackupForm, enabled: Boolean, actions: SaveBackupActions) {
   val passwordFocus = remember { FocusRequester() }
   val repeatedPasswordFocus = remember { FocusRequester() }
-  val announce = rememberScreenReaderAnnouncer()
+  val screenReader = rememberScreenReader()
   val passwordError = if (form.isPasswordTooShort) stringResource(Res.string.backup_password_too_short) else null
   val repeatedPasswordError = when (form.repeatedPasswordError) {
     RepeatedPasswordError.Missing -> stringResource(Res.string.backup_repeated_password_missing)
@@ -159,13 +160,13 @@ private fun PasswordFields(form: SaveBackupForm, enabled: Boolean, actions: Save
   SideEffect(form.refusals) {
     if (form.isRefused) {
       (if (form.isPasswordTooShort) passwordFocus else repeatedPasswordFocus).requestFocus()
-      announce(listOfNotNull(passwordError, repeatedPasswordError).joinToString(" "))
+      screenReader.announce(listOfNotNull(passwordError, repeatedPasswordError).joinToString(" "))
     }
   }
 
   Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.extraLarge)) {
     PasswordField(
-      password = form.password,
+      initialPassword = form.password,
       onPasswordChange = actions.onChangePassword,
       labels = PasswordFieldLabels.Password,
       enabled = enabled,
@@ -176,7 +177,7 @@ private fun PasswordFields(form: SaveBackupForm, enabled: Boolean, actions: Save
       modifier = Modifier.focusRequester(passwordFocus),
     )
     PasswordField(
-      password = form.repeatedPassword,
+      initialPassword = form.repeatedPassword,
       onPasswordChange = actions.onChangeRepeatedPassword,
       labels = PasswordFieldLabels.RepeatedPassword,
       enabled = enabled,

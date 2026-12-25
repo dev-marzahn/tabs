@@ -16,6 +16,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dev.marzahn.tabs.logic.database.ScreenWrites
+import dev.marzahn.tabs.ui.lock.BehindAppLock
 import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.navigation.TabsRoute
@@ -58,10 +59,12 @@ private fun ScreensOfOneRestore(restoreId: Int, initialRoute: TabsRoute, modifie
         ),
         entryProvider = koinEntryProvider(),
       )
-      NavDisplay(
-        entries = entries,
-        onBack = navigator::pop,
-      )
+      BehindAppLock(backStack) {
+        NavDisplay(
+          entries = entries,
+          onBack = navigator::pop,
+        )
+      }
     }
   }
 }

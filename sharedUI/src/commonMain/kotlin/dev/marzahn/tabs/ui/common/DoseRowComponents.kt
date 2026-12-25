@@ -1,7 +1,6 @@
 package dev.marzahn.tabs.ui.common
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +46,6 @@ import dev.marzahn.tabs.ui.resources.ic_home_pill_outline
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalDateTime
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 private const val DASH_LENGTH_PX = 8f
@@ -238,29 +236,6 @@ internal fun DoseStatusIcon(state: DoseDisplayState) {
       containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
       contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
       icon = Res.drawable.ic_home_pill_outline,
-    )
-  }
-}
-
-@Composable
-internal fun FilledStatusCircle(
-  containerColor: Color,
-  contentColor: Color,
-  icon: DrawableResource,
-) {
-  val sizes = TabsTheme.sizes
-  Box(
-    modifier = Modifier
-      .size(sizes.statusIcon)
-      .clip(CircleShape)
-      .background(containerColor),
-    contentAlignment = Alignment.Center,
-  ) {
-    Icon(
-      painter = painterResource(icon),
-      contentDescription = null,
-      tint = contentColor,
-      modifier = Modifier.size(sizes.statusGlyph),
     )
   }
 }

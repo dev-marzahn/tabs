@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.logic.lock
 
 import dev.marzahn.tabs.logic.lock.PromptAnswer.BiometricGone
+import dev.marzahn.tabs.logic.lock.PromptAnswer.Cancelled
 import dev.marzahn.tabs.logic.lock.PromptAnswer.Confirmed
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,22 +20,29 @@ class BiometricAppLock(
 ) : AppLock {
   private val state = AppLockState(storage)
   private val means = MutableStateFlow(owner.unlockMeans())
+  private val biometricPossible = MutableStateFlow(owner.isBiometricPossible())
   private val onePromptAtATime = Mutex()
   private var awaySince: TimeMark? = null
+  private var timesLeft = 0
 
   override val isOn = state.isOn
   override val isLocked = state.isLocked
+  override val isAskDue = state.isAskDue
   override val unlockMeans = means.asStateFlow()
+  override val isBiometricPossible = biometricPossible.asStateFlow()
   override val isTurnedOffNoticeDue = state.isTurnedOffNoticeDue
 
-  override suspend fun unlock(title: String): UnlockEnding = onePromptAtATime.withLock {
-    when {
-      !isLocked.value -> Confirmed
-      readMeans() == UnlockMeans.NoScreenLock -> {
-        state.changeEvenIfNotKept(KeptAppLock.TurnedItselfOff)
-        UnlockEnding.LockTurnedItselfOff
+  override suspend fun unlock(title: String): UnlockEnding {
+    state.askStarted()
+    return onePromptAtATime.withLock {
+      when {
+        !isLocked.value -> Confirmed
+        readMeans() == UnlockMeans.NoScreenLock -> {
+          state.changeEvenIfNotKept(KeptAppLock.TurnedItselfOff)
+          UnlockEnding.LockTurnedItselfOff
+        }
+        else -> confirmOwner(title)
       }
-      else -> confirmOwner(title)
     }
   }
 
@@ -42,15 +50,19 @@ class BiometricAppLock(
     when {
       isOn.value -> Confirmed
       readMeans() != UnlockMeans.UsableBiometric -> BiometricGone
-      else -> changeOnceConfirmed(owner.askForBiometric(words), KeptAppLock.On)
+      else -> {
+        val answer = owner.askForBiometric(words)
+        readMeansUnlessSensorStopped()
+        state.changeOnceConfirmed(answer, KeptAppLock.On)
+      }
     }
   }
 
   override suspend fun turnOff(title: String): ChangeEnding = onePromptAtATime.withLock {
     when {
       !isOn.value -> Confirmed
-      readMeans() == UnlockMeans.NoScreenLock -> changeOnceConfirmed(Confirmed, KeptAppLock.Off)
-      else -> changeOnceConfirmed(confirmOwner(title), KeptAppLock.Off)
+      readMeans() == UnlockMeans.NoScreenLock -> state.changeOnceConfirmed(Confirmed, KeptAppLock.Off)
+      else -> state.changeOnceConfirmed(confirmOwnerOrCancelOnceTabsWasLeft(title), KeptAppLock.Off)
     }
   }
 
@@ -60,18 +72,33 @@ class BiometricAppLock(
 
   fun cameOnScreen() {
     readMeans()
-    val timeAway = awaySince?.elapsedNow()
+    val timeAway = awaySince?.elapsedNow() ?: return
     awaySince = null
-    if (timeAway != null && timeAway >= timeAwayBeforeLocking) lock()
+    when {
+      timeAway >= timeAwayBeforeLocking -> state.lock()
+      isLocked.value -> lock()
+    }
   }
 
   fun wentOffScreen() {
+    timesLeft++
     awaySince = timeSource.markNow()
   }
 
-  fun lock() = state.lock()
+  fun lock() {
+    val isAskingToUnlock = isLocked.value && onePromptAtATime.isLocked
+    if (!isAskingToUnlock) state.lock()
+  }
 
-  private fun readMeans(): UnlockMeans = owner.unlockMeans().also { means.value = it }
+  private fun readMeans(): UnlockMeans {
+    biometricPossible.value = owner.isBiometricPossible()
+    return owner.unlockMeans().also { means.value = it }
+  }
+
+  private fun readMeansUnlessSensorStopped() {
+    val hasSensorStopped = owner.unlockMeans() == UnlockMeans.NoUsableBiometric
+    if (!hasSensorStopped) readMeans()
+  }
 
   private suspend fun confirmOwner(title: String): PromptAnswer {
     val answer = owner.askForBiometricOrScreenLock(title)
@@ -82,9 +109,16 @@ class BiometricAppLock(
     return answer
   }
 
-  private suspend fun changeOnceConfirmed(answer: PromptAnswer, lock: KeptAppLock): ChangeEnding = when {
-    answer != Confirmed -> answer
-    state.changeOnceKept(lock) -> Confirmed
-    else -> ChangeEnding.NotKept
+  private suspend fun confirmOwnerOrCancelOnceTabsWasLeft(title: String): PromptAnswer {
+    val timesLeftBefore = timesLeft
+    val answer = confirmOwner(title)
+    val wasTabsLeft = timesLeft > timesLeftBefore || isLocked.value
+    return if (answer != Confirmed && wasTabsLeft) Cancelled else answer
   }
+}
+
+private suspend fun AppLockState.changeOnceConfirmed(answer: PromptAnswer, lock: KeptAppLock): ChangeEnding = when {
+  answer != Confirmed -> answer
+  changeOnceKept(lock) -> Confirmed
+  else -> ChangeEnding.NotKept
 }

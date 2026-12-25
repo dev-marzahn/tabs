@@ -2,10 +2,10 @@ import com.android.build.api.variant.HostTestBuilder
 
 plugins {
   id("conventions.android-app")
+  id("conventions.android-smoke")
   alias(conventions.plugins.kotlin.compose)
   id("tabs.serialization")
   id("tabs.checks")
-  id("tabs.release-apk")
 }
 
 android {
@@ -58,6 +58,7 @@ dependencies {
   implementation(projects.sharedUI)
   implementation(conventions.androidx.activity.compose)
   implementation(libs.androidx.biometric)
+  implementation(libs.androidx.concurrent.futures)
   implementation(conventions.jetbrains.navigation3.ui)
   implementation(conventions.koin.android)
   implementation(conventions.kotlinx.coroutines.core)
@@ -72,6 +73,7 @@ dependencies {
   androidTestImplementation(libs.androidx.test.espresso.core)
   androidTestImplementation(conventions.androidx.test.ext.junit)
   androidTestImplementation(conventions.androidx.test.runner)
+  androidTestImplementation(conventions.androidx.test.uiautomator)
   androidTestImplementation(conventions.compose.components.resources)
   androidTestUtil(libs.androidx.test.orchestrator)
   androidTestUtil(libs.androidx.test.services)
