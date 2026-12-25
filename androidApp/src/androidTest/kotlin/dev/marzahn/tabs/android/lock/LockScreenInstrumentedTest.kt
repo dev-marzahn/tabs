@@ -42,7 +42,6 @@ import dev.marzahn.tabs.ui.resources.lock_title
 import dev.marzahn.tabs.ui.resources.lock_turned_off_ok
 import dev.marzahn.tabs.ui.resources.lock_turned_off_title
 import dev.marzahn.tabs.ui.resources.schedule_time_label
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -194,7 +193,7 @@ class LockScreenInstrumentedTest {
 
   private fun lockByTurningTheScreenOff() {
     runShellCommand("input keyevent KEYCODE_SLEEP")
-    runBlocking { koin.get<AppLock>().isLocked.first { it } }
+    koin.get<AppLock>().awaitLocked()
     runShellCommand("input keyevent KEYCODE_WAKEUP")
     runShellCommand("wm dismiss-keyguard")
     compose.awaitNode(lockTitle)

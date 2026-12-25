@@ -182,9 +182,11 @@ To run more than `affectedCheck` does:
 | `./gradlew lint` | Android Lint. A warning or an error fails the build. |
 | `./gradlew :androidApp:connectedDebugAndroidTest` | The device tests, on a connected device or emulator. |
 
+Run the device tests on an emulator or on a phone with no [screen lock](GLOSSARY.md#locks): some set the PIN 1234 and clear it again, and before each test the runner clears a PIN 1234 that is still set.
+
 If the [copy-paste check](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/quality.md#copy-paste-check), `cpdCheck`, flags Kotlin code in your change, extract the shared code and call it from each site. Don't clear a failure with `./gradlew cpdBaseline`.
 
-To see which heavy and device tests failed or were skipped in a nightly, read its [job summary](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/workflows.md#failed-and-skipped-tests).
+To see which heavy and device tests failed or were skipped in a nightly, read its [job summary](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/workflows.md#failed-and-skipped-tests). A device test still running after 6 minutes fails with `TestTimeLimitException`, and the summary then names it, with the line of the test's class where it was stuck if the stack trace has one.
 
 ### The walk through the shrunk app
 
