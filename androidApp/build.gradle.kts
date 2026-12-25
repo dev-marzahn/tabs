@@ -82,16 +82,3 @@ dependencies {
 detekt {
   baseline = file("detekt-baseline.xml")
 }
-
-val slowestDeviceTests = tasks.register("slowestDeviceTests") {
-  val reports = layout.buildDirectory.dir("outputs/androidTest-results/connected").map { it.asFileTree.matching { include("**/TEST-*.xml") } }
-  doLast {
-    val testCase = Regex("""<testcase name="([^"]+)" classname="([^"]+)" time="([\d.]+)"""")
-    reports.get().flatMap { testCase.findAll(it.readText()) }
-      .sortedByDescending { it.groupValues[3].toDouble() }
-      .take(10)
-      .forEach { println("${it.groupValues[3]} s ${it.groupValues[2]}#${it.groupValues[1]}") }
-  }
-}
-
-tasks.matching { it.name == "connectedDebugAndroidTest" }.configureEach { finalizedBy(slowestDeviceTests) }
