@@ -11,14 +11,12 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.awaitNode
-import dev.marzahn.tabs.android.runShellCommand
 import dev.marzahn.tabs.android.text
+import dev.marzahn.tabs.android.withDeviceSetting
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_action_settings
 import kotlinx.datetime.LocalDateTime
-import org.junit.After
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,28 +29,8 @@ class MainActivityReminderRouteInstrumentedTest {
   @get:Rule
   val compose = createEmptyComposeRule()
 
-  private var previousTimeFormat: String? = null
-
-  @Before
-  fun setUp() {
-    previousTimeFormat = runShellCommand("settings get system time_12_24").trim().takeIf {
-      it == "12" || it == "24"
-    }
-    runShellCommand("settings put system time_12_24 24")
-  }
-
-  @After
-  fun tearDown() {
-    val previous = previousTimeFormat
-    if (previous != null) {
-      runShellCommand("settings put system time_12_24 $previous")
-    } else {
-      runShellCommand("settings delete system time_12_24")
-    }
-  }
-
   @Test
-  fun coldLaunchWithDueAtExtraOpensDoseAnswerScreen() {
+  fun coldLaunchWithDueAtExtraOpensDoseAnswerScreen() = withDeviceSetting("system time_12_24", "24") {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
     val intent = Intent(context, MainActivity::class.java).apply {
@@ -79,7 +57,7 @@ class MainActivityReminderRouteInstrumentedTest {
   }
 
   @Test
-  fun newIntentWhileRunningNavigatesToDoseAnswerScreen() {
+  fun newIntentWhileRunningNavigatesToDoseAnswerScreen() = withDeviceSetting("system time_12_24", "24") {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val dueAt = LocalDateTime(2026, 12, 15, 9, 30)
     val tapIntent = Intent(context, MainActivity::class.java).apply {

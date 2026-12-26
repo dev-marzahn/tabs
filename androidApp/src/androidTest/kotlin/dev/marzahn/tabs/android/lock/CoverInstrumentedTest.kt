@@ -13,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.marzahn.tabs.android.APP_UPDATE_TIMEOUT_MILLIS
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.awaitNode
+import dev.marzahn.tabs.android.awaitWindowFocus
 import dev.marzahn.tabs.android.runShellCommand
 import dev.marzahn.tabs.android.text
 import dev.marzahn.tabs.logic.lock.AppLock
@@ -123,7 +124,7 @@ class CoverInstrumentedTest {
   }
 
   private fun ActivityScenario<MainActivity>.lockAndCancelThePrompt() {
-    awaitWindowFocus(hasFocus = true)
+    compose.awaitWindowFocus(this, hasFocus = true)
     lock.turnOnAs(owner)
     onActivity { koin.get<BiometricAppLock>().lock() }
     awaitAsksToUnlock(1)
@@ -137,15 +138,15 @@ class CoverInstrumentedTest {
   private fun asksToUnlock() = owner.asks.value.count { it == Ask.BiometricOrScreenLock }
 
   private fun ActivityScenario<MainActivity>.keepShadeOverTabsForAMinute(underTheShade: () -> Unit = {}) {
-    awaitWindowFocus(hasFocus = true)
+    compose.awaitWindowFocus(this, hasFocus = true)
     runShellCommand("cmd statusbar expand-notifications")
-    awaitWindowFocus(hasFocus = false)
+    compose.awaitWindowFocus(this, hasFocus = false)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) awaitTabsBehind()
     InstrumentationRegistry.getInstrumentation().waitForIdleSync()
     underTheShade()
     time += 1.minutes
     runShellCommand("cmd statusbar collapse")
-    awaitWindowFocus(hasFocus = true)
+    compose.awaitWindowFocus(this, hasFocus = true)
     InstrumentationRegistry.getInstrumentation().waitForIdleSync()
   }
 
@@ -154,13 +155,6 @@ class CoverInstrumentedTest {
     val isTabsBehind = koin.get<FrontWatch>().isTabsBehind
     compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) { isTabsBehind.value }
   }
-
-  private fun ActivityScenario<MainActivity>.awaitWindowFocus(hasFocus: Boolean) =
-    compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) {
-      var isFocused = !hasFocus
-      onActivity { isFocused = it.hasWindowFocus() }
-      isFocused == hasFocus
-    }
 
   private fun awaitWindowsOfFormAndDialog(covered: Boolean) {
     compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) {

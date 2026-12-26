@@ -32,6 +32,20 @@ internal fun runShellCommand(command: String): String {
   }
 }
 
+internal fun withOnScreenKeyboard(test: () -> Unit) =
+  withDeviceSetting("secure show_ime_with_hard_keyboard", "1", test)
+
+internal fun withDeviceSetting(setting: String, value: String, test: () -> Unit) {
+  val previous = runShellCommand("settings get $setting").trim()
+  runShellCommand("settings put $setting $value")
+  try {
+    test()
+  } finally {
+    val isUnset = previous == "null"
+    runShellCommand(if (isUnset) "settings delete $setting" else "settings put $setting $previous")
+  }
+}
+
 internal fun setTestPin() = runShellCommand("locksettings set-pin $TEST_PIN")
 
 internal fun clearTestPin() = runShellCommand("locksettings clear --old $TEST_PIN")
