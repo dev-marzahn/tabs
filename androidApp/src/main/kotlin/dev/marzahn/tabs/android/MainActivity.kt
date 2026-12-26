@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     dropInsetsLeftOverByTheirAnimations()
+    keepClearedFocusOffTheFieldsInTouchMode()
     hideFromRecentAppsAndScreenshotsWhile(appLock.isOn)
     lifecycle.addObserver(screenWatch)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
