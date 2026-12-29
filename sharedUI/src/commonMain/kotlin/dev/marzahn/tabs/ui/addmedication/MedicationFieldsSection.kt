@@ -22,11 +22,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.ui.common.FormSection
+import dev.marzahn.tabs.ui.common.tabLeavesMultilineField
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_error_form
 import dev.marzahn.tabs.ui.resources.add_medication_error_name
@@ -62,7 +64,7 @@ private val ErrorIconSize = 20.dp
 internal fun MedicationSection(
   state: AddMedicationUiState,
   focusRegistry: AddMedicationFocusRegistry,
-  onEvent: (AddMedicationEvent) -> Unit,
+  onEvent: (MedicationFormEvent) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   FormSection(
@@ -94,7 +96,7 @@ internal fun MedicationSection(
 private fun MedicationNameField(
   state: AddMedicationUiState,
   focusRegistry: AddMedicationFocusRegistry,
-  onEvent: (AddMedicationEvent) -> Unit,
+  onEvent: (MedicationFormEvent) -> Unit,
 ) {
   OutlinedTextField(
     value = state.name,
@@ -112,6 +114,7 @@ private fun MedicationNameField(
     },
     modifier = Modifier
       .fillMaxWidth()
+      .tabLeavesMultilineField(LocalFocusManager.current)
       .bringIntoViewRequester(focusRegistry.bringIntoViewRequesterFor(FormErrorTarget.Name))
       .focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.Name)),
   )
@@ -122,7 +125,7 @@ private fun MedicationNameField(
 private fun MedicationFormField(
   state: AddMedicationUiState,
   focusRegistry: AddMedicationFocusRegistry,
-  onEvent: (AddMedicationEvent) -> Unit,
+  onEvent: (MedicationFormEvent) -> Unit,
 ) {
   var expanded by remember { mutableStateOf(false) }
   ExposedDropdownMenuBox(
@@ -173,7 +176,7 @@ private fun MedicationFormField(
 private fun MedicationUnitField(
   state: AddMedicationUiState,
   focusRegistry: AddMedicationFocusRegistry,
-  onEvent: (AddMedicationEvent) -> Unit,
+  onEvent: (MedicationFormEvent) -> Unit,
 ) {
   if (state.isUnitLocked) {
     LockedFormField(

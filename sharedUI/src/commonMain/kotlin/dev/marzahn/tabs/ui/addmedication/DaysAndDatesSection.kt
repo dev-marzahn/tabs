@@ -83,7 +83,7 @@ private val DayToggleHeight = 44.dp
 internal fun DaysSection(
   state: AddMedicationUiState,
   focusRegistry: AddMedicationFocusRegistry,
-  onEvent: (AddMedicationEvent) -> Unit,
+  onEvent: (MedicationFormEvent) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val unselectedContainer = TabsTheme.colors.toggleContainer
