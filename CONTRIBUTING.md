@@ -83,13 +83,24 @@ When you add something to store:
 
 ## Strings
 
-Put screen text in Compose resources under `sharedUI/src/commonMain/composeResources/values/`, split by screen (for example, `strings_home.xml`). Access it through `dev.marzahn.tabs.ui.resources.Res`. Use format placeholders so translators can change word order. Use `plurals` for counts of whole things, such as medications.
+Put screen text in Compose resources under `sharedUI/src/commonMain/composeResources/values/`, split by screen (for example, `strings_home.xml`). Access it through `dev.marzahn.tabs.ui.resources.Res`. Use format placeholders so translators can change word order. Keep the launcher label and Android Reminder text in `androidApp/src/main/res/values/`.
 
-If the wording depends on an Amount, write two strings instead, like `intake_remove_body_one` and `intake_remove_body_more`. The `_one` string is for an Amount up to 1 and for any Amount in a measure such as ml. The `_more` string is for every other Amount. Choose between them with `isPlural` from `formatAmountParts` in `HomeFormatting.kt`.
+Don't use `plurals`. It picks the text by the phone's language, but the app's text is English only. On a phone set to Japanese, which has no singular form, it would show “1 medications”. It also takes only whole numbers, and an Amount can be a fraction.
 
-`plurals` doesn't work for Amounts, because it takes only whole numbers and an Amount can be a fraction. It also picks the text by the phone's language, but the app's text is English only. On a phone set to Japanese, which has no singular form, it would show “1 tablets”.
+If the wording depends on a count of whole things, such as medications, write two strings: `_one` for exactly 1 and `_more` for any other count.
 
-Keep the launcher label and Android Reminder text in `androidApp/src/main/res/values/`.
+- **On a screen:** Write the count as `%1$d`, as in `dose_answer_remaining_one` and `dose_answer_remaining_more`. Show the text with `countStringResource` from `ui/common/CountFormatting.kt`.
+- **In a Reminder:** Choose the string with `englishTextForCount`, from the same file, as `AndroidReminderStrings` does for `reminder_medications_due_one` and `reminder_medications_due_more`.
+
+Pass every count in a Reminder as text, even if its wording never changes, as in `reminder_more_doses`: write `%1$s` in the string and give `getString` the `count.toString()`. With `%1$d`, Android would write the number in the digits of the phone's language.
+
+`AmountFormatting.kt` in `sharedLogic` writes every quantity with its unit, for the screens and for Reminders. Its `unitWord` is the one rule for a unit's word. It knows the singular and plural of the units in `KNOWN_UNITS_BY_WORD`, and leaves any other unit as the user typed it, such as “2 scoop”. To add a unit with a plural, add it to that list. Don't put a unit's word in a string or add an “s” to it yourself. Call one of these and pass the result to the string's placeholder:
+
+- `formatAmountWithUnit` for an Amount, such as “2½ tablets”.
+- `formatStockQuantity` for a quantity of stock.
+- `formatUnitWithoutNumber` for a unit on its own, such as “tablets”.
+
+If the rest of the wording depends on an Amount, write two strings, like `intake_remove_body_one` and `intake_remove_body_more`. The `_one` string is for an Amount up to 1 and for any Amount in a measure such as ml. The `_more` string is for every other Amount. Use the `_more` string if `takesPluralVerb` in `AmountFormatting.kt` returns true.
 
 ## Reminders and alarms
 

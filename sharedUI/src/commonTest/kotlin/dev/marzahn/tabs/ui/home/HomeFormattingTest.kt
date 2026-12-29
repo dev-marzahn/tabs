@@ -1,6 +1,5 @@
 package dev.marzahn.tabs.ui.home
 
-import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.ui.common.displayLabel
@@ -11,9 +10,6 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class HomeFormattingTest {
 
@@ -32,35 +28,6 @@ class HomeFormattingTest {
     assertEquals("Examplin 10 mg", withStrength.displayLabel())
     assertEquals("Examplin", withoutStrength.displayLabel())
     assertEquals("Examplin", blankStrength.displayLabel())
-  }
-
-  @Test
-  fun formatsAmountPartsWithFractionsKnownUnitsAndNonPluralUnits() {
-    val halfTablet = formatAmountParts(Amount.parse("0.5"), "tablet")
-    assertEquals("½", halfTablet.quantityText)
-    assertEquals(KnownPluralUnit.Tablet, halfTablet.knownUnit)
-    assertFalse(halfTablet.isPlural)
-
-    val oneTablet = formatAmountParts(Amount.parse("1"), "tablet")
-    assertEquals("1", oneTablet.quantityText)
-    assertEquals(KnownPluralUnit.Tablet, oneTablet.knownUnit)
-    assertFalse(oneTablet.isPlural)
-
-    val twoTablets = formatAmountParts(Amount.parse("2"), "tablet")
-    assertEquals("2", twoTablets.quantityText)
-    assertEquals(KnownPluralUnit.Tablet, twoTablets.knownUnit)
-    assertTrue(twoTablets.isPlural)
-
-    val oneAndHalfPatches = formatAmountParts(Amount.parse("1.5"), "patch")
-    assertEquals("1½", oneAndHalfPatches.quantityText)
-    assertEquals(KnownPluralUnit.Patch, oneAndHalfPatches.knownUnit)
-    assertTrue(oneAndHalfPatches.isPlural)
-
-    val liquid = formatAmountParts(Amount.parse("2.5"), "ml")
-    assertEquals("2.5", liquid.quantityText)
-    assertEquals("ml", liquid.unitText)
-    assertNull(liquid.knownUnit)
-    assertFalse(liquid.isPlural)
   }
 
   @Test

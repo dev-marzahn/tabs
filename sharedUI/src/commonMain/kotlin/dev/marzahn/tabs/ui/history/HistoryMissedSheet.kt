@@ -26,6 +26,7 @@ import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import dev.marzahn.tabs.logic.model.formatAmountWithUnit
 import dev.marzahn.tabs.ui.common.FieldSupportingText
 import dev.marzahn.tabs.ui.common.FullHeightBottomSheet
 import dev.marzahn.tabs.ui.common.PickerField
@@ -35,7 +36,6 @@ import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatShortDate
-import dev.marzahn.tabs.ui.home.formatAmountWithUnit
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.history_missed_sheet_clear_answer
 import dev.marzahn.tabs.ui.resources.history_missed_sheet_clear_help

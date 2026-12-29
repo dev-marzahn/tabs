@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import dev.marzahn.tabs.logic.model.formatAmountWithUnit
 import dev.marzahn.tabs.ui.common.DoseDisplayState
 import dev.marzahn.tabs.ui.common.DoseRowCard
 import dev.marzahn.tabs.ui.common.DoseStatusIcon

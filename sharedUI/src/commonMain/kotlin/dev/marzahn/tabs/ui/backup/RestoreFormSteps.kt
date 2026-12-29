@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import dev.marzahn.tabs.ui.addmedication.FormInfoCard
 import dev.marzahn.tabs.ui.addmedication.FormNoteCard
 import dev.marzahn.tabs.ui.common.FormScrollColumn
+import dev.marzahn.tabs.ui.common.countStringResource
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatLongDate
 import dev.marzahn.tabs.ui.common.fullWeekdayRes
@@ -32,13 +33,15 @@ import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_restore_confirm_title
 import dev.marzahn.tabs.ui.resources.backup_restore_holds
-import dev.marzahn.tabs.ui.resources.backup_restore_medications
+import dev.marzahn.tabs.ui.resources.backup_restore_medications_more
+import dev.marzahn.tabs.ui.resources.backup_restore_medications_one
 import dev.marzahn.tabs.ui.resources.backup_restore_password_body
 import dev.marzahn.tabs.ui.resources.backup_restore_password_info
 import dev.marzahn.tabs.ui.resources.backup_restore_password_missing
 import dev.marzahn.tabs.ui.resources.backup_restore_password_title
 import dev.marzahn.tabs.ui.resources.backup_restore_password_wrong
-import dev.marzahn.tabs.ui.resources.backup_restore_replaces_body
+import dev.marzahn.tabs.ui.resources.backup_restore_replaces_body_more
+import dev.marzahn.tabs.ui.resources.backup_restore_replaces_body_one
 import dev.marzahn.tabs.ui.resources.backup_restore_replaces_title
 import dev.marzahn.tabs.ui.resources.backup_restore_saved
 import dev.marzahn.tabs.ui.resources.backup_restore_saved_at
@@ -49,7 +52,6 @@ import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
 import kotlinx.datetime.LocalDateTime
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -129,14 +131,17 @@ internal fun RestorePasswordStep(
 
 @Composable
 internal fun RestoreConfirmationStep(step: RestoreStep.Confirming, innerPadding: PaddingValues) {
-  val medicationsInBackup = step.backup.medicationCount
   FormScrollColumn(innerPadding, sectionSpacing = TabsTheme.spacing.extraLarge) {
     RestoreStepTitle(Res.string.backup_restore_confirm_title)
     Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.hairline)) {
       Fact(Res.string.backup_restore_saved, formatSavedAt(step.savedAt), index = 0)
       Fact(
         label = Res.string.backup_restore_holds,
-        value = pluralStringResource(Res.plurals.backup_restore_medications, medicationsInBackup, medicationsInBackup),
+        value = countStringResource(
+          step.backup.medicationCount,
+          one = Res.string.backup_restore_medications_one,
+          more = Res.string.backup_restore_medications_more,
+        ),
         index = 1,
       )
     }
@@ -145,10 +150,10 @@ internal fun RestoreConfirmationStep(step: RestoreStep.Confirming, innerPadding:
         FormNoteCard(
           leadingIcon = Res.drawable.ic_backup_warning,
           heading = stringResource(Res.string.backup_restore_replaces_title),
-          text = pluralStringResource(
-            Res.plurals.backup_restore_replaces_body,
+          text = countStringResource(
             step.medicationsInTabs,
-            step.medicationsInTabs,
+            one = Res.string.backup_restore_replaces_body_one,
+            more = Res.string.backup_restore_replaces_body_more,
           ),
         )
       }

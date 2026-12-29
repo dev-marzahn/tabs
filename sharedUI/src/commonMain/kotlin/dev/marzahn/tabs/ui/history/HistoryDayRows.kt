@@ -3,13 +3,13 @@ package dev.marzahn.tabs.ui.history
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import dev.marzahn.tabs.logic.model.formatAmountWithUnit
 import dev.marzahn.tabs.ui.common.DoseDisplayState
 import dev.marzahn.tabs.ui.common.DoseRowCard
 import dev.marzahn.tabs.ui.common.DoseStatusIcon
 import dev.marzahn.tabs.ui.common.DoseStatusLabel
 import dev.marzahn.tabs.ui.common.UnscheduledRow
 import dev.marzahn.tabs.ui.common.displayLabel
-import dev.marzahn.tabs.ui.home.formatAmountWithUnit
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.history_amount_archived
 import dev.marzahn.tabs.ui.resources.history_dose_cd_coming

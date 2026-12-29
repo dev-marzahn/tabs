@@ -18,14 +18,11 @@ import androidx.navigation3.runtime.NavKey
 import dev.marzahn.tabs.ui.addmedication.AddMedicationEvent
 import dev.marzahn.tabs.ui.addmedication.EditMedicationContent
 import dev.marzahn.tabs.ui.addmedication.EditMedicationUiState
-import dev.marzahn.tabs.ui.common.ScreenTitleFocus
 import dev.marzahn.tabs.ui.common.ScreenTopBar
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.stock_title
+import dev.marzahn.tabs.ui.test.ProvideScreenTitleFocus
 import dev.marzahn.tabs.ui.theme.TabsTheme
-import org.koin.compose.KoinIsolatedContext
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -83,9 +80,8 @@ class SecondTapTest {
   }
 
   private fun ComposeUiTest.showScreensWithoutAnimations() {
-    val koin = koinApplication { modules(module { single { ScreenTitleFocus() } }) }
     setContent {
-      KoinIsolatedContext(koin) {
+      ProvideScreenTitleFocus {
         TabsTheme {
           Box(Modifier.keepSecondTapFromEditMedication(backStack)) {
             when (backStack.last()) {

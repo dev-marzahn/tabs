@@ -1,9 +1,9 @@
 package dev.marzahn.tabs.android.reminders
 
 import android.content.Context
-import androidx.annotation.PluralsRes
 import dev.marzahn.tabs.android.R
 import dev.marzahn.tabs.logic.model.ReminderGroup
+import dev.marzahn.tabs.ui.common.englishTextForCount
 import dev.marzahn.tabs.ui.common.formatClockTime
 
 interface ReminderStrings {
@@ -22,7 +22,14 @@ interface ReminderStrings {
 class AndroidReminderStrings(
   private val context: Context,
 ) : ReminderStrings {
-  override fun medicationsDue(count: Int): String = counted(R.plurals.reminder_medications_due, count)
+  override fun medicationsDue(count: Int): String = context.getString(
+    englishTextForCount(
+      count,
+      one = R.string.reminder_medications_due_one,
+      more = R.string.reminder_medications_due_more,
+    ),
+    count.toString(),
+  )
 
   override fun dueTime(formattedTime: String): String =
     context.getString(R.string.reminder_due_time, formattedTime)
@@ -33,7 +40,8 @@ class AndroidReminderStrings(
   override fun namedDose(medication: String, amount: String): String =
     context.getString(R.string.reminder_named_dose, medication, amount)
 
-  override fun moreDoses(count: Int): String = counted(R.plurals.reminder_more_doses, count)
+  override fun moreDoses(count: Int): String =
+    context.getString(R.string.reminder_more_doses, count.toString())
 
   override val actionTakeAll: String
     get() = context.getString(R.string.reminder_action_take_all)
@@ -49,9 +57,6 @@ class AndroidReminderStrings(
 
   override val actionSkip: String
     get() = context.getString(R.string.reminder_action_skip)
-
-  private fun counted(@PluralsRes text: Int, count: Int): String =
-    context.resources.getQuantityString(text, count, count)
 }
 
 data class ReminderNotificationContent(

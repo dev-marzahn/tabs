@@ -1,49 +1,61 @@
 package dev.marzahn.tabs.logic.model
 
-private val ONE_AMOUNT: Amount = Amount.parse("1")
+import dev.marzahn.tabs.logic.stock.StockQuantity
 
-private val FORM_BY_UNIT: Map<String, MedicationForm> =
-  MedicationForm.entries
-    .mapNotNull { form -> form.defaultUnit?.let { it.lowercase() to form } }
+private class KnownUnit(val singular: String, val plural: String = "${singular}s")
+
+private val KNOWN_UNITS_BY_WORD: Map<String, KnownUnit> =
+  listOf(
+    KnownUnit("tablet"),
+    KnownUnit("capsule"),
+    KnownUnit("patch", plural = "patches"),
+    KnownUnit("drop"),
+    KnownUnit("puff"),
+    KnownUnit("spray"),
+    KnownUnit("injection"),
+    KnownUnit("sachet"),
+    KnownUnit("application"),
+    KnownUnit("suppository", plural = "suppositories"),
+    KnownUnit("lozenge"),
+    KnownUnit("dose"),
+  )
+    .flatMap { listOf(it.singular to it, it.plural to it) }
     .toMap()
 
-fun formatAmountWithUnit(amount: Amount, unit: String): String {
-  val form = FORM_BY_UNIT[unit.lowercase()]
-  val quantity = formatAmountQuantity(amount, usesVulgarFractions = form?.usesVulgarFractions == true)
-  val formattedUnit = formatUnitForAmount(amount, unit, form)
-  return "$quantity $formattedUnit"
+private const val MICROGRAM_WITH_MICRO_SIGN = "\u00B5g"
+private const val MICROGRAM_WITH_GREEK_MU = "\u03BCg"
+
+private val MEASURES =
+  setOf("ml", "l", "mcg", MICROGRAM_WITH_MICRO_SIGN, MICROGRAM_WITH_GREEK_MU, "mg", "g", "kg", "iu", "%")
+
+private val FRACTION_SYMBOLS_BY_DECIMALS = mapOf("25" to "¼", "5" to "½", "75" to "¾")
+
+fun formatAmountWithUnit(amount: Amount, unit: String): String =
+  formatStockQuantity(StockQuantity.of(amount), unit)
+
+fun formatStockQuantity(quantity: StockQuantity, unit: String): String {
+  val decimal = quantity.toDecimalString()
+  val shownNumber = if (isMeasure(unit)) decimal else decimal.withFractionSymbol()
+  return "$shownNumber ${unitWord(unit, isPlural = quantity.isAboveOne())}"
 }
 
-fun formatAmountQuantity(amount: Amount, usesVulgarFractions: Boolean): String {
-  val trimmed = trimTrailingFractionZeros(amount.toDecimalString())
-  if (!usesVulgarFractions) return trimmed
-  return formatVulgarFraction(trimmed)
+fun formatUnitWithoutNumber(unit: String): String = unitWord(unit, isPlural = true)
+
+fun takesPluralVerb(amount: Amount, unit: String): Boolean =
+  !isMeasure(unit) && StockQuantity.of(amount).isAboveOne()
+
+private fun isMeasure(unit: String): Boolean = unit.trim().lowercase() in MEASURES
+
+private fun unitWord(unit: String, isPlural: Boolean): String {
+  val typed = unit.trim()
+  val known = KNOWN_UNITS_BY_WORD[typed.lowercase()] ?: return typed
+  return if (isPlural) known.plural else known.singular
 }
 
-private fun formatVulgarFraction(trimmed: String): String {
-  val dotIndex = trimmed.indexOf('.')
-  val fractionSymbol = if (dotIndex >= 0) {
-    when (trimmed.substring(dotIndex + 1)) {
-      "25" -> "\u00bc"
-      "5" -> "\u00bd"
-      "75" -> "\u00be"
-      else -> null
-    }
-  } else {
-    null
-  }
-  return if (fractionSymbol == null) {
-    trimmed
-  } else {
-    val whole = trimmed.substring(0, dotIndex)
-    if (whole == "0") fractionSymbol else "$whole$fractionSymbol"
-  }
-}
+private fun StockQuantity.isAboveOne(): Boolean = whole > 1 || (whole == 1L && fraction > 0)
 
-private fun trimTrailingFractionZeros(decimal: String): String =
-  if (decimal.contains('.')) decimal.trimEnd('0').trimEnd('.') else decimal
-
-private fun formatUnitForAmount(amount: Amount, unit: String, form: MedicationForm?): String {
-  if (amount <= ONE_AMOUNT) return unit
-  return form?.pluralUnit ?: unit
+private fun String.withFractionSymbol(): String {
+  val symbol = FRACTION_SYMBOLS_BY_DECIMALS[substringAfter('.', "")] ?: return this
+  val whole = substringBefore('.')
+  return if (whole == "0") symbol else "$whole$symbol"
 }

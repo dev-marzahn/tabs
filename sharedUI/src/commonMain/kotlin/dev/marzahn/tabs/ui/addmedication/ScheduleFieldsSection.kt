@@ -47,6 +47,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.marzahn.tabs.logic.model.formatUnitWithoutNumber
 import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
@@ -100,9 +101,9 @@ internal fun ScheduleSection(
     if (state.isEditMode) {
       val infoText = when {
         !state.unitChangedClearedAmounts -> stringResource(Res.string.edit_medication_schedule_info)
-        state.unit.trim().isNotEmpty() -> stringResource(
+        state.unit.isNotBlank() -> stringResource(
           Res.string.edit_medication_unit_changed_info,
-          state.unit.trim(),
+          formatUnitWithoutNumber(state.unit),
         )
         else -> stringResource(Res.string.edit_medication_unit_changed_info_no_unit)
       }

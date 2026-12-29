@@ -24,6 +24,17 @@ class NamedDosesTest {
   }
 
   @Test
+  fun aTypedUnitReadsAsOnTheScreens() {
+    val doses = listOf("Sprays" to "0.5", "spray" to "2", "Suppository" to "2", "scoop" to "2")
+      .map { (unit, amount) -> dose("A", strength = null, amount, unit) }
+
+    assertEquals(
+      listOf("A, \u00bd spray", "A, 2 sprays", "A, 2 suppositories", "A, 2 scoop"),
+      namesAt(fontScale = 1f, *doses.toTypedArray()),
+    )
+  }
+
+  @Test
   fun aLongNameStrengthAndUnitAreCutAndTheAmountIsNot() {
     val long = dose(
       name = "Longnamed examplin hydrochloride",

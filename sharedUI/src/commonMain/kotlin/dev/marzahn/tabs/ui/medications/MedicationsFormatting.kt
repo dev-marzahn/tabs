@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.Schedule
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
+import dev.marzahn.tabs.ui.common.countStringResource
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatShortDate
@@ -24,7 +25,6 @@ import dev.marzahn.tabs.ui.stock.formatStockLevel
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 internal fun summarizeScheduleTimes(
@@ -87,10 +87,10 @@ internal fun formatScheduleSummary(
 ): String {
   val dayPattern = (item.schedule as? ActiveMedicationSchedule.Scheduled)?.schedule?.dayPattern
   val everyNDaysText = if (dayPattern is DayPattern.EveryNDays) {
-    pluralStringResource(
-      Res.plurals.medications_schedule_every_n_days,
+    countStringResource(
       dayPattern.intervalDays,
-      dayPattern.intervalDays,
+      one = Res.string.medications_schedule_every_day,
+      more = Res.string.medications_schedule_every_n_days,
     )
   } else {
     ""
