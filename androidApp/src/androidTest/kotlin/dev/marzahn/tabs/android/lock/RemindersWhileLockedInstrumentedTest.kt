@@ -26,6 +26,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -108,10 +109,11 @@ class RemindersWhileLockedInstrumentedTest {
 
   @OptIn(ExperimentalCoroutinesApi::class)
   private fun Koin.awaitWorkFromTabsStarting() = runBlocking {
-    get<ApplicationScope>().launch {
+    val everyOtherJobEnding = get<ApplicationScope>().launch {
       val thisJob = coroutineContext.job
       checkNotNull(thisJob.parent).children.filter { it != thisJob }.toList().joinAll()
-    }.join()
+    }
+    withTimeout(TIMEOUT_MILLIS) { everyOtherJobEnding.join() }
   }
 
   private fun withTabsLocked(test: () -> Unit) {

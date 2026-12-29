@@ -1,6 +1,5 @@
 package dev.marzahn.tabs.android.home
 
-import android.os.ParcelFileDescriptor
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -38,6 +37,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.assertStatusDirectlyBelowAmount
 import dev.marzahn.tabs.android.awaitNode
+import dev.marzahn.tabs.android.runShellCommand
 import dev.marzahn.tabs.logic.backup.DeviceRestoreNotice
 import dev.marzahn.tabs.logic.database.RoomTransactionRunner
 import dev.marzahn.tabs.logic.database.TabsDatabase
@@ -210,6 +210,18 @@ class MissedDoseAndIntakeInstrumentedTest {
   }
 
   @Test
+  fun withEveryMedicationArchivedClosingTheOnlyNoticeKeepsFocusOnTheTextBelowIt() {
+    fixture.archiveEveryMedication()
+    val viewModel = fixture.homeViewModel(deviceRestoreNotice = restoredNotice())
+    showToday(FontScale.Default, viewModel) {
+      val close = compose.awaitNode(hasText("Close"))
+      close.performClick()
+      compose.awaitNode(isFocused() and hasText("archived", substring = true))
+      close.assertDoesNotExist()
+    }
+  }
+
+  @Test
   fun closingTheRestoreNoticeAfterScrollingShowsTheNextItemBelowTheExpandedHeader() {
     listOf(FontScale.Default, FontScale.Double).forEach { fontScale ->
       showTodayWithEachItemBelowTheRestoreNotice(fontScale) { nextItem, _ ->
@@ -249,7 +261,7 @@ class MissedDoseAndIntakeInstrumentedTest {
     val today = compose.onNode(hasScrollAction())
     val close = compose.onNodeWithText("Close")
     val distanceToClose = close.fetchSemanticsNode().positionInRoot.y - today.fetchSemanticsNode().positionInRoot.y
-    today.performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, distanceToClose) }
+    today.performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> val _ = scrollBy(0f, distanceToClose) }
   }
 
   private fun showTodayWithEachItemBelowTheRestoreNotice(
@@ -346,12 +358,7 @@ class MissedDoseAndIntakeInstrumentedTest {
 
   private fun saveStill(name: String) {
     val directory = InstrumentationRegistry.getArguments().getString(STILLS_ARGUMENT) ?: return
-    runShell("screencap -p $directory/$name.png")
-  }
-
-  private fun runShell(command: String) {
-    val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-    ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+    runShellCommand("screencap -p $directory/$name.png")
   }
 
   private enum class FontScale(val value: Float, val suffix: String) {

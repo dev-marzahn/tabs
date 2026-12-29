@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -164,11 +165,12 @@ private fun WeekdayToggleRow(
         ToggleButton(
           checked = selected,
           onCheckedChange = { onToggle(day) },
-          shapes = ToggleButtonDefaults.shapes(
+          shapes = ToggleButtonShapes(
             shape = CircleShape,
+            pressedShape = ToggleButtonDefaults.pressedShape,
             checkedShape = DayToggleCheckedShape,
           ),
-          colors = ToggleButtonDefaults.toggleButtonColors(
+          colors = ToggleButtonDefaults.colors(
             containerColor = unselectedContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
             checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,

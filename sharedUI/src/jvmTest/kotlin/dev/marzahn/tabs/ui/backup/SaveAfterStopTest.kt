@@ -89,7 +89,7 @@ class SaveAfterStopTest {
     )
 
     for ((result, endSave) in results) {
-      endSave()
+      val _ = endSave()
 
       val reopened = harness.reopen(file)
       assertEquals<BackupSave>(BackupSave.FromBeforeStop(result), reopened.save.value)

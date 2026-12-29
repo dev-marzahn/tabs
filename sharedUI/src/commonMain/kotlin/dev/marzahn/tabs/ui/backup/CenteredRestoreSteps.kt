@@ -21,7 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import dev.marzahn.tabs.ui.firstrun.HeroBadge
+import dev.marzahn.tabs.ui.common.HeroBadge
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource

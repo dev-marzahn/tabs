@@ -9,9 +9,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import dev.marzahn.tabs.ui.common.FormSaveBar
+import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.FormTopBar
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.resources.Res
@@ -39,7 +40,7 @@ internal fun MedicationFormHost(
 ) {
   val focusRegistry = remember { AddMedicationFocusRegistry() }
   val currentOnEvent by rememberUpdatedState(onEvent)
-  var activePicker by remember { mutableStateOf<ActivePicker?>(null) }
+  var activePicker by retain { mutableStateOf<ActivePicker?>(null) }
 
   LaunchedEffect(form?.focusRequest) {
     val request = form?.focusRequest ?: return@LaunchedEffect
@@ -65,11 +66,11 @@ internal fun MedicationFormHost(
     },
     bottomBar = {
       if (form != null) {
-        FormSaveBar(
+        BottomActionBar(
           label = stringResource(Res.string.add_medication_save),
           enabled = !form.isSaving,
           isWorking = false,
-          onSave = { onEvent(AddMedicationEvent.Save) },
+          onPress = { onEvent(AddMedicationEvent.Save) },
         )
       }
     },

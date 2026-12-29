@@ -2,6 +2,7 @@ package dev.marzahn.tabs.android.devicebackup
 
 import android.content.Context
 import android.content.SharedPreferences
+import dev.marzahn.tabs.android.editAndCommit
 import dev.marzahn.tabs.logic.backup.DeviceRestore
 import dev.marzahn.tabs.logic.backup.DeviceRestoreRecord
 import kotlinx.coroutines.CoroutineDispatcher
@@ -39,7 +40,7 @@ class PreferencesDeviceRestoreRecord(
   }
 
   private suspend fun commit(change: SharedPreferences.Editor.() -> Unit) = withContext(dispatcher) {
-    check(preferences.edit().apply(change).commit()) { "The device restore's record could not be kept" }
+    check(preferences.editAndCommit(change)) { "The device restore's record could not be kept" }
   }
 }
 

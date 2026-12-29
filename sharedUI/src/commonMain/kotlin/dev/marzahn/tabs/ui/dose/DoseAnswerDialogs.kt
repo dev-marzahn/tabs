@@ -15,7 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -38,9 +38,9 @@ internal fun EditAmountDialog(
 ) {
   val supportsFractions = item.form.usesVulgarFractions
   val initialParts = splitAmountForEditor(item.effectiveAmount, supportsFractions)
-  var textValue by remember(item.doseRef, item.effectiveAmount) { mutableStateOf(initialParts.wholeText) }
-  var selectedFraction by remember(item.doseRef, item.effectiveAmount) { mutableStateOf(initialParts.fraction) }
-  var showError by remember(item.doseRef, item.effectiveAmount) { mutableStateOf(false) }
+  var textValue by retain(item.doseRef, item.effectiveAmount) { mutableStateOf(initialParts.wholeText) }
+  var selectedFraction by retain(item.doseRef, item.effectiveAmount) { mutableStateOf(initialParts.fraction) }
+  var showError by retain(item.doseRef, item.effectiveAmount) { mutableStateOf(false) }
 
   AlertDialog(
     onDismissRequest = onDismiss,

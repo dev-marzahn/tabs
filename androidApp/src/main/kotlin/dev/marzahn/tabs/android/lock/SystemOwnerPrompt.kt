@@ -16,6 +16,8 @@ import dev.marzahn.tabs.logic.lock.UnlockMeans
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,21 +30,26 @@ class SystemOwnerPrompt(context: Context) : OwnerPrompt {
   private val screens = LatestStarted(onReplaced = PromptScreen::giveUp)
   private var failedTriesSinceConfirmed = 0
   private var isLockedOutByThisPrompt = false
+  private val open = MutableStateFlow(false)
+  val isOpen = open.asStateFlow()
 
   fun bindTo(activity: ComponentActivity) {
     screens.follow(activity.lifecycle, PromptScreen(activity, onFailedTry = ::countFailedTry))
   }
 
-  override fun unlockMeans(): UnlockMeans = when {
-    !keyguard.isDeviceSecure -> UnlockMeans.NoScreenLock
-    else -> when (biometrics.canAuthenticate(Authenticators.BIOMETRIC_WEAK)) {
+  override fun unlockMeans(): UnlockMeans =
+    if (keyguard.isDeviceSecure) meansBesideScreenLock() else UnlockMeans.NoScreenLock
+
+  override fun isBiometricPossible(): Boolean = meansBesideScreenLock() != UnlockMeans.NoUsableBiometric
+
+  private fun meansBesideScreenLock(): UnlockMeans =
+    when (biometrics.canAuthenticate(Authenticators.BIOMETRIC_WEAK)) {
       BiometricManager.BIOMETRIC_SUCCESS -> UnlockMeans.UsableBiometric
       BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED,
       BiometricManager.BIOMETRIC_STATUS_UNKNOWN,
       -> UnlockMeans.NoBiometricSetUp
       else -> UnlockMeans.NoUsableBiometric
     }
-  }
 
   override suspend fun askForBiometric(words: TurnOnWords): PromptAnswer {
     val request = biometricRequest(words.title, Fallback.CustomOption(words.cancel)) {
@@ -72,12 +79,20 @@ class SystemOwnerPrompt(context: Context) : OwnerPrompt {
 
   private suspend fun answerTo(ask: PromptScreen.() -> Deferred<PromptAnswer>): PromptAnswer =
     withContext(Dispatchers.Main.immediate) {
-      val asked = screens.current.value?.ask() ?: return@withContext PromptAnswer.Cancelled
+      val screen = screens.current.value ?: return@withContext PromptAnswer.Cancelled
+      open.value = true
       try {
-        asked.await().also { if (it == PromptAnswer.Confirmed) failedTriesSinceConfirmed = 0 }
+        answerTo(screen.ask())
       } finally {
-        if (!asked.isCompleted) closePromptOf(asked)
+        open.value = false
       }
+    }
+
+  private suspend fun answerTo(asked: Deferred<PromptAnswer>): PromptAnswer =
+    try {
+      asked.await().also { if (it == PromptAnswer.Confirmed) failedTriesSinceConfirmed = 0 }
+    } finally {
+      if (!asked.isCompleted) closePromptOf(asked)
     }
 
   private suspend fun closePromptOf(asked: Deferred<PromptAnswer>) = withContext(NonCancellable) {

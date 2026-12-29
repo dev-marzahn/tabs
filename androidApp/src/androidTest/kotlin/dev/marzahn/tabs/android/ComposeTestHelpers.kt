@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.test.core.app.ActivityScenario
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -23,7 +24,8 @@ import org.junit.Assert.assertEquals
 
 internal const val APP_UPDATE_TIMEOUT_MILLIS = 15_000L
 
-internal fun text(resource: StringResource): String = runBlocking { getString(resource) }
+internal fun text(resource: StringResource, vararg words: Any): String =
+  runBlocking { getString(resource, *words) }
 
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeTestRule.awaitNode(matcher: SemanticsMatcher): SemanticsNodeInteraction {
@@ -33,6 +35,18 @@ internal fun ComposeTestRule.awaitNode(matcher: SemanticsMatcher): SemanticsNode
 
 internal fun ComposeTestRule.click(matcher: SemanticsMatcher) {
   awaitNode(matcher).performClick()
+}
+
+internal fun ComposeTestRule.awaitWindowFocus(activity: ActivityScenario<MainActivity>, hasFocus: Boolean) =
+  awaitActivity(activity) { it.hasWindowFocus() == hasFocus }
+
+internal fun ComposeTestRule.awaitActivity(
+  activity: ActivityScenario<MainActivity>,
+  isAsExpected: (MainActivity) -> Boolean,
+) = waitUntil(APP_UPDATE_TIMEOUT_MILLIS) {
+  var isReached = false
+  activity.onActivity { isReached = isAsExpected(it) }
+  isReached
 }
 
 @OptIn(ExperimentalTestApi::class)

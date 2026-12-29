@@ -18,9 +18,6 @@ pluginManager.withPlugin("com.android.application") {
   extensions.configure<ApplicationAndroidComponentsExtension> {
     onVariants { variant ->
       registerNoInternetPermissionCheck(variant.name, variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
-      if (variant.androidTest != null) {
-        registerConnectedTestFailureReport(variant.name)
-      }
     }
   }
 }

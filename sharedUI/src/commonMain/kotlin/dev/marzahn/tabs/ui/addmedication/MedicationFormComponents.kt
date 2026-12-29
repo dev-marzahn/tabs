@@ -83,7 +83,7 @@ internal fun <T> ConnectedToggleGroup(
   modifier: Modifier = Modifier,
 ) {
   val spacing = TabsTheme.spacing
-  val colors = ToggleButtonDefaults.toggleButtonColors(
+  val colors = ToggleButtonDefaults.colors(
     containerColor = TabsTheme.colors.toggleContainer,
     contentColor = MaterialTheme.colorScheme.onSurface,
     checkedContainerColor = MaterialTheme.colorScheme.primary,

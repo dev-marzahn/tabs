@@ -12,7 +12,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.marzahn.tabs.ui.common.FormSaveBar
+import dev.marzahn.tabs.ui.common.BottomActionBar
+import dev.marzahn.tabs.ui.common.rememberScreenReader
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_close
 import dev.marzahn.tabs.ui.resources.backup_restore_cancel
@@ -98,9 +99,9 @@ internal fun RestoreBackupScreen(
 
 @Composable
 private fun AnnounceEffect(workingText: StringResource?) {
-  val announce = rememberScreenReaderAnnouncer()
+  val screenReader = rememberScreenReader()
   val text = workingText?.let { stringResource(it) }
-  SideEffect(text) { if (text != null) announce(text) }
+  SideEffect(text) { if (text != null) screenReader.announce(text) }
 }
 
 @Composable
@@ -139,11 +140,11 @@ private fun RestoreStepContent(step: RestoreStep, innerPadding: PaddingValues, a
 @Composable
 private fun RestoreStepBar(step: RestoreStep, actions: RestoreActions) {
   when (step) {
-    is RestoreStep.EnteringPassword -> FormSaveBar(
+    is RestoreStep.EnteringPassword -> BottomActionBar(
       label = stringResource(step.workingText ?: Res.string.backup_restore_open),
       enabled = !step.isChecking,
       isWorking = step.isChecking,
-      onSave = actions.onOpen,
+      onPress = actions.onOpen,
     )
     is RestoreStep.FileRefused -> FileRefusedBar(step.problem, actions)
     is RestoreStep.Confirming -> TwoButtonBar(
@@ -173,11 +174,11 @@ private fun FileRefusedBar(problem: FileProblem, actions: RestoreActions) {
       ChooseAnotherFileBar(actions.onChooseAnother, Res.string.common_retry, actions.onOpenAgain)
     FileProblem.FromNewerTabs ->
       ChooseAnotherFileBar(actions.onChooseAnother, Res.string.backup_close, actions.onClose)
-    FileProblem.Damaged, FileProblem.NotATabsBackup -> FormSaveBar(
+    FileProblem.Damaged, FileProblem.NotATabsBackup -> BottomActionBar(
       label = stringResource(Res.string.backup_restore_choose_another),
       enabled = true,
       isWorking = false,
-      onSave = actions.onChooseAnother,
+      onPress = actions.onChooseAnother,
     )
   }
 }

@@ -2,27 +2,38 @@ package dev.marzahn.tabs.android.lock
 
 import android.content.Intent
 import android.os.Build
+import android.widget.EditText
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import dev.marzahn.tabs.android.MainActivity
+import dev.marzahn.tabs.android.TEST_PIN
+import dev.marzahn.tabs.android.clearTestPin
 import dev.marzahn.tabs.android.runShellCommand
+import dev.marzahn.tabs.android.setTestPin
 import dev.marzahn.tabs.logic.lock.PromptAnswer
 import dev.marzahn.tabs.logic.lock.UnlockMeans
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
@@ -32,10 +43,11 @@ import kotlin.time.Duration.Companion.seconds
 class SystemOwnerPromptInstrumentedTest {
   private val instrumentation = InstrumentationRegistry.getInstrumentation()
   private val prompt = GlobalContext.get().get<SystemOwnerPrompt>()
+  private val asksNoTestWaitsFor = CoroutineScope(Dispatchers.Main)
 
   @After
   fun tearDown() {
-    runShellCommand("locksettings clear --old $PIN")
+    clearTestPin()
   }
 
   @Test
@@ -67,6 +79,7 @@ class SystemOwnerPromptInstrumentedTest {
 
   @Test
   @SdkSuppress(maxSdkVersion = Build.VERSION_CODES.Q)
+  @OptIn(ExperimentalCoroutinesApi::class)
   fun anAskItsCallerGaveUpLastsUntilItsScreenLockPageCloses() = withTabsOpen { tabs ->
     setPin()
     val givenUp = startAsking()
@@ -74,14 +87,14 @@ class SystemOwnerPromptInstrumentedTest {
 
     givenUp.cancel()
     instrumentation.waitForIdleSync()
-    yield()
     assertFalse(givenUp.isCompleted)
 
     enterPin()
     withTimeout(timeout) { givenUp.join() }
+    assertTrue(givenUp.getCompletionExceptionOrNull() is CancellationException)
   }
 
-  private fun withTabsOpen(test: suspend CoroutineScope.(tabs: Lifecycle) -> Unit) {
+  private fun withTabsOpen(test: suspend (tabs: Lifecycle) -> Unit) {
     ActivityScenario.launch(MainActivity::class.java).use { scenario ->
       lateinit var tabs: Lifecycle
       scenario.onActivity { tabs = it.lifecycle }
@@ -90,18 +103,22 @@ class SystemOwnerPromptInstrumentedTest {
   }
 
   private fun setPin() {
-    runShellCommand("locksettings set-pin $PIN")
+    setTestPin()
     assertNotEquals(UnlockMeans.NoScreenLock, prompt.unlockMeans())
     instrumentation.setInTouchMode(true)
   }
 
   private fun enterPin() {
-    runShellCommand("input text $PIN")
+    val focusedField = By.clazz(EditText::class.java).focused(true)
+    val pinField = UiDevice.getInstance(instrumentation)
+      .wait(Until.findObject(focusedField), timeout.inWholeMilliseconds)
+    assertNotNull("The screen lock page never focused its PIN field", pinField)
+    runShellCommand("input text $TEST_PIN")
     runShellCommand("input keyevent KEYCODE_ENTER")
   }
 
-  private fun CoroutineScope.startAsking(): Deferred<PromptAnswer> =
-    async(start = CoroutineStart.UNDISPATCHED) { prompt.askForBiometricOrScreenLock("Title") }
+  private fun startAsking(): Deferred<PromptAnswer> =
+    asksNoTestWaitsFor.async(start = CoroutineStart.UNDISPATCHED) { prompt.askForBiometricOrScreenLock("Title") }
 
   private fun openTabsAgain(): MainActivity {
     val anotherWayIn = Intent("another way in", null, instrumentation.targetContext, MainActivity::class.java)
@@ -114,7 +131,6 @@ class SystemOwnerPromptInstrumentedTest {
   }
 
   private companion object {
-    const val PIN = "1234"
     val timeout = 10.seconds
   }
 }

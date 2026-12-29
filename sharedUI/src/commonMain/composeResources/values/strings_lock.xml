@@ -1,0 +1,16 @@
+<resources>
+    <string name="lock_prompt_title">Unlock Tabs</string>
+    <string name="lock_title">Tabs is locked</string>
+    <string name="lock_still_title">Tabs is still locked</string>
+    <string name="lock_waiting_text">Unlock with your fingerprint or face, or the phone's PIN, pattern or password.</string>
+    <string name="lock_failed_text">That didn't work. Try again, or use the phone's PIN, pattern or password.</string>
+    <string name="lock_locked_out_text">Too many tries. Unlock with the phone's PIN, pattern or password instead.</string>
+    <string name="lock_no_biometric_set_up_text">No fingerprint or face is set up on this phone. Unlock with its PIN, pattern or password.</string>
+    <string name="lock_no_usable_biometric_text">This phone has no fingerprint or face unlock that Tabs can use. Unlock with its PIN, pattern or password.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_try_again">Try again</string>
+    <string name="lock_turned_off_title">The app lock is off</string>
+    <string name="lock_turned_off_reason">This phone has no screen lock any more, so Tabs can't check who opens it. Anyone holding the phone can open Tabs.</string>
+    <string name="lock_turned_off_what_to_do">To lock Tabs again, set up a screen lock and a fingerprint or face in the phone's settings. Then turn on the app lock in Tabs, under Settings.</string>
+    <string name="lock_turned_off_ok">OK</string>
+</resources>

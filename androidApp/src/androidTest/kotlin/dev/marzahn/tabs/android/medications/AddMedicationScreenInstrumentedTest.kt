@@ -1,6 +1,9 @@
 package dev.marzahn.tabs.android.medications
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -32,6 +35,7 @@ import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.koin.core.context.GlobalContext
@@ -44,30 +48,44 @@ class AddMedicationScreenInstrumentedTest {
   )
 
   @Test
-  fun choosingAnotherMedicationLeavesTheSaveErrorBehind() = runEmptyComposeUiTest {
-    val koin = GlobalContext.get()
-    val failingDao = object : MedicationDao by koin.get<MedicationDao>() {
-      override suspend fun insert(entity: MedicationEntity): Long = error("Disk full")
+  fun aSaveThatFailedWhileTheFormWasOutOfSightIsSaidOnceItIsBack() = runEmptyComposeUiTest {
+    val diskIsFull = CompletableDeferred<Unit>()
+    val model = modelThatCannotSave(beforeFailing = diskIsFull::await)
+    var isFormInSight by mutableStateOf(true)
+    ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+      scenario.onActivity { activity ->
+        activity.setContent {
+          if (isFormInSight) TabsTheme { AddMedicationScreen({}, {}, viewModel = model, search = { lunava }) }
+        }
+      }
+      saveLunavaAsNeeded()
+      runOnIdle { isFormInSight = false }
+      waitForIdle()
+      diskIsFull.complete(Unit)
+      waitUntil(timeoutMillis = 5000) {!model.uiState.value.isSaving }
+
+      runOnIdle { isFormInSight = true }
+
+      waitUntilExactlyOneExists(hasText(SAVE_ERROR), 5000)
+      onNodeWithText(SAVE_ERROR).assertIsDisplayed()
     }
-    val repository =
-      MedicationRepository(failingDao, koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get())
-    val model = AddMedicationViewModel(repository, koin.get(), koin.get(), koin.get(), koin.get(), koin.get())
+  }
+
+  @Test
+  fun choosingAnotherMedicationLeavesTheSaveErrorBehind() = runEmptyComposeUiTest {
+    val model = modelThatCannotSave()
     ActivityScenario.launch(MainActivity::class.java).use { scenario ->
       scenario.onActivity { activity ->
         activity.setContent { TabsTheme { AddMedicationScreen({}, {}, viewModel = model, search = { lunava }) } }
       }
-      searchLunava()
-      onNodeWithText("Lunava oral solution").performClick()
-      onNodeWithText("As needed").performScrollTo().performClick()
-      onNodeWithText("Save").performClick()
-      val error = "Couldn't save your medication. Try again."
-      onNodeWithText(error).assertIsDisplayed()
+      saveLunavaAsNeeded()
+      onNodeWithText(SAVE_ERROR).assertIsDisplayed()
       onNodeWithContentDescription("Back").performClick()
       Espresso.closeSoftKeyboard()
       onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Use “Lunava” as typed"))
       onNodeWithText("Use “Lunava” as typed").performClick()
       onNodeWithText("Save").assertIsDisplayed()
-      onNodeWithText(error).assertDoesNotExist()
+      onNodeWithText(SAVE_ERROR).assertDoesNotExist()
     }
   }
 
@@ -149,5 +167,29 @@ class AddMedicationScreenInstrumentedTest {
   private fun ComposeUiTest.searchLunava() {
     onNode(hasSetTextAction()).performTextReplacement("Lunava")
     waitUntilExactlyOneExists(hasText("Lunava oral solution"), 5000)
+  }
+
+  private fun ComposeUiTest.saveLunavaAsNeeded() {
+    searchLunava()
+    onNodeWithText("Lunava oral solution").performClick()
+    onNodeWithText("As needed").performScrollTo().performClick()
+    onNodeWithText("Save").performClick()
+  }
+
+  private fun modelThatCannotSave(beforeFailing: suspend () -> Unit = {}): AddMedicationViewModel {
+    val koin = GlobalContext.get()
+    val failingDao = object : MedicationDao by koin.get<MedicationDao>() {
+      override suspend fun insert(entity: MedicationEntity): Long {
+        beforeFailing()
+        error("Disk full")
+      }
+    }
+    val repository =
+      MedicationRepository(failingDao, koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), koin.get())
+    return AddMedicationViewModel(repository, koin.get(), koin.get(), koin.get(), koin.get(), koin.get())
+  }
+
+  private companion object {
+    const val SAVE_ERROR = "Couldn't save your medication. Try again."
   }
 }

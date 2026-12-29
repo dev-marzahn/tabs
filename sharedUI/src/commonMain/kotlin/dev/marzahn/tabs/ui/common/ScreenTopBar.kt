@@ -15,7 +15,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.style.TextOverflow
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.common_back_content_description
 import dev.marzahn.tabs.ui.resources.ic_dose_back
@@ -34,14 +33,7 @@ internal fun ScreenTopBar(
   actions: @Composable RowScope.() -> Unit = {},
 ) {
   TopAppBar(
-    title = {
-      Text(
-        text = stringResource(title),
-        style = MaterialTheme.typography.titleLarge,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-    },
+    title = { ScreenTitle(stringResource(title), maxLines = 1) },
     navigationIcon = {
       IconButton(onClick = onBack) {
         Icon(

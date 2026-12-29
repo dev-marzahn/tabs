@@ -4,35 +4,53 @@ on:
   push:
     branches: [main]
 
-permissions: {}
-
 concurrency:
   group: canary
-  queue: max
+  cancel-in-progress: false
+
+env:
+  ORG_GRADLE_PROJECT_conventionsChannel: canary
 
 jobs:
   version:
     permissions:
       contents: read
-    uses: dev-marzahn/conventions/.github/workflows/prerelease-version.yml@101.0.1
+    uses: dev-marzahn/conventions/.github/workflows/prerelease-version.yml@108.1.0
 
   apk:
     needs: version
     permissions:
       contents: read
-    uses: ./.github/workflows/package-apk.yml
+    uses: dev-marzahn/conventions/.github/workflows/android-apk.yml@108.1.0
     with:
+      app-name: tabs
       version: ${{ needs.version.outputs.version }}
-      asset-name: tabs-canary.apk
-    secrets: inherit
+      channel: canary
+      build-secret-names: TRUD_API_KEY
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      BUILD_SECRET_1: ${{ secrets.TRUD_API_KEY }}
+
+  smoke:
+    permissions:
+      contents: read
+    uses: dev-marzahn/conventions/.github/workflows/smoke.yml@108.1.0
+    with:
+      channel: canary
+      application-id: dev.marzahn.tabs
+      smoke-task: ':smoke-test:connectedSmokeAndroidTest'
 
   publish:
-    needs: [version, apk]
+    needs: [version, apk, smoke]
     if: needs.apk.outputs.built == 'true'
     permissions:
       contents: write
-    uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@101.0.1
+    uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@108.1.0
     with:
       channel: canary
       built-version: ${{ needs.version.outputs.version }}
-      assets-artifact: apk
+      assets-artifact: android-apk
+      required-assets: tabs-canary.apk

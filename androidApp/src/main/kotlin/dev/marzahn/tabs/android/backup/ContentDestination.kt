@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import androidx.core.net.toUri
 import dev.marzahn.tabs.logic.backup.BackupSink
 import dev.marzahn.tabs.ui.backup.BackupDestination
 import dev.marzahn.tabs.ui.backup.BackupDestinations
@@ -16,7 +17,7 @@ private const val WRITE_AND_TRUNCATE = "wt"
 private const val READ_AND_WRITE = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 
 class ContentDestinations(private val resolver: ContentResolver) : BackupDestinations {
-  override fun at(place: String) = ContentDestination(resolver, Uri.parse(place))
+  override fun at(place: String) = ContentDestination(resolver, place.toUri())
 
   override fun releaseAllAccess() = resolver.persistedUriPermissions.forEach {
     resolver.releasePersistableUriPermission(it.uri, READ_AND_WRITE)

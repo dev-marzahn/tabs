@@ -4,15 +4,21 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -67,6 +73,44 @@ class DoseAnswerRowInstrumentedTest {
     }
   }
 
+  @Test
+  fun anAmountTypedBeforeTabsWasStoppedNeverShowsUpForAnotherDose() {
+    seedThreeDoses()
+    var run by mutableStateOf<RunOfTabs?>(RunOfTabs(doseAnswerViewModel(), savedState = null))
+    ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+      scenario.onActivity { activity ->
+        activity.setContent {
+          run?.let { current ->
+            CompositionLocalProvider(LocalSaveableStateRegistry provides current.saveableState) {
+              TabsTheme {
+                DoseAnswerScreen(dueAt = DUE_AT, onNavigateToToday = {}, viewModel = current.viewModel)
+              }
+            }
+          }
+        }
+      }
+      openAmountDialog("1 capsule")
+      compose.onNode(hasSetTextAction()).performTextReplacement("5")
+
+      val savedState = compose.runOnIdle { checkNotNull(run).saveableState.performSave().also { run = null } }
+      compose.waitForIdle()
+      compose.runOnIdle { run = RunOfTabs(doseAnswerViewModel(), savedState) }
+
+      openAmountDialog("1 tablet")
+      compose.onNode(hasSetTextAction()).assertTextContains("1")
+    }
+  }
+
+  private fun openAmountDialog(amount: String) {
+    compose.waitUntilAtLeastOneExists(button(amount), SCREEN_UPDATE_TIMEOUT_MS)
+    compose.onAllNodes(button(amount)).onFirst().performClick()
+    compose.waitUntilExactlyOneExists(hasSetTextAction(), SCREEN_UPDATE_TIMEOUT_MS)
+  }
+
+  private class RunOfTabs(val viewModel: DoseAnswerViewModel, savedState: Map<String, List<Any?>>?) {
+    val saveableState = SaveableStateRegistry(savedState) { true }
+  }
+
   private fun atEachLargeFontScale(verify: () -> Unit) {
     listOf(1.5f, 2f).forEach { scale ->
       compose.runOnIdle { fontScale = scale }
@@ -77,13 +121,7 @@ class DoseAnswerRowInstrumentedTest {
 
   private fun withATakenAndASkippedDose(verify: () -> Unit) {
     seedThreeDoses()
-    val viewModel = DoseAnswerViewModel(
-      dueAt = DUE_AT,
-      doses = koin.get(),
-      intakeRepository = koin.get(),
-      clock = clockAt(LocalTime(8, 3)),
-      timeZoneProvider = koin.get(),
-    )
+    val viewModel = doseAnswerViewModel()
     ActivityScenario.launch(MainActivity::class.java).use { scenario ->
       scenario.onActivity { activity ->
         activity.setContent {
@@ -97,6 +135,14 @@ class DoseAnswerRowInstrumentedTest {
       verify()
     }
   }
+
+  private fun doseAnswerViewModel() = DoseAnswerViewModel(
+    dueAt = DUE_AT,
+    doses = koin.get(),
+    intakeRepository = koin.get(),
+    clock = clockAt(LocalTime(8, 3)),
+    timeZoneProvider = koin.get(),
+  )
 
   private fun answerFirstUnanswered(label: String, thenLeft: String) {
     compose.waitUntilAtLeastOneExists(button(label), SCREEN_UPDATE_TIMEOUT_MS)

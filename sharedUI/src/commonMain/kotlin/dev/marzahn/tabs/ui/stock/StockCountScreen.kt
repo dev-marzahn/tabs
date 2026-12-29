@@ -33,8 +33,8 @@ import dev.marzahn.tabs.ui.addmedication.AmountInputMode
 import dev.marzahn.tabs.ui.addmedication.DiscardConfirmation
 import dev.marzahn.tabs.ui.addmedication.FormInfoCard
 import dev.marzahn.tabs.ui.addmedication.FractionChips
+import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.CollectEffects
-import dev.marzahn.tabs.ui.common.FormSaveBar
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.FormTopBar
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
@@ -99,7 +99,8 @@ internal fun StockCountScreen(
     },
     bottomBar = {
       form?.let {
-        FormSaveBar(stringResource(Res.string.add_medication_save), !it.isSaving, isWorking = false, viewModel::save)
+        val save = stringResource(Res.string.add_medication_save)
+        BottomActionBar(save, enabled = !it.isSaving, isWorking = false, viewModel::save)
       }
     },
   ) { innerPadding ->

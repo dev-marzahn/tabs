@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.ui.home
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -369,7 +370,7 @@ private fun HomeErrorState(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun HomeLoadedContent(
+internal fun HomeLoadedContent(
   notices: TodayNotices,
   state: HomeUiState.Content,
   listState: LazyListState,
@@ -413,13 +414,14 @@ private fun EmptyLayout(
 ) {
   val spacing = TabsTheme.spacing
   val sizes = TabsTheme.sizes
-  if (notices.shown.anyVisible) {
-    val scrollState = key(notices.isRestoredClosed) { rememberScrollState() }
-    Column(
-      modifier = modifier
-        .verticalScroll(scrollState)
-        .padding(horizontal = spacing.screenMargin),
-    ) {
+  val scrollState = key(notices.isRestoredClosed) { rememberScrollState() }
+  Column(
+    modifier = modifier
+      .verticalScroll(scrollState)
+      .padding(horizontal = spacing.screenMargin),
+    verticalArrangement = if (notices.anyVisible) Arrangement.Top else Arrangement.Center,
+  ) {
+    if (notices.anyVisible) {
       Spacer(modifier = Modifier.height(spacing.large))
       NoticesColumn(
         notices = notices,
@@ -427,17 +429,8 @@ private fun EmptyLayout(
         onAllowExactAlarms = onAllowExactAlarms,
       )
       Spacer(modifier = Modifier.height(sizes.emptyNoticesGap))
-      EmptyTodayContent(allArchived = allArchived)
-      Spacer(modifier = Modifier.height(sizes.fabBottomClearance))
     }
-  } else {
-    Box(
-      modifier = modifier
-        .padding(horizontal = spacing.screenMargin)
-        .padding(bottom = sizes.fabBottomClearance),
-      contentAlignment = Alignment.Center,
-    ) {
-      EmptyTodayContent(allArchived = allArchived, modifier = notices.firstItemBelowModifier)
-    }
+    EmptyTodayContent(allArchived = allArchived, modifier = notices.firstItemBelowModifier)
+    Spacer(modifier = Modifier.height(sizes.fabBottomClearance))
   }
 }

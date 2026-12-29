@@ -22,7 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -71,8 +71,8 @@ internal fun HistoryMissedSheet(
   actions: MissedSheetActions,
   modifier: Modifier = Modifier,
 ) {
-  var showDatePicker by remember { mutableStateOf(false) }
-  var showTimePicker by remember { mutableStateOf(false) }
+  var showDatePicker by retain { mutableStateOf(false) }
+  var showTimePicker by retain { mutableStateOf(false) }
 
   FullHeightBottomSheet(onDismiss = actions.onDismiss, modifier = modifier.statusBarsPadding()) {
     MissedSheetContent(sheet = sheet, is24Hour = is24Hour) {

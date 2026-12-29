@@ -33,6 +33,7 @@ import dev.marzahn.tabs.ui.home.RestoredRemindersSnackbarEffect
 import dev.marzahn.tabs.ui.medications.ActiveMedicationItem
 import dev.marzahn.tabs.ui.medications.ActiveMedicationSchedule
 import dev.marzahn.tabs.ui.medications.formatScheduleSummary
+import dev.marzahn.tabs.ui.test.ProvideScreenTitleFocus
 import dev.marzahn.tabs.ui.test.runComposeUiTestOnAPhoneSetTo
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.coroutines.Dispatchers
@@ -67,7 +68,9 @@ class CountsInEveryPhoneLanguageTest {
   private fun assertCountsReadRightOnAPhoneSetTo(language: Locale) = runComposeUiTestOnAPhoneSetTo(language) {
     var count by mutableIntStateOf(1)
     setContent {
-      TabsTheme { EveryCount(count) }
+      ProvideScreenTitleFocus {
+        TabsTheme { EveryCount(count) }
+      }
     }
 
     listOf(

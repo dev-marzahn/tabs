@@ -11,7 +11,6 @@ import dev.marzahn.tabs.logic.lock.KeptAppLock
 import dev.marzahn.tabs.logic.lock.PromptAnswer
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -59,7 +58,7 @@ class AppLockInstrumentedTest {
       assertFalse(lock.isLocked.value)
 
       runShellCommand("input keyevent KEYCODE_SLEEP")
-      runBlocking { withTimeout(TIMEOUT_MILLIS) { lock.isLocked.first { it } } }
+      lock.awaitLocked()
     }
   }
 
