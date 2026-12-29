@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.ui.common.HandlesStayUntilCovered
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.dose_answer_amount_dialog_title
 import dev.marzahn.tabs.ui.resources.dose_answer_amount_error
@@ -52,16 +53,18 @@ internal fun EditAmountDialog(
     },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.medium)) {
-        AmountEditorField(
-          value = textValue,
-          unit = item.unit,
-          isDecimal = item.form == MedicationForm.Liquid,
-          showError = showError,
-          onValueChange = {
-            textValue = it
-            showError = false
-          },
-        )
+        HandlesStayUntilCovered {
+          AmountEditorField(
+            value = textValue,
+            unit = item.unit,
+            isDecimal = item.form == MedicationForm.Liquid,
+            showError = showError,
+            onValueChange = {
+              textValue = it
+              showError = false
+            },
+          )
+        }
         if (supportsFractions) {
           AmountFractionChips(
             selectedFraction = selectedFraction,

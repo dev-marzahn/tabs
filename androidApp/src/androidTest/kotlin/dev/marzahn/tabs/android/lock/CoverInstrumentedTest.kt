@@ -4,9 +4,11 @@ import android.os.Build
 import android.view.View
 import android.view.inspector.WindowInspector
 import androidx.annotation.RequiresApi
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
@@ -14,6 +16,7 @@ import dev.marzahn.tabs.android.APP_UPDATE_TIMEOUT_MILLIS
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.awaitNode
 import dev.marzahn.tabs.android.awaitWindowFocus
+import dev.marzahn.tabs.android.click
 import dev.marzahn.tabs.android.runShellCommand
 import dev.marzahn.tabs.android.text
 import dev.marzahn.tabs.logic.lock.AppLock
@@ -23,9 +26,13 @@ import dev.marzahn.tabs.logic.lock.PromptAnswer
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.lock_title
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -77,6 +84,30 @@ class CoverInstrumentedTest {
       runShellCommand("cmd statusbar collapse")
       awaitWindowsOfFormAndDialog(covered = false)
       assertFalse(lock.isLocked.value)
+    }
+  }
+
+  @Test
+  @SdkSuppress(minSdkVersion = Build.VERSION_CODES.S)
+  fun theCursorsHandleIsCoveredWithItsScreenBeforeItsWindowCloses() {
+    ActivityScenario.launch(MainActivity::class.java).use { activity ->
+      compose.openFormForExamplin(activity)
+      compose.click(hasSetTextAction() and hasText("Examplin"))
+      Espresso.closeSoftKeyboard()
+      val handle = awaitWindowOverTheForm()
+      var isDrawnCovered = false
+      activity.onActivity {
+        handle.viewTreeObserver.addOnDrawListener { isDrawnCovered = handle.isCovered() }
+      }
+      lock.turnOnAs(owner)
+
+      compose.mainClock.autoAdvance = false
+      runShellCommand("cmd statusbar expand-notifications")
+      compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) {
+        passOneFrame()
+        !handle.isAttachedToWindow
+      }
+      assertTrue(isDrawnCovered)
     }
   }
 
@@ -161,6 +192,16 @@ class CoverInstrumentedTest {
       WindowInspector.getGlobalWindowViews().all { it.findViewById<View>(android.R.id.content).isCovered() == covered }
     }
     assertEquals(2, WindowInspector.getGlobalWindowViews().size)
+  }
+
+  private fun awaitWindowOverTheForm(): View {
+    compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) { WindowInspector.getGlobalWindowViews().size == 2 }
+    return WindowInspector.getGlobalWindowViews().last()
+  }
+
+  private fun passOneFrame() {
+    compose.mainClock.advanceTimeByFrame()
+    runBlocking(Dispatchers.Main) { awaitFrame() }
   }
 
   private fun View.isCovered() = layerType == View.LAYER_TYPE_HARDWARE
