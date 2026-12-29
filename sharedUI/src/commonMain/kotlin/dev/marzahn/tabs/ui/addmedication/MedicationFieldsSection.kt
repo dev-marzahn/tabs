@@ -22,11 +22,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.ui.common.FormSection
+import dev.marzahn.tabs.ui.common.tabLeavesMultilineField
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_error_form
 import dev.marzahn.tabs.ui.resources.add_medication_error_name
@@ -113,7 +115,8 @@ private fun MedicationNameField(
     modifier = Modifier
       .fillMaxWidth()
       .bringIntoViewRequester(focusRegistry.bringIntoViewRequesterFor(FormErrorTarget.Name))
-      .focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.Name)),
+      .focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.Name))
+      .tabLeavesMultilineField(LocalFocusManager.current),
   )
 }
 
