@@ -81,7 +81,7 @@ class MedicationFormControlsTest {
     monday.assert(hasStateDescription("not selected"))
   }
 
-  private fun reduce(event: MedicationFormEvent) {
-    form = reduceMedicationFormEvent(form, event)
+  private fun reduce(event: AddMedicationEvent) {
+    form = reduceMedicationFormEvent(form, event as MedicationFormEvent)
   }
 }

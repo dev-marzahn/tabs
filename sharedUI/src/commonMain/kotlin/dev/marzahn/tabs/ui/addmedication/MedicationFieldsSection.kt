@@ -64,7 +64,7 @@ private val ErrorIconSize = 20.dp
 internal fun MedicationSection(
   state: AddMedicationUiState,
   focusRegistry: AddMedicationFocusRegistry,
-  onEvent: (MedicationFormEvent) -> Unit,
+  onEvent: (AddMedicationEvent) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   FormSection(
@@ -96,7 +96,7 @@ internal fun MedicationSection(
 private fun MedicationNameField(
   state: AddMedicationUiState,
   focusRegistry: AddMedicationFocusRegistry,
-  onEvent: (MedicationFormEvent) -> Unit,
+  onEvent: (AddMedicationEvent) -> Unit,
 ) {
   OutlinedTextField(
     value = state.name,
@@ -114,9 +114,9 @@ private fun MedicationNameField(
     },
     modifier = Modifier
       .fillMaxWidth()
-      .tabLeavesMultilineField(LocalFocusManager.current)
       .bringIntoViewRequester(focusRegistry.bringIntoViewRequesterFor(FormErrorTarget.Name))
-      .focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.Name)),
+      .focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.Name))
+      .tabLeavesMultilineField(LocalFocusManager.current),
   )
 }
 
@@ -125,7 +125,7 @@ private fun MedicationNameField(
 private fun MedicationFormField(
   state: AddMedicationUiState,
   focusRegistry: AddMedicationFocusRegistry,
-  onEvent: (MedicationFormEvent) -> Unit,
+  onEvent: (AddMedicationEvent) -> Unit,
 ) {
   var expanded by remember { mutableStateOf(false) }
   ExposedDropdownMenuBox(
@@ -176,7 +176,7 @@ private fun MedicationFormField(
 private fun MedicationUnitField(
   state: AddMedicationUiState,
   focusRegistry: AddMedicationFocusRegistry,
-  onEvent: (MedicationFormEvent) -> Unit,
+  onEvent: (AddMedicationEvent) -> Unit,
 ) {
   if (state.isUnitLocked) {
     LockedFormField(
