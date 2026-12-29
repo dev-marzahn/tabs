@@ -33,6 +33,8 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.logic.model.Medication
+import dev.marzahn.tabs.logic.model.formatAmountWithUnit
+import dev.marzahn.tabs.logic.model.takesPluralVerb
 import dev.marzahn.tabs.ui.addmedication.AmountFraction
 import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.FormScrollColumn
@@ -40,8 +42,6 @@ import dev.marzahn.tabs.ui.common.FormTopBar
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.common.formatClockTime
-import dev.marzahn.tabs.ui.home.formatAmountParts
-import dev.marzahn.tabs.ui.home.formatAmountWithUnit
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.ic_addmed_delete
 import dev.marzahn.tabs.ui.resources.intake_close
@@ -289,10 +289,11 @@ private fun IntakeDialogs(
 
 @Composable
 internal fun removeIntakeQuestion(saved: SavedIntakeSummary, is24Hour: Boolean): String {
-  val amount = formatAmountParts(saved.amount, saved.medication.unit)
+  val unit = saved.medication.unit
+  val isPlural = takesPluralVerb(saved.amount, unit)
   return stringResource(
-    if (amount.isPlural) Res.string.intake_remove_body_more else Res.string.intake_remove_body_one,
-    formatAmountWithUnit(amount),
+    if (isPlural) Res.string.intake_remove_body_more else Res.string.intake_remove_body_one,
+    formatAmountWithUnit(saved.amount, unit),
     saved.medication.name,
     formatClockTime(saved.takenAt, is24Hour),
   )

@@ -17,10 +17,8 @@
     <string name="dose_answer_amount_dialog_title">Amount</string>
     <string name="dose_answer_amount_label">Amount</string>
     <string name="dose_answer_amount_error">Enter an amount more than 0.</string>
-    <plurals name="dose_answer_remaining">
-        <item quantity="one">%1$d dose left to answer</item>
-        <item quantity="other">%1$d doses left to answer</item>
-    </plurals>
+    <string name="dose_answer_remaining_one">%1$d dose left to answer</string>
+    <string name="dose_answer_remaining_more">%1$d doses left to answer</string>
     <string name="dose_answer_all_done_title">All answered</string>
     <string name="dose_answer_all_done_body">Every dose due at %1$s has an answer. You can change one from Today.</string>
     <string name="dose_answer_go_to_today">Go to Today</string>

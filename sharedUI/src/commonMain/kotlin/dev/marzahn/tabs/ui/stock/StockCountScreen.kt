@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.marzahn.tabs.logic.model.formatUnitWithoutNumber
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.addmedication.AmountField
 import dev.marzahn.tabs.ui.addmedication.AmountFraction
@@ -171,7 +172,7 @@ private fun CountField(
   onTextChange: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val unit = pluralUnit(form.medication.unit)
+  val unit = formatUnitWithoutNumber(form.medication.unit)
   val errorText = stringResource(Res.string.stock_count_error)
   AmountField(
     text = form.entry.text,

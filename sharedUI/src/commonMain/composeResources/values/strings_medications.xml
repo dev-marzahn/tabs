@@ -13,10 +13,7 @@
     <string name="medications_schedule_pair">%1$s and %2$s</string>
     <string name="medications_schedule_list_separator">, </string>
     <string name="medications_schedule_every_day">every day</string>
-    <plurals name="medications_schedule_every_n_days">
-        <item quantity="one">every day</item>
-        <item quantity="other">every %1$d days</item>
-    </plurals>
+    <string name="medications_schedule_every_n_days">every %1$d days</string>
     <string name="medications_restored_today">%1$s restored. Its next dose is today at %2$s.</string>
     <string name="medications_restored_tomorrow">%1$s restored. Its next dose is tomorrow at %2$s.</string>
     <string name="medications_restored_weekday">%1$s restored. Its next dose is on %2$s at %3$s.</string>

@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.marzahn.tabs.logic.model.formatStockQuantity
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.addmedication.MedicationConfirmation
 import dev.marzahn.tabs.ui.common.CollectEffects

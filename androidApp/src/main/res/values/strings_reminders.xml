@@ -2,17 +2,12 @@
 <resources>
     <string name="reminder_channel_name">Reminders</string>
     <string name="reminder_channel_description">A reminder when a dose is due</string>
-    <plurals name="reminder_medications_due">
-        <item quantity="one">%d medication due</item>
-        <item quantity="other">%d medications due</item>
-    </plurals>
+    <string name="reminder_medications_due_one">%1$s medication due</string>
+    <string name="reminder_medications_due_more">%1$s medications due</string>
     <string name="reminder_due_time">Due %1$s</string>
     <string name="reminder_due_time_snoozed">Due %1$s \u00b7 snoozed</string>
     <string name="reminder_named_dose">%1$s, %2$s</string>
-    <plurals name="reminder_more_doses">
-        <item quantity="one">and %d more</item>
-        <item quantity="other">and %d more</item>
-    </plurals>
+    <string name="reminder_more_doses">and %1$s more</string>
     <string name="reminder_action_take_all">Take all</string>
     <string name="reminder_action_take">Take</string>
     <string name="reminder_action_snooze">Snooze</string>

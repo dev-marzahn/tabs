@@ -19,12 +19,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
 import dev.marzahn.tabs.logic.model.MedicationForm
-import dev.marzahn.tabs.ui.common.ScreenTitleFocus
+import dev.marzahn.tabs.ui.test.ProvideScreenTitleFocus
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.datetime.LocalDate
-import org.koin.compose.KoinIsolatedContext
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -37,9 +34,8 @@ class MedicationFormControlsTest {
   fun typingInTheSearchFindsAMedicationAndClearingItKeepsTheFocus() = runComposeUiTest {
     val samplex = CatalogueEntry("Samplex", strength = "10 mg", MedicationForm.Tablet, packSizes = emptyList())
     val query = TextFieldState()
-    val koin = koinApplication { modules(module { single { ScreenTitleFocus() } }) }
     setContent {
-      KoinIsolatedContext(koin) {
+      ProvideScreenTitleFocus {
         TabsTheme { FindMedication(query, search = { listOf(samplex) }, onClose = {}, onChoose = {}) }
       }
     }
