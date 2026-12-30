@@ -118,7 +118,7 @@ class ReminderNamesTest {
 
     harness.notifier.clearShade()
     names = FileReminderNames(directory, shownReminders)
-    harness.coordinator.onBootCompleted()
+    harness.coordinator.catchUpAfterGap()
 
     assertEquals(listOf<String?>(examplinAtEight), harness.notifier.namesShowing())
   }

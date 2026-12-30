@@ -56,25 +56,41 @@ class ReminderRestoreTest {
     alarmGateway.isRefusing = false
 
     coordinator.reschedule()
-    coordinator.onBootCompleted()
+    coordinator.catchUpAfterGap()
 
     assertEquals(emptySet(), notifier.showing())
     assertEquals(Instant.parse("2026-12-15T09:00:00Z"), nextAlarm())
 
     clock.current = Instant.parse("2026-12-15T09:10:00Z")
-    coordinator.onBootCompleted()
+    coordinator.catchUpAfterGap()
     assertEquals(setOf(nineAm), notifier.showing())
   }
 
   @Test
-  fun aRestartAfterABackupFilesRestoreStillRemindsOnceOfADoseDueToday() = withDoseAtEight {
-    clock.current = Instant.parse("2026-12-15T08:05:00Z")
-    coordinator.resetAfter {}
-    coordinator.onAction(shownNow(eightAm), ReminderAction.Dismiss)
+  fun aBackupFilesRestoreRemindsOnceMoreOfADoseSwipedAwayBeforeItButNotOfOneSwipedAwaySince() = withDoseAtEight {
+    fireAlarmAt("2026-12-15T08:00:00Z")
+    coordinator.onDismissed(eightAm)
     notifier.shown.clear()
 
-    coordinator.onBootCompleted()
+    clock.current = Instant.parse("2026-12-15T08:05:00Z")
+    coordinator.resetAfter {}
+    assertEquals(eightAm, notifier.shown.single().group.dueAt)
 
+    coordinator.onAction(shownNow(eightAm), ReminderAction.Dismiss)
+    coordinator.catchUpAfterGap()
+    assertEquals(emptySet(), notifier.showing())
+  }
+
+  @Test
+  fun aStartAfterARestoreCutOffEndsItsResetAlsoWhenAnAlarmPassedMeanwhile() = withDoseAtEight {
+    stopDuringARestore()
+    clock.current = Instant.parse("2026-12-15T09:00:00Z")
+
+    coordinator.rescheduleUnlessAlarmPassed()
+
+    assertNull(stateStore.readMark().resetStep)
+    assertEquals(Instant.parse("2026-12-16T00:00:00Z"), nextAlarm())
+    coordinator.catchUpAfterGap()
     assertEquals(eightAm, notifier.shown.single().group.dueAt)
   }
 

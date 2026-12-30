@@ -45,7 +45,7 @@ class ReminderCoordinator(
   val shownReminders = ShownReminders {
     handle { now, zone ->
       val hasUnfinishedReset = stateStore.readMark().resetStep != null
-      if (hasUnfinishedReset) rescheduleLocked(now, zone) else reconciler.refreshShown(stateStore.readAll(), now, zone)
+      if (hasUnfinishedReset) alarms.reschedule(now, zone) else reconciler.refreshShown(stateStore.readAll(), now, zone)
     }
   }
 
@@ -66,13 +66,13 @@ class ReminderCoordinator(
       tryReschedule()
     }
 
-  override suspend fun reschedule() = handle(::rescheduleLocked)
+  override suspend fun reschedule() = handle(alarms::reschedule)
 
   suspend fun onAlarmFired(scheduledFireAt: Instant?) =
     handle { now, zone -> alarms.showDueSince(scheduledFireAt, now, zone) }
 
   suspend fun onAlarmsHeldBack() = handle { now, zone ->
-    alarms.showHeldBack(now, zone)
+    alarms.reschedule(now, zone)
     stateStore.flush()
   }
 
@@ -83,14 +83,9 @@ class ReminderCoordinator(
     ReminderAction.Dismiss -> putAway(reminder) { _, _ -> null }
   }
 
-  suspend fun onBootCompleted() {
-    handle { now, zone ->
-      val restored = reconciler.restore(stateStore.readAll(), now, zone)
-      val overdue = reconciler.overdueToday(restored, since = stateStore.readMark().remindersFrom, now, zone)
-      val caughtUp = reconciler.processDue(overdue, now, zone, nextRepeatAt = now)
-      alarms.saveAndSchedule(restored + caughtUp, now, zone, nextScheduledFrom = now)
-    }
-  }
+  suspend fun rescheduleUnlessAlarmPassed() = handle(alarms::rescheduleUnlessAlarmPassed)
+
+  suspend fun catchUpAfterGap() = handle(alarms::catchUp)
 
   private suspend fun handle(work: suspend (now: Instant, zone: TimeZone) -> Unit) {
     mutex.withLock {
@@ -107,12 +102,7 @@ class ReminderCoordinator(
     reminder: ShownReminder,
     work: suspend (now: Instant, zone: TimeZone) -> Unit,
   ) = handle { now, zone ->
-    if (reminder.restoreId == stateStore.readMark().restoreId) work(now, zone) else rescheduleLocked(now, zone)
-  }
-
-  private suspend fun rescheduleLocked(now: Instant, zone: TimeZone) {
-    val activeReminders = reconciler.restore(stateStore.readAll(), now, zone)
-    alarms.saveAndSchedule(activeReminders, now, zone, nextScheduledFrom = now)
+    if (reminder.restoreId == stateStore.readMark().restoreId) work(now, zone) else alarms.reschedule(now, zone)
   }
 
   private suspend fun answerAll(
@@ -123,7 +113,7 @@ class ReminderCoordinator(
       var intakes = emptyList<Intake>()
       handleTapOn(reminder) { now, zone ->
         intakes = doses.value.reminderDosesDue(reminder.dueAt, now, zone).map { dose -> toIntake(dose, now) }
-        if (intakes.isEmpty()) rescheduleLocked(now, zone)
+        if (intakes.isEmpty()) alarms.reschedule(now, zone)
       }
       intakeRepository.value.recordAll(intakes)
     }
@@ -134,8 +124,7 @@ class ReminderCoordinator(
     comingBackAs: suspend (now: Instant, zone: TimeZone) -> ActiveReminder?,
   ) = handleTapOn(reminder) { now, zone ->
     notifier.cancel(reminder.dueAt)
-    val others = stateStore.readAll().filterNot { it.dueAt == reminder.dueAt }
-    alarms.saveAndSchedule(others + listOfNotNull(comingBackAs(now, zone)), now, zone)
+    alarms.putAway(reminder.dueAt, comingBackAs(now, zone), now, zone)
   }
 
   companion object {

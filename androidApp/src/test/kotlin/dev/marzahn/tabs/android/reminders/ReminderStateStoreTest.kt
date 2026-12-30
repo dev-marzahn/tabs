@@ -3,6 +3,7 @@ package dev.marzahn.tabs.android.reminders
 import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -166,13 +167,25 @@ class ReminderStateStoreTest {
   fun theNextAlarmIsKnownAtTheNextStartUntilNoneIsSet() {
     val storage = InMemoryReminderStateStorage()
     fun storeAtAStart() = SharedPreferencesReminderStateStore(storage = storage, onCorruptState = {})
-    val nextAlarm = Instant.parse("2026-12-15T08:00:00Z")
+    val nextAlarm = ZonedInstant(Instant.parse("2026-12-15T08:00:00Z"), TimeZone.of("Asia/Kathmandu"))
 
     storeAtAStart().writeNextAlarm(nextAlarm)
     assertEquals(nextAlarm, storeAtAStart().readNextAlarm())
 
     storeAtAStart().writeNextAlarm(null)
     assertNull(storeAtAStart().readNextAlarm())
+  }
+
+  @Test
+  fun aNextAlarmWithoutAKnownTimeZoneIsReadInThePhonesOwn() {
+    val at = Instant.parse("2026-12-15T08:00:00Z")
+    for (zoneId in listOf(null, "Nowhere/Unknown")) {
+      val storage = InMemoryReminderStateStorage()
+      storage.writeRawNextAlarm(RawNextAlarm(at.toEpochMilliseconds(), zoneId))
+      val store = SharedPreferencesReminderStateStore(storage = storage, onCorruptState = {})
+
+      assertEquals(ZonedInstant(at, TimeZone.currentSystemDefault()), store.readNextAlarm())
+    }
   }
 
   @Test

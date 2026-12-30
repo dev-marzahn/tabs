@@ -64,7 +64,7 @@ internal class InMemoryReminderStateStorage(
   private var rawMark: String? = null,
 ) : ReminderStateStorage {
   var isFull = false
-  private var nextAlarmMillis: Long? = null
+  private var rawNextAlarm: RawNextAlarm? = null
 
   override fun readRaw(): String? = raw
 
@@ -82,10 +82,10 @@ internal class InMemoryReminderStateStorage(
     rawMark = value
   }
 
-  override fun readNextAlarmMillis(): Long? = nextAlarmMillis
+  override fun readRawNextAlarm(): RawNextAlarm? = rawNextAlarm
 
-  override fun writeNextAlarmMillis(value: Long?) {
-    nextAlarmMillis = value
+  override fun writeRawNextAlarm(value: RawNextAlarm?) {
+    rawNextAlarm = value
   }
 
   override fun commit(rawMark: String, rawReminders: String): Boolean {

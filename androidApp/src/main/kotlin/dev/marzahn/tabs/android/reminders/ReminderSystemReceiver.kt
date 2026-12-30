@@ -7,21 +7,23 @@ import android.content.Intent
 import android.os.Build
 
 internal enum class SystemReminderEvent {
-  BootCompleted,
-  Reschedule,
+  GapEnded,
+  ClockChanged,
+  ExactAlarmsAllowed,
 }
 
 internal fun resolveSystemReminderEvent(
   action: String?,
   sdkInt: Int = Build.VERSION.SDK_INT,
 ): SystemReminderEvent? = when (action) {
-  Intent.ACTION_BOOT_COMPLETED -> SystemReminderEvent.BootCompleted
+  Intent.ACTION_BOOT_COMPLETED,
   Intent.ACTION_MY_PACKAGE_REPLACED,
+  -> SystemReminderEvent.GapEnded
   Intent.ACTION_TIME_CHANGED,
   Intent.ACTION_TIMEZONE_CHANGED,
-  -> SystemReminderEvent.Reschedule
+  -> SystemReminderEvent.ClockChanged
   AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED ->
-    if (sdkInt >= Build.VERSION_CODES.S) SystemReminderEvent.Reschedule else null
+    if (sdkInt >= Build.VERSION_CODES.S) SystemReminderEvent.ExactAlarmsAllowed else null
   else -> null
 }
 
@@ -32,8 +34,9 @@ internal suspend fun dispatchSystemReminderEvent(
 ): Boolean {
   val event = resolveSystemReminderEvent(action, sdkInt) ?: return false
   when (event) {
-    SystemReminderEvent.BootCompleted -> coordinator.onBootCompleted()
-    SystemReminderEvent.Reschedule -> coordinator.reschedule()
+    SystemReminderEvent.GapEnded -> coordinator.catchUpAfterGap()
+    SystemReminderEvent.ClockChanged -> coordinator.rescheduleUnlessAlarmPassed()
+    SystemReminderEvent.ExactAlarmsAllowed -> coordinator.reschedule()
   }
   return true
 }

@@ -258,7 +258,7 @@ class ReminderCoordinatorTest {
     )
 
     harness.clock.current = Instant.parse("2026-12-15T09:15:00Z")
-    harness.coordinator.onBootCompleted()
+    harness.coordinator.catchUpAfterGap()
 
     assertEquals(1, harness.notifier.shown.size)
     assertEquals(LocalDateTime(2026, 12, 15, 8, 0), harness.notifier.shown.single().group.dueAt)
@@ -491,7 +491,7 @@ class ReminderCoordinatorTest {
 
     harness.clock.current = Instant.parse("2026-12-15T08:45:00Z")
     harness.notifier.clearShade()
-    harness.coordinator.onBootCompleted()
+    harness.coordinator.catchUpAfterGap()
     assertEquals(5, harness.notifier.shown.size)
     assertFalse(harness.notifier.shown.last().alert)
     assertEquals(setOf(dueAt), harness.stateStore.showingDueTimes())

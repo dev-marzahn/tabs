@@ -105,7 +105,7 @@ class ReminderMissedAndLifecycleTest {
     )
 
     harness.clock.current = Instant.parse("2026-12-15T13:00:00Z")
-    harness.coordinator.onBootCompleted()
+    harness.coordinator.catchUpAfterGap()
 
     assertEquals(1, harness.notifier.shown.size)
     assertEquals(LocalDateTime(2026, 12, 15, 12, 0), harness.notifier.shown.single().group.dueAt)
@@ -460,7 +460,7 @@ class ReminderMissedAndLifecycleTest {
     harness.coordinator.reschedule()
     assertNull(harness.alarmGateway.scheduledAlarm)
 
-    harness.coordinator.onBootCompleted()
+    harness.coordinator.catchUpAfterGap()
     assertNull(harness.alarmGateway.scheduledAlarm)
     assertTrue(harness.notifier.shown.isEmpty())
   }
