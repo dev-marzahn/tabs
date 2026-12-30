@@ -10,7 +10,9 @@ import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.IllegalTimeZoneException
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -54,13 +56,15 @@ sealed interface ResetStep {
   data class SetReminders(val caughtUpTo: Instant) : ResetStep
 }
 
+data class ZonedInstant(val at: Instant, val zone: TimeZone)
+
 interface ReminderStateStore : ActiveReminders {
   fun readAll(): List<ActiveReminder>
   fun writeAll(reminders: List<ActiveReminder>)
   fun readMark(): RestoreMark
   fun writeMark(mark: RestoreMark)
-  fun readNextAlarm(): Instant?
-  fun writeNextAlarm(at: Instant?)
+  fun readNextAlarm(): ZonedInstant?
+  fun writeNextAlarm(alarm: ZonedInstant?)
   suspend fun saveDurably(mark: RestoreMark, reminders: List<ActiveReminder>)
   suspend fun flush()
 
@@ -72,14 +76,16 @@ interface ReminderStateStore : ActiveReminders {
       .toSet()
 }
 
+internal data class RawNextAlarm(val atMillis: Long, val zoneId: String?)
+
 internal interface ReminderStateStorage {
   fun readRaw(): String?
   fun writeRaw(value: String)
   fun clear()
   fun readRawMark(): String?
   fun writeRawMark(value: String)
-  fun readNextAlarmMillis(): Long?
-  fun writeNextAlarmMillis(value: Long?)
+  fun readRawNextAlarm(): RawNextAlarm?
+  fun writeRawNextAlarm(value: RawNextAlarm?)
   fun commit(rawMark: String, rawReminders: String): Boolean
   fun commitEarlierWrites(): Boolean
 }
@@ -105,11 +111,23 @@ private class SharedPreferencesReminderStateStorage(
     prefs.edit { putString(KEY_RESTORE_MARK, value) }
   }
 
-  override fun readNextAlarmMillis(): Long? =
-    if (prefs.contains(KEY_NEXT_ALARM)) prefs.getLong(KEY_NEXT_ALARM, 0) else null
+  override fun readRawNextAlarm(): RawNextAlarm? =
+    if (prefs.contains(KEY_NEXT_ALARM)) {
+      RawNextAlarm(prefs.getLong(KEY_NEXT_ALARM, 0), prefs.getString(KEY_NEXT_ALARM_ZONE, null))
+    } else {
+      null
+    }
 
-  override fun writeNextAlarmMillis(value: Long?) {
-    prefs.edit { if (value == null) remove(KEY_NEXT_ALARM) else putLong(KEY_NEXT_ALARM, value) }
+  override fun writeRawNextAlarm(value: RawNextAlarm?) {
+    prefs.edit {
+      if (value == null) {
+        remove(KEY_NEXT_ALARM)
+        remove(KEY_NEXT_ALARM_ZONE)
+      } else {
+        putLong(KEY_NEXT_ALARM, value.atMillis)
+        putString(KEY_NEXT_ALARM_ZONE, value.zoneId)
+      }
+    }
   }
 
   override fun commit(rawMark: String, rawReminders: String): Boolean = prefs.editAndCommit {
@@ -124,6 +142,7 @@ private class SharedPreferencesReminderStateStorage(
     const val KEY_ACTIVE_REMINDERS = "active_reminders"
     const val KEY_RESTORE_MARK = "restore_mark"
     const val KEY_NEXT_ALARM = "next_alarm"
+    const val KEY_NEXT_ALARM_ZONE = "next_alarm_zone"
   }
 }
 
@@ -171,9 +190,22 @@ class SharedPreferencesReminderStateStore internal constructor(
     storage.writeRawMark(json.encodeToString(mark))
   }
 
-  override fun readNextAlarm(): Instant? = storage.readNextAlarmMillis()?.let(Instant::fromEpochMilliseconds)
+  override fun readNextAlarm(): ZonedInstant? = storage.readRawNextAlarm()?.let { raw ->
+    ZonedInstant(
+      at = Instant.fromEpochMilliseconds(raw.atMillis),
+      zone = raw.zoneId?.let(::zoneOrNull) ?: TimeZone.currentSystemDefault(),
+    )
+  }
 
-  override fun writeNextAlarm(at: Instant?) = storage.writeNextAlarmMillis(at?.toEpochMilliseconds())
+  private fun zoneOrNull(id: String): TimeZone? =
+    try {
+      TimeZone.of(id)
+    } catch (_: IllegalTimeZoneException) {
+      null
+    }
+
+  override fun writeNextAlarm(alarm: ZonedInstant?) =
+    storage.writeRawNextAlarm(alarm?.let { RawNextAlarm(it.at.toEpochMilliseconds(), it.zone.id) })
 
   override suspend fun saveDurably(mark: RestoreMark, reminders: List<ActiveReminder>) =
     requireSaved { storage.commit(json.encodeToString(mark), json.encodeToString(reminders)) }

@@ -41,10 +41,11 @@ class ReminderReconcilerTest {
       shownDoseCount = 1,
     )
 
-    val restored = reconciler.restore(
+    val restored = reconciler.processDue(
       reminders = listOf(visible, stale),
       now = Instant.parse("2026-12-15T08:45:00Z"),
       zone = utc,
+      repostShowing = Repost.Always,
     )
 
     assertEquals(listOf(visible), restored)
@@ -79,7 +80,7 @@ class ReminderReconcilerTest {
       reminders = listOf(pending),
       now = Instant.parse("2026-12-15T08:05:00Z"),
       zone = utc,
-      nextRepeatAt = Instant.parse("2026-12-15T08:15:00Z"),
+      repostShowing = Repost.IfDosesChanged,
     )
     assertEquals(1, updatedBeforeTrigger.single().shownDoseCount)
     assertFalse(harness.notifier.shown.single().alert)
@@ -88,7 +89,7 @@ class ReminderReconcilerTest {
       reminders = updatedBeforeTrigger,
       now = Instant.parse("2026-12-15T08:10:00Z"),
       zone = utc,
-      nextRepeatAt = Instant.parse("2026-12-15T08:20:00Z"),
+      repostShowing = Repost.IfDosesChanged,
     )
     assertTrue(harness.notifier.shown.last().alert)
     assertEquals(
