@@ -21,7 +21,6 @@ class ActiveRemindersTest {
         ActiveReminder(
           dueAt = visible,
           phase = ReminderPhase.Repeating(
-            repeatsSent = 0,
             nextRepeatAt = Instant.parse("2026-12-14T23:10:00Z"),
           ),
         ),

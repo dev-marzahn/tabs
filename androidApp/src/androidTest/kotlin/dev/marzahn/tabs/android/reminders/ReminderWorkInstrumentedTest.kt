@@ -103,6 +103,7 @@ class ReminderWorkInstrumentedTest {
       alarmGateway = NoOpAlarmGateway(),
       notifier = notifier,
       reminderList = InMemoryReminderList(),
+      changesBeforeUnlock = { null },
     )
     val medicationRepository = MedicationRepository(
       database.medicationDao(),

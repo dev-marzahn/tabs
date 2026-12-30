@@ -12,6 +12,6 @@ internal object SilentAfterItsLastRepeat : DeserializationStrategy<ReminderPhase
   override val descriptor: SerialDescriptor = buildClassSerialDescriptor("silent")
 
   override fun deserialize(decoder: Decoder): ReminderPhase = decoder.decodeStructure(descriptor) {
-    ReminderPhase.Repeating(repeatsSent = 0, nextRepeatAt = Instant.DISTANT_PAST)
+    ReminderPhase.Repeating(nextRepeatAt = Instant.DISTANT_PAST)
   }
 }

@@ -27,25 +27,25 @@ class ReminderIntentsAndReceiversTest {
   fun tapIntentRouteResolvesToDoseAnswerWithDueAtAndFallsBackOtherwise() {
     val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
 
-    assertEquals(DoseAnswer(dueAt), ReminderIntents.parseDoseAnswerRoute(dueAt.toString()))
-    assertNull(ReminderIntents.parseDoseAnswerRoute(dueAtIso = null))
-    assertNull(ReminderIntents.parseDoseAnswerRoute("not-a-timestamp"))
+    assertEquals(DoseAnswer(dueAt), ReminderRoutes.parseDoseAnswerRoute(dueAt.toString()))
+    assertNull(ReminderRoutes.parseDoseAnswerRoute(dueAtIso = null))
+    assertNull(ReminderRoutes.parseDoseAnswerRoute("not-a-timestamp"))
 
     assertEquals(
       DoseAnswer(dueAt),
-      ReminderIntents.resolveInitialRoute(dueAt.toString(), firstRunCompleted = false),
+      ReminderRoutes.resolveInitialRoute(dueAt.toString(), firstRunCompleted = false),
     )
     assertEquals(
       Home,
-      ReminderIntents.resolveInitialRoute(dueAtIso = null, firstRunCompleted = true),
+      ReminderRoutes.resolveInitialRoute(dueAtIso = null, firstRunCompleted = true),
     )
     assertEquals(
       FirstRun,
-      ReminderIntents.resolveInitialRoute(dueAtIso = null, firstRunCompleted = false),
+      ReminderRoutes.resolveInitialRoute(dueAtIso = null, firstRunCompleted = false),
     )
     assertEquals(
       Home,
-      ReminderIntents.resolveInitialRoute("invalid", firstRunCompleted = true),
+      ReminderRoutes.resolveInitialRoute("invalid", firstRunCompleted = true),
     )
   }
 
@@ -181,8 +181,8 @@ class ReminderIntentsAndReceiversTest {
     val reminder = shownBeforeAnyRestore(LocalDateTime(2026, 12, 15, 8, 0))
     harness.fireAlarmAt("2026-12-15T08:00:00Z")
 
-    assertNull(ReminderIntents.parseDueAt(null))
-    assertNull(ReminderIntents.parseDueAt("bad"))
+    assertNull(ReminderRoutes.parseDueAt(null))
+    assertNull(ReminderRoutes.parseDueAt("bad"))
 
     assertNull(resolveReminderAction("android.intent.action.UNKNOWN"))
     suspend fun tap(action: String) =

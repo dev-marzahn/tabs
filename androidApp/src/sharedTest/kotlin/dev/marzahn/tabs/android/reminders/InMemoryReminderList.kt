@@ -1,11 +1,12 @@
 package dev.marzahn.tabs.android.reminders
 
 internal class InMemoryReminderList : ReminderList {
-  private var reminders: List<ListedReminder> = emptyList()
+  var isFull = false
+  private var listed = ListedReminders()
 
-  override suspend fun read(): List<ListedReminder> = reminders
+  override suspend fun read(): ListedReminders = listed
 
-  override suspend fun write(reminders: List<ListedReminder>) {
-    this.reminders = reminders
+  override suspend fun write(listed: ListedReminders) {
+    if (!isFull) this.listed = listed
   }
 }

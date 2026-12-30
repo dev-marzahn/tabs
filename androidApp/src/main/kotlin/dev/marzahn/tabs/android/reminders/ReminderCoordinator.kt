@@ -36,14 +36,16 @@ class ReminderCoordinator(
   private val timeZoneProvider: TimeZoneProvider,
   private val stateStore: ReminderStateStore,
   private val alarmGateway: ReminderAlarmGateway,
-  private val notifier: ReminderNotifier,
+  notifier: ReminderNotifier,
   reminderList: ReminderList,
-) : ReminderScheduler, ReminderReset {
+  changesBeforeUnlock: ChangesBeforeUnlock,
+) : ReminderScheduler, ReminderReset, RemindersToAdjust<Unit> {
   private val mutex = Mutex()
   private val answering = Mutex()
   private val reconciler = ReminderReconciler(doses, notifier)
   private val reset = RestoreReset(stateStore, notifier, reconciler)
   private val listKeeper = ReminderListKeeper(doses, reminderList)
+  private val unlockTakeover = UnlockTakeover(stateStore, changesBeforeUnlock)
   private val alarms = ReminderAlarms(doses, stateStore, alarmGateway, reconciler, reset, listKeeper)
 
   val shownReminders = ShownReminders {
@@ -83,19 +85,26 @@ class ReminderCoordinator(
   suspend fun onAction(reminder: ShownReminder, action: ReminderAction) = when (action) {
     ReminderAction.TakeAll -> answerAll(reminder, Dose::takenAt)
     ReminderAction.SkipAll -> answerAll(reminder, Dose::skippedAt)
-    ReminderAction.Snooze -> putAway(reminder) { now, zone -> doses.value.snoozedReminder(reminder.dueAt, now, zone) }
-    ReminderAction.Dismiss -> putAway(reminder) { _, _ -> null }
+    ReminderAction.Snooze -> handleTapOn(reminder) { now, zone ->
+      val snoozed = doses.value.snoozedReminder(reminder.dueAt, now, zone)
+      alarms.putAway(reminder.dueAt, now, zone, comingBackAs = snoozed)
+    }
+    ReminderAction.Dismiss -> handleTapOn(reminder) { now, zone -> alarms.putAway(reminder.dueAt, now, zone) }
   }
 
-  suspend fun rescheduleUnlessAlarmPassed() = handle(alarms::rescheduleUnlessAlarmPassed)
+  suspend fun onDismissedWithoutRestoreId(dueAt: LocalDateTime) =
+    handle { now, zone -> alarms.putAway(dueAt, now, zone) }
 
-  suspend fun catchUpAfterGap() = handle(alarms::catchUp)
+  override suspend fun rescheduleUnlessAlarmPassed() = handle(alarms::rescheduleUnlessAlarmPassed)
+
+  override suspend fun catchUpAfterGap() = handle(alarms::catchUp)
 
   private suspend fun handle(work: suspend (now: Instant, zone: TimeZone) -> Unit) = withContext(NonCancellable) {
     mutex.withLock {
       val now = clock.now()
       val zone = timeZoneProvider.current()
       reset.reportingUnsetReminders {
+        unlockTakeover.takeOverOnce(zone)
         reset.catchUp(now, zone)
         work(now, zone)
       }
@@ -121,14 +130,6 @@ class ReminderCoordinator(
       }
       intakeRepository.value.recordAll(intakes)
     }
-  }
-
-  private suspend fun putAway(
-    reminder: ShownReminder,
-    comingBackAs: suspend (now: Instant, zone: TimeZone) -> ActiveReminder?,
-  ) = handleTapOn(reminder) { now, zone ->
-    notifier.cancel(reminder.dueAt)
-    alarms.putAway(reminder.dueAt, comingBackAs(now, zone), now, zone)
   }
 
   companion object {

@@ -12,6 +12,6 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
       .takeIf { it.hasExtra(ReminderIntents.EXTRA_SCHEDULED_FIRE_AT_MILLIS) }
       ?.getLongExtra(ReminderIntents.EXTRA_SCHEDULED_FIRE_AT_MILLIS, 0L)
       ?.let(Instant::fromEpochMilliseconds)
-    runReminderWork { it.onAlarmFired(scheduledFireAt) }
+    runReminderWork(doneBeforeUnlock = { it.reschedule() }) { it.onAlarmFired(scheduledFireAt) }
   }
 }

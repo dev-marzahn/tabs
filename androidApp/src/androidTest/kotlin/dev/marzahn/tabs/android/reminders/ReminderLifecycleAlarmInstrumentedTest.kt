@@ -255,6 +255,7 @@ class ReminderLifecycleAlarmInstrumentedTest {
       alarmGateway = alarmGateway,
       notifier = notifier,
       reminderList = InMemoryReminderList(),
+      changesBeforeUnlock = { null },
     )
     val medicationRepository = MedicationRepository(
       database.medicationDao(),

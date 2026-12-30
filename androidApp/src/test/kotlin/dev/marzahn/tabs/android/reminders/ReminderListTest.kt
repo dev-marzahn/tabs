@@ -51,9 +51,10 @@ class ReminderListTest {
     fireAlarmAt("2026-12-15T08:00:00Z")
 
     assertEquals(
-      """[{"dueAt":"2026-12-15T08:00","dosesMissedAt":["2026-12-16T00:00","2026-12-16T00:00"],""" +
+      """{"reminders":[{"dueAt":"2026-12-15T08:00","dosesMissedAt":["2026-12-16T00:00","2026-12-16T00:00"],""" +
         """"status":{"type":"shown","nextRepeatAt":"2026-12-15T08:10:00Z"}},""" +
-        """{"dueAt":"2026-12-15T12:00","dosesMissedAt":["2026-12-16T00:00"],"status":{"type":"notShownYet"}}]""",
+        """{"dueAt":"2026-12-15T12:00","dosesMissedAt":["2026-12-16T00:00"],"status":{"type":"notShownYet"}}],""" +
+        """"nextAlarm":"2026-12-15T08:10:00Z"}""",
       directory.listFiles().orEmpty().single().readText(),
     )
   }
@@ -65,7 +66,7 @@ class ReminderListTest {
     coordinator.catchUpAfterGap()
 
     val expectedDays = (15..22).map { day -> LocalDateTime(LocalDate(2026, 12, day), eightAm.time) }
-    assertEquals(expectedDays, list.read().map { it.dueAt })
+    assertEquals(expectedDays, list.read().reminders.map { it.dueAt })
   }
 
   @Test
@@ -74,7 +75,7 @@ class ReminderListTest {
 
     assertEquals(
       listOf(LocalDateTime(2027, 3, 1, 8, 0) to ListedStatus.NotShownYet),
-      list.read().map { it.dueAt to it.status },
+      list.read().reminders.map { it.dueAt to it.status },
     )
   }
 
@@ -104,7 +105,7 @@ class ReminderListTest {
 
     coordinator.onTakeAll(eightAm)
 
-    assertEquals(listOf(noon), list.read().map { it.dueAt })
+    assertEquals(listOf(noon), list.read().reminders.map { it.dueAt })
   }
 
   @Test
@@ -164,7 +165,7 @@ class ReminderListTest {
     dispatchSystemReminderEvent(Intent.ACTION_MY_PACKAGE_REPLACED, coordinator)
     assertEquals(current, list.read())
 
-    list.write(current.map { it.copy(status = ListedStatus.StaysAway) })
+    list.write(ListedReminders(current.reminders.map { it.copy(status = ListedStatus.StaysAway) }))
     coordinator.rescheduleUnlessAlarmPassed()
     assertEquals(current, list.read())
   }
@@ -173,7 +174,7 @@ class ReminderListTest {
   fun aListThatCantBeSavedOrReadStopsNoReminder() = withList {
     addOnFirstDay("Examplin", eightAm.time)
     directory.listFiles().orEmpty().single().writeText("[{")
-    assertEquals(emptyList(), list.read())
+    assertEquals(emptyList(), list.read().reminders)
     directory.deleteRecursively()
 
     fireAlarmAt("2026-12-15T08:00:00Z")
@@ -200,7 +201,7 @@ class ReminderListTest {
     saving.complete(Unit)
     joinAll(otherWork, change)
 
-    assertEquals(listOf(eightAm), slowList.read().map { it.dueAt })
+    assertEquals(listOf(eightAm), slowList.read().reminders.map { it.dueAt })
   }
 
   @Test
@@ -208,7 +209,7 @@ class ReminderListTest {
     val slowList = SlowReminderList()
     val slow = ReminderCoordinatorTest.createHarness(harness.clock.current, reminderList = slowList)
     slow.addOnFirstDay("Examplin", eightAm.time)
-    slowList.write(emptyList())
+    slowList.write(ListedReminders())
     val saving = slowList.holdSaving()
 
     val retry = launch { slow.coordinator.reschedule() }
@@ -217,7 +218,7 @@ class ReminderListTest {
     saving.complete(Unit)
     retry.join()
 
-    assertEquals(listOf(eightAm), slowList.read().map { it.dueAt })
+    assertEquals(listOf(eightAm), slowList.read().reminders.map { it.dueAt })
   }
 
   private class SlowReminderList(private val saved: ReminderList = InMemoryReminderList()) : ReminderList by saved {
@@ -225,9 +226,9 @@ class ReminderListTest {
 
     fun holdSaving() = CompletableDeferred<Unit>().also { saving = it }
 
-    override suspend fun write(reminders: List<ListedReminder>) {
+    override suspend fun write(listed: ListedReminders) {
       saving.await()
-      saved.write(reminders)
+      saved.write(listed)
     }
   }
 
@@ -236,8 +237,8 @@ class ReminderListTest {
   private suspend fun TestHarness.addOnFirstDay(name: String, time: LocalTime) =
     addDailyMedication(name, "10 mg", time, "1", endDate = firstDay)
 
-  private suspend fun statusOfEightAm(): ListedStatus = list.read().single { it.dueAt == eightAm }.status
+  private suspend fun statusOfEightAm(): ListedStatus = list.read().reminders.single { it.dueAt == eightAm }.status
 
   private suspend fun dueTimesWithCounts(): List<Pair<LocalDateTime, Int>> =
-    list.read().map { it.dueAt to it.dosesMissedAt.size }
+    list.read().reminders.map { it.dueAt to it.dosesMissedAt.size }
 }

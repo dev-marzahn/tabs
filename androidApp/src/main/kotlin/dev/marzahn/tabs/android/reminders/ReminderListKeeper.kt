@@ -15,17 +15,22 @@ internal class ReminderListKeeper(
   private val doses: Lazy<Doses>,
   private val reminderList: ReminderList,
 ) {
-  suspend fun update(active: List<ActiveReminder>, notShownFrom: Instant, now: Instant, zone: TimeZone) {
+  suspend fun update(
+    active: List<ActiveReminder>,
+    nextAlarm: Instant?,
+    notShownFrom: Instant,
+    now: Instant,
+    zone: TimeZone,
+  ) {
     val phases = active.associate { it.dueAt to it.phase }
-    reminderList.write(
-      remindersToList(notShownFrom, now, zone).map { reminder ->
-        ListedReminder(
-          dueAt = reminder.dueAt,
-          dosesMissedAt = reminder.doses.map { it.missedAt.toLocalDateTime(zone) },
-          status = phases[reminder.dueAt]?.toListedStatus() ?: reminder.statusWhenNotActive(notShownFrom),
-        )
-      },
-    )
+    val listed = remindersToList(notShownFrom, now, zone).map { reminder ->
+      ListedReminder(
+        dueAt = reminder.dueAt,
+        dosesMissedAt = reminder.doses.map { it.missedAt.toLocalDateTime(zone) },
+        status = phases[reminder.dueAt]?.toListedStatus() ?: reminder.statusWhenNotActive(notShownFrom),
+      )
+    }
+    reminderList.write(ListedReminders(listed, nextAlarm))
   }
 
   private suspend fun remindersToList(notShownFrom: Instant, now: Instant, zone: TimeZone): List<ReminderGroup> {

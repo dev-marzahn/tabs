@@ -29,8 +29,8 @@ internal class ReminderAlarms(
   suspend fun catchUp(now: Instant, zone: TimeZone) =
     saveAndSchedule(processTracked(now, zone, Repost.Always), now, zone, nextScheduledFrom = now)
 
-  suspend fun putAway(dueAt: LocalDateTime, comingBackAs: ActiveReminder?, now: Instant, zone: TimeZone) {
-    stateStore.writeAll(stateStore.readAll().filterNot { it.dueAt == dueAt } + listOfNotNull(comingBackAs))
+  suspend fun putAway(dueAt: LocalDateTime, now: Instant, zone: TimeZone, comingBackAs: ActiveReminder? = null) {
+    stateStore.writeAll(reconciler.putAway(dueAt, stateStore.readAll()) + listOfNotNull(comingBackAs))
     val passedAlarm = passedAlarm(now)
     if (passedAlarm == null) {
       saveAndSchedule(processTracked(now, zone, Repost.IfDosesChanged), now, zone)
@@ -74,7 +74,7 @@ internal class ReminderAlarms(
       alarmGateway.cancel()
     }
     reset.onRemindersSet(now)
-    listKeeper.update(activeReminders, notShownFrom = nextScheduledFrom, now, zone)
+    listKeeper.update(activeReminders, nextAlarm, notShownFrom = nextScheduledFrom, now, zone)
   }
 
   private fun passedAlarm(now: Instant): Instant? = remindedUntil()?.at?.takeIf { it <= now }

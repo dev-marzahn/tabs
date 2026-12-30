@@ -31,7 +31,7 @@ class ReminderReconcilerTest {
     val reconciler = ReminderReconciler(lazy { doses }, harness.notifier)
     val visible = ActiveReminder(
       dueAt = dueAt,
-      phase = ReminderPhase.Repeating(repeatsSent = 4, nextRepeatAt = Instant.parse("2026-12-15T08:50:00Z")),
+      phase = ReminderPhase.Repeating(nextRepeatAt = Instant.parse("2026-12-15T08:50:00Z")),
       shownDoseCount = 1,
     )
     val staleDueAt = LocalDateTime(2026, 12, 15, 9, 0)
@@ -66,7 +66,6 @@ class ReminderReconcilerTest {
     val pending = ActiveReminder(
       dueAt = dueAt,
       phase = ReminderPhase.Repeating(
-        repeatsSent = 0,
         nextRepeatAt = Instant.parse("2026-12-15T08:10:00Z"),
       ),
       shownDoseCount = 2,
@@ -90,7 +89,6 @@ class ReminderReconcilerTest {
     assertTrue(harness.notifier.shown.last().alert)
     assertEquals(
       ReminderPhase.Repeating(
-        repeatsSent = 1,
         nextRepeatAt = Instant.parse("2026-12-15T08:20:00Z"),
       ),
       updatedAtTrigger.single().phase,
@@ -123,7 +121,6 @@ class ReminderReconcilerTest {
     assertEquals(secondDueAt, fired.single().dueAt)
     assertEquals(
       ReminderPhase.Repeating(
-        repeatsSent = 0,
         nextRepeatAt = Instant.parse("2026-12-15T08:25:00Z"),
       ),
       fired.single().phase,

@@ -21,6 +21,11 @@ internal class ReminderReconciler(
     reconcileEach(showing, now, zone) { active, stillDue -> post(active, stillDue, alert = false) }
   }
 
+  fun putAway(dueAt: LocalDateTime, reminders: List<ActiveReminder>): List<ActiveReminder> {
+    notifier.cancel(dueAt)
+    return reminders.filterNot { it.dueAt == dueAt }
+  }
+
   suspend fun processDue(
     reminders: List<ActiveReminder>,
     now: Instant,
@@ -29,7 +34,7 @@ internal class ReminderReconciler(
   ): List<ActiveReminder> = reconcileEach(reminders.map { it.withinItsInterval(now) }, now, zone) { active, stillDue ->
     when {
       active.phase.nextTriggerAt <= now ->
-        post(active, stillDue, alert = true).copy(phase = active.phase.advanceAfterFire(nextRepeatAfter(now)))
+        post(active, stillDue, alert = true).copy(phase = ReminderPhase.Repeating(nextRepeatAfter(now)))
       !active.phase.isVisible -> active.takeIf { stillDue.hasAnyStillDueAt(active.phase.nextTriggerAt) }
       repostShowing == Repost.Always || active.shownDoseCount != stillDue.size ->
         post(active, stillDue, alert = false)
@@ -47,7 +52,7 @@ internal class ReminderReconciler(
     .distinct()
     .filter { dueAt -> tracked.none { it.dueAt == dueAt } }
     .sorted()
-    .map { dueAt -> ActiveReminder(dueAt, ReminderPhase.Repeating(repeatsSent = 0, nextRepeatAt = now)) }
+    .map { dueAt -> ActiveReminder(dueAt, ReminderPhase.Repeating(nextRepeatAt = now)) }
 
   private suspend fun missedToday(remindedUntil: ZonedInstant, now: Instant, zone: TimeZone): List<Dose> {
     val today = now.toLocalDateTime(zone).date
@@ -83,7 +88,7 @@ internal class ReminderReconciler(
           fired.add(
             ActiveReminder(
               dueAt = group.dueAt,
-              phase = ReminderPhase.Repeating(repeatsSent = 0, nextRepeatAt = nextRepeatAfter(now)),
+              phase = ReminderPhase.Repeating(nextRepeatAt = nextRepeatAfter(now)),
               shownDoseCount = stillDue.size,
             ),
           )
@@ -122,7 +127,7 @@ private fun ActiveReminder.withinItsInterval(now: Instant): ActiveReminder = cop
   },
 )
 
-private fun nextRepeatAfter(now: Instant): Instant = truncateToMinute(now) + ReminderCoordinator.REPEAT_INTERVAL
+internal fun nextRepeatAfter(now: Instant): Instant = truncateToMinute(now) + ReminderCoordinator.REPEAT_INTERVAL
 
 internal fun snoozeEndAfter(now: Instant): Instant = truncateToMinute(now) + ReminderCoordinator.SNOOZE_INTERVAL
 

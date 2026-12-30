@@ -39,9 +39,16 @@ sealed interface ListedStatus {
   data object StaysAway : ListedStatus
 }
 
+@Serializable
+data class ListedReminders(
+  val reminders: List<ListedReminder> = emptyList(),
+  val nextAlarm: Instant? = null,
+  val changeBeforeUnlock: Int? = null,
+)
+
 interface ReminderList {
-  suspend fun read(): List<ListedReminder>
-  suspend fun write(reminders: List<ListedReminder>)
+  suspend fun read(): ListedReminders
+  suspend fun write(listed: ListedReminders)
 }
 
 class FileReminderList internal constructor(
@@ -53,9 +60,9 @@ class FileReminderList internal constructor(
 
   private val file = DurableFile(directory, "reminder-list.json")
 
-  override suspend fun read(): List<ListedReminder> = withContext(dispatcher) {
+  override suspend fun read(): ListedReminders = withContext(dispatcher) {
     try {
-      file.readTextIfThere()?.let { Json.decodeFromString<List<ListedReminder>>(it) }.orEmpty()
+      file.readTextIfThere()?.let { Json.decodeFromString<ListedReminders>(it) } ?: ListedReminders()
     } catch (_: IOException) {
       unreadable()
     } catch (_: IllegalArgumentException) {
@@ -63,12 +70,12 @@ class FileReminderList internal constructor(
     }
   }
 
-  override suspend fun write(reminders: List<ListedReminder>) = withContext(dispatcher) {
-    if (!file.replaceText(Json.encodeToString(reminders))) onFailure("The reminder list could not be saved")
+  override suspend fun write(listed: ListedReminders) = withContext(dispatcher) {
+    if (!file.replaceText(Json.encodeToString(listed))) onFailure("The reminder list could not be saved")
   }
 
-  private fun unreadable(): List<ListedReminder> {
+  private fun unreadable(): ListedReminders {
     onFailure("The reminder list could not be read")
-    return emptyList()
+    return ListedReminders()
   }
 }

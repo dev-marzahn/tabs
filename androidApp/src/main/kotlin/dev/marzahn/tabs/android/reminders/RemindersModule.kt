@@ -29,6 +29,10 @@ val remindersModule = module {
       areNamesShown = { names.areShown.value },
     )
   }
+  single<BeforeUnlockNotifier> { AndroidBeforeUnlockNotifier(get(), get()) }
+  single<FirstUnlock> { AndroidFirstUnlock(get()) }
+  single { RemindersBeforeUnlock(get(), get(), get(), get(), get(), get()) }
+  single<ChangesBeforeUnlock> { get<RemindersBeforeUnlock>() }
   single {
     ReminderCoordinator(
       doses = lazy { get<Doses>() },
@@ -39,6 +43,7 @@ val remindersModule = module {
       alarmGateway = get(),
       notifier = get(),
       reminderList = get(),
+      changesBeforeUnlock = get(),
     )
   }
   single<ReminderScheduler> { get<ReminderCoordinator>() }

@@ -12,7 +12,6 @@ sealed interface ReminderPhase {
   @Serializable
   @SerialName("repeating")
   data class Repeating(
-    val repeatsSent: Int,
     val nextRepeatAt: Instant,
   ) : ReminderPhase {
     override val nextTriggerAt: Instant
@@ -32,10 +31,5 @@ sealed interface ReminderPhase {
 
     override val isVisible: Boolean
       get() = false
-  }
-
-  fun advanceAfterFire(nextRepeatAt: Instant): ReminderPhase = when (this) {
-    is Snoozed -> Repeating(repeatsSent = 0, nextRepeatAt = nextRepeatAt)
-    is Repeating -> Repeating(repeatsSent = repeatsSent + 1, nextRepeatAt = nextRepeatAt)
   }
 }

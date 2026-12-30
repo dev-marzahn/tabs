@@ -474,11 +474,10 @@ class ReminderCoordinatorTest {
       val scheduleDao = FakeScheduleDao()
       val intakeDao = FakeIntakeDao()
 
-      lateinit var coordinator: ReminderCoordinator
       lateinit var intakeRepository: IntakeRepository
       lateinit var doses: Doses
 
-      coordinator = ReminderCoordinator(
+      fun startCoordinator(changesBeforeUnlock: ChangesBeforeUnlock) = ReminderCoordinator(
         doses = lazy { doses },
         intakeRepository = lazy { intakeRepository },
         clock = clock,
@@ -487,7 +486,9 @@ class ReminderCoordinatorTest {
         alarmGateway = alarmGateway,
         notifier = notifier,
         reminderList = reminderList,
+        changesBeforeUnlock = changesBeforeUnlock,
       )
+      val coordinator = startCoordinator { null }
       val tx = object : TransactionRunner {
         override suspend fun <T> runInTransaction(block: suspend () -> T): T = block()
       }
@@ -523,6 +524,7 @@ class ReminderCoordinatorTest {
         intakeRepository = intakeRepository,
         intakeDao = intakeDao,
         coordinator = coordinator,
+        coordinatorAfterRestart = ::startCoordinator,
       )
     }
   }
@@ -537,6 +539,7 @@ class ReminderCoordinatorTest {
     val intakeRepository: IntakeRepository,
     val intakeDao: FakeIntakeDao,
     val coordinator: ReminderCoordinator,
+    val coordinatorAfterRestart: (ChangesBeforeUnlock) -> ReminderCoordinator,
   ) {
     suspend fun addDailyMedication(
       name: String,

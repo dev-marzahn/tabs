@@ -20,7 +20,6 @@ class ReminderStateStoreTest {
       ActiveReminder(
         dueAt = LocalDateTime(2026, 12, 15, 8, 0),
         phase = ReminderPhase.Repeating(
-          repeatsSent = 0,
           nextRepeatAt = Instant.parse("2026-12-15T08:10:00Z"),
         ),
       ),
