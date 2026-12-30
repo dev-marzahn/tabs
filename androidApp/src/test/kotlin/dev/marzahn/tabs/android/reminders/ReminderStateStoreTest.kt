@@ -29,11 +29,6 @@ class ReminderStateStoreTest {
         phase = ReminderPhase.Snoozed(wakeAt = Instant.parse("2026-12-15T09:15:00Z")),
         isSnoozed = true,
       ),
-      ActiveReminder(
-        dueAt = LocalDateTime(2026, 12, 15, 10, 0),
-        phase = ReminderPhase.Silent,
-        isSnoozed = true,
-      ),
     )
 
     store.writeAll(reminders)
@@ -96,7 +91,8 @@ class ReminderStateStoreTest {
   @Test
   fun legacyActiveReminderWithoutShownDoseCountDeserializesCleanly() {
     val storage = InMemoryReminderStateStorage(
-      raw = """[{"dueAt":"2026-12-15T08:00","phase":{"type":"silent"},"isSnoozed":false}]""",
+      raw = """[{"dueAt":"2026-12-15T08:00","phase":{"type":"snoozed","wakeAt":"2026-12-15T08:15:00Z"},""" +
+        """"isSnoozed":true}]""",
     )
     val store = SharedPreferencesReminderStateStore(storage = storage, onCorruptState = {})
 
@@ -106,35 +102,13 @@ class ReminderStateStoreTest {
       listOf(
         ActiveReminder(
           dueAt = LocalDateTime(2026, 12, 15, 8, 0),
-          phase = ReminderPhase.Silent,
-          isSnoozed = false,
+          phase = ReminderPhase.Snoozed(wakeAt = Instant.parse("2026-12-15T08:15:00Z")),
+          isSnoozed = true,
           shownDoseCount = 0,
         ),
       ),
       loaded,
     )
-  }
-
-  @Test
-  fun advancesPhasesThroughSnoozeRepeatsAndSilent() {
-    val t1 = Instant.parse("2026-12-15T08:25:00Z")
-    val t2 = Instant.parse("2026-12-15T08:35:00Z")
-    val t3 = Instant.parse("2026-12-15T08:45:00Z")
-    val t4 = Instant.parse("2026-12-15T08:55:00Z")
-
-    val snoozed = ReminderPhase.Snoozed(wakeAt = Instant.parse("2026-12-15T08:15:00Z"))
-    val afterWake = snoozed.advanceAfterFire(t1, maxRepeats = 3)
-    assertEquals(ReminderPhase.Repeating(repeatsSent = 0, nextRepeatAt = t1), afterWake)
-
-    val afterRepeat1 = afterWake.advanceAfterFire(t2, maxRepeats = 3)
-    assertEquals(ReminderPhase.Repeating(repeatsSent = 1, nextRepeatAt = t2), afterRepeat1)
-
-    val afterRepeat2 = afterRepeat1.advanceAfterFire(t3, maxRepeats = 3)
-    assertEquals(ReminderPhase.Repeating(repeatsSent = 2, nextRepeatAt = t3), afterRepeat2)
-
-    val afterRepeat3 = afterRepeat2.advanceAfterFire(t4, maxRepeats = 3)
-    assertEquals(ReminderPhase.Silent, afterRepeat3)
-    assertEquals(ReminderPhase.Silent, afterRepeat3.advanceAfterFire(t4, maxRepeats = 3))
   }
 
   @Test

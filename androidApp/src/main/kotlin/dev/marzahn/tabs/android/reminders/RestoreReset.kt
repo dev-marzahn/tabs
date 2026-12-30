@@ -38,7 +38,7 @@ internal class RestoreReset(
       }
       is ResetStep.SetReminders -> stateStore.readAll() to maxOf(step.caughtUpTo, mark.remindersFrom)
     }
-    val missed = reconciler.missedToFireOnce(kept, remindedUntil = ZonedInstant(since, zone), now, zone)
+    val missed = reconciler.missedToFireNow(kept, remindedUntil = ZonedInstant(since, zone), now, zone)
     stateStore.saveDurably(mark.copy(resetStep = ResetStep.SetReminders(caughtUpTo = now)), kept + missed)
     stateStore.writeAll(kept + reconciler.processDue(missed, now, zone, Repost.IfDosesChanged))
     stateStore.writeNextAlarm(null)

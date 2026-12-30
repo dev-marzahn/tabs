@@ -4,8 +4,7 @@ import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.model.Dose
 import dev.marzahn.tabs.logic.model.ReminderGroup
 import dev.marzahn.tabs.logic.reminders.ReminderPhase
-import dev.marzahn.tabs.logic.reminders.cappedByMissedAt
-import dev.marzahn.tabs.logic.reminders.reconcileWith
+import dev.marzahn.tabs.logic.reminders.hasAnyStillDueAt
 import dev.marzahn.tabs.logic.reminders.reminderDosesDue
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.datetime.LocalDateTime
@@ -19,9 +18,7 @@ internal class ReminderReconciler(
 ) {
   suspend fun refreshShown(reminders: List<ActiveReminder>, now: Instant, zone: TimeZone) {
     val showing = reminders.filter { it.phase.isVisible && notifier.isShowing(it.dueAt) }
-    reconcileEach(showing, now, zone) { active, stillDue ->
-      keep(active, active.phase, stillDue, Repost.Always)
-    }
+    reconcileEach(showing, now, zone) { active, stillDue -> post(active, stillDue, alert = false) }
   }
 
   suspend fun processDue(
@@ -29,28 +26,18 @@ internal class ReminderReconciler(
     now: Instant,
     zone: TimeZone,
     repostShowing: Repost,
-  ): List<ActiveReminder> = reconcileEach(reminders, now, zone) { active, stillDue ->
-    val nextTrigger = active.phase.nextTriggerAt
-    if (nextTrigger == null || nextTrigger > now) {
-      active.phase.reconcileWith(stillDue)?.let { phase -> keep(active, phase, stillDue, repostShowing) }
-    } else {
-      notifier.showGroup(
-        dueAt = active.dueAt,
-        doses = stillDue,
-        snoozed = active.isSnoozed,
-        alert = true,
-      )
-      val nextPhase = active.phase
-        .advanceAfterFire(nextRepeatAfter(now), ReminderCoordinator.MAX_REPEATS)
-        .cappedByMissedAt(stillDue)
-      active.copy(
-        phase = nextPhase,
-        shownDoseCount = stillDue.size,
-      )
+  ): List<ActiveReminder> = reconcileEach(reminders.map { it.withinItsInterval(now) }, now, zone) { active, stillDue ->
+    when {
+      active.phase.nextTriggerAt <= now ->
+        post(active, stillDue, alert = true).copy(phase = active.phase.advanceAfterFire(nextRepeatAfter(now)))
+      !active.phase.isVisible -> active.takeIf { stillDue.hasAnyStillDueAt(active.phase.nextTriggerAt) }
+      repostShowing == Repost.Always || active.shownDoseCount != stillDue.size ->
+        post(active, stillDue, alert = false)
+      else -> active
     }
   }
 
-  suspend fun missedToFireOnce(
+  suspend fun missedToFireNow(
     tracked: List<ActiveReminder>,
     remindedUntil: ZonedInstant,
     now: Instant,
@@ -60,7 +47,7 @@ internal class ReminderReconciler(
     .distinct()
     .filter { dueAt -> tracked.none { it.dueAt == dueAt } }
     .sorted()
-    .map { dueAt -> ActiveReminder(dueAt = dueAt, phase = lastRepeatAt(now)) }
+    .map { dueAt -> ActiveReminder(dueAt, ReminderPhase.Repeating(repeatsSent = 0, nextRepeatAt = now)) }
 
   private suspend fun missedToday(remindedUntil: ZonedInstant, now: Instant, zone: TimeZone): List<Dose> {
     val today = now.toLocalDateTime(zone).date
@@ -93,14 +80,10 @@ internal class ReminderReconciler(
         val stillDue = group.doses.filter { it.isStillDueAt(now) }
         if (stillDue.isNotEmpty() && seen.add(group.dueAt)) {
           notifier.show(group.copy(doses = stillDue), snoozed = false, alert = true)
-          val initialPhase = ReminderPhase.Repeating(
-            repeatsSent = 0,
-            nextRepeatAt = nextRepeatAfter(now),
-          ).cappedByMissedAt(stillDue)
           fired.add(
             ActiveReminder(
               dueAt = group.dueAt,
-              phase = initialPhase,
+              phase = ReminderPhase.Repeating(repeatsSent = 0, nextRepeatAt = nextRepeatAfter(now)),
               shownDoseCount = stillDue.size,
             ),
           )
@@ -124,26 +107,24 @@ internal class ReminderReconciler(
     }
   }
 
-  private fun keep(
-    active: ActiveReminder,
-    phase: ReminderPhase,
-    stillDue: List<Dose>,
-    repostShowing: Repost,
-  ): ActiveReminder {
-    if (!phase.isVisible) return active
-    if (repostShowing == Repost.Always || active.shownDoseCount != stillDue.size) {
-      notifier.showGroup(active.dueAt, stillDue, active.isSnoozed, alert = false)
-    }
-    return active.copy(phase = phase, shownDoseCount = stillDue.size)
+  private fun post(active: ActiveReminder, stillDue: List<Dose>, alert: Boolean): ActiveReminder {
+    notifier.showGroup(active.dueAt, stillDue, active.isSnoozed, alert)
+    return active.copy(shownDoseCount = stillDue.size)
   }
 }
 
 internal enum class Repost { Always, IfDosesChanged }
 
+private fun ActiveReminder.withinItsInterval(now: Instant): ActiveReminder = copy(
+  phase = when (phase) {
+    is ReminderPhase.Repeating -> phase.copy(nextRepeatAt = minOf(phase.nextRepeatAt, nextRepeatAfter(now)))
+    is ReminderPhase.Snoozed -> phase.copy(wakeAt = minOf(phase.wakeAt, snoozeEndAfter(now)))
+  },
+)
+
 private fun nextRepeatAfter(now: Instant): Instant = truncateToMinute(now) + ReminderCoordinator.REPEAT_INTERVAL
 
-private fun lastRepeatAt(time: Instant): ReminderPhase =
-  ReminderPhase.Repeating(repeatsSent = ReminderCoordinator.MAX_REPEATS - 1, nextRepeatAt = time)
+internal fun snoozeEndAfter(now: Instant): Instant = truncateToMinute(now) + ReminderCoordinator.SNOOZE_INTERVAL
 
 internal fun ReminderNotifier.showGroup(
   dueAt: LocalDateTime,

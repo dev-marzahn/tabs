@@ -31,15 +31,11 @@ class ReminderReconcilerTest {
     val reconciler = ReminderReconciler(lazy { doses }, harness.notifier)
     val visible = ActiveReminder(
       dueAt = dueAt,
-      phase = ReminderPhase.Silent,
+      phase = ReminderPhase.Repeating(repeatsSent = 4, nextRepeatAt = Instant.parse("2026-12-15T08:50:00Z")),
       shownDoseCount = 1,
     )
     val staleDueAt = LocalDateTime(2026, 12, 15, 9, 0)
-    val stale = ActiveReminder(
-      dueAt = staleDueAt,
-      phase = ReminderPhase.Silent,
-      shownDoseCount = 1,
-    )
+    val stale = visible.copy(dueAt = staleDueAt)
 
     val restored = reconciler.processDue(
       reminders = listOf(visible, stale),

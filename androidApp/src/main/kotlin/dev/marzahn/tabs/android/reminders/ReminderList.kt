@@ -28,7 +28,7 @@ sealed interface ListedStatus {
 
   @Serializable
   @SerialName("shown")
-  data class Shown(val nextRepeatAt: Instant?) : ListedStatus
+  data class Shown(val nextRepeatAt: Instant) : ListedStatus
 
   @Serializable
   @SerialName("snoozed")

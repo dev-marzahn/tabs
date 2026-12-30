@@ -37,7 +37,6 @@ internal class ReminderListKeeper(
 
 private fun ReminderPhase.toListedStatus(): ListedStatus = when (this) {
   is ReminderPhase.Repeating -> ListedStatus.Shown(nextRepeatAt)
-  ReminderPhase.Silent -> ListedStatus.Shown(nextRepeatAt = null)
   is ReminderPhase.Snoozed -> ListedStatus.Snoozed(wakeAt)
 }
 

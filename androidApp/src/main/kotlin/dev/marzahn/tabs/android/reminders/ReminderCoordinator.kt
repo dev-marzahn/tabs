@@ -132,7 +132,6 @@ class ReminderCoordinator(
   }
 
   companion object {
-    const val MAX_REPEATS = 3
     val REPEAT_INTERVAL = 10.minutes
     val SNOOZE_INTERVAL = 15.minutes
   }
@@ -157,7 +156,7 @@ private fun Dose.skippedAt(answeredAt: Instant): Intake =
   )
 
 private suspend fun Doses.snoozedReminder(dueAt: LocalDateTime, now: Instant, zone: TimeZone): ActiveReminder? {
-  val wakeAt = truncateToMinute(now) + ReminderCoordinator.SNOOZE_INTERVAL
+  val wakeAt = snoozeEndAfter(now)
   return ActiveReminder(dueAt = dueAt, phase = ReminderPhase.Snoozed(wakeAt), isSnoozed = true)
     .takeIf { reminderDosesDue(dueAt, now, zone).hasAnyStillDueAt(wakeAt) }
 }

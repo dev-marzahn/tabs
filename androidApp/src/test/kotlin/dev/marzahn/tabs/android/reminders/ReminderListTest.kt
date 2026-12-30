@@ -89,8 +89,8 @@ class ReminderListTest {
     assertEquals(ListedStatus.Shown(Instant.parse("2026-12-15T08:20:00Z")), statusOfEightAm())
     coordinator.onSnooze(eightAm)
     assertEquals(ListedStatus.Snoozed(Instant.parse("2026-12-15T08:25:00Z")), statusOfEightAm())
-    for (firing in listOf("08:25", "08:35", "08:45", "08:55")) fireAlarmAt("2026-12-15T$firing:00Z")
-    assertEquals(ListedStatus.Shown(nextRepeatAt = null), statusOfEightAm())
+    fireEveryTenMinutes(from = "2026-12-15T08:25:00Z", until = "2026-12-15T09:15:00Z")
+    assertEquals(ListedStatus.Shown(Instant.parse("2026-12-15T09:25:00Z")), statusOfEightAm())
 
     coordinator.onDismissed(eightAm)
     assertEquals(ListedStatus.StaysAway, statusOfEightAm())
@@ -139,7 +139,7 @@ class ReminderListTest {
 
     coordinator.resetAfter {}
 
-    assertEquals(ListedStatus.Shown(nextRepeatAt = null), statusOfEightAm())
+    assertEquals(ListedStatus.Shown(Instant.parse("2026-12-15T08:12:00Z")), statusOfEightAm())
   }
 
   @Test
@@ -148,7 +148,7 @@ class ReminderListTest {
     clock.current = Instant.parse("2026-12-15T07:30:00Z")
     zone = TimeZone.of("Europe/Berlin")
     dispatchSystemReminderEvent(Intent.ACTION_TIMEZONE_CHANGED, coordinator)
-    assertEquals(ListedStatus.Shown(nextRepeatAt = null), statusOfEightAm())
+    assertEquals(ListedStatus.Shown(Instant.parse("2026-12-15T07:40:00Z")), statusOfEightAm())
 
     clock.current = Instant.parse("2026-12-15T06:30:00Z")
     dispatchSystemReminderEvent(Intent.ACTION_TIME_CHANGED, coordinator)

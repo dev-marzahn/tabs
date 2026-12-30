@@ -16,6 +16,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.modules.SerializersModule
 import kotlin.random.Random
 import kotlin.time.Instant
 
@@ -156,7 +157,14 @@ class SharedPreferencesReminderStateStore internal constructor(
     onCorruptState = { Log.w(TAG, "Resetting unreadable reminder state") },
   )
 
-  private val json = Json { ignoreUnknownKeys = true }
+  private val json = Json {
+    ignoreUnknownKeys = true
+    serializersModule = SerializersModule {
+      polymorphicDefaultDeserializer(ReminderPhase::class) { type ->
+        SilentAfterItsLastRepeat.takeIf { it.descriptor.serialName == type }
+      }
+    }
+  }
 
   override fun readAll(): List<ActiveReminder> {
     val raw = storage.readRaw() ?: return emptyList()

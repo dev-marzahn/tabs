@@ -27,7 +27,7 @@ class ReminderRestoreTest {
   private val nineAm = LocalDateTime(2026, 12, 15, 9, 0)
 
   @Test
-  fun aRestoreEndsEveryEarlierReminderAndRemindsOnceOfADoseStillDueToday() = withDoseAtEight {
+  fun aRestoreEndsEveryEarlierReminderAndRemindsFromThereOfADoseStillDueToday() = withDoseAtEight {
     fireAlarmAt("2026-12-15T08:00:00Z")
     clock.current = Instant.parse("2026-12-15T08:02:00Z")
     coordinator.onSnooze(eightAm)
@@ -40,10 +40,7 @@ class ReminderRestoreTest {
     assertEquals(setOf(eightAm), notifier.showing())
     val reminder = notifier.shown.single()
     assertEquals(listOf(true, false), listOf(reminder.alert, reminder.snoozed))
-    assertEquals(Instant.parse("2026-12-16T00:00:00Z"), nextAlarm())
-
-    fireAlarmAt("2026-12-15T08:17:00Z")
-    assertEquals(1, notifier.shown.size)
+    fireEveryTenMinutes(from = "2026-12-15T08:12:00Z", until = "2026-12-15T08:52:00Z")
   }
 
   @Test
@@ -89,7 +86,7 @@ class ReminderRestoreTest {
     coordinator.rescheduleUnlessAlarmPassed()
 
     assertNull(stateStore.readMark().resetStep)
-    assertEquals(Instant.parse("2026-12-16T00:00:00Z"), nextAlarm())
+    assertEquals(Instant.parse("2026-12-15T09:10:00Z"), nextAlarm())
     coordinator.catchUpAfterGap()
     assertEquals(eightAm, notifier.shown.single().group.dueAt)
   }

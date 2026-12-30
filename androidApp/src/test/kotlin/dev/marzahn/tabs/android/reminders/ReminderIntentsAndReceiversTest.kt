@@ -169,7 +169,7 @@ class ReminderIntentsAndReceiversTest {
     )
     assertEquals(1, harness.notifier.shown.size)
     assertEquals(
-      Instant.parse("2026-12-16T00:00:00Z").toEpochMilliseconds(),
+      Instant.parse("2026-12-15T09:10:00Z").toEpochMilliseconds(),
       harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
     )
   }

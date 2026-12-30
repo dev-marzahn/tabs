@@ -38,14 +38,3 @@ suspend fun Doses.remindersWithDosesDueOrAhead(
 fun List<Dose>.hasAnyStillDueAt(instant: Instant): Boolean = any { it.isStillDueAt(instant) }
 
 fun List<Dose>.earliestMissedAt(): Instant? = minOfOrNull { it.missedAt }
-
-fun ReminderPhase.cappedByMissedAt(stillDue: List<Dose>): ReminderPhase = when (this) {
-  is ReminderPhase.Repeating -> if (stillDue.hasAnyStillDueAt(nextRepeatAt)) this else ReminderPhase.Silent
-  is ReminderPhase.Snoozed -> this
-  ReminderPhase.Silent -> this
-}
-
-fun ReminderPhase.reconcileWith(stillDue: List<Dose>): ReminderPhase? = when (this) {
-  is ReminderPhase.Snoozed -> if (stillDue.hasAnyStillDueAt(wakeAt)) this else null
-  is ReminderPhase.Repeating, ReminderPhase.Silent -> cappedByMissedAt(stillDue)
-}
