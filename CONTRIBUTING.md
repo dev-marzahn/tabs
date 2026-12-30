@@ -107,22 +107,49 @@ If the rest of the wording depends on an Amount, write two strings, like `intake
 Use `AlarmManager.setAlarmClock()` with `SCHEDULE_EXACT_ALARM` for Reminders that must fire at the set minute, including in Doze. Don't declare `USE_EXACT_ALARM` or ask for a battery-optimisation exemption.
 
 - On first run, request `POST_NOTIFICATIONS` on Android 13+ and “Alarms & reminders” access where required. If the user denies exact alarms, explain the delay and use inexact alarms.
-- Reschedule after a reboot, an app update, a time or time-zone change, or a grant of exact-alarm access.
+- Reschedule after a reboot, an app update, a time or time-zone change, or a grant of exact-alarm access. `ReminderSystemReceiver` gets the broadcasts for these.
 - Test on the emulator by advancing the clock and checking that Reminders fire in Doze.
+
+### Reminders after a gap
+
+An alarm can fail to reach Tabs while the phone is off, Tabs is force-stopped or an update is being installed. To catch up afterwards, `ReminderStateStore` keeps the time of the next alarm and the time zone it was set in. If that time has passed, the alarm is late or never came. What happens then depends on what runs first:
+
+| What runs | Call on `ReminderCoordinator` | If the stored time has passed |
+| --- | --- | --- |
+| Every start of Tabs, or a time or time-zone change | `rescheduleUnlessAlarmPassed` | Leaves everything as it is. The late alarm may be what started Tabs, and Android fires the alarms that a clock set forward has passed. |
+| The first activity since Tabs started, `BOOT_COMPLETED` or `MY_PACKAGE_REPLACED` | `catchUpAfterGap` | Fires each missed Reminder once, without repeats. A repeat or a snoozed Reminder whose time has passed fires too, and keeps the repeats it has left. Reminders that were showing are posted again, without sound. |
+| The late alarm | `onAlarmFired` | Shows its Reminder, with repeats. |
+| An edit, a saved answer to a Reminder (**Take**, **Skip**, **Take all** or **Skip all**), a grant of exact-alarm access or the end of a device backup | `reschedule` or `onAlarmsHeldBack`. `onAction` saves the answer, and the save calls `reschedule`. | Shows the late alarm's Reminder in its place, with repeats. |
+| **Snooze** or a swipe | `onAction` | Puts that Reminder away, then does the same as an edit. |
+
+`catchUpAfterGap` always posts the Reminders that were showing again, without sound. `rescheduleUnlessAlarmPassed` and `reschedule` do so unless the stored time has passed. Every call in the table sets the next alarm, except `rescheduleUnlessAlarmPassed` when the stored time has passed.
+
+A swiped Reminder leaves the stored state, so the state alone can't tell it from one that never fired. `missedToFireOnce` in `ReminderReconciler` compares today's Doses with the stored time:
+
+- **Before the stored time, on the clock of the stored zone:** the Dose counts as reminded. If the state holds no Reminder for it, for example because the user swiped it away, it gets none.
+- **Any other Dose that is still due and whose minute has passed on the phone's clock:** its Reminder was missed, unless the state holds one. This includes a Dose whose minute a time-zone change skipped, even while Tabs was running.
+
+When you change this code:
+
+- Store the next alarm with its zone before you set it, as `saveAndSchedule` in `ReminderAlarms` does. If setting it fails, Tabs can then still find the Reminder it missed.
+- Fire what was missed before you replace the stored time, because nothing else records it. `saveAndSchedule` does this without repeats. If your code can run before a late alarm arrives, check `passedAlarm` and call `showDueSince` first, as `reschedule` and `putAway` do, so that the late alarm's Reminder keeps its repeats.
+- Don't call `catchUpAfterGap` at every start. When a late alarm starts Tabs, its Reminder would lose its repeats.
+
+`ReminderGapTest` covers each way a gap ends, late alarms and time-zone changes. To try a gap on the emulator, run `adb shell am force-stop dev.marzahn.tabs.debug` before a Dose is due, let its minute pass and open Tabs.
 
 ### Reminders and restoring a backup
 
 `BackupFiles.restore` and `DeviceBackup.restoreFrom` replace all records through `ReminderCoordinator.resetAfter`, which then clears every notification and the stored Reminder state and sets the Reminders for the restored data. A `RestoreMark` stored with the Reminder state holds the restore's number and the reset step still to do. If Tabs stops during a restore, the next start, alarm or Reminder action does what is left.
 
-After a backup file's restore, Tabs reminds of today's Doses that are still due. After a device backup's restore, it never reminds of Doses that passed before the Reminders were set, because the user may have taken them on the old phone. The mark's `remindersFrom` holds that time.
+After a backup file's restore, Tabs reminds once of each of today's Doses that has passed and is still due, even if the user swiped its Reminder away before the restore. After a device backup's restore, it never reminds of Doses that passed before the Reminders were set, because the user may have taken them on the old phone. The mark's `remindersFrom` holds that time.
 
 When you change the Reminder code:
 
-- Run each new entry point of `ReminderCoordinator` through `handle`. It waits while a restore replaces the data and finishes a cut-off reset before your work runs. Keep the `reschedule()` call in `TabsApplication`, which does this at every start.
+- Run each new entry point of `ReminderCoordinator` through `handle`. It waits while a restore replaces the data and finishes a cut-off reset before your work runs. Keep the `rescheduleUnlessAlarmPassed()` call in `TabsApplication`, which finishes the reset at every start.
 - Send each new notification action through `handleTapOn` with the `ShownReminder` it belongs to. Every action carries the number of the last restore when its Reminder was shown. If that number differs from the mark's, the action must record nothing, because the Doses it answers may be from replaced data.
 - To record an Intake from a Reminder, hold `answering` until the Intake is saved, as `answerAll` does. A restore waits for that lock, so the answer can't end up in the restored data. Save after `handleTapOn` returns: saving reschedules, which needs the lock that `handle` holds.
-- When you look for overdue Doses, start no earlier than the mark's `remindersFrom`, as `onBootCompleted` does.
-- Set alarms only in `ReminderAlarms.saveAndSchedule`, which also stores the time of the next one. Android drops an alarm that comes due while it backs Tabs up. `onAlarmsHeldBack` uses the stored time to show those Reminders when the backup ends.
+- When you look for missed Reminders, start no earlier than the mark's `remindersFrom`. `remindedUntil` in `ReminderAlarms` returns the stored time of the next alarm, or `remindersFrom` if that is later. Use it instead of `readNextAlarm`.
+- Set alarms only in `ReminderAlarms.saveAndSchedule`, which also [stores the next one](#reminders-after-a-gap). Android drops an alarm that comes due while it backs Tabs up. `onAlarmsHeldBack` uses the stored time to show those Reminders when the backup ends.
 - End the reset only in `saveAndSchedule`, after the next alarm is set. Let a failure to set it leave `handle`, so that the step stays for the next try and `RemindersAfterRestore` reports that the Reminders aren't set.
 - Save the mark with `saveDurably` before the data is replaced and after old Reminders are cleared. It returns once the mark and the Reminder state are on disk. `writeMark`, `writeAll` and `writeNextAlarm` don't wait for the disk, so a stop can lose what they wrote unless you call `flush` after them.
 - If a restore fails, put the earlier mark back and keep the Reminder state, so that snoozed Reminders and held alarms and actions still work.
