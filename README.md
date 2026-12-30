@@ -27,6 +27,18 @@ gh attestation verify tabs-100.1.0.apk --repo dev-marzahn/tabs --signer-repo dev
 
 If the check passes, the command prints `Verification succeeded!`. Canaries and nightlies have no attestation, so the check fails for them.
 
+## Reminders while Tabs can't run
+
+If you tap **Force stop** for Tabs in your phone's settings, you get no reminders until you open Tabs. On some phones, the battery manager can stop Tabs in the same way.
+
+If a dose's time passes while Tabs is stopped, your phone is off or an update of Tabs is being installed, you get its reminder as soon as Tabs runs again:
+
+- **Tabs was stopped:** when you open it.
+- **Your phone was off:** when it has started and you have unlocked it for the first time.
+- **Tabs was updating:** when the update is installed.
+
+You get this reminder once, without repeats, and only if the dose is from today and still due. A reminder you swiped away stays away.
+
 ## Names in reminders
 
 A reminder says how many medications are due and when. It doesn't name them until you turn names on: tap the gear on **Today**, then **Names in reminders** under **Privacy**. Reminders then give each medication's name, strength and amount. If they don't all fit, the reminder says how many more there are.
