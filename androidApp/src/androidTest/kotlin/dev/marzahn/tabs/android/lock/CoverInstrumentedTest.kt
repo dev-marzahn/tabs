@@ -1,5 +1,7 @@
 package dev.marzahn.tabs.android.lock
 
+import android.content.ComponentName
+import android.content.Intent
 import android.os.Build
 import android.view.View
 import android.view.inspector.WindowInspector
@@ -12,6 +14,7 @@ import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import dev.marzahn.tabs.android.APP_UPDATE_TIMEOUT_MILLIS
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.awaitNode
@@ -19,6 +22,7 @@ import dev.marzahn.tabs.android.awaitWindowFocus
 import dev.marzahn.tabs.android.click
 import dev.marzahn.tabs.android.runShellCommand
 import dev.marzahn.tabs.android.text
+import dev.marzahn.tabs.android.withOnScreenKeyboard
 import dev.marzahn.tabs.logic.lock.AppLock
 import dev.marzahn.tabs.logic.lock.BiometricAppLock
 import dev.marzahn.tabs.logic.lock.OwnerPrompt
@@ -113,6 +117,28 @@ class CoverInstrumentedTest {
 
   @Test
   @SdkSuppress(minSdkVersion = Build.VERSION_CODES.S)
+  fun theKeyboardStaysClosedWhenTabsIsOpenedAgainFromTheLauncher() = withOnScreenKeyboard {
+    ActivityScenario.launch(MainActivity::class.java).use { activity ->
+      compose.openFormForExamplin(activity)
+      lock.turnOnAs(owner)
+      compose.click(hasSetTextAction() and hasText("Examplin"))
+      awaitKeyboard(isShown = true)
+
+      activity.onActivity { it.moveTaskToBack(true) }
+      compose.awaitWindowFocus(activity, hasFocus = false)
+      awaitKeyboard(isShown = false)
+      openTabsFromTheLauncher()
+      compose.awaitWindowFocus(activity, hasFocus = true)
+      UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).waitForIdle()
+
+      assertFalse(isKeyboardShown())
+      compose.click(hasSetTextAction() and hasText("Examplin"))
+      awaitKeyboard(isShown = true)
+    }
+  }
+
+  @Test
+  @SdkSuppress(minSdkVersion = Build.VERSION_CODES.S)
   fun aMinuteUnderTheShadeMakesTabsAsk() {
     ActivityScenario.launch(MainActivity::class.java).use { activity ->
       lock.turnOnAs(owner)
@@ -197,6 +223,19 @@ class CoverInstrumentedTest {
   private fun awaitWindowOverTheForm(): View {
     compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) { WindowInspector.getGlobalWindowViews().size == 2 }
     return WindowInspector.getGlobalWindowViews().last()
+  }
+
+  private fun awaitKeyboard(isShown: Boolean) =
+    compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) { isKeyboardShown() == isShown }
+
+  private fun isKeyboardShown() = "mInputShown=true" in runShellCommand("dumpsys input_method")
+
+  private fun openTabsFromTheLauncher() {
+    val tabs = ComponentName(InstrumentationRegistry.getInstrumentation().targetContext, MainActivity::class.java)
+    runShellCommand(
+      "am start -a ${Intent.ACTION_MAIN} -c ${Intent.CATEGORY_LAUNCHER} " +
+        "--activity-reset-task-if-needed -n ${tabs.flattenToString()}",
+    )
   }
 
   private fun passOneFrame() {
