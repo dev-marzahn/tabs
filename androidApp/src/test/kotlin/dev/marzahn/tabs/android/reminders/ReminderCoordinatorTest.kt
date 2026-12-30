@@ -558,6 +558,7 @@ class ReminderCoordinatorTest {
       initialNow: Instant,
       zoneProvider: TimeZoneProvider = TimeZoneProvider { TimeZone.UTC },
       areNamesShown: () -> Boolean = { false },
+      reminderList: ReminderList = InMemoryReminderList(),
     ): TestHarness {
       val clock = FakeClock(initialNow)
       val stateStore = InMemoryReminderStateStore()
@@ -579,6 +580,7 @@ class ReminderCoordinatorTest {
         stateStore = stateStore,
         alarmGateway = alarmGateway,
         notifier = notifier,
+        reminderList = reminderList,
       )
       val tx = object : TransactionRunner {
         override suspend fun <T> runInTransaction(block: suspend () -> T): T = block()

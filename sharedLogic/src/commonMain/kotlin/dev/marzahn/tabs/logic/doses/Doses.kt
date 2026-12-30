@@ -132,7 +132,7 @@ class Doses(
   }
 
   private suspend fun earliestDosesPerVersion(from: Instant, timeZone: TimeZone): List<Dose> {
-    val searchStart = from.toLocalDateTime(timeZone).date.minus(1, DateTimeUnit.DAY)
+    val searchStart = from.dateOfDayBefore(timeZone)
     val answeredSlots = source.loadIntakes(searchStart).answeredSlots()
     return source.loadVersions().flatMap { version ->
       earliestUnansweredDoses(version, from, searchStart, timeZone, answeredSlots)

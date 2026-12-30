@@ -14,6 +14,7 @@ import org.koin.dsl.module
 val remindersModule = module {
   single<ReminderStateStore> { SharedPreferencesReminderStateStore(get()) }
   single<ActiveReminders> { get<ReminderStateStore>() }
+  single<ReminderList> { FileReminderList(androidContext().createDeviceProtectedStorageContext().noBackupFilesDir) }
   single<ReminderAlarmGateway> { AndroidAlarmGateway(get()) }
   single<ReminderStrings> { AndroidReminderStrings(get()) }
   single { ReminderTextFormatter(get()) }
@@ -37,6 +38,7 @@ val remindersModule = module {
       stateStore = get(),
       alarmGateway = get(),
       notifier = get(),
+      reminderList = get(),
     )
   }
   single<ReminderScheduler> { get<ReminderCoordinator>() }

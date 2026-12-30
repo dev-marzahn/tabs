@@ -1,6 +1,8 @@
 package dev.marzahn.tabs.logic.test
 
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -16,6 +18,7 @@ internal class FakeReminderScheduler(
   var failure: Exception? = null
 
   override suspend fun reschedule() {
+    currentCoroutineContext().ensureActive()
     rescheduleCount += 1
     failure?.let { throw it }
   }

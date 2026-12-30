@@ -24,6 +24,9 @@ internal val doseOrder: Comparator<Dose> =
 internal fun List<Intake>.associateByDoseRef(): Map<DoseRef, Intake> =
   mapNotNull { intake -> intake.dose?.let { it to intake } }.toMap()
 
+internal fun Instant.dateOfDayBefore(timeZone: TimeZone): LocalDate =
+  toLocalDateTime(timeZone).date.minus(1, DateTimeUnit.DAY)
+
 internal data class DoseSlot(val medicationId: Long, val scheduledAt: LocalDateTime)
 
 private val Dose.slot get() = DoseSlot(medication.id, scheduledAt)
@@ -100,7 +103,7 @@ internal fun earliestVisibleDoseDate(
   val schedule = version.schedule
   val searchStart = maxOf(
     schedule.startDate,
-    schedule.effectiveFrom.toLocalDateTime(timeZone).date.minus(1, DateTimeUnit.DAY),
+    schedule.effectiveFrom.dateOfDayBefore(timeZone),
   )
   return version.matchingDatesFrom(searchStart, timeZone)
     .takeWhile { it <= today }

@@ -15,6 +15,7 @@ internal class ReminderAlarms(
   private val alarmGateway: ReminderAlarmGateway,
   private val reconciler: ReminderReconciler,
   private val reset: RestoreReset,
+  private val listKeeper: ReminderListKeeper,
 ) {
   suspend fun reschedule(now: Instant, zone: TimeZone) {
     val passedAlarm = passedAlarm(now)
@@ -70,6 +71,7 @@ internal class ReminderAlarms(
       alarmGateway.cancel()
     }
     reset.onRemindersSet(now)
+    listKeeper.update(activeReminders, notShownFrom = nextScheduledFrom, now, zone)
   }
 
   private fun passedAlarm(now: Instant): Instant? = remindedUntil()?.at?.takeIf { it <= now }

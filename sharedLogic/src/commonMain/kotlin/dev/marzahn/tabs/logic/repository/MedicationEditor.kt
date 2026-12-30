@@ -52,7 +52,7 @@ class MedicationEditor(
     medicationId: Long,
     details: MedicationDetailsUpdate,
     scheduleEdit: ScheduleEditData?,
-  ): SaveMedicationEditResult {
+  ): SaveMedicationEditResult = finishingWithoutCaller {
     val outcome = transactionRunner.runInTransaction {
       val existing = medicationDao.getById(medicationId)?.toDomain()
       if (existing == null || existing.isArchived) {
@@ -73,7 +73,7 @@ class MedicationEditor(
         )
       }
       candidate to needsReschedule
-    } ?: return SaveMedicationEditResult.Gone
+    } ?: return@finishingWithoutCaller SaveMedicationEditResult.Gone
 
     val (updatedMedication, needsReschedule) = outcome
     val reminderScheduled = if (needsReschedule) {
@@ -82,7 +82,7 @@ class MedicationEditor(
       shownReminders.tryRefresh()
       true
     }
-    return SaveMedicationEditResult.Saved(
+    SaveMedicationEditResult.Saved(
       medication = updatedMedication,
       reminderScheduled = reminderScheduled,
     )

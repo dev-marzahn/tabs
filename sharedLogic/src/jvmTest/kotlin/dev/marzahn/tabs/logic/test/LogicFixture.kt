@@ -25,7 +25,13 @@ internal class LogicFixture(db: TabsDatabase, now: Instant) {
     private set
   val scheduleDao = db.scheduleDao()
   private val timeZoneProvider = TimeZoneProvider { TimeZone.UTC }
-  val screenWrites = ScreenWrites(RoomTransactionRunner(db), lastRestoreId = 0)
+  var onCommitted: () -> Unit = {}
+  private val room = RoomTransactionRunner(db)
+  private val reportingCommits = object : TransactionRunner {
+    override suspend fun <T> runInTransaction(block: suspend () -> T): T =
+      room.runInTransaction(block).also { onCommitted() }
+  }
+  val screenWrites = ScreenWrites(reportingCommits, lastRestoreId = 0)
   private val transactions: TransactionRunner = screenWrites
   private val versioning = ScheduleVersioning(scheduleDao)
   val medications =

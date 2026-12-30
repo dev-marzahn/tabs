@@ -116,7 +116,7 @@ class MedicationRepository(
   suspend fun updateDetails(
     medicationId: Long,
     details: MedicationDetailsUpdate,
-  ): Medication {
+  ): Medication = finishingWithoutCaller {
     val (updated, rescheduleNeeded) = transactionRunner.runInTransaction {
       val existing = medicationDao.requireMedication(medicationId)
       val updated = writeMedicationDetails(medicationDao, intakeDao, stockDao, existing, details)
@@ -132,10 +132,10 @@ class MedicationRepository(
     if (rescheduleNeeded) {
       reminderScheduler.reschedule()
     }
-    return updated
+    updated
   }
 
-  suspend fun archive(medicationId: Long): ArchivedMedication {
+  suspend fun archive(medicationId: Long): ArchivedMedication = finishingWithoutCaller {
     val (archived, hadActiveSchedule) = transactionRunner.runInTransaction {
       val existing = medicationDao.requireMedication(medicationId)
       if (existing.isArchived) {
@@ -146,10 +146,10 @@ class MedicationRepository(
       val closedSchedule = scheduleVersioning.closeActiveForArchive(medicationId, archivedAt)
       existing.copy(archivedAt = archivedAt) to closedSchedule
     }
-    return ArchivedMedication(archived, reminderScheduler.rescheduleIf(hadActiveSchedule))
+    ArchivedMedication(archived, reminderScheduler.rescheduleIf(hadActiveSchedule))
   }
 
-  suspend fun restore(medicationId: Long): RestoreMedicationResult {
+  suspend fun restore(medicationId: Long): RestoreMedicationResult = finishingWithoutCaller {
     val (restored, restoredSchedule) = transactionRunner.runInTransaction {
       val existing = medicationDao.requireMedication(medicationId)
       require(existing.isArchived) {
@@ -162,15 +162,15 @@ class MedicationRepository(
       }
       medicationDao.updateArchivedAt(medicationId, null)
       existing.copy(archivedAt = null) to copiedSchedule
-    } ?: return RestoreMedicationResult.MissingSchedule
-    return if (restoredSchedule == null) {
+    } ?: return@finishingWithoutCaller RestoreMedicationResult.MissingSchedule
+    if (restoredSchedule == null) {
       RestoreMedicationResult.AsNeeded(restored)
     } else {
       RestoreMedicationResult.Scheduled(restored, restoredSchedule, reminderScheduler.tryReschedule())
     }
   }
 
-  suspend fun delete(medicationId: Long): DeletedMedication {
+  suspend fun delete(medicationId: Long): DeletedMedication = finishingWithoutCaller {
     val hadActiveSchedule = transactionRunner.runInTransaction {
       medicationDao.requireMedication(medicationId)
       check(intakeDao.countForMedication(medicationId) == 0) {
@@ -180,7 +180,7 @@ class MedicationRepository(
       medicationDao.deleteById(medicationId)
       hadActive
     }
-    return DeletedMedication(reminderScheduler.rescheduleIf(hadActiveSchedule))
+    DeletedMedication(reminderScheduler.rescheduleIf(hadActiveSchedule))
   }
 }
 

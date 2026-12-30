@@ -14,11 +14,13 @@ import dev.marzahn.tabs.logic.reminders.hasAnyStillDueAt
 import dev.marzahn.tabs.logic.reminders.reminderDosesDue
 import dev.marzahn.tabs.logic.reminders.tryReschedule
 import dev.marzahn.tabs.logic.repository.IntakeRepository
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
@@ -35,12 +37,14 @@ class ReminderCoordinator(
   private val stateStore: ReminderStateStore,
   private val alarmGateway: ReminderAlarmGateway,
   private val notifier: ReminderNotifier,
+  reminderList: ReminderList,
 ) : ReminderScheduler, ReminderReset {
   private val mutex = Mutex()
   private val answering = Mutex()
   private val reconciler = ReminderReconciler(doses, notifier)
   private val reset = RestoreReset(stateStore, notifier, reconciler)
-  private val alarms = ReminderAlarms(doses, stateStore, alarmGateway, reconciler, reset)
+  private val listKeeper = ReminderListKeeper(doses, reminderList)
+  private val alarms = ReminderAlarms(doses, stateStore, alarmGateway, reconciler, reset, listKeeper)
 
   val shownReminders = ShownReminders {
     handle { now, zone ->
@@ -87,7 +91,7 @@ class ReminderCoordinator(
 
   suspend fun catchUpAfterGap() = handle(alarms::catchUp)
 
-  private suspend fun handle(work: suspend (now: Instant, zone: TimeZone) -> Unit) {
+  private suspend fun handle(work: suspend (now: Instant, zone: TimeZone) -> Unit) = withContext(NonCancellable) {
     mutex.withLock {
       val now = clock.now()
       val zone = timeZoneProvider.current()

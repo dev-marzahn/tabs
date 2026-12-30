@@ -55,17 +55,18 @@ class ScheduleRepository(
       endDate = endDate,
       effectiveFrom = clock.now(),
     )
-    val (medicationId, savedSchedule) = transactionRunner.runInTransaction {
-      val medId = medicationDao.insert(medication.copy(id = 0).toEntity())
-      val schedule = scheduleVersioning.insert(payload, medicationId = medId)
-      medId to schedule
+    return finishingWithoutCaller {
+      val (medicationId, savedSchedule) = transactionRunner.runInTransaction {
+        val medId = medicationDao.insert(medication.copy(id = 0).toEntity())
+        val schedule = scheduleVersioning.insert(payload, medicationId = medId)
+        medId to schedule
+      }
+      SavedMedicationWithSchedule(
+        medication = medication.copy(id = medicationId),
+        schedule = savedSchedule,
+        reminderScheduled = reminderScheduler.tryReschedule(),
+      )
     }
-    val reminderScheduled = reminderScheduler.tryReschedule()
-    return SavedMedicationWithSchedule(
-      medication = medication.copy(id = medicationId),
-      schedule = savedSchedule,
-      reminderScheduled = reminderScheduled,
-    )
   }
 
   suspend fun add(
