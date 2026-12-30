@@ -62,6 +62,7 @@ Use Room with the bundled SQLite driver in `sharedLogic`.
 - You don't need restore code for a new table: `replaceEveryRow` in `DatabaseReplacement.kt` replaces the rows of every table it finds in the database. It skips names that start with `sqlite_` or `room_`, so don't use those. Add a record to `recordEveryKindOfRecord` in `BackupHarness.kt`, because `RestoreBackupTest` fails if a table is empty.
 - Don't regenerate the files in `sharedLogic/src/jvmTest/resources/backup/`. `EarlierBackupFilesTest` uses them to check that older backup files still open with every record.
 - Run every write from a screen, even of one row, in the `TransactionRunner` that Koin injects. A crash then can't leave a partial update. Once a restore has replaced the data, this `TransactionRunner` (`ScreenWrites`) also refuses writes from screens that show the old data, so that they can't end up in the restored data. Only answers from Reminder actions use another one, because `ReminderCoordinator` [keeps them out itself](#reminders-and-restoring-a-backup).
+- After a write that changes Doses, set the Reminders again, even if the screen that started the write closes. `runThenReschedule` runs a transaction and does this. If your write needs more than that, put the transaction and the call to `reschedule` or `tryReschedule` in `finishingWithoutCaller`, as `MedicationRepository.archive` does.
 - Store each Amount as an exact value. Don't use floating point or calculate, suggest or change an Amount for the user.
 
 ### Device backup
@@ -71,7 +72,7 @@ Android's [device backup](GLOSSARY.md#backups) holds only what the rules in `and
 - `files/device-backup/`, where `TabsBackupAgent` writes every record as a backup file without a password. It deletes the file when the backup ends. `TabsApplication` deletes one left by a backup that was stopped.
 - The `tabs_app_lock` preferences, if that file exists.
 
-Everything else stays on the phone: the live database file, first run's preferences, the Reminder state, the record of the last device restore, and all of `noBackupFilesDir`, which holds the [choice to show names in Reminders](#privacy-and-logging), temporary backup copies and the records of an unfinished save and a failed restore.
+Everything else stays on the phone: the live database file, first run's preferences, the Reminder state, the record of the last device restore, the [Reminder list](#reminders-before-the-first-unlock), and all of `noBackupFilesDir`, which holds the [choice to show names in Reminders](#privacy-and-logging), temporary backup copies and the records of an unfinished save and a failed restore.
 
 When you add something to store:
 
@@ -116,15 +117,19 @@ An alarm can fail to reach Tabs while the phone is off, Tabs is force-stopped or
 
 | What runs | Call on `ReminderCoordinator` | If the stored time has passed |
 | --- | --- | --- |
-| Every start of Tabs, or a time or time-zone change | `rescheduleUnlessAlarmPassed` | Leaves everything as it is. The late alarm may be what started Tabs, and Android fires the alarms that a clock set forward has passed. |
-| The first activity since Tabs started, `BOOT_COMPLETED` or `MY_PACKAGE_REPLACED` | `catchUpAfterGap` | Fires each missed Reminder once, without repeats. A repeat or a snoozed Reminder whose time has passed fires too, and keeps the repeats it has left. Reminders that were showing are posted again, without sound. |
-| The late alarm | `onAlarmFired` | Shows its Reminder, with repeats. |
-| An edit, a saved answer to a Reminder (**Take**, **Skip**, **Take all** or **Skip all**), a grant of exact-alarm access or the end of a device backup | `reschedule` or `onAlarmsHeldBack`. `onAction` saves the answer, and the save calls `reschedule`. | Shows the late alarm's Reminder in its place, with repeats. |
-| **Snooze** or a swipe | `onAction` | Puts that Reminder away, then does the same as an edit. |
+| Every start of Tabs, once storage is open, or a time or time-zone change | `rescheduleUnlessAlarmPassed` | Leaves everything as it is. The late alarm may be what started Tabs, and Android fires the alarms that a clock set forward has passed. |
+| The first activity since Tabs started, `LOCKED_BOOT_COMPLETED`, `BOOT_COMPLETED` or `MY_PACKAGE_REPLACED` | `catchUpAfterGap` | Fires each Reminder missed today. A repeat or a snoozed Reminder whose time has passed fires too. Reminders that were showing are posted again, without sound. |
+| The late alarm | `onAlarmFired` | Shows its Reminder. |
+| An edit, a saved answer to a Reminder (**Take**, **Skip**, **Take all** or **Skip all**), a grant of exact-alarm access or the end of a device backup | `reschedule` or `onAlarmsHeldBack`. `onAction` saves the answer, and the save calls `reschedule`. | Shows the late alarm's Reminder in its place. |
+| **Snooze** or a swipe | `onAction`, or `onDismissedWithoutRestoreId` for a swipe of a Reminder posted before the first unlock | Puts that Reminder away, then does the same as an edit. |
+
+Before the [first unlock](GLOSSARY.md#locks), [`RemindersBeforeUnlock`](#reminders-before-the-first-unlock) handles alarms, system events and swipes instead.
+
+Every Reminder that fires [repeats](README.md#getting-started). `ReminderPhase.Repeating` holds the time of the next repeat, and `REPEAT_INTERVAL` in `ReminderCoordinator` sets the interval.
 
 `catchUpAfterGap` always posts the Reminders that were showing again, without sound. `rescheduleUnlessAlarmPassed` and `reschedule` do so unless the stored time has passed. Every call in the table sets the next alarm, except `rescheduleUnlessAlarmPassed` when the stored time has passed.
 
-A swiped Reminder leaves the stored state, so the state alone can't tell it from one that never fired. `missedToFireOnce` in `ReminderReconciler` compares today's Doses with the stored time:
+A swiped Reminder leaves the stored state, so the state alone can't tell it from one that never fired. `missedToFireNow` in `ReminderReconciler` compares today's Doses with the stored time:
 
 - **Before the stored time, on the clock of the stored zone:** the Dose counts as reminded. If the state holds no Reminder for it, for example because the user swiped it away, it gets none.
 - **Any other Dose that is still due and whose minute has passed on the phone's clock:** its Reminder was missed, unless the state holds one. This includes a Dose whose minute a time-zone change skipped, even while Tabs was running.
@@ -132,24 +137,55 @@ A swiped Reminder leaves the stored state, so the state alone can't tell it from
 When you change this code:
 
 - Store the next alarm with its zone before you set it, as `saveAndSchedule` in `ReminderAlarms` does. If setting it fails, Tabs can then still find the Reminder it missed.
-- Fire what was missed before you replace the stored time, because nothing else records it. `saveAndSchedule` does this without repeats. If your code can run before a late alarm arrives, check `passedAlarm` and call `showDueSince` first, as `reschedule` and `putAway` do, so that the late alarm's Reminder keeps its repeats.
-- Don't call `catchUpAfterGap` at every start. When a late alarm starts Tabs, its Reminder would lose its repeats.
+- Fire what was missed before you replace the stored time, because nothing else records it. `saveAndSchedule` does this for today's Doses only. If your code can run before a late alarm arrives, check `passedAlarm` and call `showDueSince` first, as `reschedule` and `putAway` do, so that a late alarm from just before midnight still shows its Reminder.
+- Don't call `catchUpAfterGap` at every start. A start doesn't mean that a gap has ended: the late alarm can still be on its way. `catchUpAfterGap` replaces that alarm but looks only at today's Doses, so a Reminder from just before midnight could be lost.
 
 `ReminderGapTest` covers each way a gap ends, late alarms and time-zone changes. To try a gap on the emulator, run `adb shell am force-stop dev.marzahn.tabs.debug` before a Dose is due, let its minute pass and open Tabs.
+
+### Reminders before the first unlock
+
+After a restart, most phones with a [screen lock](GLOSSARY.md#locks) keep the storage of apps closed until the first unlock. Until then, Tabs can't open the database, the Reminder state or any other file in its ordinary storage. Reminders work from the Reminder list instead: `reminder-list.json` in the `noBackupFilesDir` of device-protected storage, which Android opens without the screen lock.
+
+- **While storage is open,** `ReminderAlarms.saveAndSchedule` sets the next alarm and then has `ReminderListKeeper` write the list.
+- **Before the first unlock,** `RemindersBeforeUnlock` reads the list, posts or removes Reminders, sets the next alarm and writes the list back. The same Reminders fire or stay away as [after a gap](#reminders-after-a-gap), but it tells a missed Reminder from a swiped one by its status in the list: `NotShownYet` or `StaysAway`.
+- **After the first unlock,** `UnlockTakeover` copies what changed in the list into the Reminder state before `ReminderCoordinator` does any other work, so that a Reminder shown or swiped away before the unlock doesn't fire a second time at the unlock.
+
+Only the parts with `directBootAware` in the manifest run before the first unlock: the three Reminder receivers and `OpenOnceUnlockedActivity`. When one of them starts Tabs, `TabsApplication` runs too. In code that can run then:
+
+- Don't touch the database, `tabs_reminders`, the choice to show names, or anything else in ordinary storage. Android throws an exception when Tabs opens preferences there. Koin creates an object with everything its constructor takes, so don't give `RemindersBeforeUnlock` or `BeforeUnlockNotifier` anything that opens ordinary storage, such as `ReminderStateStore`.
+- In `TabsApplication`, put work that needs ordinary storage in `onceUnlocked`. It runs at once if storage is already open, and otherwise at the first unlock. In an activity, cancel the `UnlockWait` it returns in `onDestroy`, as `OpenOnceUnlockedActivity` does.
+- In a Reminder receiver, pass `runReminderWork` a `doneBeforeUnlock` for every event that can arrive before the first unlock. Without it, the event goes to `ReminderCoordinator`, which needs ordinary storage. Give a new system event a case in `adjustTo`, which serves both `ReminderCoordinator` and `RemindersBeforeUnlock`.
+- Post only the number due and the time, through `BeforeUnlockNotifier`. Don't add actions, because Tabs can't record an answer yet.
+- Send a tap to `OpenOnceUnlockedActivity`, not to `MainActivity`. It shows nothing, waits for the first unlock and then opens Tabs.
+
+Anyone who can read a locked phone's storage can read the list. Never put a name, strength, Amount or Intake in it, or in anything else you keep in device-protected storage. If you add a field, add it to [what the README says the list holds](README.md#what-can-be-read-without-your-pin).
+
+`RemindersBeforeUnlockTest` covers the time before the first unlock and the takeover. `ReminderListTest` covers what the list holds.
+
+To try it on an emulator, use one on which `adb shell getprop ro.crypto.type` prints `file`, such as one with Android 13. An emulator with Android 8 opens the storage without the PIN.
+
+1. In Tabs, add a Medication with a Dose a few minutes ahead. Leave the emulator's clock alone, because a restart can set it back.
+2. Set a PIN with `adb shell locksettings set-pin 1234`.
+3. Run `adb reboot` and don't unlock the emulator. `adb shell dumpsys user` shows `RUNNING_LOCKED` until you enter the PIN.
+4. Look for `dev.marzahn.tabs.debug` in the output of `adb shell dumpsys alarm`. Tabs has set the alarm for the Dose.
+5. Wait for the Dose's minute. The Reminder appears on the lock screen without names or actions.
+6. To read the list, run `adb shell su 0 cat /data/user_de/0/dev.marzahn.tabs.debug/no_backup/reminder-list.json`. This needs a system image without Google Play.
+7. Enter the PIN. The Reminder gets its actions, and its names if **Names in reminders** is on, without another sound.
+8. Remove the PIN with `adb shell locksettings clear --old 1234`.
 
 ### Reminders and restoring a backup
 
 `BackupFiles.restore` and `DeviceBackup.restoreFrom` replace all records through `ReminderCoordinator.resetAfter`, which then clears every notification and the stored Reminder state and sets the Reminders for the restored data. A `RestoreMark` stored with the Reminder state holds the restore's number and the reset step still to do. If Tabs stops during a restore, the next start, alarm or Reminder action does what is left.
 
-After a backup file's restore, Tabs reminds once of each of today's Doses that has passed and is still due, even if the user swiped its Reminder away before the restore. After a device backup's restore, it never reminds of Doses that passed before the Reminders were set, because the user may have taken them on the old phone. The mark's `remindersFrom` holds that time.
+After a backup file's restore, Tabs reminds of each of today's Doses that has passed and is still due, even if the user swiped its Reminder away before the restore. After a device backup's restore, it never reminds of Doses that passed before the Reminders were set, because the user may have taken them on the old phone. The mark's `remindersFrom` holds that time.
 
 When you change the Reminder code:
 
-- Run each new entry point of `ReminderCoordinator` through `handle`. It waits while a restore replaces the data and finishes a cut-off reset before your work runs. Keep the `rescheduleUnlessAlarmPassed()` call in `TabsApplication`, which finishes the reset at every start.
-- Send each new notification action through `handleTapOn` with the `ShownReminder` it belongs to. Every action carries the number of the last restore when its Reminder was shown. If that number differs from the mark's, the action must record nothing, because the Doses it answers may be from replaced data.
+- Run each new entry point of `ReminderCoordinator` through `handle`. Before your work runs, it waits while a restore replaces the data, takes over what changed [before the first unlock](#reminders-before-the-first-unlock) and finishes a cut-off reset. Keep the `rescheduleUnlessAlarmPassed()` call in `TabsApplication`, which finishes the reset at every start, once storage is open.
+- Send each new notification action through `handleTapOn` with the `ShownReminder` it belongs to. Every action carries the number of the last restore when its Reminder was shown. If that number differs from the mark's, the action must record nothing, because the Doses it answers may be from replaced data. The one exception is a swipe of a Reminder posted before the first unlock. That Reminder has no restore number, because the mark can't be read then, so the swipe goes through `onDismissedWithoutRestoreId`. It only puts the Reminder away and records nothing.
 - To record an Intake from a Reminder, hold `answering` until the Intake is saved, as `answerAll` does. A restore waits for that lock, so the answer can't end up in the restored data. Save after `handleTapOn` returns: saving reschedules, which needs the lock that `handle` holds.
 - When you look for missed Reminders, start no earlier than the mark's `remindersFrom`. `remindedUntil` in `ReminderAlarms` returns the stored time of the next alarm, or `remindersFrom` if that is later. Use it instead of `readNextAlarm`.
-- Set alarms only in `ReminderAlarms.saveAndSchedule`, which also [stores the next one](#reminders-after-a-gap). Android drops an alarm that comes due while it backs Tabs up. `onAlarmsHeldBack` uses the stored time to show those Reminders when the backup ends.
+- In code that runs while storage is open, set alarms only in `ReminderAlarms.saveAndSchedule`, which also [stores the next one](#reminders-after-a-gap). Before the first unlock, set them only in `RemindersBeforeUnlock.advance`, because `saveAndSchedule` needs the database and the Reminder state. Android drops an alarm that comes due while it backs Tabs up. `onAlarmsHeldBack` uses the stored time to show those Reminders when the backup ends.
 - End the reset only in `saveAndSchedule`, after the next alarm is set. Let a failure to set it leave `handle`, so that the step stays for the next try and `RemindersAfterRestore` reports that the Reminders aren't set.
 - Save the mark with `saveDurably` before the data is replaced and after old Reminders are cleared. It returns once the mark and the Reminder state are on disk. `writeMark`, `writeAll` and `writeNextAlarm` don't wait for the disk, so a stop can lose what they wrote unless you call `flush` after them.
 - If a restore fails, put the earlier mark back and keep the Reminder state, so that snoozed Reminders and held alarms and actions still work.
@@ -173,7 +209,7 @@ While the [app lock](GLOSSARY.md#locks) has locked Tabs, its screen may show not
 - Keep `FLAG_SECURE` set on the activity's window for as long as the app lock is on, locked or not. `MainActivity` does this with `hideFromRecentAppsAndScreenshotsWhile`. The flag keeps Tabs out of screenshots and empties its card in the recent-apps view. From Android 12 on, that view can show Tabs running in the card, which the flag doesn't empty. The cover hides the contents there.
 - The cover, `coverContentsWhile`, makes the contents of every window of Tabs invisible from Android 12 on, while something else is in front of an unlocked Tabs with the app lock on, but [not in split screen](README.md#app-lock). It finds the windows itself, so a new screen, a new menu, and a new dialog or sheet without an enabled text field need nothing for it.
 - In a new dialog or sheet with an enabled text field, even a read-only one, put `HandlesStayUntilCovered` around the field, inside the dialog or sheet, as `EditAmountDialog` does. This includes a field that a Material component brings, such as the one in `DatePicker`. Without it, on Android 13 the cursor's handle or the selection handles stay on Tabs's card in the recent-apps view. A field on a screen doesn't need its own, because `BehindAppLock` puts one around every screen. That one doesn't reach into a dialog or sheet, which has its own window and focus.
-- Give a new activity everything `MainActivity` has for the app lock:
+- Give a new activity everything `MainActivity` has for the app lock, unless it shows nothing, like `OpenOnceUnlockedActivity`:
   - The `hideFromRecentAppsAndScreenshotsWhile` call.
   - The `ScreenWatch` observer, which locks Tabs.
   - `SystemOwnerPrompt.bindTo`, without which Tabs can't ask for a fingerprint or face on that activity.

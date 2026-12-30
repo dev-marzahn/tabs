@@ -72,6 +72,10 @@ _Avoid_: Biometric lock, passcode, screen lock
 The phone's own PIN, pattern or password. The app also calls it the phone's PIN, pattern or password.
 _Avoid_: Lock screen (what the phone shows while it is locked), app lock
 
+**First unlock**:
+The first time the user unlocks the phone after a restart. On most phones with a screen lock, Android keeps the user's data in Tabs [closed until then](README.md#reminders-before-you-unlock-a-restarted-phone).
+_Avoid_: Boot, restart, unlocking Tabs
+
 ## Backups
 
 **Backup file**:
