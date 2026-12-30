@@ -77,7 +77,7 @@ class DoseAnswerEndToEndInstrumentedTest {
       listOf(
         ActiveReminder(
           dueAt = dueAt,
-          phase = ReminderPhase.Repeating(repeatsSent = 0, nextRepeatAt = fireAt + ReminderCoordinator.REPEAT_INTERVAL),
+          phase = ReminderPhase.Repeating(nextRepeatAt = fireAt + ReminderCoordinator.REPEAT_INTERVAL),
         ),
       ),
     )

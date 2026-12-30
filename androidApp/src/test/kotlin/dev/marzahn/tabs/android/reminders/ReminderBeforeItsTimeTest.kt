@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.android.reminders
 
+import android.content.Intent
 import dev.marzahn.tabs.android.reminders.ReminderCoordinatorTest.TestHarness
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.reminders.ReminderPhase
@@ -13,7 +14,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class ReminderBeforeItsTimeTest {
@@ -31,12 +31,6 @@ class ReminderBeforeItsTimeTest {
   }
 
   @Test
-  fun silentReminderFiresAgainAtItsTimeAfterTheClockGoesBack() = runBlocking {
-    leaveSilent()
-    assertGoesAndFiresAgainAfterTheClockGoesBack()
-  }
-
-  @Test
   fun snoozedReminderFiresAgainAtItsTimeAfterTheClockGoesBack() = runBlocking {
     leaveSnoozed()
     assertGoesAndFiresAgainAfterTheClockGoesBack()
@@ -45,12 +39,6 @@ class ReminderBeforeItsTimeTest {
   @Test
   fun repeatingReminderFiresAgainAtItsTimeInATimeZoneFurtherWest() = runBlocking {
     leaveRepeating()
-    assertGoesAndFiresAgainAfterMovingWest()
-  }
-
-  @Test
-  fun silentReminderFiresAgainAtItsTimeInATimeZoneFurtherWest() = runBlocking {
-    leaveSilent()
     assertGoesAndFiresAgainAfterMovingWest()
   }
 
@@ -94,11 +82,33 @@ class ReminderBeforeItsTimeTest {
     assertTrue(harness.notifier.isShowing(dueAt))
     assertEquals(shown, harness.notifier.shown)
     assertTrue(harness.intakeRepository.getAll().isEmpty())
-    harness.assertAlarmAt("2026-12-17T08:20:00Z")
+    harness.assertAlarmAt("2026-12-17T08:10:00Z")
   }
 
   @Test
-  fun reminderAtATimeRepeatedByTheEndOfDaylightSavingStaysAndFiresOnce() = runBlocking {
+  fun reminderShowingForHoursStillRepeatsEveryTenMinutesAfterTheClockGoesBack() = runBlocking {
+    leaveRepeating()
+    harness.fireEveryTenMinutes(from = "2026-12-17T08:10:00Z", until = "2026-12-17T12:00:00Z")
+
+    setTheClockBackTo("2026-12-17T09:05:00Z")
+
+    harness.fireEveryTenMinutes(from = "2026-12-17T09:15:00Z", until = "2026-12-17T12:35:00Z")
+  }
+
+  @Test
+  fun snoozedReminderComesBackWithinFifteenMinutesAfterTheClockGoesBack() = runBlocking {
+    leaveRepeating()
+    harness.fireEveryTenMinutes(from = "2026-12-17T08:10:00Z", until = "2026-12-17T12:00:00Z")
+    harness.coordinator.onSnooze(dueAt)
+
+    setTheClockBackTo("2026-12-17T09:05:00Z")
+
+    assertFalse(harness.notifier.isShowing(dueAt))
+    harness.fireEveryTenMinutes(from = "2026-12-17T09:20:00Z", until = "2026-12-17T09:40:00Z")
+  }
+
+  @Test
+  fun reminderAtATimeRepeatedByTheEndOfDaylightSavingStaysAndOnlyRepeats() = runBlocking {
     val london = TimeZone.of("Europe/London")
     val autumn = ReminderCoordinatorTest.createHarness(
       initialNow = Instant.parse("2026-10-24T12:00:00Z"),
@@ -111,23 +121,21 @@ class ReminderBeforeItsTimeTest {
       amount = "1",
       startDate = LocalDate(2026, 10, 25),
     )
-    val firstHalfPastOne = Instant.parse("2026-10-25T00:30:00Z")
-    val secondHalfPastOne = Instant.parse("2026-10-25T01:30:00Z")
-    repeat(4) { index -> autumn.fireAlarmAt("${firstHalfPastOne + (index * 10).minutes}") }
+    val firstHalfPastOne = "2026-10-25T00:30:00Z"
+    val secondHalfPastOne = "2026-10-25T01:30:00Z"
+    autumn.fireEveryTenMinutes(from = firstHalfPastOne, until = "2026-10-25T01:00:00Z")
     val shown = autumn.notifier.shown.toList()
-    assertEquals(4, shown.size)
 
     autumn.clock.current = Instant.parse("2026-10-25T01:05:00Z")
     autumn.coordinator.reschedule()
 
     assertTrue(autumn.notifier.isShowing(LocalDateTime(2026, 10, 25, 1, 30)))
-    autumn.assertAlarmAt("2026-10-26T00:00:00Z")
-
-    autumn.clock.current = secondHalfPastOne
-    autumn.coordinator.onAlarmFired(secondHalfPastOne)
-
-    assertTrue(autumn.notifier.isShowing(LocalDateTime(2026, 10, 25, 1, 30)))
     assertEquals(shown, autumn.notifier.shown)
+
+    autumn.fireEveryTenMinutes(from = "2026-10-25T01:10:00Z", until = secondHalfPastOne)
+
+    assertEquals(setOf(LocalDateTime(2026, 10, 25, 1, 30)), autumn.notifier.showing())
+    autumn.assertAlarmAt("2026-10-25T01:40:00Z")
     assertTrue(autumn.intakeRepository.getAll().isEmpty())
   }
 
@@ -137,10 +145,9 @@ class ReminderBeforeItsTimeTest {
     assertIs<ReminderPhase.Repeating>(harness.stateStore.reminders.single().phase)
   }
 
-  private suspend fun leaveSilent() {
-    harness.addDailyMedication("Samplex", "10 mg", LocalTime(8, 0), "1")
-    harness.fireUntilSilent("2026-12-17")
-    assertIs<ReminderPhase.Silent>(harness.stateStore.reminders.single().phase)
+  private suspend fun setTheClockBackTo(isoInstant: String) {
+    harness.clock.current = Instant.parse(isoInstant)
+    dispatchSystemReminderEvent(Intent.ACTION_TIME_CHANGED, harness.coordinator)
   }
 
   private suspend fun leaveSnoozed() {

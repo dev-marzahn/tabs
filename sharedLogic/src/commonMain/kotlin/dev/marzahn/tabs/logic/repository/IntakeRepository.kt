@@ -82,9 +82,11 @@ class IntakeRepository(
 
   suspend fun deleteById(id: Long) {
     val existing = intakeDao.getById(id) ?: return
-    transactionRunner.runInTransaction { intakeDao.deleteById(id) }
-    if (existing.dose != null) {
-      reminderScheduler.reschedule()
+    finishingWithoutCaller {
+      transactionRunner.runInTransaction { intakeDao.deleteById(id) }
+      if (existing.dose != null) {
+        reminderScheduler.reschedule()
+      }
     }
   }
 

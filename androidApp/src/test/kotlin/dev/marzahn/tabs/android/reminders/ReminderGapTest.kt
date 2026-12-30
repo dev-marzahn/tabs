@@ -3,7 +3,6 @@ package dev.marzahn.tabs.android.reminders
 import android.content.Intent
 import dev.marzahn.tabs.android.reminders.ReminderCoordinatorTest.TestHarness
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
-import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -12,7 +11,6 @@ import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.time.Instant
 
@@ -35,15 +33,64 @@ class ReminderGapTest {
   }
 
   @Test
-  fun aReminderMissedInAGapFiresOnceWithSoundAndStaysWithoutRepeats() = afterEachGap { endGap ->
-    endGapAt("2026-12-15T08:00:21Z", endGap)
+  fun aReminderMissedInAGapFiresAtOnceWithSoundAndRepeatsFromThere() = afterEachGap { endGap ->
+    endGapAt("2026-12-15T08:03:21Z", endGap)
 
     assertEquals(listOf(eightAm to true), posts())
-    assertIs<ReminderPhase.Silent>(stateStore.reminders.single().phase)
-    assertEquals(Instant.parse("2026-12-15T12:00:00Z"), nextAlarm())
+    fireEveryTenMinutes(from = "2026-12-15T08:13:00Z", until = "2026-12-15T08:53:00Z")
+    assertEquals(setOf(eightAm), notifier.showing())
+  }
 
-    endGapAt("2026-12-15T08:30:00Z", endGap)
-    assertEquals(1, notifier.shown.size)
+  @Test
+  fun aReminderAnOlderVersionLeftSilentRepeatsAgainAfterTheUpdateAndASnoozedOneKeepsItsTime() =
+    withDosesAtEightAndNoon {
+      fireAlarmAt("2026-12-15T08:00:00Z")
+      fireAlarmAt("2026-12-15T12:00:00Z")
+      stateStore.reminders = keptByAnOlderVersion(
+        """[{"dueAt":"2026-12-15T08:00","phase":{"type":"silent"},"shownDoseCount":1},""" +
+          """{"dueAt":"2026-12-15T12:00","phase":{"type":"snoozed","wakeAt":"2026-12-15T12:18:00Z"},""" +
+          """"isSnoozed":true}]""",
+      )
+      loseTheShade()
+
+      endGapAt("2026-12-15T12:05:00Z", updated)
+
+      assertEquals(listOf(eightAm to true), posts())
+      assertEquals(Instant.parse("2026-12-15T12:15:00Z"), nextAlarm())
+      fireAlarmAt("2026-12-15T12:15:00Z")
+      fireAlarmAt("2026-12-15T12:18:00Z")
+      assertEquals(listOf(eightAm to true, eightAm to true, noon to true), posts())
+    }
+
+  @Test
+  fun aReminderAnOlderVersionLeftSilentGoesAfterTheUpdateOnceItsDosesAreMissed() = withDosesAtEightAndNoon {
+    fireAlarmAt("2026-12-15T08:00:00Z")
+    stateStore.reminders = keptByAnOlderVersion("""[{"dueAt":"2026-12-15T08:00","phase":{"type":"silent"}}]""")
+    notifier.shown.clear()
+
+    endGapAt("2026-12-16T07:00:00Z", updated)
+
+    assertEquals(emptyList(), posts())
+    assertEquals(emptySet(), notifier.showing())
+    assertEquals(emptyList(), stateStore.reminders)
+  }
+
+  @Test
+  fun aSwipeBeforeTheUpdateIsCaughtUpOnRepeatsTheReminderAnOlderVersionLeftSilent() = withDosesAtEightAndNoon {
+    fireAlarmAt("2026-12-15T08:00:00Z")
+    fireAlarmAt("2026-12-15T12:00:00Z")
+    stateStore.reminders = keptByAnOlderVersion(
+      """[{"dueAt":"2026-12-15T08:00","phase":{"type":"silent"},"shownDoseCount":1},""" +
+        """{"dueAt":"2026-12-15T12:00","phase":{"type":"repeating","repeatsSent":0,""" +
+        """"nextRepeatAt":"2026-12-15T12:10:00Z"},"shownDoseCount":1}]""",
+    )
+    loseTheShade()
+    clock.current = Instant.parse("2026-12-15T12:05:00Z")
+
+    coordinator.onDismissed(noon)
+
+    assertEquals(listOf(eightAm to true), posts())
+    fireEveryTenMinutes(from = "2026-12-15T12:15:00Z", until = "2026-12-15T12:35:00Z")
     assertEquals(setOf(eightAm), notifier.showing())
   }
 
@@ -66,19 +113,14 @@ class ReminderGapTest {
   }
 
   @Test
-  fun aRepeatWhoseTimePassedFiresAtOnceAndThoseLeftFollowFromThere() = afterEachGap { endGap ->
+  fun aRepeatWhoseTimePassedFiresAtOnceAndTheNextOnesFollowFromThere() = afterEachGap { endGap ->
     fireAlarmAt("2026-12-15T08:00:00Z")
     loseTheShade()
 
     endGapAt("2026-12-15T08:25:00Z", endGap)
 
     assertEquals(listOf(eightAm to true), posts())
-    assertEquals(Instant.parse("2026-12-15T08:35:00Z"), nextAlarm())
-    fireAlarmAt("2026-12-15T08:35:00Z")
-    assertEquals(Instant.parse("2026-12-15T08:45:00Z"), nextAlarm())
-    fireAlarmAt("2026-12-15T08:45:00Z")
-    assertEquals(3, notifier.shown.size)
-    assertIs<ReminderPhase.Silent>(stateStore.reminders.single().phase)
+    fireEveryTenMinutes(from = "2026-12-15T08:35:00Z", until = "2026-12-15T09:15:00Z")
   }
 
   @Test
@@ -92,18 +134,13 @@ class ReminderGapTest {
   }
 
   @Test
-  fun aSnoozedReminderWhoseTimePassedFiresAtOnceWithThreeRepeatsFromThere() = afterEachGap { endGap ->
+  fun aSnoozedReminderWhoseTimePassedFiresAtOnceAndRepeatsFromThere() = afterEachGap { endGap ->
     snoozeAtThreePastEight()
 
     endGapAt("2026-12-15T09:00:00Z", endGap)
 
     assertEquals(listOf(eightAm to true), posts())
-    for (repeat in listOf("2026-12-15T09:10:00Z", "2026-12-15T09:20:00Z", "2026-12-15T09:30:00Z")) {
-      assertEquals(Instant.parse(repeat), nextAlarm())
-      fireAlarmAt(repeat)
-    }
-    assertEquals(4, notifier.shown.size)
-    assertIs<ReminderPhase.Silent>(stateStore.reminders.single().phase)
+    fireEveryTenMinutes(from = "2026-12-15T09:10:00Z", until = "2026-12-15T09:50:00Z")
   }
 
   @Test
@@ -131,7 +168,7 @@ class ReminderGapTest {
   }
 
   @Test
-  fun anAlarmThatStartsTabsShowsItsReminderOnceAndKeepsItsThreeRepeats() = withDosesAtEightAndNoon {
+  fun anAlarmThatStartsTabsShowsItsReminderOnceAndKeepsItsRepeats() = withDosesAtEightAndNoon {
     val alarm = nextAlarm()
     clock.current = Instant.parse("2026-12-15T08:00:00.300Z")
 
@@ -139,11 +176,7 @@ class ReminderGapTest {
     coordinator.onAlarmFired(alarm)
 
     assertEquals(listOf(eightAm to true), posts())
-    for (repeat in listOf("2026-12-15T08:10:00Z", "2026-12-15T08:20:00Z", "2026-12-15T08:30:00Z")) {
-      assertEquals(Instant.parse(repeat), nextAlarm())
-      fireAlarmAt(repeat)
-    }
-    assertEquals(4, notifier.shown.size)
+    fireEveryTenMinutes(from = "2026-12-15T08:10:00Z", until = "2026-12-15T08:50:00Z")
   }
 
   @Test
@@ -172,34 +205,32 @@ class ReminderGapTest {
   }
 
   @Test
-  fun aReminderWhoseMinutePassedOnlyOnANewTimeZonesClockFiresOnceWithoutRepeats() = afterEachGap { endGap ->
+  fun aReminderWhoseMinutePassedOnlyOnANewTimeZonesClockFiresAtOnceAndRepeats() = afterEachGap { endGap ->
     zone = berlin
     endGapAt("2026-12-15T07:30:00Z", endGap)
 
     assertEquals(listOf(eightAm to true), posts())
-    assertIs<ReminderPhase.Silent>(stateStore.reminders.single().phase)
-    assertEquals(Instant.parse("2026-12-15T11:00:00Z"), nextAlarm())
+    assertEquals(Instant.parse("2026-12-15T07:40:00Z"), nextAlarm())
   }
 
   @Test
-  fun aTimeZoneChangeWhileTabsRunsFiresTheReminderItSkippedOnceWithoutRepeats() = withDosesAtEightAndNoon {
+  fun aTimeZoneChangeWhileTabsRunsFiresTheReminderItSkippedAndRepeatsIt() = withDosesAtEightAndNoon {
     clock.current = Instant.parse("2026-12-15T07:30:00Z")
     zone = berlin
 
     dispatchSystemReminderEvent(Intent.ACTION_TIMEZONE_CHANGED, coordinator)
 
     assertEquals(listOf(eightAm to true), posts())
-    assertIs<ReminderPhase.Silent>(stateStore.reminders.single().phase)
-    assertEquals(Instant.parse("2026-12-15T11:00:00Z"), nextAlarm())
+    assertEquals(Instant.parse("2026-12-15T07:40:00Z"), nextAlarm())
   }
 
   @Test
-  fun aReminderMissedOnBothClocksFiresOnceWithoutRepeats() = afterEachGap { endGap ->
+  fun aReminderMissedOnBothClocksFiresOnceAndRepeats() = afterEachGap { endGap ->
     zone = berlin
     endGapAt("2026-12-15T08:20:00Z", endGap)
 
     assertEquals(listOf(eightAm to true), posts())
-    assertIs<ReminderPhase.Silent>(stateStore.reminders.single().phase)
+    assertEquals(Instant.parse("2026-12-15T08:30:00Z"), nextAlarm())
   }
 
   @Test
@@ -221,12 +252,12 @@ class ReminderGapTest {
     fireAlarmAt("2026-12-15T08:00:00Z")
 
     assertEquals(listOf(eightAm to true), posts())
-    assertEquals(Instant.parse("2026-12-15T11:00:00Z"), nextAlarm())
+    assertEquals(Instant.parse("2026-12-15T08:10:00Z"), nextAlarm())
   }
 
   @Test
   fun swipingAReminderAwayBeforeALateAlarmArrivesShowsTheLaterReminderWithRepeats() = withDosesAtEightAndNoon {
-    leaveSilentUntilTheNoonAlarmIsLate()
+    leaveShowingUntilTheNoonAlarmIsLate()
 
     coordinator.onDismissed(eightAm)
 
@@ -237,7 +268,7 @@ class ReminderGapTest {
 
   @Test
   fun snoozingAReminderBeforeALateAlarmArrivesShowsTheLaterReminderWithRepeats() = withDosesAtEightAndNoon {
-    leaveSilentUntilTheNoonAlarmIsLate()
+    leaveShowingUntilTheNoonAlarmIsLate()
 
     coordinator.onSnooze(eightAm)
 
@@ -279,8 +310,14 @@ class ReminderGapTest {
     loseTheShade()
   }
 
-  private suspend fun TestHarness.leaveSilentUntilTheNoonAlarmIsLate() {
-    fireUntilSilent("2026-12-15")
+  private fun keptByAnOlderVersion(raw: String): List<ActiveReminder> =
+    SharedPreferencesReminderStateStore(
+      storage = InMemoryReminderStateStorage(raw = raw),
+      onCorruptState = { error("Unreadable") },
+    ).readAll()
+
+  private suspend fun TestHarness.leaveShowingUntilTheNoonAlarmIsLate() {
+    fireEveryTenMinutes(from = "2026-12-15T08:00:00Z", until = "2026-12-15T11:50:00Z")
     notifier.shown.clear()
     clock.current = Instant.parse("2026-12-15T12:02:00Z")
   }

@@ -17,6 +17,7 @@ import dev.marzahn.tabs.android.lock.coverContentsWhile
 import dev.marzahn.tabs.android.lock.hideFromRecentAppsAndScreenshotsWhile
 import dev.marzahn.tabs.android.permissions.NotificationPermissionRelay
 import dev.marzahn.tabs.android.reminders.ReminderIntents
+import dev.marzahn.tabs.android.reminders.ReminderRoutes
 import dev.marzahn.tabs.logic.lock.AppLock
 import dev.marzahn.tabs.ui.App
 import dev.marzahn.tabs.ui.backup.BackupSaver
@@ -63,7 +64,7 @@ class MainActivity : ComponentActivity() {
     backupSaver.recoverAfterStop()
     filePicker.bindTo(this, onPlaceChosenAfterStop = backupSaver::placeChosenAfterStop)
     val isNewlyOpened = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
-    val initialRoute = ReminderIntents.resolveInitialRoute(
+    val initialRoute = ReminderRoutes.resolveInitialRoute(
       dueAtIso = intent.takeIf { isNewlyOpened }?.getStringExtra(ReminderIntents.EXTRA_DUE_AT_ISO),
       firstRunCompleted = firstRunStorage.isCompleted(),
     )
@@ -81,7 +82,7 @@ class MainActivity : ComponentActivity() {
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
-    val doseAnswer = ReminderIntents.parseDoseAnswerRoute(intent) ?: return
+    val doseAnswer = ReminderRoutes.parseDoseAnswerRoute(intent) ?: return
     navigator.navigate(doseAnswer)
   }
 }

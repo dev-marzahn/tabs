@@ -4,10 +4,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import dev.marzahn.tabs.android.MainActivity
-import dev.marzahn.tabs.ui.navigation.DoseAnswer
-import dev.marzahn.tabs.ui.navigation.FirstRun
-import dev.marzahn.tabs.ui.navigation.Home
-import dev.marzahn.tabs.ui.navigation.TabsRoute
 import kotlinx.datetime.LocalDateTime
 
 data class ShownReminder(val dueAt: LocalDateTime, val restoreId: Int)
@@ -18,6 +14,7 @@ object ReminderIntents {
   const val ACTION_SNOOZE = "dev.marzahn.tabs.android.reminders.ACTION_SNOOZE"
   const val ACTION_SKIP_ALL = "dev.marzahn.tabs.android.reminders.ACTION_SKIP_ALL"
   const val ACTION_DISMISSED = "dev.marzahn.tabs.android.reminders.ACTION_DISMISSED"
+  const val ACTION_DISMISSED_BEFORE_UNLOCK = "dev.marzahn.tabs.android.reminders.ACTION_DISMISSED_BEFORE_UNLOCK"
 
   const val EXTRA_SCHEDULED_FIRE_AT_MILLIS = "extra_scheduled_fire_at_millis"
   const val EXTRA_DUE_AT_ISO = "extra_due_at_iso"
@@ -73,12 +70,7 @@ object ReminderIntents {
     )
 
   fun openDoseAnswerPendingIntent(context: Context, dueAt: LocalDateTime): PendingIntent =
-    PendingIntent.getActivity(
-      context,
-      requestCode(dueAt, OFFSET_OPEN),
-      openTabsIntent(context).putExtra(EXTRA_DUE_AT_ISO, dueAt.toString()),
-      PENDING_INTENT_FLAGS,
-    )
+    activityPendingIntent(openTabsIntent(context), context, dueAt)
 
   fun actionPendingIntent(
     context: Context,
@@ -92,36 +84,50 @@ object ReminderIntents {
       ACTION_DISMISSED -> OFFSET_DISMISSED
       else -> error("Unknown reminder action")
     }
-    val intent = Intent(context, ReminderActionReceiver::class.java).apply {
-      this.action = action
-      putExtra(EXTRA_DUE_AT_ISO, reminder.dueAt.toString())
-      putExtra(EXTRA_RESTORE_ID, reminder.restoreId)
-    }
-    return PendingIntent.getBroadcast(
-      context,
-      requestCode(reminder.dueAt, offset),
-      intent,
-      PENDING_INTENT_FLAGS,
-    )
+    val intent = actionIntent(context, action, reminder.dueAt).putExtra(EXTRA_RESTORE_ID, reminder.restoreId)
+    return actionPendingIntent(context, reminder.dueAt, offset, intent)
   }
 
-  fun parseDueAt(raw: String?): LocalDateTime? =
-    raw?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
+  fun openOnceUnlockedPendingIntent(context: Context, dueAt: LocalDateTime): PendingIntent =
+    activityPendingIntent(
+      Intent(context, OpenOnceUnlockedActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+      context,
+      dueAt,
+    )
 
-  fun parseDoseAnswerRoute(dueAtIso: String?): DoseAnswer? =
-    parseDueAt(dueAtIso)?.let { DoseAnswer(dueAt = it) }
+  fun dismissedBeforeUnlockPendingIntent(context: Context, dueAt: LocalDateTime): PendingIntent =
+    actionPendingIntent(context, dueAt, OFFSET_DISMISSED, actionIntent(context, ACTION_DISMISSED_BEFORE_UNLOCK, dueAt))
 
-  fun parseDoseAnswerRoute(intent: Intent?): DoseAnswer? =
-    parseDoseAnswerRoute(intent?.getStringExtra(EXTRA_DUE_AT_ISO))
+  private fun activityPendingIntent(intent: Intent, context: Context, dueAt: LocalDateTime): PendingIntent =
+    PendingIntent.getActivity(
+      context,
+      requestCode(dueAt, OFFSET_OPEN),
+      intent.putExtra(EXTRA_DUE_AT_ISO, dueAt.toString()),
+      PENDING_INTENT_FLAGS,
+    )
 
-  fun resolveInitialRoute(dueAtIso: String?, firstRunCompleted: Boolean): TabsRoute =
-    parseDoseAnswerRoute(dueAtIso) ?: if (firstRunCompleted) Home else FirstRun
+  private fun actionPendingIntent(
+    context: Context,
+    dueAt: LocalDateTime,
+    offset: Int,
+    intent: Intent,
+  ): PendingIntent = PendingIntent.getBroadcast(
+    context,
+    requestCode(dueAt, offset),
+    intent,
+    PENDING_INTENT_FLAGS,
+  )
 
   private fun requestCode(dueAt: LocalDateTime, offset: Int): Int =
     notificationId(dueAt) * REQUEST_CODE_STRIDE + offset
 }
 
-private fun openTabsIntent(context: Context) =
+private fun actionIntent(context: Context, action: String, dueAt: LocalDateTime): Intent =
+  Intent(context, ReminderActionReceiver::class.java)
+    .setAction(action)
+    .putExtra(ReminderIntents.EXTRA_DUE_AT_ISO, dueAt.toString())
+
+internal fun openTabsIntent(context: Context) =
   Intent(context, MainActivity::class.java).setFlags(
     Intent.FLAG_ACTIVITY_NEW_TASK or
       Intent.FLAG_ACTIVITY_CLEAR_TOP or

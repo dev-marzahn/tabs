@@ -16,6 +16,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.modules.SerializersModule
 import kotlin.random.Random
 import kotlin.time.Instant
 
@@ -65,6 +66,8 @@ interface ReminderStateStore : ActiveReminders {
   fun writeMark(mark: RestoreMark)
   fun readNextAlarm(): ZonedInstant?
   fun writeNextAlarm(alarm: ZonedInstant?)
+  fun readTakenOverChange(): Int?
+  fun writeTakenOverChange(changeId: Int)
   suspend fun saveDurably(mark: RestoreMark, reminders: List<ActiveReminder>)
   suspend fun flush()
 
@@ -86,6 +89,8 @@ internal interface ReminderStateStorage {
   fun writeRawMark(value: String)
   fun readRawNextAlarm(): RawNextAlarm?
   fun writeRawNextAlarm(value: RawNextAlarm?)
+  fun readTakenOverChange(): Int?
+  fun writeTakenOverChange(changeId: Int)
   fun commit(rawMark: String, rawReminders: String): Boolean
   fun commitEarlierWrites(): Boolean
 }
@@ -130,6 +135,13 @@ private class SharedPreferencesReminderStateStorage(
     }
   }
 
+  override fun readTakenOverChange(): Int? =
+    if (prefs.contains(KEY_TAKEN_OVER_CHANGE)) prefs.getInt(KEY_TAKEN_OVER_CHANGE, 0) else null
+
+  override fun writeTakenOverChange(changeId: Int) {
+    prefs.edit { putInt(KEY_TAKEN_OVER_CHANGE, changeId) }
+  }
+
   override fun commit(rawMark: String, rawReminders: String): Boolean = prefs.editAndCommit {
     putString(KEY_RESTORE_MARK, rawMark)
     putString(KEY_ACTIVE_REMINDERS, rawReminders)
@@ -143,8 +155,32 @@ private class SharedPreferencesReminderStateStorage(
     const val KEY_RESTORE_MARK = "restore_mark"
     const val KEY_NEXT_ALARM = "next_alarm"
     const val KEY_NEXT_ALARM_ZONE = "next_alarm_zone"
+    const val KEY_TAKEN_OVER_CHANGE = "taken_over_change"
   }
 }
+
+private val json = Json {
+  ignoreUnknownKeys = true
+  serializersModule = SerializersModule {
+    polymorphicDefaultDeserializer(ReminderPhase::class) { type ->
+      SilentAfterItsLastRepeat.takeIf { it.descriptor.serialName == type }
+    }
+  }
+}
+
+private inline fun <reified State> decodeOrNull(raw: String): State? =
+  try {
+    json.decodeFromString<State>(raw)
+  } catch (_: IllegalArgumentException) {
+    null
+  }
+
+private fun zoneOrNull(id: String): TimeZone? =
+  try {
+    TimeZone.of(id)
+  } catch (_: IllegalTimeZoneException) {
+    null
+  }
 
 class SharedPreferencesReminderStateStore internal constructor(
   private val storage: ReminderStateStorage,
@@ -156,8 +192,6 @@ class SharedPreferencesReminderStateStore internal constructor(
     onCorruptState = { Log.w(TAG, "Resetting unreadable reminder state") },
   )
 
-  private val json = Json { ignoreUnknownKeys = true }
-
   override fun readAll(): List<ActiveReminder> {
     val raw = storage.readRaw() ?: return emptyList()
     return decodeOrNull<List<ActiveReminder>>(raw) ?: run {
@@ -166,13 +200,6 @@ class SharedPreferencesReminderStateStore internal constructor(
       emptyList()
     }
   }
-
-  private inline fun <reified State> decodeOrNull(raw: String): State? =
-    try {
-      json.decodeFromString<State>(raw)
-    } catch (_: IllegalArgumentException) {
-      null
-    }
 
   override fun writeAll(reminders: List<ActiveReminder>) {
     storage.writeRaw(json.encodeToString(reminders))
@@ -197,15 +224,12 @@ class SharedPreferencesReminderStateStore internal constructor(
     )
   }
 
-  private fun zoneOrNull(id: String): TimeZone? =
-    try {
-      TimeZone.of(id)
-    } catch (_: IllegalTimeZoneException) {
-      null
-    }
-
   override fun writeNextAlarm(alarm: ZonedInstant?) =
     storage.writeRawNextAlarm(alarm?.let { RawNextAlarm(it.at.toEpochMilliseconds(), it.zone.id) })
+
+  override fun readTakenOverChange(): Int? = storage.readTakenOverChange()
+
+  override fun writeTakenOverChange(changeId: Int) = storage.writeTakenOverChange(changeId)
 
   override suspend fun saveDurably(mark: RestoreMark, reminders: List<ActiveReminder>) =
     requireSaved { storage.commit(json.encodeToString(mark), json.encodeToString(reminders)) }

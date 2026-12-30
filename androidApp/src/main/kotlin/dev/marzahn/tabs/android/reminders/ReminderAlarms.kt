@@ -15,6 +15,7 @@ internal class ReminderAlarms(
   private val alarmGateway: ReminderAlarmGateway,
   private val reconciler: ReminderReconciler,
   private val reset: RestoreReset,
+  private val listKeeper: ReminderListKeeper,
 ) {
   suspend fun reschedule(now: Instant, zone: TimeZone) {
     val passedAlarm = passedAlarm(now)
@@ -28,11 +29,14 @@ internal class ReminderAlarms(
   suspend fun catchUp(now: Instant, zone: TimeZone) =
     saveAndSchedule(processTracked(now, zone, Repost.Always), now, zone, nextScheduledFrom = now)
 
-  suspend fun putAway(dueAt: LocalDateTime, comingBackAs: ActiveReminder?, now: Instant, zone: TimeZone) {
-    val kept = stateStore.readAll().filterNot { it.dueAt == dueAt } + listOfNotNull(comingBackAs)
-    stateStore.writeAll(kept)
+  suspend fun putAway(dueAt: LocalDateTime, now: Instant, zone: TimeZone, comingBackAs: ActiveReminder? = null) {
+    stateStore.writeAll(reconciler.putAway(dueAt, stateStore.readAll()) + listOfNotNull(comingBackAs))
     val passedAlarm = passedAlarm(now)
-    if (passedAlarm == null) saveAndSchedule(kept, now, zone) else showDueSince(passedAlarm, now, zone)
+    if (passedAlarm == null) {
+      saveAndSchedule(processTracked(now, zone, Repost.IfDosesChanged), now, zone)
+    } else {
+      showDueSince(passedAlarm, now, zone)
+    }
   }
 
   suspend fun showDueSince(scheduledFireAt: Instant?, now: Instant, zone: TimeZone) {
@@ -55,7 +59,7 @@ internal class ReminderAlarms(
     zone: TimeZone,
     nextScheduledFrom: Instant = truncateToMinute(now) + 1.minutes,
   ) {
-    val missed = remindedUntil()?.let { reconciler.missedToFireOnce(tracked, remindedUntil = it, now, zone) }.orEmpty()
+    val missed = remindedUntil()?.let { reconciler.missedToFireNow(tracked, remindedUntil = it, now, zone) }.orEmpty()
     val activeReminders = tracked + reconciler.processDue(missed, now, zone, Repost.IfDosesChanged)
     stateStore.writeAll(activeReminders)
     val activeDueAts = activeReminders.mapTo(mutableSetOf()) { it.dueAt }
@@ -70,6 +74,7 @@ internal class ReminderAlarms(
       alarmGateway.cancel()
     }
     reset.onRemindersSet(now)
+    listKeeper.update(activeReminders, nextAlarm, notShownFrom = nextScheduledFrom, now, zone)
   }
 
   private fun passedAlarm(now: Instant): Instant? = remindedUntil()?.at?.takeIf { it <= now }

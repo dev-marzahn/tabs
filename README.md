@@ -15,7 +15,7 @@ Download a [signed APK](CONTRIBUTING.md#published-apks) and open it on your phon
    - If you see **Allow “Alarms & reminders”**, tap **Open settings**, allow alarms and reminders for Tabs, then return to Tabs.
 2. On **Today**, tap **Add medication**. Enter the name and select a result or use the name as typed.
 3. Check the form and unit. Choose **On a schedule**, set the time and amount, choose the days and tap **Save**.
-4. On the reminder notification, tap **Take** to log a dose you took, **Snooze** to postpone the reminder, or **Skip** to record that you skipped it. For several doses due together, the options are **Take all**, **Snooze** and **Skip all**.
+4. On the reminder notification, tap **Take** to log a dose you took, **Snooze** to postpone the reminder, or **Skip** to record that you skipped it. For several doses due together, the options are **Take all**, **Snooze** and **Skip all**. The reminder repeats every 10 minutes, at night too, until you answer it, swipe it away or its doses are [missed](GLOSSARY.md#intakes).
 
 ### Checking a release
 
@@ -34,10 +34,34 @@ If you tap **Force stop** for Tabs in your phone's settings, you get no reminder
 If a dose's time passes while Tabs is stopped, your phone is off or an update of Tabs is being installed, you get its reminder as soon as Tabs runs again:
 
 - **Tabs was stopped:** when you open it.
-- **Your phone was off:** when it has started and you have unlocked it for the first time.
+- **Your phone was off:** when it has started, even [before you unlock it](#reminders-before-you-unlock-a-restarted-phone).
 - **Tabs was updating:** when the update is installed.
 
-You get this reminder once, without repeats, and only if the dose is from today and still due. A reminder you swiped away stays away.
+You get this reminder only if the dose is from today and still due. It repeats like any other. A reminder you swiped away stays away.
+
+## Reminders before you unlock a restarted phone
+
+If your phone has a PIN, pattern or password, Android usually keeps what you entered in Tabs closed after a restart, until you unlock the phone for the first time. Until then:
+
+- Reminders come on time and repeat as usual.
+- A reminder gives the number of medications due and the time. It has no names, even if you turned [names in reminders](#names-in-reminders) on.
+- A reminder has no **Take**, **Snooze** or **Skip**. If you tap it, the phone asks for your PIN, pattern or password, and then Tabs opens the doses.
+
+When you unlock the phone, the reminders that are showing get their buttons, and their names if you turned names on. This makes no sound.
+
+Some phones open what you entered in Tabs before you unlock them. Reminders then have their buttons, and names if you turned them on, from the start. Some older phones ask for the PIN, pattern or password before Android itself starts. On those, no reminder can come until you enter it.
+
+### What can be read without your PIN
+
+For these reminders, Tabs keeps a list in storage that Android opens without your PIN, pattern or password. Someone with the tools to read a locked phone's storage could read it. The list covers earlier reminders with doses still due, the reminders of the next 7 days, and always the next one. For each reminder it holds:
+
+- Its date and time.
+- How many medications are due, and when each dose counts as missed.
+- Whether it is still to come, showing, snoozed or not to be shown again, and when a showing or snoozed one comes back.
+
+The list also holds the time of Tabs's next alarm and a number that marks a change made before the unlock. It never holds a medication's name, strength or amount, or your history. It isn't in [backup files](#backup-files) or in [Android's own backup](#moving-to-a-new-phone).
+
+Tabs can't extend the list until you unlock the phone. If the phone stays off or locked past the end of the list, you get no new reminders until you unlock it.
 
 ## Names in reminders
 
@@ -49,7 +73,7 @@ With names on, these can read them:
 - Anyone who can see a paired watch that shows your phone's notifications.
 - Apps with notification access.
 
-With names off, the watch and those apps still get the number due and the time.
+With names off, the watch and those apps still get the number due and the time. After a restart, reminders usually have no names [until you unlock the phone](#reminders-before-you-unlock-a-restarted-phone).
 
 ## App lock
 
@@ -67,7 +91,7 @@ If your fingerprint or face doesn't work, or you removed it from the phone, use 
 
 If you remove the PIN, pattern or password from your phone, Tabs has nothing left to ask for. The next time it would ask, it opens, turns the app lock off and tells you so.
 
-Reminders still arrive while Tabs is locked, and you can answer them from the notification without unlocking Tabs. If you tap the reminder itself, Tabs asks before it opens. The app lock doesn't hide [names in reminders](#names-in-reminders).
+Reminders still arrive while Tabs is locked, and you can answer them from the notification without unlocking Tabs, except [before you unlock a restarted phone](#reminders-before-you-unlock-a-restarted-phone). If you tap the reminder itself, Tabs asks before it opens. The app lock doesn't hide [names in reminders](#names-in-reminders).
 
 While the app lock is on, screenshots don't show Tabs, and its card in recent apps shows nothing you entered. On Android 12 and later, Tabs hides what you entered while something else is in front of it. On those versions, your screen can show for a moment as recent apps opens, and an open keyboard is closed when you come back.
 

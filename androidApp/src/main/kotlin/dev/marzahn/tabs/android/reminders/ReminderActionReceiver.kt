@@ -6,10 +6,16 @@ import android.content.Intent
 
 class ReminderActionReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
-    val action = intent.action?.let(::resolveReminderAction) ?: return
-    val dueAt = ReminderIntents.parseDueAt(intent.getStringExtra(ReminderIntents.EXTRA_DUE_AT_ISO)) ?: return
-    val restoreId = intent.getIntExtra(ReminderIntents.EXTRA_RESTORE_ID, RestoreMark().restoreId)
-    runReminderWork { it.onAction(ShownReminder(dueAt, restoreId), action) }
+    val action = intent.action ?: return
+    val dueAt = ReminderRoutes.parseDueAt(intent.getStringExtra(ReminderIntents.EXTRA_DUE_AT_ISO)) ?: return
+    if (action == ReminderIntents.ACTION_DISMISSED_BEFORE_UNLOCK) {
+      runReminderWork(doneBeforeUnlock = { it.swipeAway(dueAt) }) { it.onDismissedWithoutRestoreId(dueAt) }
+    } else {
+      resolveReminderAction(action)?.let { answer ->
+        val restoreId = intent.getIntExtra(ReminderIntents.EXTRA_RESTORE_ID, RestoreMark().restoreId)
+        runReminderWork { it.onAction(ShownReminder(dueAt, restoreId), answer) }
+      }
+    }
   }
 }
 

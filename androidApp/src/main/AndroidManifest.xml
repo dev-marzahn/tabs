@@ -30,18 +30,30 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".reminders.OpenOnceUnlockedActivity"
+            android:directBootAware="true"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <receiver
             android:name=".reminders.ReminderAlarmReceiver"
+            android:directBootAware="true"
             android:exported="false" />
 
         <receiver
             android:name=".reminders.ReminderActionReceiver"
+            android:directBootAware="true"
             android:exported="false" />
 
         <receiver
             android:name=".reminders.ReminderSystemReceiver"
+            android:directBootAware="true"
             android:exported="false">
             <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIME_SET" />

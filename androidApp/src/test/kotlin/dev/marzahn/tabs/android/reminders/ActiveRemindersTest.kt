@@ -10,8 +10,7 @@ class ActiveRemindersTest {
 
   @Test
   fun showingDueTimesReturnsOnlyVisibleRemindersAndExcludesSnoozed() {
-    val visibleRepeating = LocalDateTime(2026, 12, 14, 23, 0)
-    val visibleSilent = LocalDateTime(2026, 12, 14, 21, 0)
+    val visible = LocalDateTime(2026, 12, 14, 23, 0)
     val snoozed = LocalDateTime(2026, 12, 14, 22, 0)
     val store = SharedPreferencesReminderStateStore(
       storage = InMemoryReminderStateStorage(),
@@ -20,13 +19,11 @@ class ActiveRemindersTest {
     store.writeAll(
       listOf(
         ActiveReminder(
-          dueAt = visibleRepeating,
+          dueAt = visible,
           phase = ReminderPhase.Repeating(
-            repeatsSent = 0,
             nextRepeatAt = Instant.parse("2026-12-14T23:10:00Z"),
           ),
         ),
-        ActiveReminder(dueAt = visibleSilent, phase = ReminderPhase.Silent),
         ActiveReminder(
           dueAt = snoozed,
           phase = ReminderPhase.Snoozed(wakeAt = Instant.parse("2026-12-14T22:15:00Z")),
@@ -35,6 +32,6 @@ class ActiveRemindersTest {
       ),
     )
 
-    assertEquals(setOf(visibleRepeating, visibleSilent), store.showingDueTimes())
+    assertEquals(setOf(visible), store.showingDueTimes())
   }
 }

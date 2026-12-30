@@ -5,6 +5,7 @@ internal class InMemoryReminderStateStore : ReminderStateStore {
   var isFull = false
   private var mark = RestoreMark()
   private var nextAlarm: ZonedInstant? = null
+  private var takenOverChange: Int? = null
 
   override fun readAll(): List<ActiveReminder> = reminders
 
@@ -22,6 +23,12 @@ internal class InMemoryReminderStateStore : ReminderStateStore {
 
   override fun writeNextAlarm(alarm: ZonedInstant?) {
     nextAlarm = alarm
+  }
+
+  override fun readTakenOverChange(): Int? = takenOverChange
+
+  override fun writeTakenOverChange(changeId: Int) {
+    takenOverChange = changeId
   }
 
   override suspend fun saveDurably(mark: RestoreMark, reminders: List<ActiveReminder>) {

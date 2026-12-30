@@ -16,6 +16,7 @@ internal fun resolveSystemReminderEvent(
   action: String?,
   sdkInt: Int = Build.VERSION.SDK_INT,
 ): SystemReminderEvent? = when (action) {
+  Intent.ACTION_LOCKED_BOOT_COMPLETED,
   Intent.ACTION_BOOT_COMPLETED,
   Intent.ACTION_MY_PACKAGE_REPLACED,
   -> SystemReminderEvent.GapEnded
@@ -27,26 +28,24 @@ internal fun resolveSystemReminderEvent(
   else -> null
 }
 
-internal suspend fun dispatchSystemReminderEvent(
-  action: String?,
-  coordinator: ReminderCoordinator,
-  sdkInt: Int = Build.VERSION.SDK_INT,
-): Boolean {
-  val event = resolveSystemReminderEvent(action, sdkInt) ?: return false
-  when (event) {
-    SystemReminderEvent.GapEnded -> coordinator.catchUpAfterGap()
-    SystemReminderEvent.ClockChanged -> coordinator.rescheduleUnlessAlarmPassed()
-    SystemReminderEvent.ExactAlarmsAllowed -> coordinator.reschedule()
-  }
-  return true
+interface RemindersToAdjust<out Outcome> {
+  suspend fun catchUpAfterGap(): Outcome
+
+  suspend fun rescheduleUnlessAlarmPassed(): Outcome
+
+  suspend fun reschedule(): Outcome
+}
+
+internal suspend fun <Outcome> RemindersToAdjust<Outcome>.adjustTo(event: SystemReminderEvent): Outcome = when (event) {
+  SystemReminderEvent.GapEnded -> catchUpAfterGap()
+  SystemReminderEvent.ClockChanged -> rescheduleUnlessAlarmPassed()
+  SystemReminderEvent.ExactAlarmsAllowed -> reschedule()
 }
 
 class ReminderSystemReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
-    val action = intent.action
-    if (resolveSystemReminderEvent(action) == null) return
-    runReminderWork { coordinator ->
-      dispatchSystemReminderEvent(action, coordinator)
+    resolveSystemReminderEvent(intent.action)?.let { event ->
+      runReminderWork(doneBeforeUnlock = { it.adjustTo(event) }) { it.adjustTo(event) }
     }
   }
 }
