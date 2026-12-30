@@ -5,7 +5,11 @@ import android.os.Build
 import android.view.View
 import android.view.View.LAYER_TYPE_HARDWARE
 import android.view.View.LAYER_TYPE_NONE
+import android.view.Window
 import android.view.WindowInsets
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED
 import android.view.inspector.WindowInspector
 import androidx.activity.ComponentActivity
 import androidx.annotation.RequiresApi
@@ -28,6 +32,7 @@ internal fun ComponentActivity.coverContentsWhile(isTabsBehind: StateFlow<Boolea
   val isCovered = combine(isTabsBehind, lock.isOn, lock.isLocked) { isBehind, isLockOn, isLocked ->
     isBehind && isLockOn && !isLocked
   }.distinctUntilChanged()
+  lifecycleScope.launch { lock.isOn.collect(window::keepKeyboardClosedOnReturnWhile) }
   lifecycleScope.launch {
     repeatOnLifecycle(Lifecycle.State.STARTED) {
       isCovered.collectLatest { mustCover ->
@@ -41,6 +46,11 @@ internal fun ComponentActivity.coverContentsWhile(isTabsBehind: StateFlow<Boolea
       }
     }
   }
+}
+
+private fun Window.keepKeyboardClosedOnReturnWhile(isLockOn: Boolean) {
+  val keyboardOnReturn = if (isLockOn) SOFT_INPUT_STATE_HIDDEN else SOFT_INPUT_STATE_UNSPECIFIED
+  setSoftInputMode(attributes.softInputMode and SOFT_INPUT_MASK_STATE.inv() or keyboardOnReturn)
 }
 
 @RequiresApi(Build.VERSION_CODES.S)
