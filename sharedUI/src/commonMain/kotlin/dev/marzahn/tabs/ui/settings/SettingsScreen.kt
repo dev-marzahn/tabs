@@ -26,6 +26,7 @@ import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.ScreenTopBar
 import dev.marzahn.tabs.ui.common.SegmentedRows
 import dev.marzahn.tabs.ui.common.SwitchRow
+import dev.marzahn.tabs.ui.common.asOnlyLayer
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.ic_notifications_active
@@ -64,7 +65,7 @@ internal fun SettingsScreen(
   val backupSection by viewModel.backupSection.collectAsStateWithLifecycle()
   val backupSave by backupSaver.save.collectAsStateWithLifecycle()
   val snackbarHostState = remember { SnackbarHostState() }
-  BackupSaveSnackbarEffect(backupSave, snackbarHostState, onAcknowledge = backupSaver::acknowledgeResult)
+  BackupSaveSnackbarEffect(backupSave, snackbarHostState.asOnlyLayer(), onAcknowledge = backupSaver::acknowledgeResult)
   RestoreFileEffect(restoreFileChooser, snackbarHostState)
   untoldFailure?.let { failure ->
     key(failure) {
