@@ -16,6 +16,9 @@ import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.awaitNode
 import dev.marzahn.tabs.android.awaitWindowFocus
 import dev.marzahn.tabs.android.click
+import dev.marzahn.tabs.android.medications.openFormForExamplin
+import dev.marzahn.tabs.android.medications.openStoredExamplin
+import dev.marzahn.tabs.android.medications.openTimePicker
 import dev.marzahn.tabs.android.reminders.ReminderIntents
 import dev.marzahn.tabs.android.reminders.launchTabsWithIntentMatchingAReminderTap
 import dev.marzahn.tabs.android.runShellCommand
@@ -27,12 +30,7 @@ import dev.marzahn.tabs.logic.lock.KeptAppLock
 import dev.marzahn.tabs.logic.lock.OwnerPrompt
 import dev.marzahn.tabs.logic.lock.PromptAnswer
 import dev.marzahn.tabs.logic.lock.UnlockMeans
-import dev.marzahn.tabs.logic.model.Medication
-import dev.marzahn.tabs.logic.model.MedicationForm
-import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
-import dev.marzahn.tabs.ui.navigation.EditMedication
-import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_save
 import dev.marzahn.tabs.ui.resources.add_medication_time_picker_title
@@ -110,7 +108,7 @@ class LockScreenInstrumentedTest {
         unlock()
         val save = hasText(text(Res.string.add_medication_save)) and hasClickAction()
         fun bottomOfSave() = compose.onNode(save).fetchSemanticsNode().boundsInRoot.bottom
-        openStoredExamplinWithoutAKeyboard(activity)
+        openStoredExamplin(activity)
         compose.awaitNode(save)
         val bottomWithoutKeyboard = bottomOfSave()
         compose.awaitWindowFocus(activity, hasFocus = true)
@@ -174,12 +172,6 @@ class LockScreenInstrumentedTest {
 
   private fun openTabs(test: (ActivityScenario<MainActivity>) -> Unit) =
     ActivityScenario.launch(MainActivity::class.java).use(test)
-
-  private fun openStoredExamplinWithoutAKeyboard(activity: ActivityScenario<MainActivity>) {
-    val examplin = Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet", isAsNeeded = true)
-    val stored = runBlocking { koin.get<MedicationRepository>().add(examplin) }
-    activity.onActivity { koin.get<TabsNavigator>().navigate(EditMedication(stored.id)) }
-  }
 
   private fun lockByLeavingForAMinute(activity: ActivityScenario<MainActivity>) {
     activity.moveToState(Lifecycle.State.CREATED)
