@@ -8,6 +8,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 import dev.marzahn.tabs.logic.model.Amount
+import dev.marzahn.tabs.logic.stock.LowStockSettings
 import dev.marzahn.tabs.logic.stock.Refill
 import dev.marzahn.tabs.logic.stock.Stock
 import dev.marzahn.tabs.logic.stock.StockQuantity
@@ -25,8 +26,17 @@ data class StockEntity(
   val count: String,
   @ColumnInfo(name = "counted_at_epoch_millis")
   val countedAtEpochMillis: Long,
+  @Embedded
+  val lowStock: LowStockColumns,
   @ColumnInfo(name = "medication_id")
   val medicationId: Long,
+)
+
+data class LowStockColumns(
+  @ColumnInfo(name = "warning_period_days", defaultValue = "7")
+  val warningPeriodDays: Int,
+  @ColumnInfo(name = "warning_count")
+  val warningCount: String?,
 )
 
 @Entity(
@@ -70,8 +80,15 @@ internal fun StockWithChanges.toDomain(): Stock {
     count = count,
     countedAt = Instant.fromEpochMilliseconds(stock.countedAtEpochMillis),
     refillsNewestFirst = refillsNewestFirst,
+    lowStockSettings = stock.lowStock.toDomain(),
   )
 }
+
+internal fun LowStockColumns.toDomain(): LowStockSettings =
+  LowStockSettings(warningPeriodDays = warningPeriodDays, warningCount = warningCount?.let(Amount::parse))
+
+internal fun LowStockSettings.toColumns(): LowStockColumns =
+  LowStockColumns(warningPeriodDays = warningPeriodDays, warningCount = warningCount?.toDecimalString())
 
 internal fun RefillEntity.toDomain(): Refill =
   Refill(

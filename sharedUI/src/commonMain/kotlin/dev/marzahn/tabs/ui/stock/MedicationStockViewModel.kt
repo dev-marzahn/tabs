@@ -2,7 +2,7 @@ package dev.marzahn.tabs.ui.stock
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.marzahn.tabs.logic.stock.AddRefillResult
+import dev.marzahn.tabs.logic.stock.StartedStockChangeResult
 import dev.marzahn.tabs.logic.stock.StockChangeResult
 import dev.marzahn.tabs.ui.common.runCatchingNonCancellation
 import kotlinx.coroutines.channels.Channel
@@ -49,7 +49,7 @@ internal abstract class MedicationStockViewModel<State, Effect>(
   }
 
   protected fun change(
-    change: suspend () -> AddRefillResult,
+    change: suspend () -> StartedStockChangeResult,
     onSaved: () -> Unit,
     onFailure: () -> Unit,
   ) {
@@ -58,7 +58,7 @@ internal abstract class MedicationStockViewModel<State, Effect>(
       when (runCatchingNonCancellation { change() }.getOrNull()) {
         StockChangeResult.Saved -> onSaved()
         StockChangeResult.MedicationGone -> leaveWithoutMedication()
-        AddRefillResult.StockStopped -> leaveWithoutStock()
+        StartedStockChangeResult.StockStopped -> leaveWithoutStock()
         null -> {
           followAgain()
           onFailure()

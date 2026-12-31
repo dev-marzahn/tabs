@@ -10,6 +10,7 @@ import dev.marzahn.tabs.logic.database.IntakeEntity
 import dev.marzahn.tabs.logic.database.MedicationEntity
 import dev.marzahn.tabs.logic.database.RefillEntity
 import dev.marzahn.tabs.logic.database.ScheduleWithTimes
+import dev.marzahn.tabs.logic.database.StockEntity
 import dev.marzahn.tabs.logic.database.TabsDatabase
 import dev.marzahn.tabs.logic.database.toDomain
 import dev.marzahn.tabs.logic.stock.StockQuantity
@@ -85,7 +86,7 @@ private suspend fun TabsDatabase.decodeEveryRecordAndCountMedications(): Int =
     val pages = recordPageDao()
     decodeEveryPage(pages::schedulesAfter, ScheduleWithTimes::toDomain) { it.schedule.id }
     decodeEveryPage(pages::intakesAfter, IntakeEntity::toDomain) { it.id }
-    decodeEveryPage(pages::stocksAfter, { StockQuantity.parse(it.count) }) { it.id }
+    decodeEveryPage(pages::stocksAfter, ::decodeStock) { it.id }
     decodeEveryPage(pages::refillsAfter, RefillEntity::toDomain) { it.id }
     decodeEveryPage(pages::medicationsAfter, MedicationEntity::toDomain) { it.id }
   } catch (cancelled: CancellationException) {
@@ -95,6 +96,11 @@ private suspend fun TabsDatabase.decodeEveryRecordAndCountMedications(): Int =
   } catch (_: IllegalArgumentException) {
     refuse(BackupRefusal.Damaged)
   }
+
+private fun decodeStock(stock: StockEntity) {
+  StockQuantity.parse(stock.count)
+  stock.lowStock.toDomain()
+}
 
 private suspend fun <Row> decodeEveryPage(
   rowsAfter: suspend (id: Long) -> List<Row>,

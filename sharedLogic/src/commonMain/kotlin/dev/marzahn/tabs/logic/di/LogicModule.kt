@@ -11,13 +11,16 @@ import dev.marzahn.tabs.logic.database.TransactionRunner
 import dev.marzahn.tabs.logic.database.buildTabsDatabase
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.History
+import dev.marzahn.tabs.logic.doses.MinuteTicks
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
+import dev.marzahn.tabs.logic.doses.minuteTickerFlow
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationEditor
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
+import dev.marzahn.tabs.logic.stock.LowStocks
 import dev.marzahn.tabs.logic.stock.StockRepository
 import kotlinx.datetime.TimeZone
 import org.koin.core.module.dsl.singleOf
@@ -52,6 +55,11 @@ val logicModule = module {
   singleOf(::UnscheduledIntakeRepository)
   singleOf(::StockRepository)
   singleOf(::Doses)
+  single<MinuteTicks> {
+    val clock = get<Clock>()
+    MinuteTicks { minuteTickerFlow(clock) }
+  }
+  single { LowStocks(get(), get(), get<RoomTransactionRunner>(), get(), get()) }
   singleOf(::History)
   singleOf(::RemindersAfterRestore)
 }

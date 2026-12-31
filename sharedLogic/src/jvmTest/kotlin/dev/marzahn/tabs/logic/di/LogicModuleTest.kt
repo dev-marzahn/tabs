@@ -19,6 +19,7 @@ import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
+import dev.marzahn.tabs.logic.stock.LowStocks
 import dev.marzahn.tabs.logic.test.FakeReminderScheduler
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
@@ -40,6 +41,7 @@ class LogicModuleTest {
     assertNotNull(get<UnscheduledIntakeRepository>())
     assertNotNull(get<Doses>())
     assertNotNull(get<History>())
+    assertNotNull(get<LowStocks>())
     assertNotNull(get<BackupFiles>())
     assertNotNull(get<RemindersAfterRestore>())
   }
