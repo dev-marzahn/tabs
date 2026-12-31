@@ -1,12 +1,11 @@
 package dev.marzahn.tabs.ui.addmedication
 
-import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.Schedule
-import dev.marzahn.tabs.ui.dose.FractionOption
-import dev.marzahn.tabs.ui.dose.splitAmountForEditor
+import dev.marzahn.tabs.ui.common.amountInputModeFor
+import dev.marzahn.tabs.ui.common.amountToInputFields
 import kotlinx.datetime.LocalDate
 
 internal fun buildEditFormState(
@@ -67,21 +66,4 @@ internal fun initialTimeEntriesFor(
       fraction = fraction,
     )
   }
-}
-
-internal fun amountToInputFields(
-  amount: Amount,
-  mode: AmountInputMode,
-): Pair<String, AmountFraction?> = when (mode) {
-  AmountInputMode.Fractional -> {
-    val parts = splitAmountForEditor(amount, supportsFractions = true)
-    parts.wholeText to parts.fraction?.toAmountFraction()
-  }
-  AmountInputMode.Decimal, AmountInputMode.Whole -> amount.toDecimalString() to null
-}
-
-private fun FractionOption.toAmountFraction(): AmountFraction = when (this) {
-  FractionOption.Quarter -> AmountFraction.Quarter
-  FractionOption.Half -> AmountFraction.Half
-  FractionOption.ThreeQuarters -> AmountFraction.ThreeQuarters
 }

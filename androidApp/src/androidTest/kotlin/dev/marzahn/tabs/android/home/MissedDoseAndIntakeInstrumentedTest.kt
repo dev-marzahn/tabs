@@ -56,8 +56,8 @@ import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
-import dev.marzahn.tabs.ui.addmedication.AmountFraction
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationNoticeHolder
+import dev.marzahn.tabs.ui.common.AmountFraction
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissionState
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
 import dev.marzahn.tabs.ui.home.HomeScheduleLoader

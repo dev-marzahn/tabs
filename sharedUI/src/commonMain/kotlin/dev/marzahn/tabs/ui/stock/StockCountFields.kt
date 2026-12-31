@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.focus.FocusRequester
 import dev.marzahn.tabs.logic.stock.StockLevel
-import dev.marzahn.tabs.ui.addmedication.FormInfoCard
+import dev.marzahn.tabs.ui.common.FormInfoCard
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.stock_count_error
 import dev.marzahn.tabs.ui.resources.stock_count_help

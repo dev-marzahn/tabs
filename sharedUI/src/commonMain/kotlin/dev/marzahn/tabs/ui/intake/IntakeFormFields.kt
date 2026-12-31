@@ -10,8 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import dev.marzahn.tabs.logic.model.Medication
-import dev.marzahn.tabs.ui.addmedication.AmountFraction
-import dev.marzahn.tabs.ui.addmedication.AmountInputRow
+import dev.marzahn.tabs.ui.common.AmountFraction
+import dev.marzahn.tabs.ui.common.AmountInputRow
 import dev.marzahn.tabs.ui.common.DropdownField
 import dev.marzahn.tabs.ui.common.FieldSupportingText
 import dev.marzahn.tabs.ui.common.PickerField

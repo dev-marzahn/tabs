@@ -3,8 +3,8 @@ package dev.marzahn.tabs.ui.stock
 import androidx.lifecycle.SavedStateHandle
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.stock.StartedStockChangeResult
-import dev.marzahn.tabs.ui.addmedication.AmountInputMode
-import dev.marzahn.tabs.ui.addmedication.amountInputModeFor
+import dev.marzahn.tabs.ui.common.AmountInputMode
+import dev.marzahn.tabs.ui.common.amountInputModeFor
 
 internal interface StockFormContent {
   val isBlank: Boolean get() = true

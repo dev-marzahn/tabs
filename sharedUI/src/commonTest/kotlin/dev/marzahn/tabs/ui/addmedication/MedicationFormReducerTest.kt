@@ -6,6 +6,7 @@ import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.Schedule
 import dev.marzahn.tabs.logic.model.ScheduleTime
+import dev.marzahn.tabs.ui.common.AmountFraction
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime

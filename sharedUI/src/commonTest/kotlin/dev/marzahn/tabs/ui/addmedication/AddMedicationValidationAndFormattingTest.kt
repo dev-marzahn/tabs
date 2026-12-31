@@ -1,8 +1,12 @@
 package dev.marzahn.tabs.ui.addmedication
 
 import androidx.compose.material3.SnackbarResult
+import dev.marzahn.tabs.ui.common.AmountFraction
+import dev.marzahn.tabs.ui.common.AmountInputMode
 import dev.marzahn.tabs.ui.common.ReminderSnackbarCallbacks
 import dev.marzahn.tabs.ui.common.ReminderSnackbarPrompt
+import dev.marzahn.tabs.ui.common.amountToInputFields
+import dev.marzahn.tabs.ui.common.parseAmount
 import dev.marzahn.tabs.ui.common.runReminderSnackbar
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern

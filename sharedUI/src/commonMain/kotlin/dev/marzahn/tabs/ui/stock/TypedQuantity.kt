@@ -1,7 +1,7 @@
 package dev.marzahn.tabs.ui.stock
 
 import androidx.lifecycle.SavedStateHandle
-import dev.marzahn.tabs.ui.addmedication.AmountFraction
+import dev.marzahn.tabs.ui.common.AmountFraction
 
 private const val TEXT_KEY = "typed-text"
 private const val FRACTION_KEY = "typed-fraction"

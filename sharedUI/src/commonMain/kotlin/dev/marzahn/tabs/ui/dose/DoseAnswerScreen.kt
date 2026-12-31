@@ -1,7 +1,6 @@
 package dev.marzahn.tabs.ui.dose
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,13 +41,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DoseRef
+import dev.marzahn.tabs.ui.common.BadgeTone
 import dev.marzahn.tabs.ui.common.CenteredMessage
+import dev.marzahn.tabs.ui.common.HeroBadge
 import dev.marzahn.tabs.ui.common.ScreenTitle
 import dev.marzahn.tabs.ui.common.countStringResource
 import dev.marzahn.tabs.ui.common.formatClockTime
@@ -468,21 +468,7 @@ private fun AllAnsweredBody(
     onGoToToday = onGoToToday,
     modifier = modifier,
   ) {
-    val sizes = TabsTheme.sizes
-    Box(
-      contentAlignment = Alignment.Center,
-      modifier = Modifier
-        .size(sizes.heroBadge)
-        .clip(MaterialShapes.Cookie4Sided.toShape())
-        .background(MaterialTheme.colorScheme.secondaryContainer),
-    ) {
-      Icon(
-        painter = painterResource(Res.drawable.ic_dose_done_all),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier.size(sizes.heroIcon),
-      )
-    }
+    HeroBadge(Res.drawable.ic_dose_done_all, MaterialShapes.Cookie4Sided.toShape(), BadgeTone.Secondary)
     Spacer(modifier = Modifier.height(TabsTheme.spacing.extraExtraLarge))
   }
 }

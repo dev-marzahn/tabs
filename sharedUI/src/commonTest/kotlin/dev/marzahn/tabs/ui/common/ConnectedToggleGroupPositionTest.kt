@@ -1,4 +1,4 @@
-package dev.marzahn.tabs.ui.addmedication
+package dev.marzahn.tabs.ui.common
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

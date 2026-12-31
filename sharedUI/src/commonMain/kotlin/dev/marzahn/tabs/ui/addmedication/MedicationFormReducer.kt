@@ -2,6 +2,10 @@ package dev.marzahn.tabs.ui.addmedication
 
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.ui.common.AmountInputMode
+import dev.marzahn.tabs.ui.common.amountInputModeFor
+import dev.marzahn.tabs.ui.common.amountToInputFields
+import dev.marzahn.tabs.ui.common.parseAmount
 
 internal fun reduceMedicationFormEvent(
   state: AddMedicationUiState,
