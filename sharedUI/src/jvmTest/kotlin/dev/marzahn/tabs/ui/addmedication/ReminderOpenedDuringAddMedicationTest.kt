@@ -7,6 +7,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
+import dev.marzahn.tabs.ui.dose.closeDoses
 import dev.marzahn.tabs.ui.navigation.AddMedication
 import dev.marzahn.tabs.ui.navigation.DoseAnswer
 import dev.marzahn.tabs.ui.navigation.Home
@@ -91,7 +92,7 @@ class ReminderOpenedDuringAddMedicationTest {
   }
 
   private fun ComposeUiTest.assertClosingTheDosesEndsOnToday() {
-    navigator.leave(doses)
+    navigator.closeDoses()
     advanceToTheEnd()
 
     assertEquals(listOf<NavKey>(Home), backStack.toList())

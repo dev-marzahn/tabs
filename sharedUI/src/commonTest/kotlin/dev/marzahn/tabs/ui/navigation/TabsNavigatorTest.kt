@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
+import dev.marzahn.tabs.ui.dose.closeDoses
 import dev.marzahn.tabs.ui.stock.StockFormExit
 import dev.marzahn.tabs.ui.stock.exitForm
 import dev.marzahn.tabs.ui.stock.stockNavigation
@@ -184,52 +185,52 @@ class TabsNavigatorTest {
   }
 
   @Test
-  fun aRefillFromTodayThatEndsBehindAReminderEndsOnToday() =
+  fun aRefillFromTodayThatEndsBehindAReminderLeavesTodayBehindIt() =
     assertEndsBehindAReminder(
       behind = listOf(Home),
       form = AddRefill(42L, openedFromToday = true),
       destination = Home,
-      endsOn = listOf(Home),
+      leaves = listOf(Home),
     )
 
   @Test
-  fun aRefillFromStockThatEndsBehindAReminderEndsOnStock() =
+  fun aRefillFromStockThatEndsBehindAReminderLeavesStockBehindIt() =
     assertEndsBehindAReminder(
       behind = listOf(Home, Stock(42L)),
       form = AddRefill(42L),
       destination = Stock(42L),
-      endsOn = listOf(Home, Stock(42L)),
+      leaves = listOf(Home, Stock(42L)),
     )
 
   @Test
-  fun stockThatStopsBehindAReminderEndsOnEditMedication() {
+  fun stockThatStopsBehindAReminderLeavesEditMedicationBehindIt() {
     val stock = Stock(42L)
 
     assertEndsBehindAReminder(
       behind = listOf(Home, Medications, EditMedication(42L)),
       screen = stock,
-      endsOn = listOf(Home, Medications, EditMedication(42L)),
+      leaves = listOf(Home, Medications, EditMedication(42L)),
     ) { stockNavigation(stock).onShowMedication() }
   }
 
   @Test
-  fun stockOfAMedicationGoneBehindAReminderEndsOnMedications() {
+  fun stockOfAMedicationGoneBehindAReminderLeavesMedicationsBehindIt() {
     val stock = Stock(42L)
 
     assertEndsBehindAReminder(
       behind = listOf(Home, Medications, EditMedication(42L)),
       screen = stock,
-      endsOn = listOf(Home, Medications),
+      leaves = listOf(Home, Medications),
     ) { stockNavigation(stock).onShowMedications() }
   }
 
   @Test
-  fun aLowStockWarningThatEndsBehindAReminderEndsOnStock() =
+  fun aLowStockWarningThatEndsBehindAReminderLeavesStockBehindIt() =
     assertEndsBehindAReminder(
       behind = listOf(Home, Stock(42L)),
       form = LowStockWarning(42L),
       destination = Stock(42L),
-      endsOn = listOf(Home, Stock(42L)),
+      leaves = listOf(Home, Stock(42L)),
     )
 
   @Test
@@ -238,20 +239,20 @@ class TabsNavigatorTest {
       behind = listOf(Home, EditMedication(42L)),
       form = StockCount(42L, replacesCount = false),
       destination = Stock(42L),
-      endsOn = listOf(Home, EditMedication(42L), Stock(42L)),
+      leaves = listOf(Home, EditMedication(42L), Stock(42L)),
     )
 
   private fun assertEndsBehindAReminder(
     behind: List<TabsRoute>,
     form: TabsRoute,
     destination: TabsRoute,
-    endsOn: List<TabsRoute>,
-  ) = assertEndsBehindAReminder(behind, form, endsOn) { exitForm(form, StockFormExit.To(destination)) }
+    leaves: List<TabsRoute>,
+  ) = assertEndsBehindAReminder(behind, form, leaves) { exitForm(form, StockFormExit.To(destination)) }
 
   private fun assertEndsBehindAReminder(
     behind: List<TabsRoute>,
     screen: TabsRoute,
-    endsOn: List<TabsRoute>,
+    leaves: List<TabsRoute>,
     exit: TabsNavigator.() -> Unit,
   ) {
     val doses = DoseAnswer(LocalDateTime(2026, 12, 15, 9, 0))
@@ -260,10 +261,10 @@ class TabsNavigatorTest {
 
     navigator.showAtOnce(doses)
     navigator.exit()
-    assertEquals<List<NavKey>>(endsOn + doses, backStack)
+    assertEquals<List<NavKey>>(leaves + doses, backStack)
 
-    navigator.leave(doses)
-    assertEquals<List<NavKey>>(endsOn, backStack)
+    navigator.closeDoses()
+    assertEquals(listOf<NavKey>(Home), backStack)
   }
 
   @Test

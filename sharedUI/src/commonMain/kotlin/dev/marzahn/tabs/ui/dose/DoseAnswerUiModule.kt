@@ -10,6 +10,8 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import org.koin.dsl.navigation3.navigation
 
+internal fun TabsNavigator.closeDoses() = replaceAll(Home)
+
 @OptIn(KoinExperimentalAPI::class)
 val doseAnswerUiModule = module {
   viewModel { (dueAt: LocalDateTime) ->
@@ -25,7 +27,7 @@ val doseAnswerUiModule = module {
     val navigator = koinInject<TabsNavigator>()
     DoseAnswerScreen(
       dueAt = route.dueAt,
-      onNavigateToToday = { navigator.replaceAll(Home) },
+      onNavigateToToday = navigator::closeDoses,
       interceptsSystemBack = !navigator.isTodayNextBehind,
     )
   }
