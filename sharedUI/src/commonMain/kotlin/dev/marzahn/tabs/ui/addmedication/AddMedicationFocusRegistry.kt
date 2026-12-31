@@ -1,22 +1,15 @@
 package dev.marzahn.tabs.ui.addmedication
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.ui.focus.FocusRequester
+import dev.marzahn.tabs.ui.common.FieldFocus
 
-@OptIn(ExperimentalFoundationApi::class)
 internal class AddMedicationFocusRegistry {
-  private val bringIntoViewRequesters = mutableMapOf<FormErrorTarget, BringIntoViewRequester>()
-  private val focusRequesters = mutableMapOf<FormErrorTarget, FocusRequester>()
+  private val fields = mutableMapOf<FormErrorTarget, FieldFocus>()
 
-  fun bringIntoViewRequesterFor(target: FormErrorTarget): BringIntoViewRequester =
-    bringIntoViewRequesters.getOrPut(target) { BringIntoViewRequester() }
-
-  fun focusRequesterFor(target: FormErrorTarget): FocusRequester =
-    focusRequesters.getOrPut(target) { FocusRequester() }
+  fun focusFor(target: FormErrorTarget): FieldFocus = fields.getOrPut(target) { FieldFocus() }
 
   suspend fun scrollAndFocus(target: FormErrorTarget) {
-    bringIntoViewRequesters[target]?.bringIntoView()
-    focusRequesters[target]?.requestFocus()
+    val field = fields[target] ?: return
+    field.bringIntoView()
+    field.takeCursor()
   }
 }

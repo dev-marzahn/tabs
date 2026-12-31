@@ -3,13 +3,11 @@ package dev.marzahn.tabs.ui.dose
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.ui.common.TypedField
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.dose_answer_amount_dialog_title
 import dev.marzahn.tabs.ui.resources.dose_answer_amount_error
@@ -99,22 +98,16 @@ private fun AmountEditorField(
   showError: Boolean,
   onValueChange: (String) -> Unit,
 ) {
-  OutlinedTextField(
+  TypedField(
     value = value,
     onValueChange = onValueChange,
-    label = { Text(text = stringResource(Res.string.dose_answer_amount_label)) },
-    suffix = { Text(text = unit) },
-    isError = showError,
-    singleLine = true,
+    label = stringResource(Res.string.dose_answer_amount_label),
+    error = if (showError) stringResource(Res.string.dose_answer_amount_error) else null,
+    suffix = unit,
     keyboardOptions = KeyboardOptions(
       keyboardType = if (isDecimal) KeyboardType.Decimal else KeyboardType.Number,
     ),
-    supportingText = if (showError) {
-      { Text(text = stringResource(Res.string.dose_answer_amount_error)) }
-    } else {
-      null
-    },
-    modifier = Modifier.fillMaxWidth(),
+    trailingIcon = null,
   )
 }
 
