@@ -6,6 +6,7 @@ import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.reminders.ActiveReminders
 import dev.marzahn.tabs.logic.reminders.ReminderNames
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
+import dev.marzahn.tabs.logic.reminders.ReminderSnooze
 import dev.marzahn.tabs.logic.reminders.ShownReminders
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import org.koin.android.ext.koin.androidContext
@@ -48,5 +49,6 @@ val remindersModule = module {
   }
   single<ReminderScheduler> { get<ReminderCoordinator>() }
   single<ReminderReset> { get<ReminderCoordinator>() }
+  single<ReminderSnooze> { get<ReminderCoordinator>() }
   single<ShownReminders> { get<ReminderCoordinator>().shownReminders }
 }

@@ -167,7 +167,7 @@ class ReminderRestoreTest {
     coordinator.reschedule()
 
     assertEquals(snoozed, stateStore.reminders)
-    assertEquals(Instant.parse("2026-12-15T08:15:00Z"), nextAlarm())
+    assertEquals(Instant.parse("2026-12-15T08:30:00Z"), nextAlarm())
     assertFalse(notifier.isShowing(eightAm))
   }
 

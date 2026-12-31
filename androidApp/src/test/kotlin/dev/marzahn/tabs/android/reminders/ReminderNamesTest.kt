@@ -86,7 +86,7 @@ class ReminderNamesTest {
 
     names.setShown(true)
     assertFalse(harness.notifier.isShowing(dueAt))
-    harness.fireAlarmAt("2026-12-15T08:15:00Z")
+    harness.fireAlarmAt("2026-12-15T08:30:00Z")
 
     assertEquals(
       listOf<String?>("Due 08:00 \u00b7 snoozed \u00b7 Examplin 10 mg, 1 tablet"),

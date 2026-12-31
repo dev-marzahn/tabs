@@ -99,7 +99,7 @@ class RemindersWhileLockedInstrumentedTest {
     fireNextAlarm(after = Duration.ZERO)
     tap("Snooze")
     awaitReminder(showing = false)
-    fireNextAlarm(after = 15.minutes)
+    fireNextAlarm(after = 30.minutes)
 
     tap("Skip all")
 
