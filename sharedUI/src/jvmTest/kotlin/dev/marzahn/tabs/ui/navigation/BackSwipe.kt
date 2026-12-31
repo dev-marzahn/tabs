@@ -34,4 +34,11 @@ internal class BackSwipe {
 
   context(ui: ComposeUiTest)
   fun takeBack() = ui.runOnIdle { finger.backCancelled() }
+
+  context(ui: ComposeUiTest)
+  fun allTheWay() {
+    halfway()
+    finish()
+    ui.advanceToTheEnd()
+  }
 }

@@ -114,9 +114,7 @@ class RestoreBackupScreenTest {
 
   private fun ComposeUiTest.swipeBack() {
     advanceToTheEnd()
-    backSwipe.halfway()
-    backSwipe.finish()
-    advanceToTheEnd()
+    backSwipe.allTheWay()
   }
 
   private fun ComposeUiTest.show(files: FakeRestoreFiles): RestoreBackupViewModel {
