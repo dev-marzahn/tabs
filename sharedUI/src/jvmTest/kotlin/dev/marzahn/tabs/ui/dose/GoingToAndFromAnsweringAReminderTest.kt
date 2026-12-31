@@ -42,6 +42,7 @@ import dev.marzahn.tabs.ui.navigation.advance
 import dev.marzahn.tabs.ui.navigation.advanceToTheEnd
 import dev.marzahn.tabs.ui.snooze.SnoozeNoticeEffect
 import dev.marzahn.tabs.ui.test.FakeReminderSnooze
+import dev.marzahn.tabs.ui.test.runComposeUiTestOnAPhoneSetTo
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +62,7 @@ import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.dsl.navigation3.navigation
+import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -129,7 +131,7 @@ class GoingToAndFromAnsweringAReminderTest {
   }
 
   @Test
-  fun aFailureUnderAnotherRemindersScreenIsSaidOnTodayAndNotThere() = runComposeUiTest {
+  fun aFailureUnderAnotherRemindersScreenIsSaidOnTodayAndNotThere() = runComposeUiTestOnAPhoneSetTo(Locale.UK) {
     openReminder()
     val failing = startFailingSnooze(harness.snooze.reminderSnooze)
 
@@ -146,7 +148,7 @@ class GoingToAndFromAnsweringAReminderTest {
   }
 
   @Test
-  fun aSnoozeThatEndsUnderAnotherRemindersScreenLeavesItInFront() = runComposeUiTest {
+  fun aSnoozeThatEndsUnderAnotherRemindersScreenLeavesItInFront() = runComposeUiTestOnAPhoneSetTo(Locale.UK) {
     openReminder()
     val snoozing = startSnooze(harness.snooze.reminderSnooze)
 
