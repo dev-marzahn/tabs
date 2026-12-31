@@ -1,12 +1,15 @@
 package dev.marzahn.tabs.ui.stock
 
 import dev.marzahn.tabs.logic.model.Amount
+import dev.marzahn.tabs.logic.stock.LowStockSettings
 import dev.marzahn.tabs.logic.stock.StockLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -54,6 +57,34 @@ class StockViewModelTest {
     harness.stockDao.recordTaken(medicationId, "1")
     advanceUntilIdle()
     assertEquals(StockLevel.TakenBeyondCount(quantity("1")), viewModel.content().stock.level)
+  }
+
+  @Test
+  fun whatIsLeftAndItsWarningAlwaysChangeTogether() = runTest(testDispatcher) {
+    val medicationId = harness.addDailyExamplinWithStock("6").id
+    val viewModel = open(medicationId)
+    val shown = mutableListOf<Pair<StockLevel, Int?>>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      viewModel.uiState.collect { state ->
+        val content = assertIs<StockUiState.Content>(state)
+        shown += content.stock.level to content.lowReason?.daysLeft
+      }
+    }
+
+    harness.stocks.addRefill(medicationId, Amount.parse("28"))
+    advanceUntilIdle()
+    harness.stocks.setLowStockSettings(medicationId, LowStockSettings(warningPeriodDays = 90))
+    advanceUntilIdle()
+
+    val thirtyFourLeft = StockLevel.Left(quantity("34"))
+    assertEquals(
+      listOf<Pair<StockLevel, Int?>>(
+        StockLevel.Left(quantity("6")) to 6,
+        thirtyFourLeft to null,
+        thirtyFourLeft to 34,
+      ),
+      shown,
+    )
   }
 
   @Test

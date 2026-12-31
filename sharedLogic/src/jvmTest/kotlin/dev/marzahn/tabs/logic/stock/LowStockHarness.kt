@@ -20,7 +20,7 @@ internal val eightOClock = LocalTime(8, 0)
 internal data class Low(val daysLeft: Int?, val level: StockLevel)
 
 internal fun LogicFixture.observeLow(): Flow<List<Low>> =
-  lowStocks.observe().map { all -> all.map { Low(it.daysLeft, it.level) } }
+  lowStocks.observe().map { all -> all.map { Low(it.reason.daysLeft, it.reason.level) } }
 
 internal suspend fun LogicFixture.addScheduled(
   times: List<LocalTime> = listOf(eightOClock),

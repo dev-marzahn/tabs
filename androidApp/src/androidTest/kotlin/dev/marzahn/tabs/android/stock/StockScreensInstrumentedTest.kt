@@ -40,6 +40,7 @@ import dev.marzahn.tabs.logic.stock.StockQuantity
 import dev.marzahn.tabs.logic.stock.StockRepository
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
 import dev.marzahn.tabs.ui.navigation.EditMedication
+import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.navigation.Medications
 import dev.marzahn.tabs.ui.navigation.Stock
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
@@ -202,13 +203,48 @@ class StockScreensInstrumentedTest {
       awaitText("10 tablets left")
       bringIntoView(hasSetTextAction() and hasText("tablet")).performTextReplacement("ml")
       val unitStopsStock = hasText(
-        "Saving the new unit stops this medication's stock, because it was counted in tablets. " +
-          "You can enter a new count after saving.",
+        "Saving the new unit stops this medication's stock, because it was counted in tablets, " +
+          "and deletes its low stock warning. You can enter a new count after saving.",
       )
       bringIntoView(unitStopsStock).assertIsDisplayed()
       bringIntoView(hasText("10 tablets left") and hasText("Save the new unit first.")).assertIsNotEnabled()
       clickInForm("Delete medication")
       awaitText("It has no intakes yet. It and its stock are deleted, and this can't be undone.")
+    }
+  }
+
+  @Test
+  fun aRefillFromTodaysWarningReturnsToTodayWithoutTheWarning() {
+    seedAsNeeded(count = "0")
+    launchAt(Home).use {
+      awaitText("1 medication is running low")
+      clickInForm("Add a refill of Samplex $SAVED_STRENGTH")
+      compose.awaitNode(refillField)
+      clickText("Close")
+      awaitText("1 medication is running low")
+
+      clickInForm("Add a refill of Samplex $SAVED_STRENGTH")
+      compose.awaitNode(refillField)
+      compose.onNode(refillField).performTextInput("28")
+      clickText("Save")
+      awaitText("Refill added to Samplex. 28 tablets left.")
+      compose.onNode(hasText("1 medication is running low")).assertDoesNotExist()
+    }
+  }
+
+  @Test
+  fun aTypedWarningCountSurvivesThePhoneTurningAndWarnsOnceSaved() {
+    val samplex = seedAsNeeded(count = "5")
+    launchAt(Stock(samplex.id)).use { scenario ->
+      clickInForm("Low stock warning")
+      compose.awaitNode(warningCountField)
+      compose.onNode(warningCountField).performTextInput("10")
+      scenario.recreate()
+      compose.awaitNode(warningCountField and hasText("10"))
+      clickText("Save")
+      awaitText("Low stock warning saved.")
+      awaitText("Under 10 tablets left")
+      compose.awaitNode(hasContentDescription("running low, under the 10 tablets you set", substring = true))
     }
   }
 
@@ -329,6 +365,7 @@ class StockScreensInstrumentedTest {
     const val SCREEN_UPDATE_TIMEOUT_MS = 5_000L
     val countField = hasSetTextAction() and hasContentDescription("How much you have now, in tablets")
     val refillField = hasSetTextAction() and hasContentDescription("Quantity, in tablets")
+    val warningCountField = hasSetTextAction() and hasContentDescription("Warn under this count, in tablets")
     val savedStrengthField = hasSetTextAction() and hasText(SAVED_STRENGTH)
     val unsavedStrengthField = hasSetTextAction() and hasText(UNSAVED_STRENGTH)
 

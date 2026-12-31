@@ -15,10 +15,11 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-internal abstract class MedicationStockViewModel<State, Effect>(
-  private val stock: Flow<MedicationStock>,
+internal abstract class MedicationStockViewModel<S : Any, State, Effect>(
+  private val stock: Flow<MedicationStock<S>>,
   private val noticeHolder: StockNoticeHolder,
   loading: State,
+  private val failed: State,
   private val medicationGone: Effect,
 ) : ViewModel() {
   protected val currentState = MutableStateFlow(loading)
@@ -29,11 +30,11 @@ internal abstract class MedicationStockViewModel<State, Effect>(
 
   private val isChanging = MutableStateFlow(false)
 
-  protected abstract suspend fun onRead(read: MedicationStock.Kept)
+  protected abstract suspend fun onRead(read: MedicationStock.Kept<S>)
 
   protected abstract fun leaveWithoutStock()
 
-  protected fun follow(failed: State) {
+  protected fun follow() {
     viewModelScope.launch {
       runCatchingNonCancellation {
         stock.combine(isChanging) { read, changing -> read.takeUnless { changing } }

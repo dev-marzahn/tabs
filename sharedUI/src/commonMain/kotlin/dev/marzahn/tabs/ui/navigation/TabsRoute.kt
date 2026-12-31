@@ -60,7 +60,10 @@ data class Stock(val medicationId: Long) : TabsRoute
 data class StockCount(val medicationId: Long, val replacesCount: Boolean) : TabsRoute
 
 @Serializable
-data class AddRefill(val medicationId: Long) : TabsRoute
+data class AddRefill(val medicationId: Long, val openedFromToday: Boolean = false) : TabsRoute
+
+@Serializable
+data class LowStockWarning(val medicationId: Long) : TabsRoute
 
 @Composable
 internal fun rememberBackStackOpenedOn(route: TabsRoute): NavBackStack<NavKey> = when (route) {
@@ -87,6 +90,7 @@ val tabsBackStackConfiguration: SavedStateConfiguration = SavedStateConfiguratio
       subclass(Stock::class)
       subclass(StockCount::class)
       subclass(AddRefill::class)
+      subclass(LowStockWarning::class)
     }
   }
 }

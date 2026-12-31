@@ -1,23 +1,31 @@
 package dev.marzahn.tabs.ui.stock
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
+import dev.marzahn.tabs.ui.dose.closeDoses
+import dev.marzahn.tabs.ui.navigation.AddRefill
 import dev.marzahn.tabs.ui.navigation.DoseAnswer
 import dev.marzahn.tabs.ui.navigation.Home
+import dev.marzahn.tabs.ui.navigation.LowStockWarning
 import dev.marzahn.tabs.ui.navigation.Page
 import dev.marzahn.tabs.ui.navigation.SWITCH_MILLIS
 import dev.marzahn.tabs.ui.navigation.ScreensOf
+import dev.marzahn.tabs.ui.navigation.Stock
 import dev.marzahn.tabs.ui.navigation.StockCount
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
+import dev.marzahn.tabs.ui.navigation.TabsRoute
 import dev.marzahn.tabs.ui.navigation.advance
 import dev.marzahn.tabs.ui.navigation.advanceToTheEnd
+import dev.marzahn.tabs.ui.navigation.assertShownAlone
 import dev.marzahn.tabs.ui.test.ProvideScreenTitleFocus
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.coroutines.CompletableDeferred
@@ -32,65 +40,131 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class ReminderOpenedDuringASaveTest {
+  private val testDispatcher = UnconfinedTestDispatcher()
   private val harness = StockTestHarness()
   private val doses = DoseAnswer(LocalDateTime(2026, 12, 15, 9, 0))
+  private val backStack = mutableStateListOf<NavKey>(Home)
+  private val navigator = TabsNavigator().apply { attach(backStack) }
 
   @BeforeTest
-  fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+  fun setUp() = Dispatchers.setMain(testDispatcher)
 
   @AfterTest
   fun tearDown() = Dispatchers.resetMain()
 
   @Test
-  fun itsDosesStayInFrontWhenTheSaveEnds() = runComposeUiTest {
+  fun itsDosesStayInFrontOfASavedCountAndCloseToToday() = runComposeUiTest {
     val form = StockCount(harness.addExamplin().id, replacesCount = false)
-    val backStack = mutableStateListOf<NavKey>(Home, form)
-    val navigator = TabsNavigator().apply { attach(backStack) }
-    val viewModel =
-      StockCountViewModel(form.medicationId, harness.stocks, SavedStateHandle(), harness.reader, harness.notices)
+    val viewModel = StockCountViewModel(form.medicationId, SavedStateHandle(), harness.formStore)
+    show(form, StockFormTexts.FirstCount, viewModel) { state, focus ->
+      StockCountFields(state, focus[StockFormField.Quantity], viewModel::onTypedChange)
+    }
+
+    saveWhileAReminderOpens(viewModel)
+
+    assertIs<StockNotice.Changed>(harness.notices.posted.value?.notice)
+    assertDosesInFrontUntilTheyCloseToToday(form)
+  }
+
+  @Test
+  fun itsDosesStayInFrontOfASavedRefillFromTodayAndCloseToToday() = runComposeUiTest {
+    val form = AddRefill(harness.addExamplinWithStock().id, openedFromToday = true)
+
+    saveARefillWhileAReminderOpens(form)
+
+    assertIs<StockNotice.RefillAddedFromToday>(harness.notices.posted.value?.notice)
+    assertDosesInFrontUntilTheyCloseToToday(form)
+  }
+
+  @Test
+  fun itsDosesStayInFrontOfASavedRefillFromStockAndCloseToToday() = runComposeUiTest {
+    val form = AddRefill(harness.addExamplinWithStock().id)
+    backStack += Stock(form.medicationId)
+
+    saveARefillWhileAReminderOpens(form)
+
+    assertIs<StockNotice.Changed>(harness.notices.posted.value?.notice)
+    assertDosesInFrontUntilTheyCloseToToday(form)
+  }
+
+  @Test
+  fun itsDosesStayInFrontOfASavedLowStockWarningAndCloseToToday() = runComposeUiTest {
+    val form = LowStockWarning(harness.addExamplinWithStock().id)
+    backStack += Stock(form.medicationId)
+    val viewModel = LowStockWarningViewModel(form, SavedStateHandle(), harness.formStore)
+    show(form, StockFormTexts.LowStockWarning, viewModel) { state, focus ->
+      LowStockWarningFields(state, focus, viewModel::onDaysChange, viewModel::onTypedChange)
+    }
+
+    saveWhileAReminderOpens(viewModel)
+
+    assertIs<StockNotice.LowStockWarningSaved>(harness.notices.posted.value?.notice)
+    assertDosesInFrontUntilTheyCloseToToday(form)
+  }
+
+  private fun ComposeUiTest.saveARefillWhileAReminderOpens(form: AddRefill) {
+    val noPackSizes = PackSizeFinder(lazyOf(catalogueWithPacksOf()), testDispatcher)
+    val viewModel = AddRefillViewModel(form, SavedStateHandle(), noPackSizes, harness.formStore)
+    show(form, StockFormTexts.Refill, viewModel) { state, focus ->
+      AddRefillFields(state, focus[StockFormField.Quantity], viewModel::onChoose, viewModel::onTypedChange)
+    }
+    saveWhileAReminderOpens(viewModel)
+  }
+
+  private fun ComposeUiTest.saveWhileAReminderOpens(viewModel: StockFormViewModel<*>) {
     val storage = CompletableDeferred<Unit>()
     harness.scheduleDao.onBeforeTransaction = { storage.await() }
-    show(form, viewModel, backStack, navigator)
 
     viewModel.type("5")
     viewModel.save()
     navigator.showAtOnce(doses)
     advance(SWITCH_MILLIS)
+    assertNull(harness.notices.posted.value)
     storage.complete(Unit)
     advanceToTheEnd()
-
-    assertIs<StockNotice.Changed>(harness.notices.posted.value?.notice)
-    assertEquals(listOf(Home, form, doses), backStack.toList())
   }
 
-  private fun ComposeUiTest.show(
-    form: StockCount,
-    viewModel: StockCountViewModel,
-    backStack: List<NavKey>,
-    navigator: TabsNavigator,
+  private fun ComposeUiTest.assertDosesInFrontUntilTheyCloseToToday(form: TabsRoute) {
+    assertEquals(listOf(form, doses), backStack.takeLast(2))
+    assertShownAlone("$doses")
+
+    navigator.closeDoses()
+    advanceToTheEnd()
+
+    assertEquals(listOf<NavKey>(Home), backStack.toList())
+    assertShownAlone("$Home")
+  }
+
+  private fun <Content : StockFormContent> ComposeUiTest.show(
+    form: TabsRoute,
+    texts: StockFormTexts,
+    viewModel: StockFormViewModel<Content>,
+    fields: @Composable ColumnScope.(StockFormUiState.Form<Content>, StockFormFocus) -> Unit,
   ) {
+    backStack += form
     mainClock.autoAdvance = false
     setContent {
       ProvideScreenTitleFocus {
         TabsTheme {
-          val entries = rememberDecoratedNavEntries(
-            backStack,
-            entryProvider = entryProvider {
-              entry<Home> { Page("Today") }
-              entry<DoseAnswer> { Page("Doses") }
-              entry<StockCount> {
+          val entries = rememberDecoratedNavEntries(backStack) { key ->
+            NavEntry(key) { route ->
+              if (route == form) {
                 StockFormScreen(
-                  StockFormTexts.FirstCount,
+                  texts,
                   viewModel,
                   sectionSpacing = 0.dp,
-                  onExit = { exit -> navigator.exitForm(form, form.medicationId, exit) },
-                ) { state, focus -> StockCountFields(state, focus, viewModel::onTypedChange) }
+                  onExit = { exit -> navigator.exitForm(form, exit) },
+                  fields,
+                )
+              } else {
+                Page("$route")
               }
-            },
-          )
+            }
+          }
           ScreensOf(navigator, entries)
         }
       }
