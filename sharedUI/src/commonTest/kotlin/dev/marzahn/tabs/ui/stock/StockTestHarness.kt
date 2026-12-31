@@ -26,7 +26,7 @@ import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
 internal class StockTestHarness {
-  private val scheduleDao = InMemoryScheduleDao()
+  val scheduleDao = InMemoryScheduleDao()
   private val medicationDao = InMemoryMedicationDao(scheduleDao)
   private val transactionRunner = InMemoryTransactionRunner(medicationDao, scheduleDao)
   private val clock = FakeClock(Instant.parse("2026-12-14T09:00:00Z"))

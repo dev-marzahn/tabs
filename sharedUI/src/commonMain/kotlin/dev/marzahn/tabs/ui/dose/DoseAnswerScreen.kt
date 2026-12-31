@@ -44,9 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DoseRef
 import dev.marzahn.tabs.ui.common.BadgeTone
@@ -60,6 +57,7 @@ import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.common.stableKey
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
 import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
+import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.dose_answer_cancel
 import dev.marzahn.tabs.ui.resources.dose_answer_confirm
@@ -115,6 +113,7 @@ fun DoseAnswerScreen(
   dueAt: LocalDateTime,
   onNavigateToToday: () -> Unit,
   modifier: Modifier = Modifier,
+  interceptsSystemBack: Boolean = true,
   viewModel: DoseAnswerViewModel = koinViewModel(
     key = dueAt.toString(),
     parameters = { parametersOf(dueAt) },
@@ -124,11 +123,7 @@ fun DoseAnswerScreen(
   val is24Hour = rememberIs24HourFormat()
   var resumeCount by remember { mutableIntStateOf(0) }
 
-  NavigationBackHandler(
-    state = rememberNavigationEventState(NavigationEventInfo.None),
-    isBackEnabled = true,
-    onBackCompleted = onNavigateToToday,
-  )
+  SystemBackHandler(isEnabled = interceptsSystemBack, onBack = onNavigateToToday)
 
   LifecycleResumeEffect(viewModel) {
     resumeCount++

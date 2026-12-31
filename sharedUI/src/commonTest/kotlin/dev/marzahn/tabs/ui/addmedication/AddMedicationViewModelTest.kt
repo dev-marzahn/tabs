@@ -1,24 +1,11 @@
 package dev.marzahn.tabs.ui.addmedication
 
-import dev.marzahn.tabs.logic.doses.Doses
-import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.MedicationForm
-import dev.marzahn.tabs.logic.repository.IntakeRepository
-import dev.marzahn.tabs.logic.repository.MedicationRepository
-import dev.marzahn.tabs.logic.repository.ScheduleRepository
-import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.ui.common.AmountFraction
 import dev.marzahn.tabs.ui.common.AmountInputMode
-import dev.marzahn.tabs.ui.test.FakeClock
-import dev.marzahn.tabs.ui.test.FakeReminderScheduler
-import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
-import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
-import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
-import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
-import dev.marzahn.tabs.ui.test.NoStockDao
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,7 +21,6 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -43,14 +29,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AddMedicationViewModelTest {
 
   private val testDispatcher = StandardTestDispatcher()
-  private val londonZone = TimeZone.of("Europe/London")
-  private val fixedNow = Instant.parse("2026-12-15T10:00:00Z")
   private val today = LocalDate(2026, 12, 15)
 
   @BeforeTest
@@ -65,7 +48,7 @@ class AddMedicationViewModelTest {
 
   @Test
   fun initialStateHasEmptyFieldsNoSuggestedAmountAndTodayStartDate() {
-    val harness = createHarness()
+    val harness = AddMedicationHarness()
     val state = harness.viewModel.uiState.value
 
     assertEquals("", state.name)
@@ -84,7 +67,7 @@ class AddMedicationViewModelTest {
 
   @Test
   fun selectingFormFillsDefaultUnitAndSwitchingAwayFromTabletClearsFraction() {
-    val harness = createHarness()
+    val harness = AddMedicationHarness()
     val vm = harness.viewModel
 
     vm.onEvent(AddMedicationEvent.FormSelected(MedicationForm.Tablet))
@@ -110,7 +93,7 @@ class AddMedicationViewModelTest {
 
   @Test
   fun onlyTheOriginalChoiceReopensTheEditedDraft() {
-    val vm = createHarness().viewModel
+    val vm = AddMedicationHarness().viewModel
     val entry = CatalogueEntry("Examplin", "10 mg", MedicationForm.Tablet, emptyList())
     assertFalse(vm.showDetails.value)
     vm.choose(MedicationChoice(entry))
@@ -142,7 +125,7 @@ class AddMedicationViewModelTest {
 
   @Test
   fun addingAndRemovingTimeCardsNeverRemovesLastCard() {
-    val harness = createHarness()
+    val harness = AddMedicationHarness()
     val vm = harness.viewModel
 
     vm.onEvent(AddMedicationEvent.RemoveTime(0))
@@ -158,7 +141,7 @@ class AddMedicationViewModelTest {
 
   @Test
   fun savesMedicationAndMultiTimeScheduleWithFractionsAndReschedulesReminders() = runTest(testDispatcher) {
-    val harness = createHarness()
+    val harness = AddMedicationHarness()
     val vm = harness.viewModel
     val effects = mutableListOf<AddMedicationEffect>()
     val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -213,7 +196,7 @@ class AddMedicationViewModelTest {
 
   @Test
   fun savesLiquidDecimalAndWholePlusFractionAmountsExactly() = runTest(testDispatcher) {
-    val liquidHarness = createHarness()
+    val liquidHarness = AddMedicationHarness()
     val liquidVm = liquidHarness.viewModel
     val liquidEffects = mutableListOf<AddMedicationEffect>()
     val liquidCollector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -240,7 +223,7 @@ class AddMedicationViewModelTest {
     )
     liquidCollector.cancel()
 
-    val fractionHarness = createHarness()
+    val fractionHarness = AddMedicationHarness()
     val fractionVm = fractionHarness.viewModel
     val fractionEffects = mutableListOf<AddMedicationEffect>()
     val fractionCollector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -269,7 +252,7 @@ class AddMedicationViewModelTest {
 
   @Test
   fun invalidAmountInputIsKeptUntouchedAndRejectedOnSaveWithoutRewriting() = runTest(testDispatcher) {
-    val harness = createHarness()
+    val harness = AddMedicationHarness()
     val vm = harness.viewModel
 
     vm.onEvent(AddMedicationEvent.NameChanged("Examplin"))
@@ -300,7 +283,7 @@ class AddMedicationViewModelTest {
 
   @Test
   fun savingInvalidFormSetsErrorsAndMovesFocusTargetToFirstError() {
-    val harness = createHarness()
+    val harness = AddMedicationHarness()
     val vm = harness.viewModel
 
     vm.onEvent(AddMedicationEvent.Save)
@@ -320,7 +303,7 @@ class AddMedicationViewModelTest {
 
   @Test
   fun leavingCleanClosesImmediatelyAndLeavingDirtyOpensDiscardDialog() = runTest(testDispatcher) {
-    val harness = createHarness()
+    val harness = AddMedicationHarness()
     val vm = harness.viewModel
     val cleanEffects = mutableListOf<AddMedicationEffect>()
     val cleanCollector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -333,7 +316,7 @@ class AddMedicationViewModelTest {
     assertFalse(vm.uiState.value.showDiscardDialog)
     cleanCollector.cancel()
 
-    val dirtyHarness = createHarness()
+    val dirtyHarness = AddMedicationHarness()
     val dirtyVm = dirtyHarness.viewModel
     val dirtyEffects = mutableListOf<AddMedicationEffect>()
     val dirtyCollector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -364,7 +347,7 @@ class AddMedicationViewModelTest {
   @Test
   fun closeAndDiscardAreIgnoredWhileSaveIsInFlight() = runTest(testDispatcher) {
     val gate = CompletableDeferred<Unit>()
-    val harness = createHarness()
+    val harness = AddMedicationHarness()
     harness.scheduleDao.onBeforeTransaction = { gate.await() }
     val vm = harness.viewModel
     val effects = mutableListOf<AddMedicationEffect>()
@@ -396,7 +379,7 @@ class AddMedicationViewModelTest {
 
   @Test
   fun scheduleInsertFailureLeavesZeroMedicationsAndRetrySavesExactlyOne() = runTest(testDispatcher) {
-    val harness = createHarness()
+    val harness = AddMedicationHarness()
     harness.scheduleDao.scheduleInsertFailure = IllegalStateException("Disk full")
     val vm = harness.viewModel
     val effects = mutableListOf<AddMedicationEffect>()
@@ -425,7 +408,7 @@ class AddMedicationViewModelTest {
 
   @Test
   fun rescheduleFailureAfterCommitStillReportsSavedAndSecondSaveTapDoesNotDuplicate() = runTest(testDispatcher) {
-    val harness = createHarness()
+    val harness = AddMedicationHarness()
     harness.reminderScheduler.rescheduleFailure = IllegalStateException("Alarm failure")
     val vm = harness.viewModel
     val effects = mutableListOf<AddMedicationEffect>()
@@ -450,7 +433,7 @@ class AddMedicationViewModelTest {
 
   @Test
   fun addingAsNeededMedicationSavesWithoutScheduleOrReminderAndPostsAsNeededNotice() = runTest(testDispatcher) {
-    val harness = createHarness()
+    val harness = AddMedicationHarness()
     val vm = harness.viewModel
     val effects = mutableListOf<AddMedicationEffect>()
     val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -483,81 +466,11 @@ class AddMedicationViewModelTest {
 
   @Test
   fun switchingToAsNeededCountsAsUnsavedChange() {
-    val vm = createHarness().viewModel
+    val vm = AddMedicationHarness().viewModel
     assertFalse(vm.uiState.value.hasUnsavedChanges)
 
     vm.onEvent(AddMedicationEvent.ScheduleKindSelected(isAsNeeded = true))
 
     assertTrue(vm.uiState.value.hasUnsavedChanges)
   }
-
-  private fun fillValidTablet(vm: AddMedicationViewModel) {
-    vm.onEvent(AddMedicationEvent.NameChanged("Examplin"))
-    vm.onEvent(AddMedicationEvent.FormSelected(MedicationForm.Tablet))
-    vm.onEvent(AddMedicationEvent.TimeSelected(0, LocalTime(8, 0)))
-    vm.onEvent(AddMedicationEvent.AmountChanged(0, "1"))
-  }
-
-  private fun createHarness(): TestHarness {
-    val scheduleDao = InMemoryScheduleDao()
-    val medicationDao = InMemoryMedicationDao(scheduleDao)
-    val intakeDao = InMemoryIntakeDao()
-    val tx = InMemoryTransactionRunner(medicationDao, scheduleDao)
-    val reminderScheduler = FakeReminderScheduler()
-    val clock = FakeClock(fixedNow)
-    val timeZoneProvider = TimeZoneProvider { londonZone }
-    val versioning = ScheduleVersioning(scheduleDao)
-    val scheduleRepository = ScheduleRepository(
-      scheduleDao,
-      versioning,
-      medicationDao,
-      tx,
-      reminderScheduler,
-      clock,
-      timeZoneProvider,
-    )
-    val medicationRepository = MedicationRepository(
-      medicationDao,
-      NoStockDao,
-      versioning,
-      intakeDao,
-      tx,
-      reminderScheduler,
-      clock,
-    )
-    val intakeRepository = IntakeRepository(tx, intakeDao, scheduleDao, reminderScheduler, clock, timeZoneProvider)
-    val doses = Doses(
-      medicationRepository = medicationRepository,
-      scheduleRepository = scheduleRepository,
-      intakeRepository = intakeRepository,
-      clock = clock,
-      timeZoneProvider = timeZoneProvider,
-    )
-    val savedNoticeHolder = SavedMedicationNoticeHolder()
-    val viewModel = AddMedicationViewModel(
-      medicationRepository = medicationRepository,
-      scheduleRepository = scheduleRepository,
-      doses = doses,
-      clock = clock,
-      timeZoneProvider = timeZoneProvider,
-      savedNoticeHolder = savedNoticeHolder,
-    )
-    return TestHarness(
-      viewModel = viewModel,
-      scheduleDao = scheduleDao,
-      medicationRepository = medicationRepository,
-      scheduleRepository = scheduleRepository,
-      reminderScheduler = reminderScheduler,
-      savedNoticeHolder = savedNoticeHolder,
-    )
-  }
-
-  private data class TestHarness(
-    val viewModel: AddMedicationViewModel,
-    val scheduleDao: InMemoryScheduleDao,
-    val medicationRepository: MedicationRepository,
-    val scheduleRepository: ScheduleRepository,
-    val reminderScheduler: FakeReminderScheduler,
-    val savedNoticeHolder: SavedMedicationNoticeHolder,
-  )
 }

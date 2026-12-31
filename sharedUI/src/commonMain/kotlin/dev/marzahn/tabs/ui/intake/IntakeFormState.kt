@@ -73,6 +73,7 @@ sealed interface IntakeUiState {
     val time: IntakeTimeField,
     val errors: IntakeFormErrors,
     val isSaving: Boolean,
+    val interceptsSystemBack: Boolean,
     val dialog: IntakeDialog?,
   ) : IntakeUiState {
     val isEdit: Boolean

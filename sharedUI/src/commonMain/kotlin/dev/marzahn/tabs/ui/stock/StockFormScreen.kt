@@ -12,9 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.CollectEffects
@@ -23,6 +20,7 @@ import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.FormTopBar
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.displayLabel
+import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_close
 import dev.marzahn.tabs.ui.resources.add_medication_discard_body
@@ -45,11 +43,7 @@ internal fun <Content : StockFormContent> StockFormScreen(
   val snackbar = remember { SnackbarHostState() }
   val saveFailed = stringResource(texts.saveFailed)
 
-  NavigationBackHandler(
-    state = rememberNavigationEventState(NavigationEventInfo.None),
-    isBackEnabled = form?.interceptsBack == true,
-    onBackCompleted = viewModel::close,
-  )
+  SystemBackHandler(isEnabled = form?.interceptsBack == true, onBack = viewModel::close)
   CollectEffects(viewModel.effects) { effect ->
     when (effect) {
       is StockFormExit -> onExit(effect)
