@@ -1,7 +1,5 @@
 package dev.marzahn.tabs.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
@@ -26,6 +24,7 @@ import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.PassingSnackbarEffect
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.ScreenTopBar
+import dev.marzahn.tabs.ui.common.SegmentedRows
 import dev.marzahn.tabs.ui.common.SwitchRow
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
@@ -146,10 +145,6 @@ private fun BackupSection(state: BackupSectionState, onSaveBackup: () -> Unit, o
 private fun SettingsGroup(title: StringResource, content: @Composable ColumnScope.() -> Unit) {
   FormSection(title = stringResource(title), spacing = TabsTheme.spacing.small, content = content)
 }
-
-@Composable
-private fun SegmentedRows(rows: @Composable ColumnScope.() -> Unit) =
-  Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.hairline), content = rows)
 
 @Composable
 private fun SaveBackupRow(enabled: Boolean, onClick: () -> Unit) {

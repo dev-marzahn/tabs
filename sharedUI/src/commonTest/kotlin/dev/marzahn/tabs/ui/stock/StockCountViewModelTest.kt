@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
@@ -23,6 +24,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StockCountViewModelTest {
@@ -41,16 +43,16 @@ class StockCountViewModelTest {
     val medicationId = harness.addExamplin().id
     val viewModel = open(medicationId)
     val effects = collectEffects(viewModel)
-    assertNull(viewModel.form().currentLevel)
+    assertNull(viewModel.form().content.currentLevel)
 
-    viewModel.onTextChange("12")
-    viewModel.onFractionToggle(AmountFraction.Half)
+    viewModel.type("12")
+    viewModel.toggle(AmountFraction.Half)
     viewModel.save()
     viewModel.save()
     advanceUntilIdle()
 
     assertEquals(quantity("12.5"), savedCount(medicationId))
-    assertEquals(listOf(StockCountEffect.Saved), effects)
+    assertEquals(listOf<StockFormEffect>(StockFormExit.Saved), effects)
     assertEquals(
       StockNotice.CountSaved(StockLevel.Left(quantity("12.5")), "tablet"),
       harness.notices.posted.value?.notice,
@@ -62,7 +64,7 @@ class StockCountViewModelTest {
     val medicationId = harness.addExamplin().id
     val viewModel = open(medicationId)
 
-    viewModel.onTextChange("0")
+    viewModel.type("0")
     viewModel.save()
     advanceUntilIdle()
 
@@ -75,14 +77,14 @@ class StockCountViewModelTest {
     val medicationId = harness.addExamplinWithStock("10").id
     harness.stockDao.recordTaken(medicationId, "1")
     val viewModel = open(medicationId)
-    assertEquals(StockLevel.Left(quantity("9")), viewModel.form().currentLevel)
+    assertEquals(StockLevel.Left(quantity("9")), viewModel.form().content.currentLevel)
 
-    viewModel.onTextChange("32")
+    viewModel.type("32")
     viewModel.save()
     advanceUntilIdle()
 
     assertEquals(quantity("32"), savedCount(medicationId))
-    assertEquals(StockLevel.Left(quantity("9")), viewModel.form().currentLevel)
+    assertEquals(StockLevel.Left(quantity("9")), viewModel.form().content.currentLevel)
   }
 
   @Test
@@ -95,10 +97,10 @@ class StockCountViewModelTest {
     advanceUntilIdle()
 
     assertTrue(viewModel.form().hasError)
-    assertEquals(listOf(StockCountEffect.FocusCount), effects)
+    assertEquals(listOf<StockFormEffect>(StockFormEffect.FocusError), effects)
     assertNull(harness.stocks.observe(medicationId).first())
 
-    viewModel.onTextChange("1")
+    viewModel.type("1")
     assertFalse(viewModel.form().hasError)
   }
 
@@ -108,7 +110,7 @@ class StockCountViewModelTest {
     val effects = collectEffects(viewModel)
     assertFalse(viewModel.form().interceptsBack)
 
-    viewModel.onFractionToggle(AmountFraction.Quarter)
+    viewModel.toggle(AmountFraction.Quarter)
     assertTrue(viewModel.form().interceptsBack)
     viewModel.close()
     assertTrue(viewModel.form().isAskingToDiscard)
@@ -116,11 +118,11 @@ class StockCountViewModelTest {
 
     viewModel.keepEditing()
     assertFalse(viewModel.form().isAskingToDiscard)
-    assertEquals(AmountFraction.Quarter, viewModel.form().entry.fraction)
+    assertEquals(AmountFraction.Quarter, viewModel.form().typed.fraction)
 
-    viewModel.onFractionToggle(AmountFraction.Quarter)
+    viewModel.toggle(AmountFraction.Quarter)
     viewModel.close()
-    assertEquals(listOf(StockCountEffect.Closed), effects)
+    assertEquals(listOf<StockFormEffect>(StockFormExit.Closed), effects)
   }
 
   @Test
@@ -129,12 +131,12 @@ class StockCountViewModelTest {
     val viewModel = open(medicationId)
     val effects = collectEffects(viewModel)
 
-    viewModel.onTextChange("5")
+    viewModel.type("5")
     viewModel.close()
     viewModel.discard()
     advanceUntilIdle()
 
-    assertEquals(listOf(StockCountEffect.Closed), effects)
+    assertEquals(listOf<StockFormEffect>(StockFormExit.Closed), effects)
     assertNull(harness.stocks.observe(medicationId).first())
   }
 
@@ -145,12 +147,12 @@ class StockCountViewModelTest {
     val effects = collectEffects(viewModel)
     harness.stockDao.writeFailure = IllegalStateException("disk full")
 
-    viewModel.onTextChange("5")
+    viewModel.type("5")
     viewModel.save()
     advanceUntilIdle()
 
-    assertEquals(listOf(StockCountEffect.SaveFailed), effects)
-    assertEquals("5", viewModel.form().entry.text)
+    assertEquals(listOf<StockFormEffect>(StockFormEffect.SaveFailed), effects)
+    assertEquals("5", viewModel.form().typed.text)
     assertFalse(viewModel.form().isSaving)
     assertEquals(quantity("10"), savedCount(medicationId))
 
@@ -161,14 +163,31 @@ class StockCountViewModelTest {
   }
 
   @Test
+  fun aDoseTakenDuringAFailedSaveShowsInTheForm() = runTest(testDispatcher) {
+    val medicationId = harness.addExamplinWithStock("10").id
+    val viewModel = open(medicationId)
+    harness.stockDao.writeFailure = IllegalStateException("disk full")
+    harness.stockDao.deleteDuration = 1.seconds
+
+    viewModel.type("5")
+    viewModel.save()
+    runCurrent()
+    harness.stockDao.recordTaken(medicationId, "1")
+    advanceUntilIdle()
+
+    assertEquals(StockLevel.Left(quantity("9")), viewModel.form().content.currentLevel)
+    assertEquals("5", viewModel.form().typed.text)
+  }
+
+  @Test
   fun whatWasEnteredComesBackAfterAndroidStoppedTabs() = runTest(testDispatcher) {
     val medicationId = harness.addExamplin().id
     open(medicationId).apply {
-      onTextChange("7")
-      onFractionToggle(AmountFraction.ThreeQuarters)
+      type("7")
+      toggle(AmountFraction.ThreeQuarters)
     }
 
-    assertEquals(StockCountEntry("7", AmountFraction.ThreeQuarters), open(medicationId).form().entry)
+    assertEquals(TypedQuantity("7", AmountFraction.ThreeQuarters), open(medicationId).form().typed)
   }
 
   @Test
@@ -177,11 +196,11 @@ class StockCountViewModelTest {
     val viewModel = open(medicationId)
     val effects = collectEffects(viewModel)
 
-    viewModel.onTextChange("5")
+    viewModel.type("5")
     harness.medications.archive(medicationId)
     advanceUntilIdle()
 
-    assertEquals(listOf(StockCountEffect.MedicationGone), effects)
+    assertEquals(listOf<StockFormEffect>(StockFormExit.MedicationGone), effects)
     assertEquals(StockNotice.MedicationGone, harness.notices.posted.value?.notice)
     assertNull(harness.stocks.observe(medicationId).first())
   }
@@ -193,22 +212,26 @@ class StockCountViewModelTest {
     val viewModel = open(medicationId)
     val effects = collectEffects(viewModel)
 
-    assertEquals(StockCountUiState.Error, viewModel.uiState.value)
+    assertEquals(StockFormUiState.Error, viewModel.uiState.value)
     viewModel.close()
-    assertEquals(listOf(StockCountEffect.Closed), effects)
+    assertEquals(listOf<StockFormEffect>(StockFormExit.Closed), effects)
   }
 
   private suspend fun savedCount(medicationId: Long) = harness.stocks.observe(medicationId).first()?.count
 
   private fun TestScope.open(medicationId: Long): StockCountViewModel =
-    StockCountViewModel(medicationId, savedState, harness.stocks, harness.reader, harness.notices)
+    StockCountViewModel(medicationId, harness.stocks, savedState, harness.reader, harness.notices)
       .also { advanceUntilIdle() }
 
-  private fun TestScope.collectEffects(viewModel: StockCountViewModel): List<StockCountEffect> {
-    val effects = mutableListOf<StockCountEffect>()
+  private fun TestScope.collectEffects(viewModel: StockCountViewModel): List<StockFormEffect> {
+    val effects = mutableListOf<StockFormEffect>()
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.collect { effects += it } }
     return effects
   }
 
-  private fun StockCountViewModel.form() = assertIs<StockCountUiState.Form>(uiState.value)
+  private fun StockCountViewModel.type(text: String) = onTypedChange { it.copy(text = text) }
+
+  private fun StockCountViewModel.toggle(fraction: AmountFraction) = onTypedChange { it.toggling(fraction) }
+
+  private fun StockCountViewModel.form() = assertIs<StockFormUiState.Form<StockCountContent>>(uiState.value)
 }

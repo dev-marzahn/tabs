@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import dev.marzahn.tabs.ui.addmedication.FormInfoCard
 import dev.marzahn.tabs.ui.addmedication.FormNoteCard
 import dev.marzahn.tabs.ui.common.FormScrollColumn
+import dev.marzahn.tabs.ui.common.SegmentedRows
 import dev.marzahn.tabs.ui.common.countStringResource
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatLongDate
@@ -133,7 +134,7 @@ internal fun RestorePasswordStep(
 internal fun RestoreConfirmationStep(step: RestoreStep.Confirming, innerPadding: PaddingValues) {
   FormScrollColumn(innerPadding, sectionSpacing = TabsTheme.spacing.extraLarge) {
     RestoreStepTitle(Res.string.backup_restore_confirm_title)
-    Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.hairline)) {
+    SegmentedRows {
       Fact(Res.string.backup_restore_saved, formatSavedAt(step.savedAt), index = 0)
       Fact(
         label = Res.string.backup_restore_holds,

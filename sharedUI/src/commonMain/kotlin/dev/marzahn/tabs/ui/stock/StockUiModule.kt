@@ -5,9 +5,6 @@ import dev.marzahn.tabs.ui.navigation.Medications
 import dev.marzahn.tabs.ui.navigation.Stock
 import dev.marzahn.tabs.ui.navigation.StockCount
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
-import dev.marzahn.tabs.ui.resources.Res
-import dev.marzahn.tabs.ui.resources.stock_new_count
-import dev.marzahn.tabs.ui.resources.stock_set_title
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -41,12 +38,19 @@ val stockUiModule = module {
   }
   navigation<StockCount> { route ->
     val navigator = koinInject<TabsNavigator>()
-    StockCountScreen(
-      title = if (route.replacesCount) Res.string.stock_new_count else Res.string.stock_set_title,
-      viewModel = koinViewModel(key = "stock-count:${route.medicationId}") { parametersOf(route.medicationId) },
-      onClose = { navigator.leave(route) },
-      onShowStock = { navigator.showSavedCount(route) },
-      onShowMedications = { navigator.popToOrOpen(Medications) },
-    )
+    val viewModel = koinViewModel<StockCountViewModel>(key = "stock-count:${route.medicationId}") {
+      parametersOf(route.medicationId)
+    }
+    StockFormScreen(
+      texts = if (route.replacesCount) StockFormTexts.NewCount else StockFormTexts.FirstCount,
+      viewModel = viewModel,
+      onExit = { exit ->
+        when (exit) {
+          StockFormExit.Closed -> navigator.leave(route)
+          StockFormExit.Saved -> navigator.showSavedCount(route)
+          StockFormExit.MedicationGone -> navigator.popToOrOpen(Medications)
+        }
+      },
+    ) { form, errorFocus -> StockCountFields(form, errorFocus, viewModel::onTypedChange) }
   }
 }
