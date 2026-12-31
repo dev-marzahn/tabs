@@ -36,7 +36,7 @@ Android builds run `:sharedLogic:generateCatalogue` to produce `sharedLogic/buil
 
 For the APKs that CI publishes, see [what happens without a TRUD key](#secrets). To see what a build holds, find the line that starts with `Catalogue:` in its Gradle log. It gives the number of entries, the file size and the dm+d release, or `fixture.zip` for made-up data. A local build prints this line only when it generates the Catalogue, not when the task is `UP-TO-DATE`. To print it again, run `./gradlew :sharedLogic:generateCatalogue --rerun` with the same `-PdmdZip` or `TRUD_API_KEY` input, if you used one.
 
-The generator joins the weekly XML by identifier and writes the name, optional strength, form and distinct pack sizes with units. Android and JVM share the resource reader in `sharedLogic/src/jvmSharedMain`. Resolve the Catalogue off the UI thread: the first Koin resolution reads the file and prepares the search strings. Koin keeps one instance.
+The generator joins the weekly XML by identifier and writes the name, optional strength, form and distinct pack sizes with units. Android and JVM share the resource reader in `sharedLogic/src/jvmSharedMain`. Resolve the Catalogue off the UI thread: the first Koin resolution reads the file and prepares the search strings. Koin keeps one instance. `packSizesFor` goes through every entry on each call, so call it off the UI thread too, as `PackSizeFinder` does.
 
 ### Failed dm+d fetches
 
@@ -98,7 +98,8 @@ Pass every count in a Reminder as text, even if its wording never changes, as in
 `AmountFormatting.kt` in `sharedLogic` writes every quantity with its unit, for the screens and for Reminders. Its `unitWord` is the one rule for a unit's word. It knows the singular and plural of the units in `KNOWN_UNITS_BY_WORD`, and leaves any other unit as the user typed it, such as “2 scoop”. To add a unit with a plural, add it to that list. Don't put a unit's word in a string or add an “s” to it yourself. Call one of these and pass the result to the string's placeholder:
 
 - `formatAmountWithUnit` for an Amount, such as “2½ tablets”.
-- `formatStockQuantity` for a quantity of stock.
+- `formatStockQuantity` for a quantity of Stock.
+- `formatStockNumber` for a quantity of Stock in a sentence that already gives its unit, such as the 28 in “28 of the 30 tablets”.
 - `formatUnitWithoutNumber` for a unit on its own, such as “tablets”.
 
 If the rest of the wording depends on an Amount, write two strings, like `intake_remove_body_one` and `intake_remove_body_more`. The `_one` string is for an Amount up to 1 and for any Amount in a measure such as ml. The `_more` string is for every other Amount. Use the `_more` string if `takesPluralVerb` in `AmountFormatting.kt` returns true.

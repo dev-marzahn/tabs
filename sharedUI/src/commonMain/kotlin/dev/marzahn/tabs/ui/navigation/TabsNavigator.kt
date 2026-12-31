@@ -22,6 +22,7 @@ class TabsNavigator {
   }
 
   fun navigate(route: TabsRoute) {
+    if (currentRoute == route) return
     if (backStack == null) openOnceAttached = route
     backStack?.add(route)
   }
@@ -38,6 +39,11 @@ class TabsNavigator {
 
   fun leave(route: TabsRoute) {
     if (currentRoute == route) pop()
+  }
+
+  fun leaveFor(route: TabsRoute, destination: TabsRoute) {
+    leave(route)
+    popToOrOpen(destination)
   }
 
   fun popToOrOpen(route: TabsRoute) {
