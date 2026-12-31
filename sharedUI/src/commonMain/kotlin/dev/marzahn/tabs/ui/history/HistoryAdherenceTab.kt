@@ -2,7 +2,6 @@ package dev.marzahn.tabs.ui.history
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +23,7 @@ import dev.marzahn.tabs.logic.model.MedicationAdherence
 import dev.marzahn.tabs.ui.common.RowLabel
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
 import dev.marzahn.tabs.ui.common.displayLabel
+import dev.marzahn.tabs.ui.common.screenContentPadding
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.history_adherence_cd_card
@@ -62,12 +62,7 @@ internal fun HistoryAdherenceTab(
   val spacing = TabsTheme.spacing
   LazyColumn(
     modifier = modifier.fillMaxSize(),
-    contentPadding = PaddingValues(
-      start = spacing.screenMargin,
-      end = spacing.screenMargin,
-      top = spacing.large,
-      bottom = spacing.extraExtraLarge,
-    ),
+    contentPadding = screenContentPadding(top = spacing.large, bottom = spacing.extraExtraLarge),
   ) {
     item(key = "adherence_intro") {
       Text(

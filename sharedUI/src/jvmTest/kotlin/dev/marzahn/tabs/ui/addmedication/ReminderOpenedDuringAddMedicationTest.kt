@@ -92,7 +92,7 @@ class ReminderOpenedDuringAddMedicationTest {
   }
 
   private fun ComposeUiTest.assertClosingTheDosesEndsOnToday() {
-    navigator.closeDoses()
+    navigator.closeDoses(doses)
     advanceToTheEnd()
 
     assertEquals(listOf<NavKey>(Home), backStack.toList())

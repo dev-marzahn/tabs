@@ -32,6 +32,7 @@ import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.stock.LowStock
 import dev.marzahn.tabs.logic.stock.LowStockReason
 import dev.marzahn.tabs.logic.stock.StockLevel
+import dev.marzahn.tabs.ui.common.ItemUnderScreenReader
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime

@@ -54,6 +54,7 @@ import dev.marzahn.tabs.ui.resources.intake_save_error
 import dev.marzahn.tabs.ui.resources.intake_time_picker_title
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.stringResource
@@ -65,23 +66,14 @@ fun IntakeFormScreen(
   modifier: Modifier = Modifier,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
-  val currentOnClose by rememberUpdatedState(onClose)
-  val snackbarHostState = remember { SnackbarHostState() }
-  val saveErrorText = stringResource(Res.string.intake_save_error)
 
   SystemBackHandler(
     isEnabled = (state as? IntakeUiState.Form)?.interceptsSystemBack == true,
     onBack = viewModel::onRequestClose,
   )
 
-  LaunchedEffect(viewModel) {
-    viewModel.effects.collectLatest { effect ->
-      when (effect) {
-        IntakeEffect.Close -> currentOnClose()
-        IntakeEffect.SaveFailed -> snackbarHostState.showSnackbar(saveErrorText)
-      }
-    }
-  }
+  val snackbarHostState = remember { SnackbarHostState() }
+  HandleIntakeEffects(viewModel.effects, snackbarHostState, onClose)
 
   IntakeFormContent(
     state = state,
@@ -91,6 +83,24 @@ fun IntakeFormScreen(
     actions = remember(viewModel) { viewModel.formActions() },
     modifier = modifier,
   )
+}
+
+@Composable
+private fun HandleIntakeEffects(
+  effects: Flow<IntakeEffect>,
+  snackbarHostState: SnackbarHostState,
+  onClose: () -> Unit,
+) {
+  val currentOnClose by rememberUpdatedState(onClose)
+  val saveErrorText = stringResource(Res.string.intake_save_error)
+  LaunchedEffect(effects) {
+    effects.collectLatest { effect ->
+      when (effect) {
+        IntakeEffect.Close -> currentOnClose()
+        IntakeEffect.SaveFailed -> snackbarHostState.showSnackbar(saveErrorText)
+      }
+    }
+  }
 }
 
 internal data class IntakeFormActions(

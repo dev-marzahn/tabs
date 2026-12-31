@@ -10,6 +10,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import dev.marzahn.tabs.logic.stock.LowStock
+import dev.marzahn.tabs.ui.common.ItemUnderScreenReader
+import dev.marzahn.tabs.ui.common.awaitScreenReaderLeaves
+import dev.marzahn.tabs.ui.common.rememberFindItemUnderScreenReader
 
 private const val MOST_ROWS_SHOWN_AT_ONCE = 4
 private const val ROWS_ABOVE_FOLD = 3

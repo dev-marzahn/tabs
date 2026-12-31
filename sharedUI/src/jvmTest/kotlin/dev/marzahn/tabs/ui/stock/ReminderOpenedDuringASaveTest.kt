@@ -132,7 +132,7 @@ class ReminderOpenedDuringASaveTest {
     assertEquals(listOf(form, doses), backStack.takeLast(2))
     assertShownAlone("$doses")
 
-    navigator.closeDoses()
+    navigator.closeDoses(doses)
     advanceToTheEnd()
 
     assertEquals(listOf<NavKey>(Home), backStack.toList())

@@ -21,8 +21,10 @@ class InAppSnooze(
   private val reminderSnooze: ReminderSnooze,
   private val clock: Clock,
   private val timeZoneProvider: TimeZoneProvider,
+  private val notices: SnoozeNotices,
 ) {
   suspend fun snooze(request: SnoozeRequest): SnoozeResult {
+    notices.forget(request.dueAt)
     val timeZone = timeZoneProvider.current()
     val unanswered = runCatchingNonCancellation { doses.unansweredAt(request.dueAt, timeZone) }
       .getOrElse { return SnoozeResult.Failed(alreadyMissed = emptyList()) }

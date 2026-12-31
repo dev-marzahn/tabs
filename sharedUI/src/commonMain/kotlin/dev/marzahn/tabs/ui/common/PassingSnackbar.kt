@@ -25,10 +25,10 @@ internal fun PassingSnackbarEffect(message: String, snackbarHostState: SnackbarH
 }
 
 @Composable
-internal fun InFrontEffect(message: String, show: suspend (Lifecycle) -> Unit) {
+internal fun InFrontEffect(key: Any, show: suspend (Lifecycle) -> Unit) {
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   val currentShow by rememberUpdatedState(show)
-  LaunchedEffect(lifecycle, message) {
+  LaunchedEffect(lifecycle, key) {
     lifecycle.withResumed {}
     currentShow(lifecycle)
   }
