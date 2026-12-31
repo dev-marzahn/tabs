@@ -9,14 +9,21 @@ import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
+import dev.marzahn.tabs.logic.stock.LowStock
+import dev.marzahn.tabs.logic.stock.LowStockReason
+import dev.marzahn.tabs.logic.stock.LowStocks
 import dev.marzahn.tabs.ui.common.DoseDisplayState
+import dev.marzahn.tabs.ui.common.MedicationNameComparator
 import dev.marzahn.tabs.ui.common.medicationsOnEveryChange
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
+
+class HomeMedications(val all: List<Medication>, val lowOnStock: List<LowStock>)
 
 class HomeScheduleLoader(
   private val medicationRepository: MedicationRepository,
@@ -24,26 +31,30 @@ class HomeScheduleLoader(
   private val intakeRepository: IntakeRepository,
   private val unscheduledIntakeRepository: UnscheduledIntakeRepository,
   private val doses: Doses,
+  private val lowStocks: LowStocks,
 ) {
 
-  fun observeMedications(): Flow<List<Medication>> =
-    medicationsOnEveryChange(medicationRepository, scheduleRepository, intakeRepository)
+  fun observeMedications(): Flow<HomeMedications> = combine(
+    medicationsOnEveryChange(medicationRepository, scheduleRepository, intakeRepository),
+    lowStocks.observe(),
+    ::HomeMedications,
+  )
 
   suspend fun loadBody(
-    medications: List<Medication>,
+    medications: HomeMedications,
     now: Instant,
     timeZone: TimeZone,
   ): HomeBody {
-    val activeMedications = medications.filterNot { it.isArchived }
+    val activeMedications = medications.all.filterNot { it.isArchived }
     return when {
-      medications.isEmpty() -> HomeBody.Empty
+      medications.all.isEmpty() -> HomeBody.Empty
       activeMedications.isEmpty() -> HomeBody.AllArchived
       else -> loadSchedule(medications, activeMedications, now, timeZone)
     }
   }
 
   private suspend fun loadSchedule(
-    medications: List<Medication>,
+    medications: HomeMedications,
     activeMedications: List<Medication>,
     now: Instant,
     timeZone: TimeZone,
@@ -51,7 +62,7 @@ class HomeScheduleLoader(
     val today = now.toLocalDateTime(timeZone).date
     val yesterdayDoses = doses.stillDueBefore(today, now, timeZone).withoutArchived()
     val todayDoses = doses.forDate(today, timeZone).withoutArchived()
-    val unscheduled = loadUnscheduledIntakes(medications, today, timeZone)
+    val unscheduled = loadUnscheduledIntakes(medications.all, today, timeZone)
 
     val yesterdayGroups = buildDoseGroups(yesterdayDoses, isYesterday = true, now = now, timeZone = timeZone)
     val todayGroups = mergeUnscheduledIntakes(
@@ -63,9 +74,10 @@ class HomeScheduleLoader(
       groups = yesterdayGroups + todayGroups,
       asNeededMedications = activeMedications
         .filter { it.isAsNeeded }
-        .sortedWith(compareBy<Medication> { it.name.lowercase() }.thenBy { it.id }),
+        .sortedWith(MedicationNameComparator),
       nextMedications = loadNextMedications(today, todayDoses, now, timeZone),
       showNoDosesToday = yesterdayDoses.isEmpty() && todayDoses.isEmpty(),
+      lowStocks = medications.lowOnStock.sortedWith(SoonestToRunOut),
     )
   }
 
@@ -112,6 +124,10 @@ class HomeScheduleLoader(
       }
   }
 }
+
+private val SoonestToRunOut = compareBy<LowStock> { it.reason !is LowStockReason.UsedUp }
+  .thenBy(nullsLast()) { it.reason.daysLeft }
+  .thenBy(MedicationNameComparator) { it.medication }
 
 private fun List<DoseStatus>.withoutArchived(): List<DoseStatus> =
   filterNot { it.dose.medication.isArchived }

@@ -157,12 +157,12 @@ internal fun todayNotices(
   )
 }
 
-private suspend fun FocusRequester.requestFocusOnceReported() {
+internal suspend fun FocusRequester.requestFocusOnceReported() {
   awaitLayoutIsReported()
   requestFocus()
 }
 
-private fun Modifier.focusableNextItem(requester: FocusRequester): Modifier = this
+internal fun Modifier.focusableNextItem(requester: FocusRequester): Modifier = this
   .focusRequester(requester)
   .semantics(mergeDescendants = true) {}
   .focusable()

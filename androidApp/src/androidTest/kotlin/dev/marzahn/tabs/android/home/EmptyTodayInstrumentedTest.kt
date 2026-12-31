@@ -31,6 +31,8 @@ import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
+import dev.marzahn.tabs.logic.stock.LowStocks
+import dev.marzahn.tabs.logic.stock.StockRepository
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationNoticeHolder
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissionState
@@ -40,7 +42,7 @@ import dev.marzahn.tabs.ui.home.HomeScheduleLoader
 import dev.marzahn.tabs.ui.home.HomeScreen
 import dev.marzahn.tabs.ui.home.HomeUiState
 import dev.marzahn.tabs.ui.home.HomeViewModel
-import dev.marzahn.tabs.ui.home.IntakeNavigation
+import dev.marzahn.tabs.ui.home.TodayListNavigation
 import dev.marzahn.tabs.ui.home.TodayTopBarNavigation
 import dev.marzahn.tabs.ui.intake.IntakeNoticeHolder
 import dev.marzahn.tabs.ui.theme.TabsTheme
@@ -130,7 +132,7 @@ class EmptyTodayInstrumentedTest {
             HomeScreen(
               onAddMedication = {},
               topBarNavigation = TodayTopBarNavigation({}, {}, {}),
-              intakeNavigation = IntakeNavigation(onLogIntake = {}, onEditIntake = {}),
+              listNavigation = TodayListNavigation(onLogIntake = {}, onEditIntake = {}, onAddRefill = {}),
               viewModel = viewModel,
               savedNoticeHolder = SavedMedicationNoticeHolder(),
               intakeNoticeHolder = IntakeNoticeHolder(),
@@ -201,6 +203,13 @@ class EmptyTodayInstrumentedTest {
           timeZoneProvider,
         ),
         doses = doses,
+        lowStocks = LowStocks(
+          doses,
+          StockRepository(EmptyMedicationDao, NoStockDao, tx, clock),
+          tx,
+          { flowOf(Unit) },
+          timeZoneProvider,
+        ),
       ),
       intakeRepository = intakes,
       clock = clock,

@@ -1,6 +1,8 @@
 package dev.marzahn.tabs.ui.medications
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -17,20 +19,27 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.common.FilledStatusCircle
+import dev.marzahn.tabs.ui.common.FirstLineIcon
 import dev.marzahn.tabs.ui.common.MedicationRowCard
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.ic_backup_warning
 import dev.marzahn.tabs.ui.resources.ic_home_pill
 import dev.marzahn.tabs.ui.resources.ic_medications_archive
 import dev.marzahn.tabs.ui.resources.medications_restore_button
 import dev.marzahn.tabs.ui.resources.medications_restore_content_description
 import dev.marzahn.tabs.ui.resources.medications_schedule_summary_spoken
+import dev.marzahn.tabs.ui.resources.stock_level_running_low
 import dev.marzahn.tabs.ui.stock.StockDetail
 import dev.marzahn.tabs.ui.stock.StockWording
 import dev.marzahn.tabs.ui.stock.formatStockLevel
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.stringResource
+
+private val LowStockIconSize = 16.dp
 
 @Composable
 internal fun ActiveMedicationRow(
@@ -98,7 +107,21 @@ internal fun ArchivedMedicationRow(
 
 @Composable
 private fun StockLine(item: MedicationItem) {
-  item.stockLevel?.let { StockDetail(formatStockLevel(it, StockWording.Shown, item.medication.unit)) }
+  val level = item.stockLevel ?: return
+  val text = formatStockLevel(level, StockWording.Shown, item.medication.unit)
+  when {
+    !item.isStockLow -> StockDetail(text)
+    level is StockLevel.Left -> LowStockLine(stringResource(Res.string.stock_level_running_low, text))
+    else -> LowStockLine(text)
+  }
+}
+
+@Composable
+private fun LowStockLine(text: String) {
+  Row(horizontalArrangement = Arrangement.spacedBy(TabsTheme.spacing.extraSmall)) {
+    FirstLineIcon(Res.drawable.ic_backup_warning, LowStockIconSize, tint = MaterialTheme.colorScheme.tertiary)
+    StockDetail(text, color = MaterialTheme.colorScheme.tertiary)
+  }
 }
 
 @Composable

@@ -6,9 +6,11 @@ import kotlin.time.Instant
 sealed interface StockLevel {
   data class Left(val quantity: StockQuantity) : StockLevel
 
-  data object NoneLeft : StockLevel
+  sealed interface UsedUp : StockLevel
 
-  data class TakenBeyondCount(val excess: StockQuantity) : StockLevel
+  data object NoneLeft : UsedUp
+
+  data class TakenBeyondCount(val excess: StockQuantity) : UsedUp
 }
 
 data class Refill(
@@ -24,9 +26,6 @@ data class Stock(
   val refillsNewestFirst: List<Refill>,
   val lowStockSettings: LowStockSettings,
 ) {
-  internal val isUnderWarningCount: Boolean
-    get() = lowStockSettings.warningCount?.let { (level.toBalance() - StockQuantity.of(it)).isNegative } ?: false
-
   fun levelAfterRefill(quantity: Amount): StockLevel =
     (level.toBalance() + StockQuantity.of(quantity)).toLevel()
 

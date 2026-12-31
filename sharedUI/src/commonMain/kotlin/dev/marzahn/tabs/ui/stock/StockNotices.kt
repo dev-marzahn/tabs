@@ -8,15 +8,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.common.showPassingSnackbar
 import dev.marzahn.tabs.ui.navigation.EditMedication
+import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.navigation.Medications
 import dev.marzahn.tabs.ui.navigation.Stock
 import dev.marzahn.tabs.ui.navigation.TabsRoute
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_refill_saved
+import dev.marzahn.tabs.ui.resources.add_refill_saved_from_today
 import dev.marzahn.tabs.ui.resources.add_refill_stock_stopped
+import dev.marzahn.tabs.ui.resources.low_stock_warning_saved
+import dev.marzahn.tabs.ui.resources.low_stock_warning_stock_stopped
 import dev.marzahn.tabs.ui.resources.stock_count_saved
 import dev.marzahn.tabs.ui.resources.stock_medication_gone
 import dev.marzahn.tabs.ui.resources.stock_refill_removed
@@ -49,7 +54,17 @@ internal sealed interface StockNotice {
     override val screen = Stock(medicationId)
   }
 
-  data class RefillNotAdded(val medicationId: Long) : StockNotice {
+  data class RefillAddedFromToday(val medication: Medication, val level: StockLevel) : StockNotice {
+    override val screen = Home
+  }
+
+  data class RefillNotAdded(override val screen: TabsRoute) : StockNotice
+
+  data class LowStockWarningSaved(val medicationId: Long) : StockNotice {
+    override val screen = Stock(medicationId)
+  }
+
+  data class LowStockWarningNotChanged(val medicationId: Long) : StockNotice {
     override val screen = EditMedication(medicationId)
   }
 
@@ -113,7 +128,14 @@ internal fun StockNoticeSnackbarEffect(
 internal fun stockNoticeMessage(notice: StockNotice): String = when (notice) {
   is StockNotice.Changed ->
     stringResource(notice.change.message, formatStockLeft(notice.level, notice.unit, notice.change.levelWording))
+  is StockNotice.RefillAddedFromToday -> stringResource(
+    Res.string.add_refill_saved_from_today,
+    notice.medication.name,
+    formatStockLeft(notice.level, notice.medication.unit, StockChange.RefillAdded.levelWording),
+  )
   is StockNotice.RefillNotAdded -> stringResource(Res.string.add_refill_stock_stopped)
+  is StockNotice.LowStockWarningSaved -> stringResource(Res.string.low_stock_warning_saved)
+  is StockNotice.LowStockWarningNotChanged -> stringResource(Res.string.low_stock_warning_stock_stopped)
   is StockNotice.Stopped -> stringResource(Res.string.stock_stopped, notice.medicationName)
   StockNotice.MedicationGone -> stringResource(Res.string.stock_medication_gone)
 }

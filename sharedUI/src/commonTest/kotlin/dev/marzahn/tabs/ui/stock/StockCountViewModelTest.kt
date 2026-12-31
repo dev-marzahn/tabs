@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.logic.stock.StockQuantity
 import dev.marzahn.tabs.ui.common.AmountFraction
+import dev.marzahn.tabs.ui.navigation.Medications
+import dev.marzahn.tabs.ui.navigation.Stock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -50,7 +52,7 @@ class StockCountViewModelTest {
     advanceUntilIdle()
 
     assertEquals(quantity("12.5"), savedCount(medicationId))
-    assertEquals(listOf<StockFormEffect>(StockFormExit.Saved), effects)
+    assertEquals(listOf<StockFormEffect>(StockFormExit.To(Stock(medicationId))), effects)
     assertEquals(
       StockNotice.Changed(medicationId, StockChange.CountSet, StockLevel.Left(quantity("12.5")), "tablet"),
       harness.notices.posted.value?.notice,
@@ -97,12 +99,12 @@ class StockCountViewModelTest {
     viewModel.save()
     advanceUntilIdle()
 
-    assertTrue(viewModel.form().hasError)
-    assertEquals(listOf<StockFormEffect>(StockFormEffect.FocusError), effects)
+    assertEquals(setOf(StockFormField.Quantity), viewModel.form().errors)
+    assertEquals(listOf<StockFormEffect>(StockFormEffect.FocusError(StockFormField.Quantity)), effects)
     assertNull(harness.stocks.observe(medicationId).first())
 
     viewModel.type("1")
-    assertFalse(viewModel.form().hasError)
+    assertEquals(emptySet(), viewModel.form().errors)
   }
 
   @Test
@@ -201,7 +203,7 @@ class StockCountViewModelTest {
     harness.medications.archive(medicationId)
     advanceUntilIdle()
 
-    assertEquals(listOf<StockFormEffect>(StockFormExit.MedicationGone), effects)
+    assertEquals(listOf<StockFormEffect>(StockFormExit.To(Medications)), effects)
     assertEquals(StockNotice.MedicationGone, harness.notices.posted.value?.notice)
     assertNull(harness.stocks.observe(medicationId).first())
   }
@@ -221,8 +223,7 @@ class StockCountViewModelTest {
   private suspend fun savedCount(medicationId: Long) = harness.stocks.observe(medicationId).first()?.count
 
   private fun TestScope.open(medicationId: Long): StockCountViewModel =
-    StockCountViewModel(medicationId, harness.stocks, savedState, harness.reader, harness.notices)
-      .also { advanceUntilIdle() }
+    StockCountViewModel(medicationId, savedState, harness.formStore).also { advanceUntilIdle() }
 
   private fun StockCountViewModel.form() = assertIs<StockFormUiState.Form<StockCountContent>>(uiState.value)
 }

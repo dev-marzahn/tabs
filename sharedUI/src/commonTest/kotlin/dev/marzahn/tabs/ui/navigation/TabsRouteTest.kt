@@ -34,6 +34,8 @@ class TabsRouteTest {
       Stock(medicationId = 42L),
       StockCount(medicationId = 42L, replacesCount = true),
       AddRefill(medicationId = 42L),
+      AddRefill(medicationId = 42L, openedFromToday = true),
+      LowStockWarning(medicationId = 42L),
     )
 
     for (route in routes) {

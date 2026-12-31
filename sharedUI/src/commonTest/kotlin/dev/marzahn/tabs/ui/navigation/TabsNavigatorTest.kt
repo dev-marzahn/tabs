@@ -3,6 +3,7 @@ package dev.marzahn.tabs.ui.navigation
 import androidx.navigation3.runtime.NavKey
 import dev.marzahn.tabs.ui.stock.StockFormExit
 import dev.marzahn.tabs.ui.stock.exitForm
+import dev.marzahn.tabs.ui.stock.stockNavigation
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -159,8 +160,8 @@ class TabsNavigatorTest {
     val firstCount = mutableListOf<NavKey>(Home, Medications, EditMedication(42L), firstRoute)
     val newCount = (stockStack + newRoute).toMutableList()
 
-    TabsNavigator().apply { attach(firstCount) }.exitForm(firstRoute, 42L, StockFormExit.Saved)
-    TabsNavigator().apply { attach(newCount) }.exitForm(newRoute, 42L, StockFormExit.Saved)
+    TabsNavigator().apply { attach(firstCount) }.exitForm(firstRoute, StockFormExit.To(Stock(42L)))
+    TabsNavigator().apply { attach(newCount) }.exitForm(newRoute, StockFormExit.To(Stock(42L)))
 
     assertEquals(stockStack, firstCount)
     assertEquals(stockStack, newCount)
@@ -168,19 +169,101 @@ class TabsNavigatorTest {
 
   @Test
   fun aRefillFormOpenedStraightFromTodayIsGoneHoweverItEnds() {
-    val route = AddRefill(42L)
+    val route = AddRefill(42L, openedFromToday = true)
     val screenByExit = mapOf(
       StockFormExit.Closed to emptyList(),
-      StockFormExit.Saved to listOf(Stock(42L)),
-      StockFormExit.StockStopped to listOf(EditMedication(42L)),
-      StockFormExit.MedicationGone to listOf(Medications),
+      StockFormExit.To(Home) to emptyList(),
+      StockFormExit.To(Medications) to listOf(Medications),
     )
 
     screenByExit.forEach { (exit, opened) ->
       val backStack = mutableListOf<NavKey>(Home, route)
-      TabsNavigator().apply { attach(backStack) }.exitForm(route, 42L, exit)
+      TabsNavigator().apply { attach(backStack) }.exitForm(route, exit)
       assertEquals(listOf<NavKey>(Home) + opened, backStack, "$exit")
     }
+  }
+
+  @Test
+  fun aRefillFromTodayThatEndsBehindAReminderEndsOnToday() =
+    assertEndsBehindAReminder(
+      behind = listOf(Home),
+      form = AddRefill(42L, openedFromToday = true),
+      destination = Home,
+      endsOn = listOf(Home),
+    )
+
+  @Test
+  fun aRefillFromStockThatEndsBehindAReminderEndsOnStock() =
+    assertEndsBehindAReminder(
+      behind = listOf(Home, Stock(42L)),
+      form = AddRefill(42L),
+      destination = Stock(42L),
+      endsOn = listOf(Home, Stock(42L)),
+    )
+
+  @Test
+  fun stockThatStopsBehindAReminderEndsOnEditMedication() {
+    val stock = Stock(42L)
+
+    assertEndsBehindAReminder(
+      behind = listOf(Home, Medications, EditMedication(42L)),
+      screen = stock,
+      endsOn = listOf(Home, Medications, EditMedication(42L)),
+    ) { stockNavigation(stock).onShowMedication() }
+  }
+
+  @Test
+  fun stockOfAMedicationGoneBehindAReminderEndsOnMedications() {
+    val stock = Stock(42L)
+
+    assertEndsBehindAReminder(
+      behind = listOf(Home, Medications, EditMedication(42L)),
+      screen = stock,
+      endsOn = listOf(Home, Medications),
+    ) { stockNavigation(stock).onShowMedications() }
+  }
+
+  @Test
+  fun aLowStockWarningThatEndsBehindAReminderEndsOnStock() =
+    assertEndsBehindAReminder(
+      behind = listOf(Home, Stock(42L)),
+      form = LowStockWarning(42L),
+      destination = Stock(42L),
+      endsOn = listOf(Home, Stock(42L)),
+    )
+
+  @Test
+  fun aFirstCountThatEndsBehindAReminderOpensStockBehindIt() =
+    assertEndsBehindAReminder(
+      behind = listOf(Home, EditMedication(42L)),
+      form = StockCount(42L, replacesCount = false),
+      destination = Stock(42L),
+      endsOn = listOf(Home, EditMedication(42L), Stock(42L)),
+    )
+
+  private fun assertEndsBehindAReminder(
+    behind: List<TabsRoute>,
+    form: TabsRoute,
+    destination: TabsRoute,
+    endsOn: List<TabsRoute>,
+  ) = assertEndsBehindAReminder(behind, form, endsOn) { exitForm(form, StockFormExit.To(destination)) }
+
+  private fun assertEndsBehindAReminder(
+    behind: List<TabsRoute>,
+    screen: TabsRoute,
+    endsOn: List<TabsRoute>,
+    exit: TabsNavigator.() -> Unit,
+  ) {
+    val doses = DoseAnswer(LocalDateTime(2026, 12, 15, 9, 0))
+    val backStack = (behind + screen).toMutableList<NavKey>()
+    val navigator = TabsNavigator().apply { attach(backStack) }
+
+    navigator.showAtOnce(doses)
+    navigator.exit()
+    assertEquals<List<NavKey>>(endsOn + doses, backStack)
+
+    navigator.leave(doses)
+    assertEquals<List<NavKey>>(endsOn, backStack)
   }
 
   @Test

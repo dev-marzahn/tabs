@@ -4,6 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.common.AmountFraction
+import dev.marzahn.tabs.ui.navigation.AddRefill
+import dev.marzahn.tabs.ui.navigation.EditMedication
+import dev.marzahn.tabs.ui.navigation.Home
+import dev.marzahn.tabs.ui.navigation.Stock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -53,7 +57,7 @@ class AddRefillViewModelTest {
     advanceUntilIdle()
 
     assertEquals(listOf(Amount.parse("28")), refills(medicationId))
-    assertEquals(listOf<StockFormEffect>(StockFormExit.Saved), effects)
+    assertEquals(listOf<StockFormEffect>(StockFormExit.To(Stock(medicationId))), effects)
     assertEquals(
       StockNotice.Changed(medicationId, StockChange.RefillAdded, StockLevel.Left(quantity("33")), "tablet"),
       harness.notices.posted.value?.notice,
@@ -99,18 +103,18 @@ class AddRefillViewModelTest {
     val effects = collectEffects(viewModel)
 
     viewModel.save()
-    assertTrue(viewModel.form().hasError)
+    assertEquals(setOf(StockFormField.Quantity), viewModel.form().errors)
     viewModel.onChoose(RefillChoice.AnotherQuantity)
-    assertFalse(viewModel.form().hasError)
+    assertEquals(emptySet(), viewModel.form().errors)
 
     viewModel.type("0")
     viewModel.save()
-    assertTrue(viewModel.form().hasError)
+    assertEquals(setOf(StockFormField.Quantity), viewModel.form().errors)
     viewModel.type("1")
-    assertFalse(viewModel.form().hasError)
+    assertEquals(emptySet(), viewModel.form().errors)
     advanceUntilIdle()
 
-    assertEquals(List<StockFormEffect>(2) { StockFormEffect.FocusError }, effects)
+    assertEquals(List<StockFormEffect>(2) { StockFormEffect.FocusError(StockFormField.Quantity) }, effects)
     assertEquals(emptyList(), refills(medicationId))
   }
 
@@ -156,8 +160,39 @@ class AddRefillViewModelTest {
     viewModel.save()
     advanceUntilIdle()
 
-    assertEquals(listOf<StockFormEffect>(StockFormExit.StockStopped), effects)
-    assertEquals(StockNotice.RefillNotAdded(medicationId), harness.notices.posted.value?.notice)
+    assertEquals(listOf<StockFormEffect>(StockFormExit.To(EditMedication(medicationId))), effects)
+    assertEquals(StockNotice.RefillNotAdded(EditMedication(medicationId)), harness.notices.posted.value?.notice)
+  }
+
+  @Test
+  fun aRefillAddedFromTodayGoesBackThereAndNamesTheMedication() = runTest(testDispatcher) {
+    val examplin = harness.addExamplinWithStock("5")
+    val viewModel = open(examplin.id, openedFromToday = true)
+    val effects = collectEffects(viewModel)
+
+    viewModel.onChoose(twentyEight)
+    viewModel.save()
+    advanceUntilIdle()
+
+    assertEquals(listOf(Amount.parse("28")), refills(examplin.id))
+    assertEquals(listOf<StockFormEffect>(StockFormExit.To(Home)), effects)
+    assertEquals(
+      StockNotice.RefillAddedFromToday(examplin, StockLevel.Left(quantity("33"))),
+      harness.notices.posted.value?.notice,
+    )
+  }
+
+  @Test
+  fun stockStoppedMeanwhileLeadsBackToTodayWhenOpenedThere() = runTest(testDispatcher) {
+    val medicationId = harness.addExamplinWithStock("5").id
+    val viewModel = open(medicationId, openedFromToday = true)
+    val effects = collectEffects(viewModel)
+
+    harness.stocks.stop(medicationId)
+    advanceUntilIdle()
+
+    assertEquals(listOf<StockFormEffect>(StockFormExit.To(Home)), effects)
+    assertEquals(StockNotice.RefillNotAdded(Home), harness.notices.posted.value?.notice)
   }
 
   @Test
@@ -193,13 +228,11 @@ class AddRefillViewModelTest {
   private suspend fun refills(medicationId: Long) =
     harness.stocks.observe(medicationId).first()?.refillsNewestFirst?.map { it.quantity }
 
-  private fun TestScope.open(medicationId: Long): AddRefillViewModel = AddRefillViewModel(
-    medicationId,
+  private fun TestScope.open(medicationId: Long, openedFromToday: Boolean = false) = AddRefillViewModel(
+    AddRefill(medicationId, openedFromToday),
     savedState,
     PackSizeFinder(catalogue, testDispatcher),
-    harness.stocks,
-    harness.reader,
-    harness.notices,
+    harness.formStore,
   ).also { advanceUntilIdle() }
 
   private fun AddRefillViewModel.form() = assertIs<StockFormUiState.Form<AddRefillContent>>(uiState.value)
