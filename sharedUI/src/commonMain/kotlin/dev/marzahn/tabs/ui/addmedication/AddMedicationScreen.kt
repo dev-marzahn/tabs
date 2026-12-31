@@ -17,14 +17,20 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
 import dev.marzahn.tabs.ui.common.CollectEffects
 import dev.marzahn.tabs.ui.common.FormScrollColumn
+import dev.marzahn.tabs.ui.common.TabsDatePickerDialog
+import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_save_error
+import dev.marzahn.tabs.ui.resources.add_medication_time_picker_title
 import dev.marzahn.tabs.ui.resources.add_medication_title
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+
+private const val DEFAULT_PICKER_HOUR = 8
 
 @Composable
 fun AddMedicationScreen(
@@ -165,8 +171,9 @@ internal fun AddMedicationActiveDialogs(
     is ActivePicker.Time -> {
       val entry = state.times.find { it.id == activePicker.entryId }
       if (entry != null) {
-        ScheduleTimePickerDialog(
-          initialTime = entry.time,
+        TabsTimePickerDialog(
+          title = stringResource(Res.string.add_medication_time_picker_title),
+          initialTime = entry.time ?: LocalTime(DEFAULT_PICKER_HOUR, 0),
           is24Hour = is24Hour,
           onDismiss = onDismissPicker,
           onConfirm = { pickedTime ->
@@ -176,7 +183,7 @@ internal fun AddMedicationActiveDialogs(
         )
       }
     }
-    ActivePicker.StartDate -> ScheduleDatePickerDialog(
+    ActivePicker.StartDate -> TabsDatePickerDialog(
       initialDate = state.startDate,
       minDate = minDate,
       onDismiss = onDismissPicker,
@@ -185,7 +192,7 @@ internal fun AddMedicationActiveDialogs(
         onDismissPicker()
       },
     )
-    ActivePicker.EndDate -> ScheduleDatePickerDialog(
+    ActivePicker.EndDate -> TabsDatePickerDialog(
       initialDate = state.endDate ?: state.startDate,
       minDate = minDate,
       onDismiss = onDismissPicker,

@@ -53,6 +53,9 @@ import dev.marzahn.tabs.ui.resources.home_add_medication
 import dev.marzahn.tabs.ui.resources.home_error
 import dev.marzahn.tabs.ui.resources.home_save_error
 import dev.marzahn.tabs.ui.resources.ic_home_add
+import dev.marzahn.tabs.ui.snooze.SnoozeNotice
+import dev.marzahn.tabs.ui.snooze.SnoozeNoticeEffect
+import dev.marzahn.tabs.ui.snooze.SnoozeNotices
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
 import org.jetbrains.compose.resources.painterResource
@@ -71,12 +74,14 @@ fun HomeScreen(
   intakeNoticeHolder: IntakeNoticeHolder = koinInject(),
   backupSaver: BackupSaver = koinInject(),
   restoredReminders: RestoredReminders = koinInject(),
+  snoozeNotices: SnoozeNotices = koinInject(),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val savedNotice by savedNoticeHolder.notice.collectAsStateWithLifecycle()
   val intakeNotice by intakeNoticeHolder.notice.collectAsStateWithLifecycle()
   val backupSave by backupSaver.save.collectAsStateWithLifecycle()
   val restoredRemindersNotice by restoredReminders.notice.collectAsStateWithLifecycle()
+  val snoozeNotice by snoozeNotices.unread.collectAsStateWithLifecycle()
   val savedNoticeCallbacks = remember(savedNoticeHolder, viewModel) {
     SavedMedicationSnackbarCallbacks(
       onRetryReminder = viewModel::retryReminderScheduling,
@@ -112,6 +117,8 @@ fun HomeScreen(
       restoredReminders = restoredRemindersNotice,
       onRetryRestoredReminders = restoredReminders::tryAgain,
       onDismissRestoredReminders = restoredReminders::dismiss,
+      snooze = snoozeNotice,
+      onAcknowledgeSnooze = snoozeNotices::acknowledge,
     ),
     modifier = modifier,
   )
@@ -144,6 +151,8 @@ internal data class HomeSnackbarNotices(
   val restoredReminders: RestoredRemindersNotice?,
   val onRetryRestoredReminders: suspend () -> Boolean,
   val onDismissRestoredReminders: (RestoredRemindersNotice) -> Unit,
+  val snooze: SnoozeNotice?,
+  val onAcknowledgeSnooze: (SnoozeNotice) -> Unit,
 )
 
 @Suppress("LongParameterList")
@@ -261,6 +270,14 @@ private fun HomeSnackbarEffects(
     onRetry = notices.onRetryRestoredReminders,
     onDismiss = notices.onDismissRestoredReminders,
   )
+
+  SnoozeNoticeEffect(
+    notice = notices.snooze,
+    is24Hour = is24Hour,
+    snackbarHostState = snackbarHostState,
+    returnFocus = rememberTodayTitleFocus()::moveOnceReaderIsBackOnToday,
+    onAcknowledge = notices.onAcknowledgeSnooze,
+  )
 }
 
 @Composable
@@ -339,6 +356,7 @@ private fun HomeScaffoldBody(
             onSkip = doseSheet::confirmSkip,
             onClearAnswer = doseSheet::clearAnswer,
             onDismiss = doseSheet::dismiss,
+            onSnooze = doseSheet::confirmSnooze,
           )
         }
       }

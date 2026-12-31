@@ -302,6 +302,6 @@ private fun TakenAtField(
     isError = sheet.isLaterThanNow,
     onClick = onClick,
     modifier = Modifier.fillMaxWidth(),
-    supportingText = { Text(text = supportingText, style = MaterialTheme.typography.bodySmall) },
+    supportingText = supportingText,
   )
 }

@@ -126,7 +126,7 @@ An alarm can fail to reach Tabs while the phone is off, Tabs is force-stopped or
 
 Before the [first unlock](GLOSSARY.md#locks), [`RemindersBeforeUnlock`](#reminders-before-the-first-unlock) handles alarms, system events and swipes instead.
 
-Every Reminder that fires [repeats](README.md#getting-started). `ReminderPhase.Repeating` holds the time of the next repeat, and `REPEAT_INTERVAL` in `ReminderCoordinator` sets the interval. `SNOOZE_LENGTH` in `ReminderSnooze.kt` in `sharedLogic` sets how long a snooze lasts. To snooze from a screen, inject `ReminderSnooze`. It returns the time the Reminder comes back, or null if none of its Doses is still due then.
+Every Reminder that fires [repeats](README.md#getting-started). `ReminderPhase.Repeating` holds the time of the next repeat, and `REPEAT_INTERVAL` in `ReminderCoordinator` sets the interval. `SNOOZE_LENGTH` in `ReminderSnooze.kt` in `sharedLogic` sets how long a snooze lasts. To snooze from a screen, inject `InAppSnooze` and post the `SnoozeResult` it returns to `SnoozeNotices`, so that Today shows it. `InAppSnooze` is the only caller of `ReminderSnooze` in `sharedUI`. `SnoozeAvailability` checks whether a screen can offer Snooze.
 
 `reschedule` always posts the Reminders that were showing again, without sound. `rescheduleUnlessAlarmPassed` does so unless the stored time has passed. Every call in the table sets the next alarm, except `rescheduleUnlessAlarmPassed` when the stored time has passed.
 

@@ -26,9 +26,8 @@ import dev.marzahn.tabs.logic.model.DoseRef
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.ui.addmedication.AddMedicationFocusRegistry
 import dev.marzahn.tabs.ui.addmedication.AddMedicationUiState
-import dev.marzahn.tabs.ui.addmedication.MedicationFormEvent
 import dev.marzahn.tabs.ui.addmedication.MedicationSection
-import dev.marzahn.tabs.ui.addmedication.reduceMedicationFormEvent
+import dev.marzahn.tabs.ui.addmedication.after
 import dev.marzahn.tabs.ui.backup.PasswordField
 import dev.marzahn.tabs.ui.backup.PasswordFieldLabels
 import dev.marzahn.tabs.ui.dose.DoseAnswerItem
@@ -50,7 +49,7 @@ class TabKeyTest {
         MedicationSection(
           state = form,
           focusRegistry = AddMedicationFocusRegistry(),
-          onEvent = { form = reduceMedicationFormEvent(form, it as MedicationFormEvent) },
+          onEvent = { form = form.after(it) },
         )
       }
     }

@@ -34,10 +34,10 @@ import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_save
 import dev.marzahn.tabs.ui.resources.add_medication_time_picker_title
+import dev.marzahn.tabs.ui.resources.common_ok
 import dev.marzahn.tabs.ui.resources.dose_answer_go_to_today
 import dev.marzahn.tabs.ui.resources.home_action_settings
 import dev.marzahn.tabs.ui.resources.lock_title
-import dev.marzahn.tabs.ui.resources.lock_turned_off_ok
 import dev.marzahn.tabs.ui.resources.lock_turned_off_title
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
@@ -163,7 +163,7 @@ class LockScreenInstrumentedTest {
       activity.recreate()
       compose.awaitNode(turnedOffTitle)
 
-      compose.click(hasText(text(Res.string.lock_turned_off_ok)))
+      compose.click(hasText(text(Res.string.common_ok)))
       compose.waitUntilDoesNotExist(turnedOffTitle, APP_UPDATE_TIMEOUT_MILLIS)
       assertEquals(KeptAppLock.Off, koin.get<AppLockStorage>().read())
       assertFalse(koin.get<AppLock>().isOn.value)

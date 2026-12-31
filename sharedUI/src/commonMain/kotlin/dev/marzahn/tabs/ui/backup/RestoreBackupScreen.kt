@@ -16,7 +16,6 @@ import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.rememberScreenReader
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_close
-import dev.marzahn.tabs.ui.resources.backup_restore_cancel
 import dev.marzahn.tabs.ui.resources.backup_restore_choose_another
 import dev.marzahn.tabs.ui.resources.backup_restore_confirm
 import dev.marzahn.tabs.ui.resources.backup_restore_confirm_replace
@@ -27,6 +26,7 @@ import dev.marzahn.tabs.ui.resources.backup_restore_opening
 import dev.marzahn.tabs.ui.resources.backup_restore_opening_file
 import dev.marzahn.tabs.ui.resources.backup_restore_restoring
 import dev.marzahn.tabs.ui.resources.backup_restore_title
+import dev.marzahn.tabs.ui.resources.common_cancel
 import dev.marzahn.tabs.ui.resources.common_retry
 import dev.marzahn.tabs.ui.resources.ic_backup_sync_problem
 import org.jetbrains.compose.resources.StringResource
@@ -148,7 +148,7 @@ private fun RestoreStepBar(step: RestoreStep, actions: RestoreActions) {
     )
     is RestoreStep.FileRefused -> FileRefusedBar(step.problem, actions)
     is RestoreStep.Confirming -> TwoButtonBar(
-      outlinedLabel = Res.string.backup_restore_cancel,
+      outlinedLabel = Res.string.common_cancel,
       onOutlinedClick = actions.onClose,
       filledLabel = if (step.medicationsInTabs > 0) {
         Res.string.backup_restore_confirm_replace

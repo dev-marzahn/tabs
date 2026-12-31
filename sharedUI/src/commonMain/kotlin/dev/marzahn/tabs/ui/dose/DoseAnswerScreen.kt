@@ -61,8 +61,6 @@ import dev.marzahn.tabs.ui.common.stableKey
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
 import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.resources.Res
-import dev.marzahn.tabs.ui.resources.dose_answer_cancel
-import dev.marzahn.tabs.ui.resources.dose_answer_confirm
 import dev.marzahn.tabs.ui.resources.dose_answer_time_picker_future_error
 import dev.marzahn.tabs.ui.resources.dose_answer_time_picker_title
 import dev.marzahn.tabs.ui.resources.dose_answer_all_done_body
@@ -348,8 +346,6 @@ private fun ActiveDoseDialogs(
       title = stringResource(Res.string.dose_answer_time_picker_title),
       initialTime = content.takenAt,
       is24Hour = is24Hour,
-      confirmLabel = stringResource(Res.string.dose_answer_confirm),
-      cancelLabel = stringResource(Res.string.dose_answer_cancel),
       onDismiss = callbacks.onDismissTimePicker,
       onConfirm = { picked -> callbacks.onConfirmTakenTime(picked.hour, picked.minute) },
       errorText = if (content.timePickerError) {

@@ -43,6 +43,7 @@ import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.common_cancel
 import dev.marzahn.tabs.ui.resources.ic_addmed_delete
 import dev.marzahn.tabs.ui.resources.intake_close
 import dev.marzahn.tabs.ui.resources.intake_discard_body
@@ -53,12 +54,9 @@ import dev.marzahn.tabs.ui.resources.intake_edit_title
 import dev.marzahn.tabs.ui.resources.intake_error_intake
 import dev.marzahn.tabs.ui.resources.intake_error_medications
 import dev.marzahn.tabs.ui.resources.intake_log_title
-import dev.marzahn.tabs.ui.resources.intake_picker_cancel
-import dev.marzahn.tabs.ui.resources.intake_picker_ok
 import dev.marzahn.tabs.ui.resources.intake_remove
 import dev.marzahn.tabs.ui.resources.intake_remove_body_more
 import dev.marzahn.tabs.ui.resources.intake_remove_body_one
-import dev.marzahn.tabs.ui.resources.intake_remove_cancel
 import dev.marzahn.tabs.ui.resources.intake_remove_confirm
 import dev.marzahn.tabs.ui.resources.intake_remove_title
 import dev.marzahn.tabs.ui.resources.intake_save
@@ -228,8 +226,6 @@ private fun IntakeFormBody(
       title = stringResource(Res.string.intake_time_picker_title),
       initialTime = state.time.time,
       is24Hour = is24Hour,
-      confirmLabel = stringResource(Res.string.intake_picker_ok),
-      cancelLabel = stringResource(Res.string.intake_picker_cancel),
       onDismiss = { isPickingTime = false },
       onConfirm = {
         actions.onTimeSelected(it)
@@ -278,7 +274,7 @@ private fun IntakeDialogs(
         title = stringResource(Res.string.intake_remove_title),
         body = removeIntakeQuestion(saved, is24Hour),
         confirmLabel = stringResource(Res.string.intake_remove_confirm),
-        dismissLabel = stringResource(Res.string.intake_remove_cancel),
+        dismissLabel = stringResource(Res.string.common_cancel),
         onConfirm = actions.onConfirmRemove,
         onDismiss = actions.onDismissDialog,
       )

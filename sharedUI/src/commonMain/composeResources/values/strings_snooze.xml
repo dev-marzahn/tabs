@@ -1,0 +1,18 @@
+<resources>
+    <string name="snooze_action">Snooze</string>
+    <string name="snooze_done">Reminder snoozed. It comes back at %1$s.</string>
+    <string name="snooze_already_answered_one">This dose is already answered.</string>
+    <string name="snooze_already_answered_more">These doses are already answered.</string>
+    <string name="snooze_failed">Tabs couldn't snooze this reminder, so it may not come back. Try again.</string>
+    <string name="snooze_failed_title">Couldn't snooze</string>
+    <string name="snooze_failed_body">The reminder may not come back. Try again.</string>
+    <string name="snooze_too_late_title">Too late to snooze</string>
+    <string name="snooze_too_late_one">The reminder won't come back. You can answer on Today until this dose becomes missed:</string>
+    <string name="snooze_too_late_more">The reminder won't come back. You can answer on Today until these doses become missed:</string>
+    <string name="snooze_done_title">Reminder snoozed</string>
+    <string name="snooze_done_for_some_one">It comes back at %1$s for the dose still due then.</string>
+    <string name="snooze_done_for_some_more">It comes back at %1$s for the doses still due then.</string>
+    <string name="snooze_missed_before">Missed before then:</string>
+    <string name="snooze_already_missed">Already missed:</string>
+    <string name="snooze_missed_at">%1$s, at %2$s</string>
+</resources>

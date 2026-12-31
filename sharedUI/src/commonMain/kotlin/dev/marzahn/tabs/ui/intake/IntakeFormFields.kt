@@ -3,31 +3,22 @@ package dev.marzahn.tabs.ui.intake
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.ui.addmedication.AmountFraction
 import dev.marzahn.tabs.ui.addmedication.AmountInputRow
+import dev.marzahn.tabs.ui.common.DropdownField
 import dev.marzahn.tabs.ui.common.FieldSupportingText
 import dev.marzahn.tabs.ui.common.PickerField
+import dev.marzahn.tabs.ui.common.ReadOnlyField
 import dev.marzahn.tabs.ui.common.SectionTitle
 import dev.marzahn.tabs.ui.common.displayLabel
+import dev.marzahn.tabs.ui.common.fieldIcon
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.ic_home_clock
@@ -51,7 +42,6 @@ import dev.marzahn.tabs.ui.resources.intake_time_label
 import dev.marzahn.tabs.ui.resources.intake_time_now
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -85,7 +75,6 @@ private fun MedicationDropdown(
   state: IntakeUiState.Form,
   onSelect: (Medication) -> Unit,
 ) {
-  var expanded by remember { mutableStateOf(false) }
   val errors = state.errors
   val isError = errors.medicationMissing || errors.medicationGone
   val supportingText = when {
@@ -94,75 +83,35 @@ private fun MedicationDropdown(
     state.showChoicesHelp -> stringResource(Res.string.intake_medication_help)
     else -> null
   }
-  ExposedDropdownMenuBox(
-    expanded = expanded,
-    onExpandedChange = { expanded = it && !state.isSaving },
-  ) {
-    OutlinedTextField(
-      value = state.draft.medication?.displayLabel()
-        ?: stringResource(Res.string.intake_medication_placeholder),
-      onValueChange = {},
-      readOnly = true,
-      singleLine = true,
-      isError = isError,
-      label = { Text(stringResource(Res.string.intake_medication_label)) },
-      trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-      supportingText = supportingText?.let { text -> { Text(text) } },
-      shape = MaterialTheme.shapes.extraSmall,
-      textStyle = MaterialTheme.typography.bodyLarge.copy(
-        color = if (state.draft.medication == null) {
-          MaterialTheme.colorScheme.onSurfaceVariant
-        } else {
-          Color.Unspecified
-        },
-      ),
-      modifier = Modifier
-        .fillMaxWidth()
-        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-    )
-    ExposedDropdownMenu(
-      expanded = expanded,
-      onDismissRequest = { expanded = false },
-    ) {
-      state.choices.forEach { medication ->
-        DropdownMenuItem(
-          text = { Text(medication.displayLabel()) },
-          onClick = {
-            onSelect(medication)
-            expanded = false
-          },
-          contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
-        )
-      }
-    }
-  }
+  DropdownField(
+    value = state.draft.medication?.displayLabel()
+      ?: stringResource(Res.string.intake_medication_placeholder),
+    label = stringResource(Res.string.intake_medication_label),
+    options = state.choices,
+    optionLabel = { it.displayLabel() },
+    onSelect = onSelect,
+    isError = isError,
+    supportingText = supportingText,
+    canOpen = !state.isSaving,
+    textStyle = MaterialTheme.typography.bodyLarge.copy(
+      color = if (state.draft.medication == null) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+      } else {
+        Color.Unspecified
+      },
+    ),
+    optionPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+  )
 }
 
 @Composable
 private fun LockedMedicationField(medication: Medication?) {
-  OutlinedTextField(
+  ReadOnlyField(
     value = medication?.displayLabel().orEmpty(),
-    onValueChange = {},
-    readOnly = true,
+    label = stringResource(Res.string.intake_medication_label),
+    trailingIcon = fieldIcon(Res.drawable.ic_intake_lock, stringResource(Res.string.intake_medication_locked_cd)),
     enabled = false,
-    singleLine = true,
-    label = { Text(stringResource(Res.string.intake_medication_label)) },
-    trailingIcon = {
-      Icon(
-        painter = painterResource(Res.drawable.ic_intake_lock),
-        contentDescription = stringResource(Res.string.intake_medication_locked_cd),
-      )
-    },
-    supportingText = { Text(stringResource(Res.string.intake_medication_locked_help)) },
-    shape = MaterialTheme.shapes.extraSmall,
-    colors = OutlinedTextFieldDefaults.colors(
-      disabledTextColor = MaterialTheme.colorScheme.onSurface,
-      disabledBorderColor = MaterialTheme.colorScheme.outline,
-      disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-      disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-      disabledSupportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    ),
-    modifier = Modifier.fillMaxWidth(),
+    supportingText = stringResource(Res.string.intake_medication_locked_help),
   )
 }
 
@@ -213,7 +162,7 @@ internal fun TakenAtSection(
       isError = time.isError,
       onClick = onClick,
       modifier = Modifier.fillMaxWidth(),
-      supportingText = { Text(stringResource(supporting)) },
+      supportingText = stringResource(supporting),
     )
   }
 }

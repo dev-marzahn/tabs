@@ -52,8 +52,6 @@ import dev.marzahn.tabs.ui.resources.history_missed_sheet_taken_at_now
 import dev.marzahn.tabs.ui.resources.history_missed_sheet_taken_other_day
 import dev.marzahn.tabs.ui.resources.history_missed_sheet_taken_same_day
 import dev.marzahn.tabs.ui.resources.history_missed_sheet_time_label
-import dev.marzahn.tabs.ui.resources.history_picker_cancel
-import dev.marzahn.tabs.ui.resources.history_picker_ok
 import dev.marzahn.tabs.ui.resources.history_time_picker_title
 import dev.marzahn.tabs.ui.resources.ic_history_calendar_today
 import dev.marzahn.tabs.ui.resources.ic_home_clock
@@ -100,8 +98,6 @@ internal fun HistoryMissedSheet(
     if (showDatePicker) {
       TabsDatePickerDialog(
         initialDate = sheet.selectedDate,
-        confirmLabel = stringResource(Res.string.history_picker_ok),
-        cancelLabel = stringResource(Res.string.history_picker_cancel),
         minDate = sheet.doseDate,
         maxDate = today,
         onDismiss = { showDatePicker = false },
@@ -116,8 +112,6 @@ internal fun HistoryMissedSheet(
         title = stringResource(Res.string.history_time_picker_title),
         initialTime = sheet.selectedTime,
         is24Hour = is24Hour,
-        confirmLabel = stringResource(Res.string.history_picker_ok),
-        cancelLabel = stringResource(Res.string.history_picker_cancel),
         onDismiss = { showTimePicker = false },
         onConfirm = { picked ->
           showTimePicker = false

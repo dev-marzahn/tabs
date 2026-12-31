@@ -27,9 +27,8 @@ import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_sheet_due_missed
 import dev.marzahn.tabs.ui.resources.home_sheet_due_today
 import dev.marzahn.tabs.ui.resources.home_sheet_due_yesterday
-import dev.marzahn.tabs.ui.resources.home_sheet_time_picker_cancel
-import dev.marzahn.tabs.ui.resources.home_sheet_time_picker_confirm
 import dev.marzahn.tabs.ui.resources.home_sheet_time_picker_title
+import dev.marzahn.tabs.ui.snooze.SnoozeRequest
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalDate
@@ -48,20 +47,38 @@ internal fun DoseBottomSheet(
   onSkip: () -> Unit,
   onClearAnswer: () -> Unit,
   onDismiss: () -> Unit,
+  onSnooze: (SnoozeRequest) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   var showTimePicker by retain { mutableStateOf(false) }
 
   FullHeightBottomSheet(onDismiss = onDismiss, modifier = modifier) {
-    DoseSheetContent(
-      sheet = sheet,
-      is24Hour = is24Hour,
-      onSelectTakenDate = onSelectTakenDate,
-      onOpenTimePicker = { showTimePicker = true },
-      onTake = onTake,
-      onSkip = onSkip,
-      onClearAnswer = onClearAnswer,
-    )
+    Column(
+      Modifier
+        .verticalScroll(rememberScrollState())
+        .navigationBarsPadding()
+        .padding(bottom = TabsTheme.spacing.extraExtraLarge),
+    ) {
+      DoseSheetContent(
+        sheet = sheet,
+        is24Hour = is24Hour,
+        onSelectTakenDate = onSelectTakenDate,
+        onOpenTimePicker = { showTimePicker = true },
+        onTake = onTake,
+        onSkip = onSkip,
+        onClearAnswer = onClearAnswer,
+      )
+      sheet.snooze?.let { snooze ->
+        SnoozeDueDoses(
+          snooze = snooze,
+          is24Hour = is24Hour,
+          onSnooze = { onSnooze(snooze.request) },
+          modifier = Modifier
+            .padding(horizontal = TabsTheme.spacing.extraExtraLarge)
+            .padding(top = TabsTheme.spacing.small),
+        )
+      }
+    }
   }
 
   if (showTimePicker) {
@@ -70,8 +87,6 @@ internal fun DoseBottomSheet(
       is24Hour = is24Hour,
       title = stringResource(Res.string.home_sheet_time_picker_title),
       titleStyle = MaterialTheme.typography.headlineSmall,
-      confirmLabel = stringResource(Res.string.home_sheet_time_picker_confirm),
-      cancelLabel = stringResource(Res.string.home_sheet_time_picker_cancel),
       onConfirm = { picked ->
         showTimePicker = false
         onSelectTakenTime(picked)
@@ -96,11 +111,9 @@ private fun DoseSheetContent(
   Column(
     modifier = Modifier
       .fillMaxWidth()
-      .verticalScroll(rememberScrollState())
-      .navigationBarsPadding()
-      .padding(start = spacing.extraExtraLarge, end = spacing.extraExtraLarge, bottom = spacing.extraExtraLarge),
+      .padding(horizontal = spacing.extraExtraLarge),
   ) {
-    DoseSheetHeader(item = sheet.item, is24Hour = is24Hour)
+    DoseSheetHeader(sheet.item, isSnoozeShown = sheet.snooze != null, is24Hour = is24Hour)
     Spacer(modifier = Modifier.height(spacing.extraLarge))
 
     when (val state = sheet.item.state) {
@@ -145,19 +158,15 @@ private fun DoseSheetContent(
 }
 
 @Composable
-private fun DoseSheetHeader(item: HomeDoseItem, is24Hour: Boolean, modifier: Modifier = Modifier) {
+private fun DoseSheetHeader(item: HomeDoseItem, isSnoozeShown: Boolean, is24Hour: Boolean) {
   val dose = item.dose
   val subtitle = when {
     item.isYesterday -> Res.string.home_sheet_due_yesterday
     item.state == DoseDisplayState.Missed -> Res.string.home_sheet_due_missed
     else -> Res.string.home_sheet_due_today
   }
-  Column(modifier = modifier) {
-    Text(
-      text = dose.medication.displayLabel(),
-      style = MaterialTheme.typography.headlineSmall,
-      color = MaterialTheme.colorScheme.onSurface,
-    )
+  Column {
+    SheetTitle(dose.medication.displayLabel(), isSnoozeShown = isSnoozeShown)
     Spacer(modifier = Modifier.height(TabsTheme.spacing.extraSmall))
     Text(
       text = stringResource(
