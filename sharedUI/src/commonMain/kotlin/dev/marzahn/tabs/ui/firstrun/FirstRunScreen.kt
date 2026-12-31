@@ -49,11 +49,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.ui.common.FirstLineIcon
 import dev.marzahn.tabs.ui.common.HeroBadge
+import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.first_run_alarms_body
 import dev.marzahn.tabs.ui.resources.first_run_alarms_title
@@ -85,11 +83,7 @@ fun FirstRunScreen(
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val currentOnComplete by rememberUpdatedState(onComplete)
 
-  NavigationBackHandler(
-    state = rememberNavigationEventState(NavigationEventInfo.None),
-    isBackEnabled = state.canGoBack,
-    onBackCompleted = viewModel::onBack,
-  )
+  SystemBackHandler(isEnabled = state.canGoBack, onBack = viewModel::onBack)
 
   LifecycleResumeEffect(viewModel) {
     viewModel.onResume()

@@ -27,7 +27,7 @@ internal class RestoreHarness {
   val screen = ViewModelStore()
   val notices = FakeRestoredBackupNotices()
   val file = backupSource("first")
-  private val chooser = RestoreFileChooser(picker, TabsNavigator())
+  val chooser = RestoreFileChooser(picker, TabsNavigator())
   private val scheduleDao = InMemoryScheduleDao()
   val medicationDao = InMemoryMedicationDao(scheduleDao)
   val medications = MedicationRepository(

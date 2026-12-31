@@ -26,6 +26,7 @@ val doseAnswerUiModule = module {
     DoseAnswerScreen(
       dueAt = route.dueAt,
       onNavigateToToday = { navigator.replaceAll(Home) },
+      interceptsSystemBack = !navigator.isTodayNextBehind,
     )
   }
 }

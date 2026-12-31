@@ -87,6 +87,6 @@ class MainActivity : ComponentActivity() {
     super.onNewIntent(intent)
     setIntent(intent)
     val doseAnswer = ReminderRoutes.parseDoseAnswerRoute(intent) ?: return
-    navigator.navigate(doseAnswer)
+    navigator.showAtOnce(doseAnswer)
   }
 }

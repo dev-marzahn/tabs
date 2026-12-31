@@ -18,6 +18,7 @@ import dev.marzahn.tabs.logic.stock.StockQuantity
 import dev.marzahn.tabs.ui.addmedication.AddMedicationFocusRegistry
 import dev.marzahn.tabs.ui.addmedication.AddMedicationUiState
 import dev.marzahn.tabs.ui.addmedication.FormSnapshot
+import dev.marzahn.tabs.ui.addmedication.MedicationFormContext
 import dev.marzahn.tabs.ui.addmedication.MedicationFormMode
 import dev.marzahn.tabs.ui.addmedication.ScheduleSection
 import dev.marzahn.tabs.ui.addmedication.UnitStopsStockCard
@@ -114,8 +115,11 @@ private fun ClearedAmounts() = ScheduleSection(
     times = emptyList(),
     initialStartDate = dueAt.date,
   ),
-  is24Hour = true,
-  focusRegistry = AddMedicationFocusRegistry(),
+  context = MedicationFormContext(
+    is24Hour = true,
+    focusRegistry = AddMedicationFocusRegistry(),
+    onOpenPicker = {},
+    onEvent = {},
+  ),
   onPickTime = {},
-  onEvent = {},
 )

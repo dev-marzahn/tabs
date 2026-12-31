@@ -15,11 +15,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import dev.marzahn.tabs.ui.navigation.AddRefill
+import dev.marzahn.tabs.ui.navigation.BackSwipe
+import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.test.ProvideScreenTitleFocus
 import dev.marzahn.tabs.ui.test.runComposeUiTestOnAPhoneSetTo
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -27,11 +30,14 @@ import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class AddRefillScreenTest {
   private val testDispatcher = UnconfinedTestDispatcher()
   private val harness = StockTestHarness()
+  private val backSwipe = BackSwipe()
+  private var timesLeft = 0
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(testDispatcher)
@@ -84,6 +90,30 @@ class AddRefillScreenTest {
       .assertExists()
   }
 
+  @Test
+  fun aBackSwipeLeavesAnUntouchedFormAndAsksOnceAPackIsPicked() = onTheFormWithPacksOf("28 tablet") {
+    backSwipe.allTheWay()
+    assertEquals(1, timesLeft)
+
+    onNodeWithText("28 tablets").performClick()
+    backSwipe.allTheWay()
+
+    onNodeWithText("Discard this refill?").assertExists()
+    assertEquals(1, timesLeft)
+  }
+
+  @Test
+  fun aBackSwipeDoesNothingWhileTheRefillIsBeingSaved() = onTheFormWithPacksOf("28 tablet") {
+    harness.scheduleDao.onBeforeTransaction = { awaitCancellation() }
+    onNodeWithText("28 tablets").performClick()
+    onNodeWithText("Save").performClick()
+
+    backSwipe.allTheWay()
+
+    onNodeWithText("Discard this refill?").assertDoesNotExist()
+    assertEquals(0, timesLeft)
+  }
+
   private fun onTheFormWithPacksOf(vararg packSizes: String, test: ComposeUiTest.() -> Unit) =
     runComposeUiTestOnAPhoneSetTo(Locale.UK) {
       val viewModel = AddRefillViewModel(
@@ -93,15 +123,18 @@ class AddRefillScreenTest {
         harness.formStore,
       )
       setContent {
-        ProvideScreenTitleFocus {
-          TabsTheme {
-            StockFormScreen(StockFormTexts.Refill, viewModel, sectionSpacing = 0.dp, onExit = {}) { form, errorFocus ->
-              AddRefillFields(
-                form,
-                errorFocus[StockFormField.Quantity],
-                viewModel::onChoose,
-                viewModel::onTypedChange,
-              )
+        backSwipe.Provide {
+          ProvideScreenTitleFocus {
+            TabsTheme {
+              SystemBackHandler(isEnabled = true, onBack = { timesLeft++ })
+              StockFormScreen(StockFormTexts.Refill, viewModel, sectionSpacing = 0.dp, onExit = {}) { form, focus ->
+                AddRefillFields(
+                  form,
+                  focus[StockFormField.Quantity],
+                  viewModel::onChoose,
+                  viewModel::onTypedChange,
+                )
+              }
             }
           }
         }

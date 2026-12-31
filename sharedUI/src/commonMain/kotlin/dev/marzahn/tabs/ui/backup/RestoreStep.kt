@@ -5,6 +5,9 @@ import dev.marzahn.tabs.logic.backup.OpenedBackup
 import kotlinx.datetime.LocalDateTime
 
 sealed interface RestoreStep {
+  val interceptsSystemBack: Boolean
+    get() = false
+
   data object Opening : RestoreStep
 
   data class EnteringPassword(
@@ -33,9 +36,13 @@ sealed interface RestoreStep {
     val medicationsInTabs: Int,
   ) : HoldingBackup
 
-  data object Restoring : RestoreStep
+  data object Restoring : RestoreStep {
+    override val interceptsSystemBack = true
+  }
 
-  data class NothingRestored(override val backup: OpenedBackup) : HoldingBackup
+  data class NothingRestored(override val backup: OpenedBackup) : HoldingBackup {
+    override val interceptsSystemBack = true
+  }
 }
 
 sealed interface RestoreProgress {

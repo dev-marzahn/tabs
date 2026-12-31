@@ -1,6 +1,9 @@
 package dev.marzahn.tabs.ui.navigation
 
+import androidx.compose.runtime.Composable
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.savedstate.serialization.SavedStateConfiguration
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.Serializable
@@ -61,6 +64,12 @@ data class AddRefill(val medicationId: Long, val openedFromToday: Boolean = fals
 
 @Serializable
 data class LowStockWarning(val medicationId: Long) : TabsRoute
+
+@Composable
+internal fun rememberBackStackOpenedOn(route: TabsRoute): NavBackStack<NavKey> = when (route) {
+  is DoseAnswer -> rememberNavBackStack(tabsBackStackConfiguration, Home, route)
+  else -> rememberNavBackStack(tabsBackStackConfiguration, route)
+}
 
 val tabsBackStackConfiguration: SavedStateConfiguration = SavedStateConfiguration {
   serializersModule = SerializersModule {

@@ -34,7 +34,7 @@ import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
 internal class StockTestHarness {
-  private val scheduleDao = InMemoryScheduleDao()
+  val scheduleDao = InMemoryScheduleDao()
   private val medicationDao = InMemoryMedicationDao(scheduleDao)
   private val transactionRunner = InMemoryTransactionRunner(medicationDao, scheduleDao)
   private val intakeDao = InMemoryIntakeDao()

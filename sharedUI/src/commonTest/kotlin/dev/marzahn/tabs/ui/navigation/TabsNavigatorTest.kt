@@ -6,6 +6,8 @@ import dev.marzahn.tabs.ui.stock.exitForm
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class TabsNavigatorTest {
 
@@ -32,18 +34,36 @@ class TabsNavigatorTest {
   }
 
   @Test
-  fun aNotificationTappedBeforeTheScreensAreThereOpensOverThemOnce() {
+  fun aNotificationTappedBeforeTheScreensAreThereOpensOverThemOnce() =
+    assertOpensOnceTheScreensAreThere(DoseAnswer(LocalDateTime(2026, 12, 15, 9, 0)), TabsNavigator::showAtOnce)
+
+  @Test
+  fun aRouteNavigatedToBeforeTheScreensAreThereOpensOverThemOnce() =
+    assertOpensOnceTheScreensAreThere(Medications, TabsNavigator::navigate)
+
+  private fun assertOpensOnceTheScreensAreThere(route: TabsRoute, open: TabsNavigator.(TabsRoute) -> Unit) {
     val backStack = mutableListOf<NavKey>(Home)
     val nextStack = mutableListOf<NavKey>(Home)
-    val doses = DoseAnswer(LocalDateTime(2026, 12, 15, 9, 0))
     val navigator = TabsNavigator()
 
-    navigator.navigate(doses)
+    navigator.open(route)
     navigator.attach(backStack)
     navigator.attach(nextStack)
 
-    assertEquals(listOf<NavKey>(Home, doses), backStack)
+    assertEquals(listOf<NavKey>(Home, route), backStack)
     assertEquals(listOf<NavKey>(Home), nextStack)
+  }
+
+  @Test
+  fun todayIsNextBehindOnlyDirectlyOverIt() {
+    val backStack = mutableListOf<NavKey>(Home)
+    val navigator = TabsNavigator().apply { attach(backStack) }
+
+    navigator.navigate(Medications)
+    assertTrue(navigator.isTodayNextBehind)
+
+    navigator.navigate(About)
+    assertFalse(navigator.isTodayNextBehind)
   }
 
   @Test
