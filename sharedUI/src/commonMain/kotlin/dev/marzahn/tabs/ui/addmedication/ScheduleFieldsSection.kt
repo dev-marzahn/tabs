@@ -1,6 +1,5 @@
 package dev.marzahn.tabs.ui.addmedication
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -27,14 +25,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -49,6 +45,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.formatUnitWithoutNumber
 import dev.marzahn.tabs.ui.common.FormSection
+import dev.marzahn.tabs.ui.common.ReadOnlyField
+import dev.marzahn.tabs.ui.common.fieldIcon
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_add_time
@@ -234,29 +232,26 @@ private fun ScheduleFields(
     val fieldWidth = if (half >= maxOf(clockWidth + iconSpace, amountWidth + unitSpace)) half else maxWidth
     val showIcon = clockWidth + iconSpace <= fieldWidth
     val inlineUnit = amountWidth + unitSpace <= fieldWidth
+    fun fieldModifier(target: FormErrorTarget) =
+      Modifier.width(fieldWidth).then(focusRegistry.focusFor(target).modifier)
+
     val gap = Arrangement.spacedBy(spacing.medium)
     FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
-      val timeTarget = FormErrorTarget.Time(entry.id)
       TimeField(
         label = timeLabel,
         time = entry.time?.let { formatClockTime(it, is24Hour) }.orEmpty(),
         timeError = entry.timeError,
         showIcon = showIcon,
         onPickTime = onPickTime,
-        modifier = Modifier.width(fieldWidth)
-          .bringIntoViewRequester(focusRegistry.bringIntoViewRequesterFor(timeTarget))
-          .focusRequester(focusRegistry.focusRequesterFor(timeTarget)),
+        modifier = fieldModifier(FormErrorTarget.Time(entry.id)),
       )
-      val amountTarget = FormErrorTarget.Amount(entry.id)
       AmountField(
         text = entry.amountText,
         onAmountChange = { context.onEvent(AddMedicationEvent.AmountChanged(entry.id, it)) },
         amountInputMode = state.amountInputMode,
         isError = entry.amountError,
         unit = if (inlineUnit) unit else "",
-        modifier = Modifier.width(fieldWidth)
-          .bringIntoViewRequester(focusRegistry.bringIntoViewRequesterFor(amountTarget))
-          .focusRequester(focusRegistry.focusRequesterFor(amountTarget)),
+        modifier = fieldModifier(FormErrorTarget.Amount(entry.id)),
         supportingText = if (entry.amountError || !inlineUnit) {
           {
             Column {
@@ -285,7 +280,7 @@ private fun TimeField(
     null -> null
   }
   val colors = MaterialTheme.colorScheme
-  val accent = if (message == null) colors.onSurfaceVariant else colors.error
+  val iconTint = if (message == null) colors.onSurfaceVariant else colors.error
   Box(
     modifier.clickable(role = Role.Button, onClick = onPickTime).clearAndSetSemantics {
       contentDescription = label
@@ -293,31 +288,19 @@ private fun TimeField(
       if (message != null) error(message)
     },
   ) {
-    OutlinedTextField(
+    ReadOnlyField(
       value = time,
-      onValueChange = {},
+      label = label,
+      trailingIcon = if (showIcon) fieldIcon(Res.drawable.ic_home_clock, tint = iconTint) else null,
       enabled = false,
-      readOnly = true,
-      singleLine = true,
-      label = { Text(label) },
+      isError = message != null,
+      supportingText = message,
       textStyle = MaterialTheme.typography.titleLarge.tabularFigures(),
-      trailingIcon = if (showIcon) {
-        { Icon(painterResource(Res.drawable.ic_home_clock), contentDescription = null) }
-      } else null,
-      supportingText = message?.let { { Text(it) } },
-      colors = OutlinedTextFieldDefaults.colors(
-        disabledTextColor = colors.onSurface,
-        disabledLabelColor = accent,
-        disabledTrailingIconColor = accent,
-        disabledSupportingTextColor = colors.error,
-        disabledBorderColor = if (message == null) colors.outline else colors.error,
-      ),
-      modifier = Modifier.fillMaxWidth(),
     )
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AmountInputRow(
   text: String,

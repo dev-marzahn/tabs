@@ -20,7 +20,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,6 +36,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.ui.common.FormSection
+import dev.marzahn.tabs.ui.common.ReadOnlyField
+import dev.marzahn.tabs.ui.common.fieldIcon
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_when_as_needed
 import dev.marzahn.tabs.ui.resources.add_medication_when_as_needed_info
@@ -188,22 +189,12 @@ internal fun LockedFormField(
   helpText: String?,
   modifier: Modifier = Modifier,
 ) {
-  OutlinedTextField(
+  ReadOnlyField(
     value = value,
-    onValueChange = {},
-    readOnly = true,
-    singleLine = true,
-    shape = MaterialTheme.shapes.extraSmall,
-    label = { Text(label) },
-    trailingIcon = {
-      Icon(
-        painter = painterResource(Res.drawable.ic_addmed_lock),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-    },
-    supportingText = helpText?.let { { Text(it) } },
-    modifier = modifier.fillMaxWidth(),
+    label = label,
+    trailingIcon = fieldIcon(Res.drawable.ic_addmed_lock),
+    supportingText = helpText,
+    modifier = modifier,
   )
 }
 
