@@ -41,13 +41,15 @@ class PasswordFieldTest {
     waitForIdle()
     assertEquals("samplex12", password)
     assertEquals("•••••••••", textForScreenReaders())
+    onNode(hasSetTextAction()).assert(isMarkedObfuscated(true))
 
     onNodeWithContentDescription("Show password").performClick()
     assertEquals("samplex12", textForScreenReaders())
-    onNode(hasSetTextAction()).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
+    onNode(hasSetTextAction()).assert(isMarkedObfuscated(false))
 
     onNodeWithContentDescription("Hide password").performClick()
     assertEquals("•••••••••", textForScreenReaders())
+    onNode(hasSetTextAction()).assert(isMarkedObfuscated(true))
   }
 
   @Test
@@ -89,6 +91,9 @@ class PasswordFieldTest {
   private class ClipboardHolding(private val text: String, clipboard: Clipboard) : Clipboard by clipboard {
     override suspend fun getClipEntry() = ClipEntry(StringSelection(text))
   }
+
+  private fun isMarkedObfuscated(isObfuscated: Boolean) =
+    SemanticsMatcher.expectValue(SemanticsProperties.IsPasswordObfuscated, isObfuscated)
 
   private fun ComposeUiTest.textForScreenReaders() =
     onNode(hasSetTextAction()).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
