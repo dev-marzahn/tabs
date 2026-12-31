@@ -1,8 +1,10 @@
 package dev.marzahn.tabs.ui.intake
 
+import androidx.compose.runtime.Composable
 import dev.marzahn.tabs.ui.navigation.EditIntake
 import dev.marzahn.tabs.ui.navigation.LogIntake
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
+import dev.marzahn.tabs.ui.navigation.TabsRoute
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -26,21 +28,18 @@ val intakeUiModule = module {
     )
   }
   navigation<LogIntake> { route ->
-    val navigator = koinInject<TabsNavigator>()
-    IntakeFormScreen(
-      viewModel = koinViewModel(key = "log-intake") {
-        parametersOf(IntakeTarget.Log(route.medicationId))
-      },
-      onClose = navigator::pop,
-    )
+    IntakeFormEntry(route, IntakeTarget.Log(route.medicationId), viewModelKey = "log-intake")
   }
   navigation<EditIntake> { route ->
-    val navigator = koinInject<TabsNavigator>()
-    IntakeFormScreen(
-      viewModel = koinViewModel(key = "edit-intake:${route.intakeId}") {
-        parametersOf(IntakeTarget.Edit(route.intakeId))
-      },
-      onClose = navigator::pop,
-    )
+    IntakeFormEntry(route, IntakeTarget.Edit(route.intakeId), viewModelKey = "edit-intake:${route.intakeId}")
   }
+}
+
+@Composable
+private fun IntakeFormEntry(route: TabsRoute, target: IntakeTarget, viewModelKey: String) {
+  val navigator = koinInject<TabsNavigator>()
+  IntakeFormScreen(
+    viewModel = koinViewModel(key = viewModelKey) { parametersOf(target) },
+    onClose = { navigator.leave(route) },
+  )
 }
