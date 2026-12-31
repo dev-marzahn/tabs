@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -28,7 +27,7 @@ internal fun PinnedBarScaffold(
     modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     topBar = { topBar(scrollBehavior) },
     bottomBar = bottomBar,
-    snackbarHost = { SnackbarHost(snackbarHostState) },
+    snackbarHost = { TabsSnackbarHost(snackbarHostState) },
     contentWindowInsets = contentWindowInsets,
     content = content,
   )
