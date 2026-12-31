@@ -139,8 +139,8 @@ class TabsNavigatorTest {
     val firstCount = mutableListOf<NavKey>(Home, Medications, EditMedication(42L), firstRoute)
     val newCount = (stockStack + newRoute).toMutableList()
 
-    TabsNavigator().apply { attach(firstCount) }.exitForm(firstRoute, 42L, StockFormExit.Saved)
-    TabsNavigator().apply { attach(newCount) }.exitForm(newRoute, 42L, StockFormExit.Saved)
+    TabsNavigator().apply { attach(firstCount) }.exitForm(firstRoute, StockFormExit.To(Stock(42L)))
+    TabsNavigator().apply { attach(newCount) }.exitForm(newRoute, StockFormExit.To(Stock(42L)))
 
     assertEquals(stockStack, firstCount)
     assertEquals(stockStack, newCount)
@@ -148,17 +148,16 @@ class TabsNavigatorTest {
 
   @Test
   fun aRefillFormOpenedStraightFromTodayIsGoneHoweverItEnds() {
-    val route = AddRefill(42L)
+    val route = AddRefill(42L, openedFromToday = true)
     val screenByExit = mapOf(
       StockFormExit.Closed to emptyList(),
-      StockFormExit.Saved to listOf(Stock(42L)),
-      StockFormExit.StockStopped to listOf(EditMedication(42L)),
-      StockFormExit.MedicationGone to listOf(Medications),
+      StockFormExit.To(Home) to emptyList(),
+      StockFormExit.To(Medications) to listOf(Medications),
     )
 
     screenByExit.forEach { (exit, opened) ->
       val backStack = mutableListOf<NavKey>(Home, route)
-      TabsNavigator().apply { attach(backStack) }.exitForm(route, 42L, exit)
+      TabsNavigator().apply { attach(backStack) }.exitForm(route, exit)
       assertEquals(listOf<NavKey>(Home) + opened, backStack, "$exit")
     }
   }

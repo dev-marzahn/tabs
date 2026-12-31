@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
+import dev.marzahn.tabs.ui.navigation.AddRefill
 import dev.marzahn.tabs.ui.test.ProvideScreenTitleFocus
 import dev.marzahn.tabs.ui.test.runComposeUiTestOnAPhoneSetTo
 import dev.marzahn.tabs.ui.theme.TabsTheme
@@ -86,18 +87,21 @@ class AddRefillScreenTest {
   private fun onTheFormWithPacksOf(vararg packSizes: String, test: ComposeUiTest.() -> Unit) =
     runComposeUiTestOnAPhoneSetTo(Locale.UK) {
       val viewModel = AddRefillViewModel(
-        harness.addExamplinWithStock("5").id,
+        AddRefill(harness.addExamplinWithStock("5").id),
         SavedStateHandle(),
         PackSizeFinder(lazyOf(catalogueWithPacksOf(*packSizes)), testDispatcher),
-        harness.stocks,
-        harness.reader,
-        harness.notices,
+        harness.formStore,
       )
       setContent {
         ProvideScreenTitleFocus {
           TabsTheme {
             StockFormScreen(StockFormTexts.Refill, viewModel, sectionSpacing = 0.dp, onExit = {}) { form, errorFocus ->
-              AddRefillFields(form, errorFocus, viewModel::onChoose, viewModel::onTypedChange)
+              AddRefillFields(
+                form,
+                errorFocus[StockFormField.Quantity],
+                viewModel::onChoose,
+                viewModel::onTypedChange,
+              )
             }
           }
         }

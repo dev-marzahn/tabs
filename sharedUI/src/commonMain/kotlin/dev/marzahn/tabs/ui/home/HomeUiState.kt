@@ -4,6 +4,7 @@ import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.Dose
 import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.Medication
+import dev.marzahn.tabs.logic.stock.LowStock
 import dev.marzahn.tabs.ui.common.DoseDisplayState
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -69,6 +70,7 @@ sealed interface HomeBody {
     val asNeededMedications: List<Medication>,
     val nextMedications: List<NextMedicationDose>,
     val showNoDosesToday: Boolean,
+    val lowStocks: List<LowStock>,
   ) : HomeBody
 }
 

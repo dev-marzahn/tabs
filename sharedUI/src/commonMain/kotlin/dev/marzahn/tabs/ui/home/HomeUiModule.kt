@@ -2,6 +2,7 @@ package dev.marzahn.tabs.ui.home
 
 import dev.marzahn.tabs.ui.backup.RestoredBackupNotices
 import dev.marzahn.tabs.ui.navigation.AddMedication
+import dev.marzahn.tabs.ui.navigation.AddRefill
 import dev.marzahn.tabs.ui.navigation.EditIntake
 import dev.marzahn.tabs.ui.navigation.History
 import dev.marzahn.tabs.ui.navigation.Home
@@ -26,6 +27,7 @@ val homeUiModule = module {
       intakeRepository = get(),
       unscheduledIntakeRepository = get(),
       doses = get(),
+      lowStocks = get(),
     )
   }
   viewModel {
@@ -49,9 +51,10 @@ val homeUiModule = module {
         onOpenMedications = { navigator.navigate(Medications) },
         onOpenSettings = { navigator.navigate(Settings) },
       ),
-      intakeNavigation = IntakeNavigation(
+      listNavigation = TodayListNavigation(
         onLogIntake = { medicationId -> navigator.navigate(LogIntake(medicationId)) },
         onEditIntake = { intakeId -> navigator.navigate(EditIntake(intakeId)) },
+        onAddRefill = { medicationId -> navigator.navigate(AddRefill(medicationId, openedFromToday = true)) },
       ),
     )
   }

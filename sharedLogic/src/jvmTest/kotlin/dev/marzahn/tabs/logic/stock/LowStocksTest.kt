@@ -101,7 +101,7 @@ class LowStocksTest {
 
     stocks.setCount(examplin.medicationId, StockQuantity.ZERO)
     clock.current = Instant.parse("2026-05-06T23:59:00Z")
-    assertLow(Low(daysLeft = 0, StockLevel.NoneLeft))
+    assertLow(Low(daysLeft = null, StockLevel.NoneLeft))
     clock.current = Instant.parse("2026-05-07T00:00:00Z")
     assertLow()
   }
@@ -126,7 +126,7 @@ class LowStocksTest {
     val nextMonth = addScheduled(startDate = LocalDate(2026, 6, 4))
     stocks.setCount(nextMonth.medicationId, StockQuantity.ZERO)
 
-    assertLow(Low(daysLeft = 31, StockLevel.NoneLeft))
+    assertLow(Low(daysLeft = null, StockLevel.NoneLeft))
   }
 
   private suspend fun LogicFixture.assertLow(vararg expected: Low) =

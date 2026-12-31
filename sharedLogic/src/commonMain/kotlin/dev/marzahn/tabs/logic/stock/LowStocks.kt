@@ -4,6 +4,7 @@ import dev.marzahn.tabs.logic.database.TransactionRunner
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.MinuteTicks
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
+import dev.marzahn.tabs.logic.model.Medication
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -23,24 +24,32 @@ class LowStocks(
 ) {
   private val doseSource = doses.source
 
-  fun observe(): Flow<List<LowStock>> =
+  fun observe(): Flow<List<LowStock>> = observeWatched { all ->
+    all.mapNotNull { (medication, watched) -> watched.lowReason?.let { LowStock(medication, it) } }.toList()
+  }
+
+  fun observeStockOf(medicationId: Long): Flow<WatchedStock?> = observeWatched { all ->
+    all.find { (medication, _) -> medication.id == medicationId }?.second
+  }
+
+  private fun <T> observeWatched(select: (Sequence<Pair<Medication, WatchedStock>>) -> T): Flow<T> =
     combine(
       doseSource.observeChanges(),
       stockRepository.observeChanges(),
       minuteTicks.observe(),
     ) { _, _, _ -> }
       .conflate()
-      .map { load() }
+      .map { select(loadWatched()) }
       .distinctUntilChanged()
       .flowOn(dispatcher)
 
-  private suspend fun load(): List<LowStock> {
+  private suspend fun loadWatched(): Sequence<Pair<Medication, WatchedStock>> {
     val (stocksByMedicationId, remainingDosesByMedication) = transactionRunner.runInTransaction {
       stockRepository.getAllByMedicationId() to
         doseSource.loadRemainingDosesByMedication(timeZoneProvider.current())
     }
-    return remainingDosesByMedication.mapNotNull { (medication, remainingDoses) ->
-      stocksByMedicationId[medication.id]?.let { lowStockOf(medication, it, remainingDoses) }
+    return remainingDosesByMedication.asSequence().mapNotNull { (medication, remainingDoses) ->
+      stocksByMedicationId[medication.id]?.let { medication to it.watchedFor(medication, remainingDoses) }
     }
   }
 }

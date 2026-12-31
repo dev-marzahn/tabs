@@ -30,19 +30,23 @@ sealed interface ActiveMedicationSchedule {
 sealed interface MedicationItem {
   val medication: Medication
   val stockLevel: StockLevel?
+  val isStockLow: Boolean
 }
 
 data class ActiveMedicationItem(
   override val medication: Medication,
   val schedule: ActiveMedicationSchedule,
-  override val stockLevel: StockLevel? = null,
+  override val stockLevel: StockLevel?,
+  override val isStockLow: Boolean,
 ) : MedicationItem
 
 data class ArchivedMedicationItem(
   override val medication: Medication,
   val archivedDate: LocalDate,
   override val stockLevel: StockLevel? = null,
-) : MedicationItem
+) : MedicationItem {
+  override val isStockLow: Boolean get() = false
+}
 
 data class RestoreNotice(
   val id: Long,

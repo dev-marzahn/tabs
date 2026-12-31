@@ -59,7 +59,7 @@ class InputsWithinOneFrameTest {
   private suspend fun ComposeUiTest.showCountForm(): StockCountViewModel {
     val medicationId = harness.addExamplin().id
     val viewModel =
-      StockCountViewModel(medicationId, harness.stocks, SavedStateHandle(), harness.reader, harness.notices)
+      StockCountViewModel(medicationId, SavedStateHandle(), harness.formStore)
     setContent {
       val state by viewModel.uiState.collectAsState()
       TabsTheme {

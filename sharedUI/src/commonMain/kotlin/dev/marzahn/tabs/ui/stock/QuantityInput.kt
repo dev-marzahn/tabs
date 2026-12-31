@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -32,6 +31,14 @@ internal class QuantityTexts(
   val error: StringResource,
 )
 
+internal class StockNumberWords(
+  val label: String,
+  val spokenLabel: String,
+  val unit: String,
+  val help: String,
+  val error: String,
+)
+
 @Composable
 internal fun QuantityInput(
   texts: QuantityTexts,
@@ -40,30 +47,20 @@ internal fun QuantityInput(
   onTypedChange: (TypedQuantityChange) -> Unit,
 ) {
   val unit = formatUnitWithoutNumber(form.medication.unit)
-  val errorText = stringResource(texts.error)
-  SideEffect(focus) { focus.requestFocus() }
-
   Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.small)) {
-    AmountField(
+    StockNumberField(
+      words = StockNumberWords(
+        label = stringResource(texts.label),
+        spokenLabel = stringResource(texts.spokenLabel, unit),
+        unit = unit,
+        help = stringResource(texts.help),
+        error = stringResource(texts.error),
+      ),
       text = form.typed.text,
-      onAmountChange = { text -> onTypedChange { it.copy(text = text) } },
-      amountInputMode = form.amountInputMode,
-      isError = form.hasError,
-      label = stringResource(texts.label),
-      spokenLabel = stringResource(texts.spokenLabel, unit),
-      unit = unit,
-      unitMaxWidth = UnitMaxWidth,
-      supportingText = {
-        if (form.hasError) {
-          Text(errorText, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        } else {
-          Text(stringResource(texts.help))
-        }
-      },
-      modifier = Modifier
-        .focusRequester(focus)
-        .fillMaxWidth()
-        .semantics { if (form.hasError) error(errorText) },
+      inputMode = form.amountInputMode,
+      isError = StockFormField.Quantity in form.errors,
+      focus = focus,
+      onTextChange = { text -> onTypedChange { it.copy(text = text) } },
     )
     if (form.amountInputMode == AmountInputMode.Fractional) {
       FlowRow(horizontalArrangement = Arrangement.spacedBy(TabsTheme.spacing.small)) {
@@ -71,4 +68,36 @@ internal fun QuantityInput(
       }
     }
   }
+}
+
+@Composable
+internal fun StockNumberField(
+  words: StockNumberWords,
+  text: String,
+  inputMode: AmountInputMode,
+  isError: Boolean,
+  focus: FocusRequester,
+  onTextChange: (String) -> Unit,
+) {
+  AmountField(
+    text = text,
+    onAmountChange = onTextChange,
+    amountInputMode = inputMode,
+    isError = isError,
+    label = words.label,
+    spokenLabel = words.spokenLabel,
+    unit = words.unit,
+    unitMaxWidth = UnitMaxWidth,
+    supportingText = {
+      if (isError) {
+        Text(words.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+      } else {
+        Text(words.help)
+      }
+    },
+    modifier = Modifier
+      .focusRequester(focus)
+      .fillMaxWidth()
+      .semantics { if (isError) error(words.error) },
+  )
 }

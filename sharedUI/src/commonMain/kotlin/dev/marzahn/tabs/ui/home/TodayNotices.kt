@@ -161,20 +161,20 @@ internal fun todayNotices(
 
 private const val FRAMES_UNTIL_LAYOUT_IS_REPORTED = 2
 
-private suspend fun FocusRequester.requestFocusOnceReported() {
+internal suspend fun FocusRequester.requestFocusOnceReported() {
   repeat(FRAMES_UNTIL_LAYOUT_IS_REPORTED) { withFrameNanos {} }
   requestFocus()
 }
 
 private val LongestWaitForScreenReader = 2.seconds
 
-private suspend fun ItemUnderScreenReader.awaitScreenReaderLeaves() {
+internal suspend fun ItemUnderScreenReader.awaitScreenReaderLeaves() {
   var now = withFrameNanos { it }
   val giveUpAt = now + LongestWaitForScreenReader.inWholeNanoseconds
   while (isStillUnderIt() && now < giveUpAt) now = withFrameNanos { it }
 }
 
-private fun Modifier.focusableNextItem(requester: FocusRequester): Modifier = this
+internal fun Modifier.focusableNextItem(requester: FocusRequester): Modifier = this
   .focusRequester(requester)
   .semantics(mergeDescendants = true) {}
   .focusable()

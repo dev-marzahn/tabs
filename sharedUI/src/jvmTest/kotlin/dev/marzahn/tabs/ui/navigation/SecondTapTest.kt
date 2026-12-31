@@ -55,6 +55,17 @@ class SecondTapTest {
   }
 
   @Test
+  fun quickTapsOutOfARefillFromTodayStayOnToday() = runComposeUiTest {
+    backStack.clear()
+    backStack += listOf(Home, AddRefill(edit.medicationId, openedFromToday = true))
+    showScreensWithoutAnimations()
+
+    repeat(2) { tap(centerOf("Back"), millisSinceLastTap = 100) }
+
+    assertEquals(listOf<NavKey>(Home), backStack.toList())
+  }
+
+  @Test
   fun aLaterTapReachesEditMedicationsClose() = runComposeUiTest {
     showScreensWithoutAnimations()
     val back = openStock()
@@ -94,7 +105,7 @@ class SecondTapTest {
     setContent {
       ProvideScreenTitleFocus {
         TabsTheme {
-          Box(Modifier.keepSecondTapFromStockAndEditMedication(backStack)) {
+          Box(Modifier.keepSecondTapFromScreenBeneath(backStack)) {
             when (backStack.last()) {
               edit -> EditMedicationContent(
                 uiState = EditMedicationUiState.Loading,

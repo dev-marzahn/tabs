@@ -119,7 +119,7 @@
     <string name="edit_medication_stock_set_help">Enter how much you have, and Tabs counts it down</string>
     <string name="edit_medication_stock_change_help">Add a refill or change the count</string>
     <string name="edit_medication_stock_unit_changed">Save the new unit first.</string>
-    <string name="edit_medication_unit_stops_stock">Saving the new unit stops this medication's stock, because it was counted in %1$s. You can enter a new count after saving.</string>
+    <string name="edit_medication_unit_stops_stock">Saving the new unit stops this medication's stock, because it was counted in %1$s, and deletes its low stock warning. You can enter a new count after saving.</string>
     <string name="edit_medication_delete_dialog_confirm">Delete</string>
     <string name="edit_medication_saved_no_next">%1$s saved.</string>
     <string name="edit_medication_saved_today">%1$s saved. Its next dose is today at %2$s.</string>

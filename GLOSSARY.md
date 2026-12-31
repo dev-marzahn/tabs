@@ -72,6 +72,10 @@ _Avoid_: Inventory, supply, balance
 A quantity of a Medication the user adds to its Stock, such as a pack they picked up.
 _Avoid_: Prescription, order, top-up, restock
 
+**Low Stock**:
+Stock that lasts fewer days than the Medication's warning period, is under the count the user set for it, or is used up. [The user can change both](README.md#stock) for each Medication. Only a Medication that isn't archived, and that has Doses to come or is taken as needed, can have Low Stock. The app says a Medication is running low.
+_Avoid_: Out of stock, shortage, reorder point, threshold
+
 ## Locks
 
 **App lock**:
