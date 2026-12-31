@@ -7,17 +7,22 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import dev.marzahn.tabs.ui.navigation.AddRefill
 import dev.marzahn.tabs.ui.navigation.BackSwipe
 import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.test.ProvideScreenTitleFocus
+import dev.marzahn.tabs.ui.test.RecreatableScreen
+import dev.marzahn.tabs.ui.test.hasError
 import dev.marzahn.tabs.ui.test.runComposeUiTestOnAPhoneSetTo
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +42,7 @@ class AddRefillScreenTest {
   private val testDispatcher = UnconfinedTestDispatcher()
   private val harness = StockTestHarness()
   private val backSwipe = BackSwipe()
+  private val screen = RecreatableScreen()
   private var timesLeft = 0
 
   @BeforeTest
@@ -70,6 +76,22 @@ class AddRefillScreenTest {
     onNodeWithText("Save").performClick()
 
     onNodeWithContentDescription("Quantity, in tablets").assert(hasError("Enter a quantity more than 0."))
+
+    onNodeWithText("28 tablets").performClick()
+    onNodeWithText("Another quantity").performClick()
+
+    onNodeWithContentDescription("Quantity, in tablets").assertIsFocused()
+  }
+
+  @Test
+  fun aTypedQuantityStaysButDoesNotTakeTheFocusAgainWhenTheScreenIsCreatedAgain() = onTheFormWithPacksOf("28 tablet") {
+    onNodeWithText("Another quantity").performClick()
+    onNodeWithContentDescription("Quantity, in tablets").assertIsFocused().performTextInput("12")
+
+    screen.recreate(this)
+
+    onNodeWithText("Another quantity").assertIsSelected()
+    onNodeWithContentDescription("Quantity, in tablets").assert(hasText("12")).assertIsNotFocused()
   }
 
   @Test
@@ -127,13 +149,15 @@ class AddRefillScreenTest {
           ProvideScreenTitleFocus {
             TabsTheme {
               SystemBackHandler(isEnabled = true, onBack = { timesLeft++ })
-              StockFormScreen(StockFormTexts.Refill, viewModel, sectionSpacing = 0.dp, onExit = {}) { form, focus ->
-                AddRefillFields(
-                  form,
-                  focus[StockFormField.Quantity],
-                  viewModel::onChoose,
-                  viewModel::onTypedChange,
-                )
+              screen.Provide {
+                StockFormScreen(StockFormTexts.Refill, viewModel, sectionSpacing = 0.dp, onExit = {}) { form, focus ->
+                  AddRefillFields(
+                    form,
+                    focus[StockFormField.Quantity],
+                    viewModel::onChoose,
+                    viewModel::onTypedChange,
+                  )
+                }
               }
             }
           }
@@ -143,6 +167,4 @@ class AddRefillScreenTest {
     }
 
   private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
-
-  private fun hasError(text: String) = SemanticsMatcher.expectValue(SemanticsProperties.Error, text)
 }

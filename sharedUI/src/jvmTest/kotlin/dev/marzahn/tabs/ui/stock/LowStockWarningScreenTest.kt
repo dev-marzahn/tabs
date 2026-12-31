@@ -1,9 +1,7 @@
 package dev.marzahn.tabs.ui.stock
 
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
@@ -19,6 +17,7 @@ import dev.marzahn.tabs.ui.navigation.BackSwipe
 import dev.marzahn.tabs.ui.navigation.LowStockWarning
 import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.test.ProvideScreenTitleFocus
+import dev.marzahn.tabs.ui.test.hasError
 import dev.marzahn.tabs.ui.test.runComposeUiTestOnAPhoneSetTo
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.coroutines.Dispatchers
@@ -131,6 +130,4 @@ class LowStockWarningScreenTest {
     }
     test()
   }
-
-  private fun hasError(text: String) = SemanticsMatcher.expectValue(SemanticsProperties.Error, text)
 }

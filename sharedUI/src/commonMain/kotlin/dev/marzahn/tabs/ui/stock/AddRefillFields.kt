@@ -13,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
 import dev.marzahn.tabs.ui.common.FieldSupportingText
 import dev.marzahn.tabs.ui.common.FormSection
+import dev.marzahn.tabs.ui.common.RetainedLaunchedEffect
 import dev.marzahn.tabs.ui.common.SegmentedRows
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
@@ -63,7 +63,7 @@ internal fun ColumnScope.AddRefillFields(
       FieldSupportingText(it, isError = true, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
     if (choice == RefillChoice.AnotherQuantity) {
-      SideEffect(errorFocus) { errorFocus.requestFocus() }
+      RetainedLaunchedEffect(Unit) { errorFocus.requestFocus() }
       QuantityInput(quantityTexts(hasPackSizes), form, errorFocus, onTypedChange)
     }
   }

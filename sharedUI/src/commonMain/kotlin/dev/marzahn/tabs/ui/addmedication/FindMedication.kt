@@ -21,14 +21,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.retain.retain
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -41,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import dev.marzahn.tabs.logic.catalogue.Catalogue
 import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
+import dev.marzahn.tabs.ui.common.RetainedLaunchedEffect
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.find_clear
 import dev.marzahn.tabs.ui.resources.find_placeholder
@@ -150,11 +147,5 @@ private fun FindBar(query: TextFieldState, modifier: Modifier = Modifier) {
         .copy(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
     )
   }
-  var hasTakenFocusOnOpening by retain { mutableStateOf(false) }
-  LaunchedEffect(focus) {
-    if (!hasTakenFocusOnOpening) {
-      focus.requestFocus()
-      hasTakenFocusOnOpening = true
-    }
-  }
+  RetainedLaunchedEffect(Unit) { focus.requestFocus() }
 }

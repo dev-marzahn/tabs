@@ -1,8 +1,6 @@
 package dev.marzahn.tabs.android.backup
 
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -19,7 +17,6 @@ import dev.marzahn.tabs.android.click
 import dev.marzahn.tabs.android.reminders.ReminderIntents
 import dev.marzahn.tabs.android.reminders.launchTabsWithIntentMatchingAReminderTap
 import dev.marzahn.tabs.android.settings.openSettings
-import dev.marzahn.tabs.android.settings.scrollToSettingsRowAndClick
 import dev.marzahn.tabs.android.text
 import dev.marzahn.tabs.logic.backup.BackupFiles
 import dev.marzahn.tabs.logic.backup.BackupOpenResult
@@ -41,7 +38,6 @@ import dev.marzahn.tabs.ui.resources.dose_answer_back
 import dev.marzahn.tabs.ui.resources.dose_answer_empty_title
 import dev.marzahn.tabs.ui.resources.home_action_settings
 import dev.marzahn.tabs.ui.resources.home_nothing_restored
-import dev.marzahn.tabs.ui.resources.settings_restore_backup
 import dev.marzahn.tabs.ui.resources.settings_save_backup
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -181,11 +177,7 @@ class RestoreBackupInstrumentedTest {
 
   private fun whileConfirmingTheBackup(block: () -> Unit) {
     ActivityScenario.launch(MainActivity::class.java).use {
-      compose.openSettings()
-      whileFilePickerAnswersWith(file, IntentFilter(Intent.ACTION_OPEN_DOCUMENT).apply { addDataType("*/*") }) {
-        compose.scrollToSettingsRowAndClick(Res.string.settings_restore_backup)
-        compose.awaitNode(hasText(text(Res.string.backup_restore_confirm_title)))
-      }
+      compose.pickBackupToRestore(file, titleOfFirstStep = Res.string.backup_restore_confirm_title)
       block()
     }
   }
