@@ -315,6 +315,7 @@ private class IntakeFormSession(
       time = resolveTimeField(next.draft.selectedTime, local, zone),
       errors = next.errors,
       isSaving = next.isSaving,
+      interceptsSystemBack = next.isSaving || next.hasUnsavedChanges,
       dialog = next.dialog,
     )
   }

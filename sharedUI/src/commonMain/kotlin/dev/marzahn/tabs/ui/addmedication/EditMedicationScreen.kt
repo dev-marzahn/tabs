@@ -16,10 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.ui.common.CollectEffects
+import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_save_error
 import dev.marzahn.tabs.ui.resources.edit_medication_read_error
@@ -27,7 +25,6 @@ import dev.marzahn.tabs.ui.resources.edit_medication_title
 import dev.marzahn.tabs.ui.stock.StockNoticePlace
 import dev.marzahn.tabs.ui.stock.StockNoticeSnackbarEffect
 import dev.marzahn.tabs.ui.theme.TabsTheme
-import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -49,14 +46,11 @@ fun EditMedicationScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val snackbarHostState = remember { SnackbarHostState() }
   val saveErrorText = stringResource(Res.string.add_medication_save_error)
-  val is24Hour = rememberIs24HourFormat()
 
   val readyForm = (uiState as? EditMedicationUiState.Ready)?.form
-  NavigationBackHandler(
-    state = rememberNavigationEventState(NavigationEventInfo.None),
-    isBackEnabled = readyForm?.interceptsSystemBack == true,
-    onBackCompleted = { viewModel.onEvent(AddMedicationEvent.RequestClose) },
-  )
+  SystemBackHandler(isEnabled = readyForm?.interceptsSystemBack == true) {
+    viewModel.onEvent(AddMedicationEvent.RequestClose)
+  }
 
   LifecycleResumeEffect(viewModel) {
     viewModel.onResume()
@@ -74,13 +68,13 @@ fun EditMedicationScreen(
   }
   StockNoticeSnackbarEffect(StockNoticePlace.EditMedication, snackbarHostState)
 
-  EditMedicationContent(
-    uiState = uiState,
-    is24Hour = is24Hour,
+  MedicationFormHost(
+    title = stringResource(Res.string.edit_medication_title),
+    form = readyForm,
     snackbarHostState = snackbarHostState,
     onEvent = viewModel::onEvent,
     modifier = modifier,
-  )
+  ) { innerPadding, context -> EditMedicationBody(uiState, context, innerPadding) }
   if (readyForm != null) {
     DiscardMedicationDialog(readyForm, viewModel::onEvent)
     EditMedicationActionDialogs(readyForm, viewModel::onEvent)
@@ -88,61 +82,15 @@ fun EditMedicationScreen(
 }
 
 @Composable
-internal fun EditMedicationContent(
+private fun EditMedicationBody(
   uiState: EditMedicationUiState,
-  is24Hour: Boolean,
-  snackbarHostState: SnackbarHostState,
-  onEvent: (AddMedicationEvent) -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  MedicationFormHost(
-    title = stringResource(Res.string.edit_medication_title),
-    form = (uiState as? EditMedicationUiState.Ready)?.form,
-    is24Hour = is24Hour,
-    snackbarHostState = snackbarHostState,
-    onEvent = onEvent,
-    modifier = modifier,
-  ) { innerPadding, focusRegistry, onOpenPicker ->
-    EditMedicationScaffoldBody(
-      uiState = uiState,
-      is24Hour = is24Hour,
-      innerPadding = innerPadding,
-      focusRegistry = focusRegistry,
-      onOpenPicker = onOpenPicker,
-      onEvent = onEvent,
-    )
-  }
-}
-
-@Suppress("LongParameterList")
-@Composable
-private fun EditMedicationScaffoldBody(
-  uiState: EditMedicationUiState,
-  is24Hour: Boolean,
+  context: MedicationFormContext,
   innerPadding: PaddingValues,
-  focusRegistry: AddMedicationFocusRegistry,
-  onOpenPicker: (ActivePicker) -> Unit,
-  onEvent: (AddMedicationEvent) -> Unit,
 ) {
   when (uiState) {
-    EditMedicationUiState.Loading -> Box(
-      modifier = Modifier
-        .fillMaxSize()
-        .padding(innerPadding),
-    )
-    EditMedicationUiState.Error -> EditMedicationErrorBody(
-      modifier = Modifier
-        .fillMaxSize()
-        .padding(innerPadding),
-    )
-    is EditMedicationUiState.Ready -> AddMedicationFormBody(
-      state = uiState.form,
-      is24Hour = is24Hour,
-      innerPadding = innerPadding,
-      focusRegistry = focusRegistry,
-      onOpenPicker = onOpenPicker,
-      onEvent = onEvent,
-    )
+    EditMedicationUiState.Loading -> Box(Modifier.fillMaxSize().padding(innerPadding))
+    EditMedicationUiState.Error -> EditMedicationErrorBody(Modifier.fillMaxSize().padding(innerPadding))
+    is EditMedicationUiState.Ready -> AddMedicationFormBody(uiState.form, context, innerPadding)
   }
 }
 

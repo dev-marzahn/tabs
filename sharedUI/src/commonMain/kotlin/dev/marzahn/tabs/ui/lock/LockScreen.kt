@@ -32,11 +32,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation3.runtime.NavKey
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.HeroBadge
+import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.ic_addmed_lock
 import dev.marzahn.tabs.ui.resources.lock_prompt_title
@@ -70,10 +68,7 @@ internal fun LockScreen(
       }
     }
   }
-  NavigationBackHandler(
-    state = rememberNavigationEventState(NavigationEventInfo.None),
-    onBackCompleted = rememberLeaveTabs(),
-  )
+  SystemBackHandler(isEnabled = true, onBack = rememberLeaveTabs())
   Scaffold(
     bottomBar = {
       BottomActionBar(

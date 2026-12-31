@@ -46,6 +46,7 @@ class MedicationMenuTest {
     time = IntakeTimeField(LocalTime(9, 2), isNow = true, isLaterThanNow = false, isSkipped = false),
     errors = IntakeFormErrors(),
     isSaving = false,
+    interceptsSystemBack = false,
     dialog = null,
   )
 }

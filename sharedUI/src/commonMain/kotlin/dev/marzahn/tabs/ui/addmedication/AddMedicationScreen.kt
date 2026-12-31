@@ -1,8 +1,11 @@
 package dev.marzahn.tabs.ui.addmedication
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -10,22 +13,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.ui.NavDisplay
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
 import dev.marzahn.tabs.ui.common.CollectEffects
 import dev.marzahn.tabs.ui.common.FormScrollColumn
+import dev.marzahn.tabs.ui.navigation.MovingScreens
+import dev.marzahn.tabs.ui.navigation.PageMovement
+import dev.marzahn.tabs.ui.navigation.SystemBackHandler
+import dev.marzahn.tabs.ui.navigation.untouchableDuring
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_save_error
 import dev.marzahn.tabs.ui.resources.add_medication_title
-import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddMedicationScreen(
   onClose: () -> Unit,
@@ -40,11 +45,7 @@ fun AddMedicationScreen(
 
   val query = rememberTextFieldState()
   val back = { viewModel.onEvent(AddMedicationEvent.RequestClose) }
-  NavigationBackHandler(
-    state = rememberNavigationEventState(NavigationEventInfo.None),
-    isBackEnabled = !details && state.interceptsSystemBack,
-    onBackCompleted = back,
-  )
+  SystemBackHandler(isEnabled = !details && state.interceptsSystemBack, onBack = back)
 
   key(details) {
     CollectEffects(viewModel.effects) { effect ->
@@ -58,61 +59,43 @@ fun AddMedicationScreen(
     }
   }
 
-  NavDisplay(
-    backStack = if (details) AddStep.entries else listOf(AddStep.Find),
-    modifier = modifier,
-    onBack = back,
-    entryProvider = entryProvider {
-      entry(AddStep.Find) {
-        FindMedication(query, search, onClose = back, onChoose = viewModel::choose)
-      }
-      entry(AddStep.Details) {
-        AddMedicationContent(state, rememberIs24HourFormat(), snackbarHostState, viewModel::onEvent)
-      }
-    },
-  )
+  val findScroll = TopAppBarDefaults.pinnedScrollBehavior()
+  val detailsScroll = key(details) { TopAppBarDefaults.pinnedScrollBehavior() }
+  val movement = remember { PageMovement() }
+  MedicationFormHost(
+    title = stringResource(Res.string.add_medication_title),
+    form = state.takeIf { details },
+    snackbarHostState = snackbarHostState,
+    onEvent = viewModel::onEvent,
+    modifier = modifier.untouchableDuring(movement),
+    scrollBehavior = if (details) detailsScroll else findScroll,
+  ) { innerPadding, context ->
+    val steps = rememberDecoratedNavEntries(
+      backStack = if (details) AddStep.entries else listOf(AddStep.Find),
+      entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
+      entryProvider = entryProvider {
+        entry(AddStep.Find) { FindMedication(query, search, onChoose = viewModel::choose) }
+        entry(AddStep.Details) {
+          SystemBackHandler(isEnabled = state.isSaving, onBack = back)
+          AddMedicationFormBody(state, context, innerPadding = PaddingValues())
+        }
+      },
+    )
+    MovingScreens(steps, back, movement, Modifier.padding(innerPadding))
+  }
   DiscardMedicationDialog(state, viewModel::onEvent)
 }
 
 private enum class AddStep { Find, Details }
 
 @Composable
-internal fun AddMedicationContent(
-  state: AddMedicationUiState,
-  is24Hour: Boolean,
-  snackbarHostState: SnackbarHostState,
-  onEvent: (AddMedicationEvent) -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  MedicationFormHost(
-    title = stringResource(Res.string.add_medication_title),
-    form = state,
-    is24Hour = is24Hour,
-    snackbarHostState = snackbarHostState,
-    onEvent = onEvent,
-    modifier = modifier,
-  ) { innerPadding, focusRegistry, onOpenPicker ->
-    AddMedicationFormBody(
-      state = state,
-      is24Hour = is24Hour,
-      innerPadding = innerPadding,
-      focusRegistry = focusRegistry,
-      onOpenPicker = onOpenPicker,
-      onEvent = onEvent,
-    )
-  }
-}
-
-@Suppress("LongParameterList")
-@Composable
 internal fun AddMedicationFormBody(
   state: AddMedicationUiState,
-  is24Hour: Boolean,
+  context: MedicationFormContext,
   innerPadding: PaddingValues,
-  focusRegistry: AddMedicationFocusRegistry,
-  onOpenPicker: (ActivePicker) -> Unit,
-  onEvent: (AddMedicationEvent) -> Unit,
 ) {
+  val focusRegistry = context.focusRegistry
+  val onEvent = context.onEvent
   FormScrollColumn(innerPadding = innerPadding) {
     (state.mode as? MedicationFormMode.Edit)?.let { edit ->
       StockSection(edit, state.isUnitChanged, onOpen = { onEvent(AddMedicationEvent.OpenStock) })
@@ -125,19 +108,13 @@ internal fun AddMedicationFormBody(
       )
     }
     if (!state.isAsNeeded) {
-      ScheduleSection(
-        state = state,
-        is24Hour = is24Hour,
-        focusRegistry = focusRegistry,
-        onPickTime = { onOpenPicker(ActivePicker.Time(it)) },
-        onEvent = onEvent,
-      )
+      ScheduleSection(state, context, onPickTime = { context.onOpenPicker(ActivePicker.Time(it)) })
       DaysSection(state, focusRegistry, onEvent)
       DatesSection(
         state = state,
         focusRegistry = focusRegistry,
-        onPickStartDate = { onOpenPicker(ActivePicker.StartDate) },
-        onPickEndDate = { onOpenPicker(ActivePicker.EndDate) },
+        onPickStartDate = { context.onOpenPicker(ActivePicker.StartDate) },
+        onPickEndDate = { context.onOpenPicker(ActivePicker.EndDate) },
         onClearEndDate = { onEvent(AddMedicationEvent.ClearEndDate) },
       )
     }

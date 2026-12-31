@@ -22,9 +22,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.logic.model.formatUnitWithoutNumber
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.addmedication.AmountField
@@ -39,6 +36,7 @@ import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.FormTopBar
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.displayLabel
+import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_close
 import dev.marzahn.tabs.ui.resources.add_medication_discard_body
@@ -75,11 +73,7 @@ internal fun StockCountScreen(
   val snackbar = remember { SnackbarHostState() }
   val saveFailed = stringResource(Res.string.stock_count_save_failed)
 
-  NavigationBackHandler(
-    state = rememberNavigationEventState(NavigationEventInfo.None),
-    isBackEnabled = form?.interceptsBack == true,
-    onBackCompleted = viewModel::close,
-  )
+  SystemBackHandler(isEnabled = form?.interceptsBack == true, onBack = viewModel::close)
   CollectEffects(viewModel.effects) { effect ->
     when (effect) {
       StockCountEffect.Saved -> onShowStock()

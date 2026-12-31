@@ -29,9 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
 import dev.marzahn.tabs.logic.model.takesPluralVerb
@@ -42,6 +39,7 @@ import dev.marzahn.tabs.ui.common.FormTopBar
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.common.formatClockTime
+import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.ic_addmed_delete
 import dev.marzahn.tabs.ui.resources.intake_close
@@ -82,10 +80,9 @@ fun IntakeFormScreen(
   val snackbarHostState = remember { SnackbarHostState() }
   val saveErrorText = stringResource(Res.string.intake_save_error)
 
-  NavigationBackHandler(
-    state = rememberNavigationEventState(NavigationEventInfo.None),
-    isBackEnabled = true,
-    onBackCompleted = viewModel::onRequestClose,
+  SystemBackHandler(
+    isEnabled = (state as? IntakeUiState.Form)?.interceptsSystemBack == true,
+    onBack = viewModel::onRequestClose,
   )
 
   LaunchedEffect(viewModel) {

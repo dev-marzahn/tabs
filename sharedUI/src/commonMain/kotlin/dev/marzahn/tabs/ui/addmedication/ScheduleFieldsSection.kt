@@ -86,10 +86,8 @@ private val ChipIconSize = 16.dp
 @Composable
 internal fun ScheduleSection(
   state: AddMedicationUiState,
-  is24Hour: Boolean,
-  focusRegistry: AddMedicationFocusRegistry,
+  context: MedicationFormContext,
   onPickTime: (Int) -> Unit,
-  onEvent: (AddMedicationEvent) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val spacing = TabsTheme.spacing
@@ -114,18 +112,24 @@ internal fun ScheduleSection(
       key(entry.id) {
         ScheduleTimeCard(
           heading = stringResource(Res.string.schedule_time_heading, index + 1),
-          entry = entry,
-          state = state,
-          is24Hour = is24Hour,
-          focusRegistry = focusRegistry,
-          onPickTime = { onPickTime(entry.id) },
-          onEvent = onEvent,
-        )
+          canRemove = state.times.size > 1,
+          onRemove = { context.onEvent(AddMedicationEvent.RemoveTime(entry.id)) },
+        ) {
+          ScheduleFields(entry, state, context, onPickTime = { onPickTime(entry.id) })
+          if (state.amountInputMode == AmountInputMode.Fractional) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
+              FractionChips(
+                selectedFraction = entry.fraction,
+                onFractionToggle = { context.onEvent(AddMedicationEvent.FractionToggled(entry.id, it)) },
+              )
+            }
+          }
+        }
       }
     }
 
     FilledTonalButton(
-      onClick = { onEvent(AddMedicationEvent.AddTime) },
+      onClick = { context.onEvent(AddMedicationEvent.AddTime) },
       colors = ButtonDefaults.filledTonalButtonColors(
         containerColor = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -146,12 +150,9 @@ internal fun ScheduleSection(
 @Composable
 private fun ScheduleTimeCard(
   heading: String,
-  entry: TimeEntryUiState,
-  state: AddMedicationUiState,
-  is24Hour: Boolean,
-  focusRegistry: AddMedicationFocusRegistry,
-  onPickTime: () -> Unit,
-  onEvent: (AddMedicationEvent) -> Unit,
+  canRemove: Boolean,
+  onRemove: () -> Unit,
+  fields: @Composable () -> Unit,
 ) {
   val spacing = TabsTheme.spacing
   Surface(
@@ -163,20 +164,8 @@ private fun ScheduleTimeCard(
       modifier = Modifier.padding(spacing.large),
       verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
-      TimeCardHeaderRow(
-        heading = heading,
-        canRemove = state.times.size > 1,
-        onRemove = { onEvent(AddMedicationEvent.RemoveTime(entry.id)) },
-      )
-      ScheduleFields(entry, state, is24Hour, focusRegistry, onPickTime, onEvent)
-      if (state.amountInputMode == AmountInputMode.Fractional) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
-          FractionChips(
-            selectedFraction = entry.fraction,
-            onFractionToggle = { onEvent(AddMedicationEvent.FractionToggled(entry.id, it)) },
-          )
-        }
-      }
+      TimeCardHeaderRow(heading, canRemove, onRemove)
+      fields()
     }
   }
 }
@@ -216,11 +205,11 @@ private fun TimeCardHeaderRow(
 private fun ScheduleFields(
   entry: TimeEntryUiState,
   state: AddMedicationUiState,
-  is24Hour: Boolean,
-  focusRegistry: AddMedicationFocusRegistry,
+  context: MedicationFormContext,
   onPickTime: () -> Unit,
-  onEvent: (AddMedicationEvent) -> Unit,
 ) {
+  val is24Hour = context.is24Hour
+  val focusRegistry = context.focusRegistry
   val spacing = TabsTheme.spacing
   val timeLabel = stringResource(Res.string.schedule_time_label)
   val amountLabel = stringResource(Res.string.add_medication_amount_label)
@@ -261,7 +250,7 @@ private fun ScheduleFields(
       val amountTarget = FormErrorTarget.Amount(entry.id)
       AmountField(
         text = entry.amountText,
-        onAmountChange = { onEvent(AddMedicationEvent.AmountChanged(entry.id, it)) },
+        onAmountChange = { context.onEvent(AddMedicationEvent.AmountChanged(entry.id, it)) },
         amountInputMode = state.amountInputMode,
         isError = entry.amountError,
         unit = if (inlineUnit) unit else "",

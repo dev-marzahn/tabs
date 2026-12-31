@@ -16,8 +16,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.navigation3.runtime.NavKey
 import dev.marzahn.tabs.ui.addmedication.AddMedicationEvent
-import dev.marzahn.tabs.ui.addmedication.EditMedicationContent
-import dev.marzahn.tabs.ui.addmedication.EditMedicationUiState
+import dev.marzahn.tabs.ui.addmedication.MedicationFormHost
 import dev.marzahn.tabs.ui.common.ScreenTopBar
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.stock_title
@@ -85,12 +84,12 @@ class SecondTapTest {
         TabsTheme {
           Box(Modifier.keepSecondTapFromEditMedication(backStack)) {
             when (backStack.last()) {
-              edit -> EditMedicationContent(
-                uiState = EditMedicationUiState.Loading,
-                is24Hour = true,
+              edit -> MedicationFormHost(
+                title = "Edit medication",
+                form = null,
                 snackbarHostState = SnackbarHostState(),
                 onEvent = { if (it == AddMedicationEvent.RequestClose) closeRequests++ },
-              )
+              ) { _, _ -> }
               else -> key(backStack.last()) {
                 ScreenTopBar(Res.string.stock_title, onBack = { backStack.popTopRoute() })
               }
