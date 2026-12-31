@@ -40,15 +40,9 @@ class AndroidReminderPermissions(
     )
   }
 
-  override fun requestNotifications() {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && notificationRelay.request()) {
-      return
-    }
-    notificationRelay.deliverResult(currentState().notificationsGranted)
-  }
-
-  override fun setNotificationResultListener(listener: ((Boolean) -> Unit)?) {
-    notificationRelay.setResultListener(listener)
+  override suspend fun requestNotifications(): Boolean {
+    val answer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notificationRelay.ask() else null
+    return answer ?: currentState().notificationsGranted
   }
 
   override fun openNotificationSettings() {

@@ -506,8 +506,7 @@ class MissedDoseAndIntakeInstrumentedTest {
       exactAlarmsGranted = areGranted,
     )
 
-    override fun requestNotifications() = Unit
-    override fun setNotificationResultListener(listener: ((Boolean) -> Unit)?) = Unit
+    override suspend fun requestNotifications() = areGranted
     override fun openNotificationSettings() = Unit
     override fun openExactAlarmSettings() = Unit
   }

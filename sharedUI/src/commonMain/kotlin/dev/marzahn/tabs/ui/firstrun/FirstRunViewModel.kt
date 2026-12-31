@@ -2,9 +2,11 @@ package dev.marzahn.tabs.ui.firstrun
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 sealed interface FirstRunPageState {
   data object Welcome : FirstRunPageState
@@ -42,28 +44,13 @@ class FirstRunViewModel(
       firstRunStorage.markCompleted()
     }
     savedState.save(state)
-    reminderPermissions.setNotificationResultListener(::onNotificationPermissionResult)
-  }
-
-  override fun onCleared() {
-    reminderPermissions.setNotificationResultListener(null)
   }
 
   fun onPrimaryAction() {
     when (val page = state.currentPage) {
       FirstRunPageState.Welcome -> advance()
-      is FirstRunPageState.Notifications -> if (page.denied) {
-        advance()
-      } else {
-        updateState { copy(awaitingReturn = true) }
-        reminderPermissions.requestNotifications()
-      }
-      is FirstRunPageState.ExactAlarms -> if (page.denied) {
-        advance()
-      } else {
-        updateState { copy(awaitingReturn = true) }
-        reminderPermissions.openExactAlarmSettings()
-      }
+      is FirstRunPageState.Notifications -> if (page.denied) advance() else askForNotifications()
+      is FirstRunPageState.ExactAlarms -> if (page.denied) advance() else askForExactAlarms()
     }
   }
 
@@ -75,12 +62,7 @@ class FirstRunViewModel(
       } else {
         markCurrentPageDenied()
       }
-      is FirstRunPageState.ExactAlarms -> if (page.denied) {
-        updateState { copy(awaitingReturn = true) }
-        reminderPermissions.openExactAlarmSettings()
-      } else {
-        markCurrentPageDenied()
-      }
+      is FirstRunPageState.ExactAlarms -> if (page.denied) askForExactAlarms() else markCurrentPageDenied()
     }
   }
 
@@ -104,6 +86,16 @@ class FirstRunViewModel(
     } else if (state.awaitingReturn) {
       markCurrentPageDenied()
     }
+  }
+
+  private fun askForNotifications() {
+    updateState { copy(awaitingReturn = true) }
+    viewModelScope.launch { onNotificationPermissionResult(reminderPermissions.requestNotifications()) }
+  }
+
+  private fun askForExactAlarms() {
+    updateState { copy(awaitingReturn = true) }
+    reminderPermissions.openExactAlarmSettings()
   }
 
   private fun onNotificationPermissionResult(granted: Boolean) {

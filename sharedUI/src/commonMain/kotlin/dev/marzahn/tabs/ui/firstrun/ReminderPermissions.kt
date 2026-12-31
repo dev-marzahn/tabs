@@ -9,8 +9,7 @@ data class ReminderPermissionState(
 
 interface ReminderPermissions {
   fun currentState(): ReminderPermissionState
-  fun requestNotifications()
-  fun setNotificationResultListener(listener: ((Boolean) -> Unit)?)
+  suspend fun requestNotifications(): Boolean
   fun openNotificationSettings()
   fun openExactAlarmSettings()
 }
