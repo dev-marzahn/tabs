@@ -79,8 +79,6 @@
     <string name="add_medication_discard_body">What you entered isn't saved.</string>
     <string name="add_medication_discard_keep">Keep editing</string>
     <string name="add_medication_discard_confirm">Discard</string>
-    <string name="add_medication_picker_cancel">Cancel</string>
-    <string name="add_medication_picker_ok">OK</string>
     <string name="add_medication_time_picker_title">Select time</string>
     <string name="add_medication_save_error">Couldn't save your medication. Try again.</string>
     <string name="add_medication_saved_reminder_failed">%1$s added, but Tabs couldn't set its reminder. Its doses still appear here.</string>

@@ -13,6 +13,7 @@ import dev.marzahn.tabs.ui.lock.lockUiModule
 import dev.marzahn.tabs.ui.medications.medicationsUiModule
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.settings.settingsUiModule
+import dev.marzahn.tabs.ui.snooze.snoozeUiModule
 import dev.marzahn.tabs.ui.stock.stockUiModule
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
@@ -32,6 +33,7 @@ val uiModule = module {
     lockUiModule,
     medicationsUiModule,
     settingsUiModule,
+    snoozeUiModule,
     stockUiModule,
   )
 }

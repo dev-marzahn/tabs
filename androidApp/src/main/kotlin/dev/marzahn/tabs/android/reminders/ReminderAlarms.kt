@@ -1,8 +1,12 @@
 package dev.marzahn.tabs.android.reminders
 
 import dev.marzahn.tabs.logic.doses.Doses
+import dev.marzahn.tabs.logic.doses.truncateToMinute
+import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import dev.marzahn.tabs.logic.reminders.earliestMissedAt
+import dev.marzahn.tabs.logic.reminders.hasAnyStillDueAt
 import dev.marzahn.tabs.logic.reminders.reminderDosesDue
+import dev.marzahn.tabs.logic.reminders.snoozeEndAfter
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -24,6 +28,14 @@ internal class ReminderAlarms(
     val remindedUntil = remindedUntil()
     val alarmPassed = remindedUntil != null && remindedUntil.at <= now
     if (!alarmPassed) reschedule(now, zone)
+  }
+
+  suspend fun snooze(dueAt: LocalDateTime, now: Instant, zone: TimeZone): Instant? {
+    val dosesDue = doses.value.reminderDosesDue(dueAt, now, zone)
+    val backAt = snoozeEndAfter(now).takeIf(dosesDue::hasAnyStillDueAt)
+    val snoozed = backAt?.let { ActiveReminder(dueAt, ReminderPhase.Snoozed(wakeAt = it), isSnoozed = true) }
+    putAway(dueAt, now, zone, comingBackAs = snoozed)
+    return backAt
   }
 
   suspend fun putAway(dueAt: LocalDateTime, now: Instant, zone: TimeZone, comingBackAs: ActiveReminder? = null) {

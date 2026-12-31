@@ -4,13 +4,13 @@ import dev.marzahn.tabs.logic.backup.PassedDoses
 import dev.marzahn.tabs.logic.backup.ReminderReset
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
+import dev.marzahn.tabs.logic.doses.truncateToMinute
 import dev.marzahn.tabs.logic.model.Dose
 import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.ReminderGroup
-import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
+import dev.marzahn.tabs.logic.reminders.ReminderSnooze
 import dev.marzahn.tabs.logic.reminders.ShownReminders
-import dev.marzahn.tabs.logic.reminders.hasAnyStillDueAt
 import dev.marzahn.tabs.logic.reminders.reminderDosesDue
 import dev.marzahn.tabs.logic.reminders.tryReschedule
 import dev.marzahn.tabs.logic.repository.IntakeRepository
@@ -39,7 +39,7 @@ class ReminderCoordinator(
   notifier: ReminderNotifier,
   reminderList: ReminderList,
   changesBeforeUnlock: ChangesBeforeUnlock,
-) : ReminderScheduler, ReminderReset, RemindersToAdjust<Unit> {
+) : ReminderScheduler, ReminderReset, ReminderSnooze, RemindersToAdjust<Unit> {
   private val mutex = Mutex()
   private val answering = Mutex()
   private val reconciler = ReminderReconciler(doses, notifier)
@@ -84,19 +84,19 @@ class ReminderCoordinator(
   suspend fun onAction(reminder: ShownReminder, action: ReminderAction) = when (action) {
     ReminderAction.TakeAll -> answerAll(reminder, Dose::takenAt)
     ReminderAction.SkipAll -> answerAll(reminder, Dose::skippedAt)
-    ReminderAction.Snooze -> handleTapOn(reminder) { now, zone ->
-      val snoozed = doses.value.snoozedReminder(reminder.dueAt, now, zone)
-      alarms.putAway(reminder.dueAt, now, zone, comingBackAs = snoozed)
-    }
+    ReminderAction.Snooze -> handleTapOn(reminder) { now, zone -> alarms.snooze(reminder.dueAt, now, zone) }
     ReminderAction.Dismiss -> handleTapOn(reminder) { now, zone -> alarms.putAway(reminder.dueAt, now, zone) }
   }
+
+  override suspend fun snooze(dueAt: LocalDateTime): Instant? =
+    handle { now, zone -> alarms.snooze(dueAt, now, zone) }
 
   suspend fun onDismissedWithoutRestoreId(dueAt: LocalDateTime) =
     handle { now, zone -> alarms.putAway(dueAt, now, zone) }
 
   override suspend fun rescheduleUnlessAlarmPassed() = handle(alarms::rescheduleUnlessAlarmPassed)
 
-  private suspend fun handle(work: suspend (now: Instant, zone: TimeZone) -> Unit) = withContext(NonCancellable) {
+  private suspend fun <T> handle(work: suspend (now: Instant, zone: TimeZone) -> T): T = withContext(NonCancellable) {
     mutex.withLock {
       val now = clock.now()
       val zone = timeZoneProvider.current()
@@ -131,11 +131,8 @@ class ReminderCoordinator(
 
   companion object {
     val REPEAT_INTERVAL = 10.minutes
-    val SNOOZE_INTERVAL = 15.minutes
   }
 }
-
-private const val MILLIS_PER_MINUTE = 60_000L
 
 private fun Dose.takenAt(answeredAt: Instant): Intake =
   Intake.Taken(
@@ -153,12 +150,6 @@ private fun Dose.skippedAt(answeredAt: Instant): Intake =
     skippedAt = truncateToMinute(answeredAt),
   )
 
-private suspend fun Doses.snoozedReminder(dueAt: LocalDateTime, now: Instant, zone: TimeZone): ActiveReminder? {
-  val wakeAt = snoozeEndAfter(now)
-  return ActiveReminder(dueAt = dueAt, phase = ReminderPhase.Snoozed(wakeAt), isSnoozed = true)
-    .takeIf { reminderDosesDue(dueAt, now, zone).hasAnyStillDueAt(wakeAt) }
-}
-
 internal fun Doses.upcomingGroups(from: Instant, zone: TimeZone): Flow<ReminderGroup> = flow {
   var cursor = from
   while (true) {
@@ -166,10 +157,4 @@ internal fun Doses.upcomingGroups(from: Instant, zone: TimeZone): Flow<ReminderG
     emit(group)
     cursor = group.fireAt + 1.minutes
   }
-}
-
-internal fun truncateToMinute(instant: Instant): Instant {
-  val truncatedMillis = Math.floorDiv(instant.toEpochMilliseconds(), MILLIS_PER_MINUTE) *
-    MILLIS_PER_MINUTE
-  return Instant.fromEpochMilliseconds(truncatedMillis)
 }

@@ -22,6 +22,7 @@ import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
 import dev.marzahn.tabs.ui.common.DoseDisplayState
 import dev.marzahn.tabs.ui.home.DoseSheetController
 import dev.marzahn.tabs.ui.home.HomeDoseItem
+import dev.marzahn.tabs.ui.home.SheetSnoozeFixture
 import dev.marzahn.tabs.ui.test.FakeClock
 import dev.marzahn.tabs.ui.test.FakeReminderScheduler
 import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
@@ -292,6 +293,7 @@ class HistoryViewModelTest {
       .single { it.dose.scheduledAt.time == LocalTime(8, 0) }
     val todaySheet = DoseSheetController(
       intakeRepository = intakes,
+      snooze = SheetSnoozeFixture(doses, clock, timeZoneProvider).doseSheetSnooze(),
       clock = clock,
       timeZoneProvider = timeZoneProvider,
       scope = testScope,

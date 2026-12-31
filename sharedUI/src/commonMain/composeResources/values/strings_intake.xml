@@ -21,8 +21,6 @@
     <string name="intake_time_now">%1$s (now)</string>
     <string name="intake_time_help">Today, now or earlier.</string>
     <string name="intake_time_picker_title">Taken at</string>
-    <string name="intake_picker_ok">OK</string>
-    <string name="intake_picker_cancel">Cancel</string>
     <string name="intake_error_medication">Choose a medication.</string>
     <string name="intake_error_amount">Enter an amount more than 0.</string>
     <string name="intake_error_later_than_now">This can't be later than now.</string>
@@ -35,7 +33,6 @@
     <string name="intake_remove_title">Remove this intake?</string>
     <string name="intake_remove_body_one">%1$s of %2$s at %3$s comes off your log.</string>
     <string name="intake_remove_body_more">%1$s of %2$s at %3$s come off your log.</string>
-    <string name="intake_remove_cancel">Cancel</string>
     <string name="intake_remove_confirm">Remove</string>
     <string name="intake_save_error">Couldn't save that change. Try again.</string>
     <string name="intake_error_medications">Tabs couldn't read your medications. Close Tabs and open it again.</string>

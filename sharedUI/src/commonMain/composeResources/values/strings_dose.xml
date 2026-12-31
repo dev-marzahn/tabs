@@ -5,8 +5,6 @@
     <string name="dose_answer_taken_at_now">%1$s (now)</string>
     <string name="dose_answer_time_picker_title">Taken at</string>
     <string name="dose_answer_time_picker_future_error">This can't be later than now.</string>
-    <string name="dose_answer_confirm">OK</string>
-    <string name="dose_answer_cancel">Cancel</string>
     <string name="dose_answer_save">Save</string>
     <string name="dose_answer_skip">Skip</string>
     <string name="dose_answer_take">Take</string>

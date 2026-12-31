@@ -19,8 +19,8 @@ import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
 import dev.marzahn.tabs.ui.firstrun.FakeReminderPermissions
-import dev.marzahn.tabs.ui.firstrun.ReminderPermissionState
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
+import dev.marzahn.tabs.ui.firstrun.allGranted
 import dev.marzahn.tabs.ui.test.FakeClock
 import dev.marzahn.tabs.ui.test.FakeReminderScheduler
 import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
@@ -101,8 +101,11 @@ internal class HomeTestHarness(
   val doses: Doses,
   val repositoryReminders: FakeReminderScheduler,
 ) {
+  private val timeZoneProvider = TimeZoneProvider { timeZone }
+  val snooze = SheetSnoozeFixture(doses, clock, timeZoneProvider)
+
   fun createViewModel(
-    permissions: ReminderPermissions = FakeReminderPermissions(grantedState()),
+    permissions: ReminderPermissions = FakeReminderPermissions(allGranted()),
     reminderScheduler: ReminderScheduler = FakeReminderScheduler(),
     deviceRestoreNotice: DeviceRestoreNotice = FakeDeviceRestoreNotice(),
   ): HomeViewModel {
@@ -118,10 +121,11 @@ internal class HomeTestHarness(
           ),
           intakeRepository = intakes,
           clock = clock,
-          timeZoneProvider = TimeZoneProvider { timeZone },
+          timeZoneProvider = timeZoneProvider,
           reminderPermissions = permissions,
           reminderScheduler = reminderScheduler,
           deviceRestoreNotice = deviceRestoreNotice,
+          doseSheetSnooze = snooze.doseSheetSnooze(permissions),
         )
       }
     }
@@ -169,13 +173,6 @@ internal class HomeTestHarness(
 
   suspend fun addAsNeededMed(name: String): Medication = medications.add(
     Medication(name = name, strength = "200 mg", form = MedicationForm.Tablet, unit = "tablet", isAsNeeded = true),
-  )
-
-  private fun grantedState() = ReminderPermissionState(
-    notificationsRequired = false,
-    notificationsGranted = true,
-    exactAlarmsRequired = false,
-    exactAlarmsGranted = true,
   )
 }
 

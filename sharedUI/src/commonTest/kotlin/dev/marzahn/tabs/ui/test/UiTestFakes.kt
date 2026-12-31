@@ -12,12 +12,20 @@ import dev.marzahn.tabs.logic.database.ScheduleTimeEntity
 import dev.marzahn.tabs.logic.database.ScheduleWithTimes
 import dev.marzahn.tabs.logic.database.StockEntity
 import dev.marzahn.tabs.logic.database.TransactionRunner
+import dev.marzahn.tabs.logic.doses.Doses
+import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
+import dev.marzahn.tabs.logic.reminders.ReminderSnooze
+import dev.marzahn.tabs.logic.reminders.hasAnyStillDueAt
+import dev.marzahn.tabs.logic.reminders.reminderDosesDue
+import dev.marzahn.tabs.logic.reminders.snoozeEndAfter
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -33,6 +41,27 @@ internal class FakeReminderScheduler : ReminderScheduler {
   override suspend fun reschedule() {
     rescheduleCalls++
     rescheduleFailure?.let { throw it }
+  }
+}
+
+internal class FakeReminderSnooze(
+  private val doses: Doses,
+  private val clock: Clock,
+  private val timeZoneProvider: TimeZoneProvider,
+) : ReminderSnooze {
+  val snoozedTimes = mutableListOf<LocalDateTime>()
+  var failure: Exception? = null
+  var heldUpBy: Job? = null
+
+  override suspend fun snooze(dueAt: LocalDateTime): Instant? {
+    heldUpBy?.join()
+    failure?.let { throw it }
+    val now = clock.now()
+    val backAt = snoozeEndAfter(now)
+    val due = doses.reminderDosesDue(dueAt, now, timeZoneProvider.current())
+    if (!due.hasAnyStillDueAt(backAt)) return null
+    snoozedTimes += dueAt
+    return backAt
   }
 }
 

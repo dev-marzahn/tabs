@@ -21,10 +21,10 @@ import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.ui.common.TypedField
 import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.common_cancel
 import dev.marzahn.tabs.ui.resources.dose_answer_amount_dialog_title
 import dev.marzahn.tabs.ui.resources.dose_answer_amount_error
 import dev.marzahn.tabs.ui.resources.dose_answer_amount_label
-import dev.marzahn.tabs.ui.resources.dose_answer_cancel
 import dev.marzahn.tabs.ui.resources.dose_answer_save
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.stringResource
@@ -84,7 +84,7 @@ internal fun EditAmountDialog(
     },
     dismissButton = {
       TextButton(onClick = onDismiss) {
-        Text(text = stringResource(Res.string.dose_answer_cancel))
+        Text(text = stringResource(Res.string.common_cancel))
       }
     },
   )

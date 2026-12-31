@@ -96,7 +96,7 @@ class ReminderBeforeItsTimeTest {
   }
 
   @Test
-  fun snoozedReminderComesBackWithinFifteenMinutesAfterTheClockGoesBack() = runBlocking {
+  fun snoozedReminderComesBackWithinThirtyMinutesAfterTheClockGoesBack() = runBlocking {
     leaveRepeating()
     harness.fireEveryTenMinutes(from = "2026-12-17T08:10:00Z", until = "2026-12-17T12:00:00Z")
     harness.coordinator.onSnooze(dueAt)
@@ -104,7 +104,7 @@ class ReminderBeforeItsTimeTest {
     setTheClockBackTo("2026-12-17T09:05:00Z")
 
     assertFalse(harness.notifier.isShowing(dueAt))
-    harness.fireEveryTenMinutes(from = "2026-12-17T09:20:00Z", until = "2026-12-17T09:40:00Z")
+    harness.fireEveryTenMinutes(from = "2026-12-17T09:35:00Z", until = "2026-12-17T09:55:00Z")
   }
 
   @Test

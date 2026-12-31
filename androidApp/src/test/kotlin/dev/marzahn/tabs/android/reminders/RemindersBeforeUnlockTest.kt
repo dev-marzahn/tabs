@@ -210,12 +210,29 @@ class RemindersBeforeUnlockTest {
 
     restartAt("2026-12-15T08:05:00Z")
     assertEquals(emptyList(), shade.shown)
-    ringAt("2026-12-15T08:15:00Z")
-    unlockAt("2026-12-15T08:20:00Z")
+    ringAt("2026-12-15T08:30:00Z")
+    unlockAt("2026-12-15T08:35:00Z")
 
     assertEquals(listOf(eightAm to false), shownSinceTheUnlock())
     assertEquals(true, harness.notifier.shown.last().snoozed)
-    assertNextAlarm("2026-12-15T08:25:00Z")
+    assertNextAlarm("2026-12-15T08:40:00Z")
+  }
+
+  @Test
+  fun aSnoozedReminderComesBackWithinThirtyMinutesAfterTheClockGoesBack() = runBlocking {
+    addDaily("Examplin", eightAm.time)
+    harness.fireAlarmAt("2026-12-15T08:00:00Z")
+    harness.clock.current = Instant.parse("2026-12-15T09:00:00Z")
+    harness.coordinator.onSnooze(eightAm)
+    restartAt("2026-12-15T09:05:00Z")
+    assertNextAlarm("2026-12-15T09:30:00Z")
+
+    harness.clock.current = Instant.parse("2026-12-15T08:05:00Z")
+    tellOf(Intent.ACTION_TIME_CHANGED)
+
+    assertEquals(emptyList(), shade.shown)
+    ringAt("2026-12-15T08:35:00Z")
+    assertEquals(setOf(eightAm), shade.showing)
   }
 
   @Test

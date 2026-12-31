@@ -10,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -40,7 +39,6 @@ import kotlinx.datetime.LocalDateTime
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Duration.Companion.seconds
 
 internal enum class TodayNoticeKind(
   val icon: DrawableResource,
@@ -159,19 +157,9 @@ internal fun todayNotices(
   )
 }
 
-private const val FRAMES_UNTIL_LAYOUT_IS_REPORTED = 2
-
 private suspend fun FocusRequester.requestFocusOnceReported() {
-  repeat(FRAMES_UNTIL_LAYOUT_IS_REPORTED) { withFrameNanos {} }
+  awaitLayoutIsReported()
   requestFocus()
-}
-
-private val LongestWaitForScreenReader = 2.seconds
-
-private suspend fun ItemUnderScreenReader.awaitScreenReaderLeaves() {
-  var now = withFrameNanos { it }
-  val giveUpAt = now + LongestWaitForScreenReader.inWholeNanoseconds
-  while (isStillUnderIt() && now < giveUpAt) now = withFrameNanos { it }
 }
 
 private fun Modifier.focusableNextItem(requester: FocusRequester): Modifier = this

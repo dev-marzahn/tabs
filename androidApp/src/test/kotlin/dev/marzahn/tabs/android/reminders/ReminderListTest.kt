@@ -89,9 +89,9 @@ class ReminderListTest {
     fireAlarmAt("2026-12-15T08:10:00Z")
     assertEquals(ListedStatus.Shown(Instant.parse("2026-12-15T08:20:00Z")), statusOfEightAm())
     coordinator.onSnooze(eightAm)
-    assertEquals(ListedStatus.Snoozed(Instant.parse("2026-12-15T08:25:00Z")), statusOfEightAm())
-    fireEveryTenMinutes(from = "2026-12-15T08:25:00Z", until = "2026-12-15T09:15:00Z")
-    assertEquals(ListedStatus.Shown(Instant.parse("2026-12-15T09:25:00Z")), statusOfEightAm())
+    assertEquals(ListedStatus.Snoozed(Instant.parse("2026-12-15T08:40:00Z")), statusOfEightAm())
+    fireEveryTenMinutes(from = "2026-12-15T08:40:00Z", until = "2026-12-15T09:30:00Z")
+    assertEquals(ListedStatus.Shown(Instant.parse("2026-12-15T09:40:00Z")), statusOfEightAm())
 
     coordinator.onDismissed(eightAm)
     assertEquals(ListedStatus.StaysAway, statusOfEightAm())

@@ -27,7 +27,7 @@ internal fun resolveFireInstant(
   return findFirstMinuteAfterGap(scheduledAt, candidate, timeZone)
 }
 
-internal fun truncateToMinute(instant: Instant): Instant =
+fun truncateToMinute(instant: Instant): Instant =
   Instant.fromEpochSeconds((instant.epochSeconds / SECONDS_PER_MINUTE) * SECONDS_PER_MINUTE)
 
 private fun findFirstMinuteAfterGap(

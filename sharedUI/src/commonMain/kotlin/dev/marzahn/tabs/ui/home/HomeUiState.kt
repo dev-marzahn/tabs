@@ -5,6 +5,7 @@ import dev.marzahn.tabs.logic.model.Dose
 import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.ui.common.DoseDisplayState
+import dev.marzahn.tabs.ui.snooze.SnoozeOffer
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -59,6 +60,7 @@ data class DoseSheetState(
   val canPickYesterday: Boolean,
   val yesterdayDate: LocalDate,
   val todayDate: LocalDate,
+  val snooze: SnoozeOffer?,
 )
 
 sealed interface HomeBody {

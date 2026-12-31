@@ -19,9 +19,14 @@ import androidx.compose.runtime.retain.retain
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.TextStyle
+import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.common_cancel
+import dev.marzahn.tabs.ui.resources.common_ok
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val MILLIS_PER_DAY = 86_400_000L
 
@@ -32,8 +37,6 @@ internal fun TabsTimePickerDialog(
   title: String,
   initialTime: LocalTime,
   is24Hour: Boolean,
-  confirmLabel: String,
-  cancelLabel: String,
   onDismiss: () -> Unit,
   onConfirm: (LocalTime) -> Unit,
   errorText: String? = null,
@@ -58,10 +61,10 @@ internal fun TabsTimePickerDialog(
         }
       }
     },
-    confirmButton = {
-      DialogButton(confirmLabel) { onConfirm(LocalTime(pickerState.hour, pickerState.minute)) }
+    confirmButton = dialogButton(Res.string.common_ok) {
+      onConfirm(LocalTime(pickerState.hour, pickerState.minute))
     },
-    dismissButton = { DialogButton(cancelLabel, onDismiss) },
+    dismissButton = dialogButton(Res.string.common_cancel, onDismiss),
   )
 }
 
@@ -70,8 +73,6 @@ internal fun TabsTimePickerDialog(
 @Composable
 internal fun TabsDatePickerDialog(
   initialDate: LocalDate,
-  confirmLabel: String,
-  cancelLabel: String,
   onDismiss: () -> Unit,
   onConfirm: (LocalDate) -> Unit,
   minDate: LocalDate? = null,
@@ -113,19 +114,18 @@ internal fun TabsDatePickerDialog(
 
   DatePickerDialog(
     onDismissRequest = onDismiss,
-    confirmButton = {
-      DialogButton(confirmLabel) {
-        val selectedMillis = pickerState.selectedDateMillis
-        if (selectedMillis != null) {
-          onConfirm(LocalDate.fromEpochDays(selectedMillis / MILLIS_PER_DAY))
-        }
+    confirmButton = dialogButton(Res.string.common_ok) {
+      val selectedMillis = pickerState.selectedDateMillis
+      if (selectedMillis != null) {
+        onConfirm(LocalDate.fromEpochDays(selectedMillis / MILLIS_PER_DAY))
       }
     },
-    dismissButton = { DialogButton(cancelLabel, onDismiss) },
+    dismissButton = dialogButton(Res.string.common_cancel, onDismiss),
   ) {
     DatePicker(state = pickerState)
   }
 }
 
-@Composable
-private fun DialogButton(label: String, onClick: () -> Unit) = TextButton(onClick) { Text(label) }
+private fun dialogButton(label: StringResource, onClick: () -> Unit): @Composable () -> Unit = {
+  TextButton(onClick) { Text(stringResource(label)) }
+}

@@ -198,7 +198,7 @@ class ReminderGapTest {
     endGapAt("2026-12-15T08:10:00Z", endGap)
 
     assertEquals(emptyList(), posts())
-    assertEquals(Instant.parse("2026-12-15T08:18:00Z"), nextAlarm())
+    assertEquals(Instant.parse("2026-12-15T08:33:00Z"), nextAlarm())
   }
 
   @Test
@@ -341,8 +341,9 @@ class ReminderGapTest {
     assertEquals(listOf(noon to true), posts())
     assertEquals(setOf(noon), notifier.showing())
     assertEquals(Instant.parse("2026-12-15T12:12:00Z"), nextAlarm())
-    fireAlarmAt("2026-12-15T12:12:00Z")
-    assertEquals(Instant.parse("2026-12-15T12:17:00Z"), nextAlarm())
+    fireEveryTenMinutes(from = "2026-12-15T12:12:00Z", until = "2026-12-15T12:22:00Z")
+    fireAlarmAt("2026-12-15T12:32:00Z")
+    assertEquals(setOf(eightAm, noon), notifier.showing())
   }
 
   private fun afterEachGap(
