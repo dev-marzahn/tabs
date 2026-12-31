@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -20,8 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,11 +34,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,11 +49,13 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DoseRef
+import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.CenteredMessage
 import dev.marzahn.tabs.ui.common.ScreenTitle
 import dev.marzahn.tabs.ui.common.countStringResource
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatFullDate
+import dev.marzahn.tabs.ui.common.screenContentPadding
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.common.stableKey
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
@@ -74,19 +74,22 @@ import dev.marzahn.tabs.ui.resources.dose_answer_go_to_today
 import dev.marzahn.tabs.ui.resources.dose_answer_remaining_more
 import dev.marzahn.tabs.ui.resources.dose_answer_remaining_one
 import dev.marzahn.tabs.ui.resources.dose_answer_save_error
-import dev.marzahn.tabs.ui.resources.dose_answer_take_all
 import dev.marzahn.tabs.ui.resources.dose_answer_taken_at_label
 import dev.marzahn.tabs.ui.resources.dose_answer_taken_at_now
 import dev.marzahn.tabs.ui.resources.dose_answer_title
 import dev.marzahn.tabs.ui.resources.ic_dose_back
 import dev.marzahn.tabs.ui.resources.ic_dose_clock
 import dev.marzahn.tabs.ui.resources.ic_dose_done_all
+import dev.marzahn.tabs.ui.snooze.SnoozeNotice
+import dev.marzahn.tabs.ui.snooze.SnoozeNoticeEffect
+import dev.marzahn.tabs.ui.snooze.SnoozeNotices
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -106,6 +109,8 @@ internal data class DoseAnswerCallbacks(
   val onSkip: (DoseRef) -> Unit,
   val onTakeAll: () -> Unit,
   val onDismissWriteError: (Int) -> Unit,
+  val onSnooze: () -> Unit,
+  val onAcknowledgeSnoozeFailure: (SnoozeNotice) -> Unit,
 )
 
 @Composable
@@ -117,10 +122,20 @@ fun DoseAnswerScreen(
     key = dueAt.toString(),
     parameters = { parametersOf(dueAt) },
   ),
+  snoozeNotices: SnoozeNotices = koinInject(),
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
+  val snoozeNotice by snoozeNotices.unread.collectAsStateWithLifecycle()
   val is24Hour = rememberIs24HourFormat()
-  var resumeCount by remember { mutableIntStateOf(0) }
+
+  LifecycleResumeEffect(viewModel) {
+    viewModel.onResume()
+    onPauseOrDispose { }
+  }
+
+  SideEffect(state.snooze) {
+    if (state.snooze == SnoozeStep.SaidOnToday) onNavigateToToday()
+  }
 
   NavigationBackHandler(
     state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -128,16 +143,9 @@ fun DoseAnswerScreen(
     onBackCompleted = onNavigateToToday,
   )
 
-  LifecycleResumeEffect(viewModel) {
-    resumeCount++
-    if (resumeCount > 1) {
-      viewModel.onResume()
-    }
-    onPauseOrDispose { }
-  }
-
   DoseAnswerContent(
     state = state,
+    snoozeFailure = snoozeNotice?.takeIf { it.isFailureOf(dueAt) },
     is24Hour = is24Hour,
     callbacks = DoseAnswerCallbacks(
       onNavigateToToday = onNavigateToToday,
@@ -151,6 +159,8 @@ fun DoseAnswerScreen(
       onSkip = viewModel::onSkip,
       onTakeAll = viewModel::onTakeAll,
       onDismissWriteError = viewModel::onDismissWriteError,
+      onSnooze = viewModel::onSnooze,
+      onAcknowledgeSnoozeFailure = snoozeNotices::acknowledge,
     ),
     modifier = modifier,
   )
@@ -159,14 +169,17 @@ fun DoseAnswerScreen(
 @Composable
 internal fun DoseAnswerContent(
   state: DoseAnswerUiState,
+  snoozeFailure: SnoozeNotice?,
   is24Hour: Boolean,
   callbacks: DoseAnswerCallbacks,
   modifier: Modifier = Modifier,
+  focus: DoseAnswerFocus =rememberDoseAnswerFocus(),
 ) {
   val dueTimeText = formatClockTime(state.dueAt.time, is24Hour)
   val dueDateText = formatFullDate(state.dueAt.date)
   val snackbarHostState = remember { SnackbarHostState() }
   val saveErrorText = stringResource(Res.string.dose_answer_save_error)
+  val snoozeFailureHostState = remember { SnackbarHostState() }
   val currentCallbacks by rememberUpdatedState(callbacks)
   val writeErrorId = (state.content as? DoseAnswerContentState.Active)?.writeErrorId
 
@@ -177,17 +190,31 @@ internal fun DoseAnswerContent(
     }
   }
 
+  SnoozeNoticeEffect(
+    notice = snoozeFailure,
+    is24Hour = is24Hour,
+    snackbarHostState = snoozeFailureHostState,
+    returnFocus = focus::returnToSnoozeOrWhatIsLeft,
+    onAcknowledge = callbacks.onAcknowledgeSnoozeFailure,
+  )
+  focus.AfterSnoozeGoesEffect(state.content)
+
   Scaffold(
+    bottomBar = { DoseAnswerBottomBar(state.content, focus, callbacks) },
     modifier = modifier.fillMaxSize(),
     containerColor = MaterialTheme.colorScheme.surface,
     contentWindowInsets = WindowInsets.safeDrawing,
-    snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+    snackbarHost = {
+      val isSaveErrorShown = snackbarHostState.currentSnackbarData != null
+      SnackbarHost(hostState = if (isSaveErrorShown) snackbarHostState else snoozeFailureHostState)
+    },
   ) { innerPadding ->
     DoseAnswerScaffoldBody(
       content = state.content,
       dueTimeText = dueTimeText,
       dueDateText = dueDateText,
       is24Hour = is24Hour,
+      focus = focus,
       callbacks = callbacks,
       modifier = Modifier
         .fillMaxSize()
@@ -202,6 +229,7 @@ private fun DoseAnswerScaffoldBody(
   dueTimeText: String,
   dueDateText: String,
   is24Hour: Boolean,
+  focus: DoseAnswerFocus,
   callbacks: DoseAnswerCallbacks,
   modifier: Modifier = Modifier,
 ) {
@@ -227,21 +255,17 @@ private fun DoseAnswerScaffoldBody(
           callbacks = callbacks,
           modifier = Modifier.weight(1f),
         )
-        DoseAnswerContentState.AllAnswered -> AllAnsweredBody(
-          dueTimeText = dueTimeText,
-          onGoToToday = callbacks.onNavigateToToday,
-          modifier = Modifier.weight(1f),
-        )
-        DoseAnswerContentState.Empty -> MessageWithTodayAction(
+        DoseAnswerContentState.AllAnswered -> AllAnsweredBody(dueTimeText, focus, Modifier.weight(1f))
+        DoseAnswerContentState.Empty -> MessageInTheMiddle(
           title = stringResource(Res.string.dose_answer_empty_title),
           body = stringResource(Res.string.dose_answer_empty_body, dueTimeText),
-          onGoToToday = callbacks.onNavigateToToday,
+          focus = focus,
           modifier = Modifier.weight(1f),
         )
-        DoseAnswerContentState.Error -> MessageWithTodayAction(
+        DoseAnswerContentState.Error -> MessageInTheMiddle(
           title = stringResource(Res.string.dose_answer_error_title),
           body = stringResource(Res.string.dose_answer_error_body),
-          onGoToToday = callbacks.onNavigateToToday,
+          focus = focus,
           modifier = Modifier.weight(1f),
         )
       }
@@ -302,12 +326,7 @@ private fun ActiveDoseAnswerBody(
     )
     LazyColumn(
       verticalArrangement = Arrangement.spacedBy(spacing.hairline),
-      contentPadding = PaddingValues(
-        start = spacing.screenMargin,
-        end = spacing.screenMargin,
-        top = spacing.small,
-        bottom = spacing.large,
-      ),
+      contentPadding = screenContentPadding(top = spacing.small, bottom = spacing.large),
       modifier = Modifier
         .weight(1f)
         .fillMaxWidth(),
@@ -327,10 +346,6 @@ private fun ActiveDoseAnswerBody(
         )
       }
     }
-    ActiveBottomBar(
-      remainingCount = content.remainingCount,
-      onTakeAll = callbacks.onTakeAll,
-    )
   }
   ActiveDoseDialogs(content = content, is24Hour = is24Hour, callbacks = callbacks)
 }
@@ -417,8 +432,28 @@ private fun TakenAtRow(
 }
 
 @Composable
+private fun DoseAnswerBottomBar(
+  content: DoseAnswerContentState,
+  focus: DoseAnswerFocus,
+  callbacks: DoseAnswerCallbacks,
+) {
+  when (content) {
+    DoseAnswerContentState.Loading -> Unit
+    is DoseAnswerContentState.Active -> ActiveBottomBar(content, focus, callbacks.onSnooze, callbacks.onTakeAll)
+    DoseAnswerContentState.AllAnswered, DoseAnswerContentState.Empty, DoseAnswerContentState.Error -> BottomActionBar(
+      label = stringResource(Res.string.dose_answer_go_to_today),
+      enabled = true,
+      isWorking = false,
+      onPress = callbacks.onNavigateToToday,
+    )
+  }
+}
+
+@Composable
 private fun ActiveBottomBar(
-  remainingCount: Int,
+  content: DoseAnswerContentState.Active,
+  focus: DoseAnswerFocus,
+  onSnooze: () -> Unit,
   onTakeAll: () -> Unit,
 ) {
   val spacing = TabsTheme.spacing
@@ -427,16 +462,12 @@ private fun ActiveBottomBar(
     horizontalAlignment = Alignment.CenterHorizontally,
     modifier = Modifier
       .fillMaxWidth()
-      .padding(
-        start = spacing.screenMargin,
-        end = spacing.screenMargin,
-        top = spacing.medium,
-        bottom = spacing.large,
-      ),
+      .navigationBarsPadding()
+      .padding(screenContentPadding(top = spacing.medium, bottom = spacing.large)),
   ) {
     Text(
       text = countStringResource(
-        remainingCount,
+        content.remainingCount,
         one = Res.string.dose_answer_remaining_one,
         more = Res.string.dose_answer_remaining_more,
       ),
@@ -444,15 +475,13 @@ private fun ActiveBottomBar(
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(modifier = Modifier.height(spacing.medium))
-    Button(
-      onClick = onTakeAll,
-      shape = CircleShape,
-      modifier = Modifier
-        .fillMaxWidth()
-        .defaultMinSize(minHeight = sizes.mainButtonHeight),
-    ) {
-      Text(text = stringResource(Res.string.dose_answer_take_all))
-    }
+    SnoozeAndTakeAll(
+      isSnoozeOffered = content.isSnoozeOffered,
+      onTakeAll = onTakeAll,
+      onSnooze = onSnooze,
+      focus = focus,
+      modifier = Modifier.widthIn(max = sizes.maxContentWidth),
+    )
   }
 }
 
@@ -460,13 +489,13 @@ private fun ActiveBottomBar(
 @Composable
 private fun AllAnsweredBody(
   dueTimeText: String,
-  onGoToToday: () -> Unit,
+  focus: DoseAnswerFocus,
   modifier: Modifier = Modifier,
 ) {
-  MessageWithTodayAction(
+  MessageInTheMiddle(
     title = stringResource(Res.string.dose_answer_all_done_title),
     body = stringResource(Res.string.dose_answer_all_done_body, dueTimeText),
-    onGoToToday = onGoToToday,
+    focus = focus,
     modifier = modifier,
   ) {
     val sizes = TabsTheme.sizes
@@ -489,57 +518,27 @@ private fun AllAnsweredBody(
 }
 
 @Composable
-private fun MessageWithTodayAction(
+private fun MessageInTheMiddle(
   title: String,
   body: String,
-  onGoToToday: () -> Unit,
+  focus: DoseAnswerFocus,
   modifier: Modifier = Modifier,
   badge: @Composable () -> Unit = {},
 ) {
-  val spacing = TabsTheme.spacing
-  Column(modifier = modifier.fillMaxWidth()) {
-    Column(
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.Center,
-      modifier = Modifier
-        .weight(1f)
-        .fillMaxWidth()
-        .padding(horizontal = spacing.extraExtraLarge),
-    ) {
-      badge()
-      CenteredMessage(
-        title = title,
-        body = body,
-        titleStyle = MaterialTheme.typography.headlineSmall,
-        bodyMaxWidth = null,
-      )
-    }
-    GoToTodayBottomBar(onGoToToday = onGoToToday)
-  }
-}
-
-@Composable
-private fun GoToTodayBottomBar(onGoToToday: () -> Unit) {
-  val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
-  Box(
-    modifier = Modifier
+  Column(
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.Center,
+    modifier = modifier
       .fillMaxWidth()
-      .padding(
-        start = spacing.screenMargin,
-        end = spacing.screenMargin,
-        top = spacing.medium,
-        bottom = spacing.large,
-      ),
+      .padding(horizontal = TabsTheme.spacing.extraExtraLarge),
   ) {
-    Button(
-      onClick = onGoToToday,
-      shape = CircleShape,
-      modifier = Modifier
-        .fillMaxWidth()
-        .defaultMinSize(minHeight = sizes.mainButtonHeight),
-    ) {
-      Text(text = stringResource(Res.string.dose_answer_go_to_today))
-    }
+    badge()
+    CenteredMessage(
+      title = title,
+      body = body,
+      titleModifier = focus.messageTitleModifier,
+      titleStyle = MaterialTheme.typography.headlineSmall,
+      bodyMaxWidth = null,
+    )
   }
 }

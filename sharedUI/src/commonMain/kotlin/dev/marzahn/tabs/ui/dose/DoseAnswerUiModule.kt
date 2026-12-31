@@ -6,16 +6,19 @@ import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import kotlinx.datetime.LocalDateTime
 import org.koin.compose.koinInject
 import org.koin.core.annotation.KoinExperimentalAPI
+import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import org.koin.dsl.navigation3.navigation
 
 @OptIn(KoinExperimentalAPI::class)
 val doseAnswerUiModule = module {
+  factoryOf(::DoseAnswerSnooze)
   viewModel { (dueAt: LocalDateTime) ->
     DoseAnswerViewModel(
       dueAt = dueAt,
       doses = get(),
+      snooze = get(),
       intakeRepository = get(),
       clock = get(),
       timeZoneProvider = get(),
@@ -25,7 +28,7 @@ val doseAnswerUiModule = module {
     val navigator = koinInject<TabsNavigator>()
     DoseAnswerScreen(
       dueAt = route.dueAt,
-      onNavigateToToday = { navigator.replaceAll(Home) },
+      onNavigateToToday = { if (navigator.currentRoute == route) navigator.replaceAll(Home) },
     )
   }
 }

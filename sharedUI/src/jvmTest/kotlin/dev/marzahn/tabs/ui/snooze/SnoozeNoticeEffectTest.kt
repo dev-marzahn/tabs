@@ -20,6 +20,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -51,7 +52,7 @@ class SnoozeNoticeEffectTest {
   @Test
   fun aSnoozeIsSaidOnceAndGoesByItself() = runComposeUiTest {
     mainClock.autoAdvance = false
-    notices.post(snoozed)
+    post(snoozed)
     showToday()
     mainClock.advanceTimeBy(TIME_TO_APPEAR_MS)
     onNodeWithText(SNOOZED).assertIsDisplayed()
@@ -65,7 +66,7 @@ class SnoozeNoticeEffectTest {
 
   @Test
   fun aFailureStaysUntilItIsClosed() = runComposeUiTest {
-    notices.post(failed)
+    post(failed)
     showToday()
     mainClock.advanceTimeBy(LONGER_THAN_ANY_PASSING_SNACKBAR_MS)
     onNodeWithText(FAILED).assertIsDisplayed()
@@ -80,7 +81,7 @@ class SnoozeNoticeEffectTest {
 
   @Test
   fun aFailureLeavesWhenSnoozeIsTappedAgain() = runComposeUiTest {
-    notices.post(failed)
+    post(failed)
     showToday()
     onNodeWithText(FAILED).assertIsDisplayed()
 
@@ -92,13 +93,13 @@ class SnoozeNoticeEffectTest {
 
   @Test
   fun aSecondEqualResultIsSaidAgain() = runComposeUiTest {
-    notices.post(tooLate)
+    post(tooLate)
     showToday()
     onNodeWithText("OK").performClick()
     waitForIdle()
     onNodeWithText("Too late to snooze").assertDoesNotExist()
 
-    notices.post(tooLate)
+    post(tooLate)
     waitForIdle()
 
     onNodeWithText("Too late to snooze").assertIsDisplayed()
@@ -106,7 +107,7 @@ class SnoozeNoticeEffectTest {
 
   @Test
   fun theDialogComesBackWithTheScreenUntilOkIsTapped() = runComposeUiTest {
-    notices.post(tooLate)
+    post(tooLate)
     showToday()
     onNodeWithText("Too late to snooze").assertIsDisplayed()
     isTodayShown = false
@@ -129,7 +130,7 @@ class SnoozeNoticeEffectTest {
   fun aResultWaitsForTodayToBeShown() = runComposeUiTest {
     isTodayShown = false
     showToday()
-    notices.post(snoozed)
+    post(snoozed)
     mainClock.advanceTimeBy(LONGER_THAN_ANY_PASSING_SNACKBAR_MS)
     assertNotNull(notices.unread.value)
 
@@ -139,6 +140,8 @@ class SnoozeNoticeEffectTest {
 
     onNodeWithText(SNOOZED).assertIsDisplayed()
   }
+
+  private fun post(result: SnoozeResult) = notices.post(LocalDateTime(2026, 12, 15, 8, 0), result)
 
   private fun ComposeUiTest.showToday() = setContent {
     TabsTheme {

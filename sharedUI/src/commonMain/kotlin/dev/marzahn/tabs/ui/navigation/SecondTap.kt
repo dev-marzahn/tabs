@@ -8,14 +8,17 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.navigation3.runtime.NavKey
 
-internal fun Modifier.keepSecondTapFromStockAndEditMedication(backStack: List<NavKey>): Modifier =
+private val NavKey.hasButtonsWhereAClosedScreenHadThem: Boolean
+  get() = this is Home || this is Stock || this is EditMedication
+
+internal fun Modifier.keepSecondTapFromScreenBehind(backStack: List<NavKey>): Modifier =
   pointerInput(backStack) {
     var lastTap: Tap? = null
     awaitEachGesture {
       val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
       val screenInFront = backStack.last()
       val closedScreenMeant = lastTap
-        ?.takeIf { screenInFront is Stock || screenInFront is EditMedication }
+        ?.takeIf { screenInFront.hasButtonsWhereAClosedScreenHadThem }
         ?.takeIf { down.uptimeMillis - it.endedAtMillis < viewConfiguration.doubleTapTimeoutMillis }
         ?.screen
         ?.takeIf { it !in backStack }

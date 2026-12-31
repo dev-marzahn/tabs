@@ -15,7 +15,7 @@ Download a [signed APK](CONTRIBUTING.md#published-apks) and open it on your phon
    - If you see **Allow “Alarms & reminders”**, tap **Open settings**, allow alarms and reminders for Tabs, then return to Tabs.
 2. On **Today**, tap **Add medication**. Enter the name and select a result or use the name as typed.
 3. Check the form and unit. Choose **On a schedule**, set the time and amount, choose the days and tap **Save**.
-4. On the reminder notification, tap **Take** to log a dose you took, **Snooze** to postpone the reminder, or **Skip** to record that you skipped it. For several doses due together, the options are **Take all**, **Snooze** and **Skip all**. The reminder repeats every 10 minutes, at night too, until you answer it, swipe it away or its doses are [missed](GLOSSARY.md#intakes).
+4. On the reminder notification, tap **Take** to log a dose you took, **Snooze** to postpone the reminder, or **Skip** to record that you skipped it. For several doses due together, the options are **Take all**, **Snooze** and **Skip all**. **Snooze** brings the reminder back after 30 minutes. Tabs has it too: tap the reminder, or tap a due dose on **Today**. The reminder repeats every 10 minutes, at night too, until you answer it, swipe it away or its doses are [missed](GLOSSARY.md#intakes).
 
 ### Checking a release
 
@@ -47,7 +47,7 @@ If a dose's time passes while Tabs is stopped, your phone is off or an update of
 - **Your phone was off:** when it has started, even [before you unlock it](#reminders-before-you-unlock-a-restarted-phone).
 - **Tabs was updating:** when the update is installed.
 
-You get this reminder only if you haven't answered the dose and it isn't [missed](GLOSSARY.md#intakes) yet. If you take a medication several times a day, yesterday evening's dose can still be due after midnight. The reminder repeats like any other. A reminder you swiped away stays away.
+You get this reminder only if you haven't answered the dose and it isn't [missed](GLOSSARY.md#intakes) yet. If you take a medication several times a day, yesterday evening's dose can still be due after midnight. The reminder repeats like any other. A reminder you swiped away stays away unless you [snooze it in Tabs](#getting-started).
 
 ## Reminders before you unlock a restarted phone
 
@@ -134,7 +134,7 @@ If any medications came along, **Today** shows the notice **Restored from Androi
 These don't come back:
 
 - Anything you recorded or changed after the backup or copy was made. A dose you took since then can show as due or missed.
-- Reminders that were showing or snoozed on the old phone. Tabs also doesn't remind you of doses whose time passed before it set your reminders on the new phone.
+- Reminders that were showing or snoozed on the old phone. Tabs also doesn't remind you of doses whose time passed before it set your reminders on the new phone, unless you [snooze them in Tabs](#getting-started).
 - Your choice to show [names in reminders](#names-in-reminders). Names are off on the new phone. If you had them on, turn them on again there.
 
 If Android can't restore all of the data, or the new phone has an older version of Tabs than the backup, Tabs starts empty and with the app lock off.

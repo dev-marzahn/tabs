@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,6 +47,7 @@ import dev.marzahn.tabs.ui.common.CenteredMessage
 import dev.marzahn.tabs.ui.common.ScreenTopBar
 import dev.marzahn.tabs.ui.common.TopBarAction
 import dev.marzahn.tabs.ui.common.runReminderSnackbar
+import dev.marzahn.tabs.ui.common.screenContentPadding
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.common.showReminderSnackbar
 import dev.marzahn.tabs.ui.navigation.Medications
@@ -267,12 +267,7 @@ private fun MedicationsList(
   val spacing = TabsTheme.spacing
   LazyColumn(
     modifier = modifier,
-    contentPadding = PaddingValues(
-      start = spacing.screenMargin,
-      end = spacing.screenMargin,
-      top = spacing.small,
-      bottom = spacing.extraExtraLarge,
-    ),
+    contentPadding = screenContentPadding(top = spacing.small, bottom = spacing.extraExtraLarge),
     verticalArrangement = Arrangement.spacedBy(spacing.hairline),
   ) {
     itemsIndexed(

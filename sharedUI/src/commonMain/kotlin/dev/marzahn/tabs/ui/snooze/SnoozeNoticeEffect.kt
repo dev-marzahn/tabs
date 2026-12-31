@@ -2,8 +2,12 @@ package dev.marzahn.tabs.ui.snooze
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import dev.marzahn.tabs.ui.common.InFrontEffect
 import dev.marzahn.tabs.ui.common.MessageDialog
 import dev.marzahn.tabs.ui.common.showPassingSnackbar
@@ -31,14 +35,17 @@ internal fun SnoozeNoticeEffect(
         snackbarHostState.showUntilClosed(message.text)
         onAcknowledge(notice)
       }
-      is SnoozeMessage.Dialog -> MessageDialog(
-        title = message.title,
-        paragraphs = message.paragraphs,
-        onClose = {
-          onAcknowledge(notice)
-          scope.launch { returnFocus() }
-        },
-      )
+      is SnoozeMessage.Dialog -> DialogOnceInFront(message) {
+        onAcknowledge(notice)
+        scope.launch { returnFocus() }
+      }
     }
   }
+}
+
+@Composable
+private fun DialogOnceInFront(message: SnoozeMessage.Dialog, onClose: () -> Unit) {
+  var hasBeenInFront by remember { mutableStateOf(false) }
+  InFrontEffect(message.title) { hasBeenInFront = true }
+  if (hasBeenInFront) MessageDialog(message.title, message.paragraphs, onClose)
 }

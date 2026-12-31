@@ -1,6 +1,8 @@
 package dev.marzahn.tabs.ui.navigation
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -23,6 +25,7 @@ import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.stock_title
 import dev.marzahn.tabs.ui.test.ProvideScreenTitleFocus
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -52,6 +55,23 @@ class SecondTapTest {
     repeat(2) { tap(centerOf("Back"), millisSinceLastTap = 100) }
 
     assertEquals(listOf<NavKey>(edit, stock), backStack.toList())
+  }
+
+  @Test
+  fun aQuickSecondTapOnAScreenThatWentToTodayDoesNotReachToday() = runComposeUiTest {
+    var tapsOnToday = 0
+    backStack[0] = DoseAnswer(LocalDateTime(2026, 12, 15, 8, 0))
+    setContent {
+      Box(Modifier.fillMaxSize().keepSecondTapFromScreenBehind(backStack)) {
+        Box(Modifier.fillMaxSize().clickable { if (backStack[0] == Home) tapsOnToday++ else backStack[0] = Home })
+      }
+    }
+
+    repeat(2) { tap(Offset(x = 10f, y = 10f), millisSinceLastTap = 100) }
+    assertEquals(0, tapsOnToday)
+
+    tap(Offset(x = 10f, y = 10f), millisSinceLastTap = 400)
+    assertEquals(1, tapsOnToday)
   }
 
   @Test
@@ -94,7 +114,7 @@ class SecondTapTest {
     setContent {
       ProvideScreenTitleFocus {
         TabsTheme {
-          Box(Modifier.keepSecondTapFromStockAndEditMedication(backStack)) {
+          Box(Modifier.keepSecondTapFromScreenBehind(backStack)) {
             when (backStack.last()) {
               edit -> EditMedicationContent(
                 uiState = EditMedicationUiState.Loading,

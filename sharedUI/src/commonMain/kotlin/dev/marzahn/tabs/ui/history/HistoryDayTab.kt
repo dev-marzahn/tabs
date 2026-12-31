@@ -3,7 +3,6 @@ package dev.marzahn.tabs.ui.history
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +39,7 @@ import dev.marzahn.tabs.ui.common.CenteredMessage
 import dev.marzahn.tabs.ui.common.TabsDatePickerDialog
 import dev.marzahn.tabs.ui.common.TimeGroupHeader
 import dev.marzahn.tabs.ui.common.formatClockTime
+import dev.marzahn.tabs.ui.common.screenContentPadding
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.history_day_today
@@ -199,11 +199,7 @@ private fun DayGroupsList(
   val spacing = TabsTheme.spacing
   LazyColumn(
     modifier = modifier.fillMaxWidth(),
-    contentPadding = PaddingValues(
-      start = spacing.screenMargin,
-      end = spacing.screenMargin,
-      bottom = spacing.extraExtraLarge,
-    ),
+    contentPadding = screenContentPadding(bottom = spacing.extraExtraLarge),
   ) {
     for (group in groups) {
       item(key = group.key) {

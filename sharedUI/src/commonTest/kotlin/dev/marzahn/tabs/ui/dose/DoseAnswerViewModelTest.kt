@@ -24,6 +24,7 @@ import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
 import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
 import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
 import dev.marzahn.tabs.ui.test.NoStockDao
+import dev.marzahn.tabs.ui.test.SnoozeFixture
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -580,7 +581,8 @@ class DoseAnswerViewModelTest {
         doses = doses,
         intakeRepository = intakeRepository,
         clock = clock,
-        timeZoneProvider = TimeZoneProvider { timeZone },
+        timeZoneProvider = timeZoneProvider,
+        snooze = SnoozeFixture(doses, clock, timeZoneProvider).doseAnswerSnooze(),
       )
   }
 
