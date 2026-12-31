@@ -97,7 +97,6 @@ internal fun TodayTopBar(
       scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
       titleContentColor = MaterialTheme.colorScheme.onSurface,
       subtitleContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-      actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     ),
   )
 }

@@ -11,7 +11,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerState
 import androidx.compose.runtime.Composable
@@ -127,5 +126,5 @@ internal fun TabsDatePickerDialog(
 }
 
 private fun dialogButton(label: StringResource, onClick: () -> Unit): @Composable () -> Unit = {
-  TextButton(onClick) { Text(stringResource(label)) }
+  TabsButton(stringResource(label), onClick, TabsButtonStyle.Text)
 }

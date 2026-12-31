@@ -1,26 +1,27 @@
 package dev.marzahn.tabs.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import dev.marzahn.tabs.ui.common.ButtonHelp
 import dev.marzahn.tabs.ui.common.PickerField
+import dev.marzahn.tabs.ui.common.SkipTakeButtons
+import dev.marzahn.tabs.ui.common.TabsButton
+import dev.marzahn.tabs.ui.common.TabsButtonSize
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
+import dev.marzahn.tabs.ui.common.WideTabsButton
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_sheet_change_to_skipped
@@ -30,10 +31,8 @@ import dev.marzahn.tabs.ui.resources.home_sheet_clear_makes_missed
 import dev.marzahn.tabs.ui.resources.home_sheet_mark_taken
 import dev.marzahn.tabs.ui.resources.home_sheet_missed_body
 import dev.marzahn.tabs.ui.resources.home_sheet_recorded_after_missed
-import dev.marzahn.tabs.ui.resources.home_sheet_skip
 import dev.marzahn.tabs.ui.resources.home_sheet_status_skipped
 import dev.marzahn.tabs.ui.resources.home_sheet_status_taken
-import dev.marzahn.tabs.ui.resources.home_sheet_take
 import dev.marzahn.tabs.ui.resources.home_sheet_taken_at_help
 import dev.marzahn.tabs.ui.resources.home_sheet_taken_at_label
 import dev.marzahn.tabs.ui.resources.home_sheet_taken_at_later_error
@@ -46,15 +45,12 @@ import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val SKIP_BUTTON_WEIGHT = 0.38f
-private const val TAKE_BUTTON_WEIGHT = 0.62f
-
 @Suppress("LongParameterList")
 @Composable
-internal fun UnansweredSheetBody(
+internal fun ColumnScope.UnansweredSheetBody(
   sheet: DoseSheetState,
   is24Hour: Boolean,
   onSelectTakenDate: (LocalDate) -> Unit,
@@ -62,127 +58,59 @@ internal fun UnansweredSheetBody(
   onSkip: () -> Unit,
   onTake: () -> Unit,
 ) {
-  val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
-  Column(modifier = Modifier.fillMaxWidth()) {
-    TakenDateSelector(sheet = sheet, onSelectTakenDate = onSelectTakenDate)
-    TakenAtField(sheet = sheet, is24Hour = is24Hour, onClick = onOpenTimePicker)
-    Spacer(modifier = Modifier.height(spacing.extraLarge))
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-    ) {
-      OutlinedButton(
-        onClick = onSkip,
-        shape = CircleShape,
-        modifier = Modifier
-          .weight(SKIP_BUTTON_WEIGHT)
-          .heightIn(min = sizes.mainButtonHeight),
-      ) {
-        Text(text = stringResource(Res.string.home_sheet_skip))
-      }
-      TakeButton(
-        label = stringResource(Res.string.home_sheet_take),
-        enabled = !sheet.isLaterThanNow,
-        onClick = onTake,
-        modifier = Modifier.weight(TAKE_BUTTON_WEIGHT),
-      )
-    }
-  }
+  TakenDateSelector(sheet, onSelectTakenDate)
+  TakenAtField(sheet, is24Hour, onOpenTimePicker)
+  SkipTakeButtons(
+    onSkip = onSkip,
+    onTake = onTake,
+    takeStyle = TabsButtonStyle.Filled,
+    takeIcon = Res.drawable.ic_home_check,
+    takeEnabled = !sheet.isLaterThanNow,
+  )
 }
 
 @Composable
-internal fun MissedSheetBody(
+internal fun ColumnScope.MissedSheetBody(
   sheet: DoseSheetState,
   is24Hour: Boolean,
   onOpenTimePicker: () -> Unit,
   onTake: () -> Unit,
 ) {
-  val spacing = TabsTheme.spacing
-  Column(modifier = Modifier.fillMaxWidth()) {
-    Text(
-      text = stringResource(Res.string.home_sheet_missed_body),
-      style = MaterialTheme.typography.bodyLarge,
-      color = MaterialTheme.colorScheme.onSurface,
-    )
-    Spacer(modifier = Modifier.height(spacing.large))
-    TakenAtField(sheet = sheet, is24Hour = is24Hour, onClick = onOpenTimePicker)
-    Spacer(modifier = Modifier.height(spacing.extraLarge))
-    Row(modifier = Modifier.fillMaxWidth()) {
-      Spacer(modifier = Modifier.weight(SKIP_BUTTON_WEIGHT))
-      TakeButton(
-        label = stringResource(Res.string.home_sheet_mark_taken),
-        enabled = !sheet.isLaterThanNow,
-        onClick = onTake,
-        modifier = Modifier.weight(TAKE_BUTTON_WEIGHT),
-      )
-    }
-  }
+  SheetIntro(
+    text = Res.string.home_sheet_missed_body,
+    style = MaterialTheme.typography.bodyLarge,
+    color = MaterialTheme.colorScheme.onSurface,
+  )
+  TakenAtField(sheet, is24Hour, onOpenTimePicker)
+  TakeButton(Res.string.home_sheet_mark_taken, sheet, onTake, Modifier.align(Alignment.End))
 }
 
 @Composable
-internal fun RecordedAfterMissedSheetBody(
+internal fun ColumnScope.RecordedAfterMissedSheetBody(
   takenAt: LocalTime,
   is24Hour: Boolean,
   onClearAnswer: () -> Unit,
 ) {
-  val spacing = TabsTheme.spacing
-  Column(modifier = Modifier.fillMaxWidth()) {
-    TakenStatusHeader(
-      text = stringResource(Res.string.home_sheet_recorded_after_missed, formatClockTime(takenAt, is24Hour)),
-    )
-    OutlinedButton(
-      onClick = onClearAnswer,
-      shape = CircleShape,
-      modifier = Modifier
-        .fillMaxWidth()
-        .heightIn(min = TabsTheme.sizes.mainButtonHeight),
-    ) {
-      Text(text = stringResource(Res.string.home_sheet_clear_answer))
-    }
-    Spacer(modifier = Modifier.height(spacing.small))
-    Text(
-      text = stringResource(Res.string.home_sheet_clear_makes_missed),
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-  }
+  TakenStatus(Res.string.home_sheet_recorded_after_missed, takenAt, is24Hour)
+  WideTabsButton(stringResource(Res.string.home_sheet_clear_answer), onClearAnswer, TabsButtonStyle.Outlined)
+  ButtonHelp(stringResource(Res.string.home_sheet_clear_makes_missed))
 }
 
 @Composable
-internal fun TakenSheetBody(
+internal fun ColumnScope.TakenSheetBody(
   takenAt: LocalTime,
   is24Hour: Boolean,
   onSkip: () -> Unit,
   onClearAnswer: () -> Unit,
 ) {
-  val spacing = TabsTheme.spacing
-  Column(modifier = Modifier.fillMaxWidth()) {
-    TakenStatusHeader(
-      text = stringResource(Res.string.home_sheet_status_taken, formatClockTime(takenAt, is24Hour)),
-    )
-    OutlinedButton(
-      onClick = onSkip,
-      shape = CircleShape,
-      modifier = Modifier
-        .fillMaxWidth()
-        .heightIn(min = TabsTheme.sizes.mainButtonHeight),
-    ) {
-      Text(text = stringResource(Res.string.home_sheet_change_to_skipped))
-    }
-    Spacer(modifier = Modifier.height(spacing.small))
-    TextButton(
-      onClick = onClearAnswer,
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      Text(text = stringResource(Res.string.home_sheet_clear_answer))
-    }
-  }
+  TakenStatus(Res.string.home_sheet_status_taken, takenAt, is24Hour)
+  WideTabsButton(stringResource(Res.string.home_sheet_change_to_skipped), onSkip, TabsButtonStyle.Outlined)
+  ClearAnswerTextButton(onClearAnswer)
 }
 
 @Suppress("LongParameterList")
 @Composable
-internal fun SkippedSheetBody(
+internal fun ColumnScope.SkippedSheetBody(
   sheet: DoseSheetState,
   is24Hour: Boolean,
   onSelectTakenDate: (LocalDate) -> Unit,
@@ -190,37 +118,31 @@ internal fun SkippedSheetBody(
   onTake: () -> Unit,
   onClearAnswer: () -> Unit,
 ) {
-  val spacing = TabsTheme.spacing
-  Column(modifier = Modifier.fillMaxWidth()) {
-    Text(
-      text = stringResource(Res.string.home_sheet_status_skipped),
-      style = MaterialTheme.typography.titleMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Spacer(modifier = Modifier.height(spacing.large))
-    TakenDateSelector(sheet = sheet, onSelectTakenDate = onSelectTakenDate)
-    TakenAtField(sheet = sheet, is24Hour = is24Hour, onClick = onOpenTimePicker)
-    Spacer(modifier = Modifier.height(spacing.extraLarge))
-    TakeButton(
-      label = stringResource(Res.string.home_sheet_change_to_taken),
-      enabled = !sheet.isLaterThanNow,
-      onClick = onTake,
-      modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(modifier = Modifier.height(spacing.small))
-    TextButton(
-      onClick = onClearAnswer,
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      Text(text = stringResource(Res.string.home_sheet_clear_answer))
-    }
-  }
+  SheetIntro(
+    text = Res.string.home_sheet_status_skipped,
+    style = MaterialTheme.typography.titleMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+  )
+  TakenDateSelector(sheet, onSelectTakenDate)
+  TakenAtField(sheet, is24Hour, onOpenTimePicker)
+  TakeButton(Res.string.home_sheet_change_to_taken, sheet, onTake, Modifier.fillMaxWidth())
+  ClearAnswerTextButton(onClearAnswer)
 }
 
 @Composable
-private fun TakenStatusHeader(text: String) {
+private fun SheetIntro(text: StringResource, style: TextStyle, color: Color) {
   Text(
-    text = text,
+    text = stringResource(text),
+    style = style,
+    color = color,
+    modifier = Modifier.padding(bottom = TabsTheme.spacing.large),
+  )
+}
+
+@Composable
+private fun TakenStatus(status: StringResource, takenAt: LocalTime, is24Hour: Boolean) {
+  Text(
+    text = stringResource(status, formatClockTime(takenAt, is24Hour)),
     style = MaterialTheme.typography.titleMedium.tabularFigures(),
     color = MaterialTheme.colorScheme.secondary,
     modifier = Modifier.padding(bottom = TabsTheme.spacing.extraLarge),
@@ -229,26 +151,31 @@ private fun TakenStatusHeader(text: String) {
 
 @Composable
 private fun TakeButton(
-  label: String,
-  enabled: Boolean,
-  onClick: () -> Unit,
+  label: StringResource,
+  sheet: DoseSheetState,
+  onTake: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val sizes = TabsTheme.sizes
-  Button(
-    onClick = onClick,
-    enabled = enabled,
-    shape = CircleShape,
-    modifier = modifier.heightIn(min = sizes.mainButtonHeight),
-  ) {
-    Icon(
-      painter = painterResource(Res.drawable.ic_home_check),
-      contentDescription = null,
-      modifier = Modifier.size(sizes.buttonIcon),
-    )
-    Spacer(modifier = Modifier.width(TabsTheme.spacing.small))
-    Text(text = label)
-  }
+  TabsButton(
+    label = stringResource(label),
+    onClick = onTake,
+    style = TabsButtonStyle.Filled,
+    modifier = modifier,
+    size = TabsButtonSize.Medium,
+    icon = Res.drawable.ic_home_check,
+    enabled = !sheet.isLaterThanNow,
+  )
+}
+
+@Composable
+private fun ColumnScope.ClearAnswerTextButton(onClearAnswer: () -> Unit) {
+  Spacer(modifier = Modifier.height(TabsTheme.spacing.small))
+  WideTabsButton(
+    label = stringResource(Res.string.home_sheet_clear_answer),
+    onClick = onClearAnswer,
+    style = TabsButtonStyle.Text,
+    size = TabsButtonSize.Small,
+  )
 }
 
 @Composable
@@ -301,7 +228,7 @@ private fun TakenAtField(
     trailingIcon = Res.drawable.ic_home_clock,
     isError = sheet.isLaterThanNow,
     onClick = onClick,
-    modifier = Modifier.fillMaxWidth(),
+    modifier = Modifier.fillMaxWidth().padding(bottom = TabsTheme.spacing.extraLarge),
     supportingText = supportingText,
   )
 }

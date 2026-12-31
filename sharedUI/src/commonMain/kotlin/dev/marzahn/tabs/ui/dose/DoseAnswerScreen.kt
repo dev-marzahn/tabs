@@ -1,6 +1,5 @@
 package dev.marzahn.tabs.ui.dose
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,19 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -50,6 +44,12 @@ import dev.marzahn.tabs.ui.common.BadgeTone
 import dev.marzahn.tabs.ui.common.CenteredMessage
 import dev.marzahn.tabs.ui.common.HeroBadge
 import dev.marzahn.tabs.ui.common.ScreenTitle
+import dev.marzahn.tabs.ui.common.TabsButton
+import dev.marzahn.tabs.ui.common.TabsButtonIcon
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
+import dev.marzahn.tabs.ui.common.TabsIconButton
+import dev.marzahn.tabs.ui.common.TabsIconButtonStyle
+import dev.marzahn.tabs.ui.common.WideTabsButton
 import dev.marzahn.tabs.ui.common.countStringResource
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatFullDate
@@ -83,13 +83,10 @@ import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-private val CHIP_ICON_SIZE = 18.dp
-private val CHIP_MIN_HEIGHT = 40.dp
 private val TOP_BAR_MIN_HEIGHT = 64.dp
 
 internal data class DoseAnswerCallbacks(
@@ -258,13 +255,12 @@ private fun DoseAnswerTopBar(
       .defaultMinSize(minHeight = TOP_BAR_MIN_HEIGHT)
       .padding(start = spacing.extraSmall, end = spacing.large, top = spacing.small, bottom = spacing.small),
   ) {
-    IconButton(onClick = onBack) {
-      Icon(
-        painter = painterResource(Res.drawable.ic_dose_back),
-        contentDescription = stringResource(Res.string.dose_answer_back),
-        tint = MaterialTheme.colorScheme.onSurface,
-      )
-    }
+    TabsIconButton(
+      icon = Res.drawable.ic_dose_back,
+      label = stringResource(Res.string.dose_answer_back),
+      onClick = onBack,
+      style = TabsIconButtonStyle.Tonal,
+    )
     Spacer(modifier = Modifier.width(spacing.extraSmall))
     Column {
       ScreenTitle(
@@ -371,7 +367,7 @@ private fun TakenAtRow(
 ) {
   val spacing = TabsTheme.spacing
   val timeText = formatClockTime(takenAt, is24Hour)
-  val chipText = if (isNow) {
+  val buttonText = if (isNow) {
     stringResource(Res.string.dose_answer_taken_at_now, timeText)
   } else {
     timeText
@@ -388,25 +384,9 @@ private fun TakenAtRow(
       style = MaterialTheme.typography.bodyMedium,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    OutlinedButton(
-      onClick = onClick,
-      shape = MaterialTheme.shapes.small,
-      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-      contentPadding = PaddingValues(horizontal = spacing.medium),
-      modifier = Modifier.defaultMinSize(minHeight = CHIP_MIN_HEIGHT),
-    ) {
-      Icon(
-        painter = painterResource(Res.drawable.ic_dose_clock),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.size(CHIP_ICON_SIZE),
-      )
-      Spacer(modifier = Modifier.width(spacing.small))
-      Text(
-        text = chipText,
-        style = MaterialTheme.typography.labelLarge.tabularFigures(),
-        color = MaterialTheme.colorScheme.onSurface,
-      )
+    TabsButton(TabsButtonStyle.Outlined, onClick) {
+      TabsButtonIcon(Res.drawable.ic_dose_clock)
+      Text(text = buttonText, style = LocalTextStyle.current.tabularFigures())
     }
   }
 }
@@ -417,7 +397,6 @@ private fun ActiveBottomBar(
   onTakeAll: () -> Unit,
 ) {
   val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
   Column(
     horizontalAlignment = Alignment.CenterHorizontally,
     modifier = Modifier
@@ -439,15 +418,7 @@ private fun ActiveBottomBar(
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(modifier = Modifier.height(spacing.medium))
-    Button(
-      onClick = onTakeAll,
-      shape = CircleShape,
-      modifier = Modifier
-        .fillMaxWidth()
-        .defaultMinSize(minHeight = sizes.mainButtonHeight),
-    ) {
-      Text(text = stringResource(Res.string.dose_answer_take_all))
-    }
+    WideTabsButton(stringResource(Res.string.dose_answer_take_all), onTakeAll, TabsButtonStyle.Filled)
   }
 }
 
@@ -502,7 +473,6 @@ private fun MessageWithTodayAction(
 @Composable
 private fun GoToTodayBottomBar(onGoToToday: () -> Unit) {
   val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
   Box(
     modifier = Modifier
       .fillMaxWidth()
@@ -513,14 +483,6 @@ private fun GoToTodayBottomBar(onGoToToday: () -> Unit) {
         bottom = spacing.large,
       ),
   ) {
-    Button(
-      onClick = onGoToToday,
-      shape = CircleShape,
-      modifier = Modifier
-        .fillMaxWidth()
-        .defaultMinSize(minHeight = sizes.mainButtonHeight),
-    ) {
-      Text(text = stringResource(Res.string.dose_answer_go_to_today))
-    }
+    WideTabsButton(stringResource(Res.string.dose_answer_go_to_today), onGoToToday, TabsButtonStyle.Filled)
   }
 }

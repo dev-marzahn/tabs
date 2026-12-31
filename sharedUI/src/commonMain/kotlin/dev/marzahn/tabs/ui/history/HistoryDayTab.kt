@@ -13,14 +13,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,13 +27,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.ui.common.BadgeTone
-import dev.marzahn.tabs.ui.common.BadgedMessage
+import dev.marzahn.tabs.ui.common.EmptyState
 import dev.marzahn.tabs.ui.common.HeroBadge
+import dev.marzahn.tabs.ui.common.TabsButton
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.TabsDatePickerDialog
+import dev.marzahn.tabs.ui.common.TabsIconButton
+import dev.marzahn.tabs.ui.common.TabsIconButtonStyle
 import dev.marzahn.tabs.ui.common.TimeGroupHeader
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.segmentedItemShape
@@ -140,30 +139,27 @@ private fun DayNavigationBar(
       .padding(horizontal = spacing.small),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    IconButton(
+    TabsIconButton(
+      icon = Res.drawable.ic_history_chevron_left,
+      label = stringResource(Res.string.history_previous_day),
       onClick = onPreviousDay,
+      style = TabsIconButtonStyle.Tonal,
       enabled = canGoPrevious,
-    ) {
-      Icon(
-        painter = painterResource(Res.drawable.ic_history_chevron_left),
-        contentDescription = stringResource(Res.string.history_previous_day),
-      )
-    }
+    )
     Box(
       modifier = Modifier.weight(1f),
       contentAlignment = Alignment.Center,
     ) {
-      TextButton(
+      TabsButton(
         onClick = onPickDate,
+        style = TabsButtonStyle.Text,
         modifier = Modifier.semantics { contentDescription = "$dayText, $pickDateDescription" },
       ) {
         Text(
           text = dayText,
-          style = MaterialTheme.typography.titleMedium,
+          style = LocalTextStyle.current.merge(MaterialTheme.typography.titleMedium),
           color = MaterialTheme.colorScheme.onSurface,
-          textAlign = TextAlign.Center,
-          maxLines = 2,
-          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f, fill = false),
         )
         Spacer(modifier = Modifier.width(spacing.small))
         Icon(
@@ -174,15 +170,13 @@ private fun DayNavigationBar(
         )
       }
     }
-    IconButton(
+    TabsIconButton(
+      icon = Res.drawable.ic_history_chevron_right,
+      label = stringResource(Res.string.history_next_day),
       onClick = onNextDay,
+      style = TabsIconButtonStyle.Tonal,
       enabled = canGoNext,
-    ) {
-      Icon(
-        painter = painterResource(Res.drawable.ic_history_chevron_right),
-        contentDescription = stringResource(Res.string.history_next_day),
-      )
-    }
+    )
   }
 }
 
@@ -250,16 +244,7 @@ internal fun HistoryEmptyState(
   body: String,
   modifier: Modifier = Modifier,
 ) {
-  val spacing = TabsTheme.spacing
-  Box(
-    modifier = modifier
-      .fillMaxWidth()
-      .verticalScroll(rememberScrollState())
-      .padding(horizontal = spacing.extraExtraLarge, vertical = spacing.extraExtraLarge),
-    contentAlignment = Alignment.Center,
-  ) {
-    BadgedMessage(title, body) {
-      HeroBadge(Res.drawable.ic_history_event_note, CircleShape, BadgeTone.Neutral)
-    }
+  EmptyState(title, body, modifier) {
+    HeroBadge(Res.drawable.ic_history_event_note, CircleShape, BadgeTone.Neutral)
   }
 }

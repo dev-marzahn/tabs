@@ -13,7 +13,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -24,6 +23,8 @@ import dev.marzahn.tabs.ui.common.BadgeTone
 import dev.marzahn.tabs.ui.common.BadgedMessage
 import dev.marzahn.tabs.ui.common.FirstLineIcon
 import dev.marzahn.tabs.ui.common.MedicationBadge
+import dev.marzahn.tabs.ui.common.TabsButton
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_all_archived_body
 import dev.marzahn.tabs.ui.resources.home_all_archived_title
@@ -113,7 +114,7 @@ private fun NoticeCard(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.End,
       ) {
-        TextButton(onClick = onAction) {
+        TabsButton(TabsButtonStyle.Text, onAction) {
           Text(
             text = actionLabel,
             color = colors.action,

@@ -143,9 +143,7 @@ class SnoozeOnTheSheetTest {
           is24Hour = true,
           onSelectTakenDate = {},
           onSelectTakenTime = {},
-          onTake = {},
-          onSkip = {},
-          onClearAnswer = {},
+          answerActions = DoseAnswerActions(onTake = {}, onSkip = {}, onClearAnswer = {}),
           onDismiss = {},
           onSnooze = { tapped += it },
         )
