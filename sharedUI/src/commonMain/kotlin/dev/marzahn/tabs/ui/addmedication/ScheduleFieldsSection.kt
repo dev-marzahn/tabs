@@ -8,16 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,6 +35,10 @@ import dev.marzahn.tabs.ui.common.FormInfoCard
 import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.FractionChips
 import dev.marzahn.tabs.ui.common.ReadOnlyField
+import dev.marzahn.tabs.ui.common.TabsButton
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
+import dev.marzahn.tabs.ui.common.TabsIconButton
+import dev.marzahn.tabs.ui.common.TabsIconButtonStyle
 import dev.marzahn.tabs.ui.common.fieldIcon
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
@@ -62,7 +60,6 @@ import dev.marzahn.tabs.ui.resources.schedule_time_label
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalTime
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -110,21 +107,12 @@ internal fun ScheduleSection(
       }
     }
 
-    FilledTonalButton(
+    TabsButton(
+      label = stringResource(Res.string.add_medication_add_time),
       onClick = { context.onEvent(AddMedicationEvent.AddTime) },
-      colors = ButtonDefaults.filledTonalButtonColors(
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-      ),
-    ) {
-      Icon(
-        painter = painterResource(Res.drawable.ic_addmed_add),
-        contentDescription = null,
-        modifier = Modifier.size(TabsTheme.sizes.noticeIcon),
-      )
-      Spacer(Modifier.width(spacing.small))
-      Text(text = stringResource(Res.string.add_medication_add_time))
-    }
+      style = TabsButtonStyle.Tonal,
+      icon = Res.drawable.ic_addmed_add,
+    )
   }
 }
 
@@ -158,7 +146,6 @@ private fun TimeCardHeaderRow(
   canRemove: Boolean,
   onRemove: () -> Unit,
 ) {
-  val sizes = TabsTheme.sizes
   Row(verticalAlignment = Alignment.CenterVertically) {
     Text(
       text = heading,
@@ -168,16 +155,12 @@ private fun TimeCardHeaderRow(
     )
 
     if (canRemove) {
-      IconButton(
+      TabsIconButton(
+        icon = Res.drawable.ic_addmed_delete,
+        label = stringResource(Res.string.add_medication_remove_time),
         onClick = onRemove,
-        modifier = Modifier.size(sizes.minTouchTarget),
-      ) {
-        Icon(
-          painter = painterResource(Res.drawable.ic_addmed_delete),
-          contentDescription = stringResource(Res.string.add_medication_remove_time),
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
+        style = TabsIconButtonStyle.Plain,
+      )
     }
   }
 }

@@ -2,21 +2,12 @@ package dev.marzahn.tabs.ui.intake
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,19 +25,20 @@ import dev.marzahn.tabs.logic.model.formatAmountWithUnit
 import dev.marzahn.tabs.logic.model.takesPluralVerb
 import dev.marzahn.tabs.ui.common.AmountFraction
 import dev.marzahn.tabs.ui.common.BottomActionBar
+import dev.marzahn.tabs.ui.common.ConfirmDialog
+import dev.marzahn.tabs.ui.common.DiscardConfirmation
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.FormTopBar
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
+import dev.marzahn.tabs.ui.common.TabsButton
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.resources.Res
-import dev.marzahn.tabs.ui.resources.common_cancel
 import dev.marzahn.tabs.ui.resources.ic_addmed_delete
 import dev.marzahn.tabs.ui.resources.intake_close
 import dev.marzahn.tabs.ui.resources.intake_discard_body
-import dev.marzahn.tabs.ui.resources.intake_discard_confirm
-import dev.marzahn.tabs.ui.resources.intake_discard_keep
 import dev.marzahn.tabs.ui.resources.intake_discard_title
 import dev.marzahn.tabs.ui.resources.intake_edit_title
 import dev.marzahn.tabs.ui.resources.intake_error_intake
@@ -64,7 +56,6 @@ import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.datetime.LocalTime
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -214,7 +205,13 @@ private fun IntakeFormBody(
     )
     TakenAtSection(time = state.time, is24Hour = is24Hour, onClick = { isPickingTime = true })
     if (state.isEdit) {
-      RemoveButton(enabled = !state.isSaving, onClick = actions.onRequestRemove)
+      TabsButton(
+        label = stringResource(Res.string.intake_remove),
+        onClick = actions.onRequestRemove,
+        style = TabsButtonStyle.Outlined,
+        icon = Res.drawable.ic_addmed_delete,
+        enabled = !state.isSaving,
+      )
     }
   }
 
@@ -234,46 +231,25 @@ private fun IntakeFormBody(
 }
 
 @Composable
-private fun RemoveButton(enabled: Boolean, onClick: () -> Unit) {
-  OutlinedButton(
-    onClick = onClick,
-    enabled = enabled,
-    shape = CircleShape,
-    modifier = Modifier.heightIn(min = TabsTheme.sizes.inlineButtonHeight),
-  ) {
-    Icon(
-      painter = painterResource(Res.drawable.ic_addmed_delete),
-      contentDescription = null,
-      modifier = Modifier.size(TabsTheme.sizes.buttonIcon),
-    )
-    Spacer(modifier = Modifier.width(TabsTheme.spacing.small))
-    Text(text = stringResource(Res.string.intake_remove))
-  }
-}
-
-@Composable
 private fun IntakeDialogs(
   state: IntakeUiState.Form,
   is24Hour: Boolean,
   actions: IntakeFormActions,
 ) {
   when (state.dialog) {
-    IntakeDialog.Discard -> ConfirmDialog(
+    IntakeDialog.Discard -> DiscardConfirmation(
       title = stringResource(Res.string.intake_discard_title),
       body = stringResource(Res.string.intake_discard_body),
-      confirmLabel = stringResource(Res.string.intake_discard_confirm),
-      dismissLabel = stringResource(Res.string.intake_discard_keep),
-      onConfirm = actions.onConfirmDiscard,
-      onDismiss = actions.onDismissDialog,
+      onKeepEditing = actions.onDismissDialog,
+      onDiscard = actions.onConfirmDiscard,
     )
     IntakeDialog.Remove -> state.saved?.let { saved ->
       ConfirmDialog(
         title = stringResource(Res.string.intake_remove_title),
         body = removeIntakeQuestion(saved, is24Hour),
-        confirmLabel = stringResource(Res.string.intake_remove_confirm),
-        dismissLabel = stringResource(Res.string.common_cancel),
+        confirm = stringResource(Res.string.intake_remove_confirm),
+        onCancel = actions.onDismissDialog,
         onConfirm = actions.onConfirmRemove,
-        onDismiss = actions.onDismissDialog,
       )
     }
     null -> Unit
@@ -289,24 +265,5 @@ internal fun removeIntakeQuestion(saved: SavedIntakeSummary, is24Hour: Boolean):
     formatAmountWithUnit(saved.amount, unit),
     saved.medication.name,
     formatClockTime(saved.takenAt, is24Hour),
-  )
-}
-
-@Suppress("LongParameterList")
-@Composable
-private fun ConfirmDialog(
-  title: String,
-  body: String,
-  confirmLabel: String,
-  dismissLabel: String,
-  onConfirm: () -> Unit,
-  onDismiss: () -> Unit,
-) {
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text(title) },
-    text = { Text(body) },
-    confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel) } },
-    dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } },
   )
 }

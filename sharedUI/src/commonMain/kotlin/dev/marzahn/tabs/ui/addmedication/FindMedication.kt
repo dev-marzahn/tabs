@@ -14,7 +14,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
@@ -38,6 +37,8 @@ import androidx.compose.ui.text.input.ImeAction
 import dev.marzahn.tabs.logic.catalogue.Catalogue
 import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
 import dev.marzahn.tabs.ui.common.RetainedLaunchedEffect
+import dev.marzahn.tabs.ui.common.TabsIconButton
+import dev.marzahn.tabs.ui.common.TabsIconButtonStyle
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.find_clear
 import dev.marzahn.tabs.ui.resources.find_placeholder
@@ -127,16 +128,17 @@ private fun FindBar(query: TextFieldState, modifier: Modifier = Modifier) {
       },
       trailingIcon = if (query.text.isEmpty()) null else {
         {
-          IconButton(
+          TabsIconButton(
+            icon = Res.drawable.ic_find_clear,
+            label = stringResource(Res.string.find_clear),
             onClick = {
               query.clearText()
               focus.requestFocus()
               keyboard?.show()
             },
+            style = TabsIconButtonStyle.Plain,
             modifier = Modifier.offset(x = -iconInset),
-          ) {
-            Icon(painterResource(Res.drawable.ic_find_clear), stringResource(Res.string.find_clear))
-          }
+          )
         }
       },
       keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

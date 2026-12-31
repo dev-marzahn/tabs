@@ -12,6 +12,7 @@ import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
@@ -24,7 +25,7 @@ import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-internal enum class TabsButtonStyle { Filled, Tonal, Outlined, Text }
+internal enum class TabsButtonStyle { Filled, Tonal, Outlined, Text, TextInContentColor }
 
 internal enum class TabsButtonSize {
   Small,
@@ -88,7 +89,7 @@ internal fun TabsButton(
     elevation = null,
     border = if (style == TabsButtonStyle.Outlined) outline(enabled) else null,
     contentPadding = when (style) {
-      TabsButtonStyle.Text -> ButtonDefaults.TextButtonContentPadding
+      TabsButtonStyle.Text, TabsButtonStyle.TextInContentColor -> ButtonDefaults.TextButtonContentPadding
       else -> ButtonDefaults.contentPaddingFor(height)
     },
     interactionSource = interactionSource,
@@ -115,6 +116,7 @@ private fun TabsButtonStyle.colors(): ButtonColors = with(MaterialTheme.colorSch
     TabsButtonStyle.Tonal -> ButtonDefaults.filledTonalButtonColors(primaryContainer, onPrimaryContainer)
     TabsButtonStyle.Outlined -> ButtonDefaults.outlinedButtonColors(contentColor = onSurface)
     TabsButtonStyle.Text -> ButtonDefaults.textButtonColors()
+    TabsButtonStyle.TextInContentColor -> ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)
   }
 }
 

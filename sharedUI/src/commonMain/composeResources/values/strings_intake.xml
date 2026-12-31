@@ -27,8 +27,6 @@
     <string name="intake_error_medication_gone">This medication was archived or deleted. Choose another.</string>
     <string name="intake_discard_title">Discard this intake?</string>
     <string name="intake_discard_body">What you entered isn't saved.</string>
-    <string name="intake_discard_keep">Keep editing</string>
-    <string name="intake_discard_confirm">Discard</string>
     <string name="intake_remove">Remove intake</string>
     <string name="intake_remove_title">Remove this intake?</string>
     <string name="intake_remove_body_one">%1$s of %2$s at %3$s comes off your log.</string>

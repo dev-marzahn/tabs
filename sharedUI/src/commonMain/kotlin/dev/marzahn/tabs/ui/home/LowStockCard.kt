@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -21,6 +19,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.marzahn.tabs.logic.stock.LowStock
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
+import dev.marzahn.tabs.ui.common.TabsButton
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.WarningSurface
 import dev.marzahn.tabs.ui.common.countStringResource
 import dev.marzahn.tabs.ui.common.displayLabel
@@ -137,16 +137,12 @@ private fun CardLines(text: CardText, modifier: Modifier = Modifier) {
 
 private class CardAction(val text: String, val spoken: String, val onClick: () -> Unit)
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CardButton(action: CardAction, modifier: Modifier = Modifier) {
-  TextButton(
+  TabsButton(
+    label = action.text,
     onClick = action.onClick,
-    shapes = ButtonDefaults.shapes(),
+    style = TabsButtonStyle.TextInContentColor,
     modifier = modifier.semantics { contentDescription = action.spoken },
-    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
-    contentPadding = ButtonDefaults.TextButtonContentPadding,
-  ) {
-    Text(action.text)
-  }
+  )
 }

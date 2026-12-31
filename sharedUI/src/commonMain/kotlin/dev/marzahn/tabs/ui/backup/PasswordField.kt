@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
@@ -27,13 +25,14 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import dev.marzahn.tabs.ui.common.TabsIconButton
+import dev.marzahn.tabs.ui.common.TabsIconButtonStyle
 import dev.marzahn.tabs.ui.common.rememberScreenReader
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_password_hidden
 import dev.marzahn.tabs.ui.resources.backup_password_shown
 import dev.marzahn.tabs.ui.resources.ic_backup_visibility
 import dev.marzahn.tabs.ui.resources.ic_backup_visibility_off
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val HIDDEN_CHARACTER = "•"
@@ -111,13 +110,14 @@ private fun VisibilityButton(
   val screenReader = rememberScreenReader()
   val toggledText = stringResource(if (isShown) Res.string.backup_password_hidden else Res.string.backup_password_shown)
   val icon = if (isShown) Res.drawable.ic_backup_visibility_off else Res.drawable.ic_backup_visibility
-  IconButton(
-    enabled = enabled,
+  TabsIconButton(
+    icon = icon,
+    label = stringResource(if (isShown) labels.hide else labels.show),
     onClick = {
       onToggle()
       screenReader.announce(toggledText)
     },
-  ) {
-    Icon(painterResource(icon), contentDescription = stringResource(if (isShown) labels.hide else labels.show))
-  }
+    style = TabsIconButtonStyle.Plain,
+    enabled = enabled,
+  )
 }
