@@ -1,113 +1,151 @@
 package dev.marzahn.tabs.android.permissions
 
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.marzahn.tabs.android.TestLifecycleOwner
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class NotificationPermissionRelayTest {
   private val relay = NotificationPermissionRelay()
   private val askedOn = mutableListOf<String>()
 
-  private fun bindScreen(name: String) =
-    TestLifecycleOwner().also { screen -> relay.bindTo(screen.lifecycle) { askedOn += name } }
+  private inner class Screen(name: String, private val viewModels: ViewModelStore = ViewModelStore()) {
+    private val owner = TestLifecycleOwner()
+    private val question = ViewModelProvider.create(
+      viewModels,
+      viewModelFactory { initializer { NotificationQuestion() } },
+    )[NotificationQuestion::class]
+
+    init {
+      relay.bindTo(owner.lifecycle) { question.ask { askedOn += name } }
+    }
+
+    fun moveTo(state: Lifecycle.State) = owner.moveTo(state)
+
+    fun answer(granted: Boolean) = question.answer(granted)
+
+    fun recreated(name: String) = Screen(name, viewModels)
+
+    fun close() {
+      moveTo(Lifecycle.State.DESTROYED)
+      viewModels.clear()
+    }
+  }
+
+  private fun TestScope.ask() = async(start = CoroutineStart.UNDISPATCHED) { relay.ask() }
 
   @Test
-  fun resultArrivingWithNoListenerIsDeliveredWhenListenerAttaches() {
-    val results = mutableListOf<Boolean>()
+  fun twoScreensAskingAtOnceEachHearTheirOwnAnswer() = runTest {
+    val first = Screen("first").apply { moveTo(Lifecycle.State.RESUMED) }
+    val firstAnswer = ask()
+    val second = Screen("second").apply { moveTo(Lifecycle.State.RESUMED) }
+    val secondAnswer = ask()
 
-    relay.deliverResult(false)
-    relay.setResultListener { results.add(it) }
+    second.answer(false)
+    first.answer(true)
 
-    assertEquals(listOf(false), results)
+    assertEquals(listOf("first", "second"), askedOn)
+    assertEquals(true, firstAnswer.await())
+    assertEquals(false, secondAnswer.await())
   }
 
   @Test
-  fun resultArrivingWithListenerDeliversImmediatelyWithoutBuffering() {
-    val firstResults = mutableListOf<Boolean>()
-    val secondResults = mutableListOf<Boolean>()
+  fun aSecondTapWhileTheQuestionIsOpenSharesItsAnswer() = runTest {
+    val screen = Screen("only").apply { moveTo(Lifecycle.State.RESUMED) }
+    val taps = listOf(ask(), ask())
 
-    relay.setResultListener { firstResults.add(it) }
-    relay.deliverResult(true)
-    relay.setResultListener { secondResults.add(it) }
+    screen.answer(true)
 
-    assertEquals(listOf(true), firstResults)
-    assertEquals(emptyList(), secondResults)
+    assertEquals(listOf("only"), askedOn)
+    assertEquals(listOf<Boolean?>(true, true), taps.map { it.await() })
   }
 
   @Test
-  fun resultHandedToARecreatedScreenBeforeItStartsIsKeptForTheListener() {
-    val results = mutableListOf<Boolean>()
-    val stopped = bindScreen("stopped")
-    stopped.moveTo(Lifecycle.State.CREATED)
-    stopped.moveTo(Lifecycle.State.DESTROYED)
-    val recreated = bindScreen("recreated")
+  fun anAnswerNobodyWaitedForIsNotTheNextQuestionsAnswer() = runTest {
+    val screen = Screen("only").apply { moveTo(Lifecycle.State.RESUMED) }
+    screen.answer(false)
 
-    relay.deliverResult(true)
-    recreated.moveTo(Lifecycle.State.RESUMED)
-    relay.setResultListener { results.add(it) }
+    val answer = ask()
+    screen.answer(true)
 
-    assertEquals(listOf(true), results)
+    assertEquals(listOf("only"), askedOn)
+    assertEquals(true, answer.await())
   }
 
   @Test
-  fun stalePendingResultIsClearedOnNewRequest() {
-    val results = mutableListOf<Boolean>()
+  fun aQuestionOpenWhileItsScreenTurnsIsAnsweredOnTheNewScreen() = runTest {
+    val old = Screen("old").apply { moveTo(Lifecycle.State.RESUMED) }
+    val answer = ask()
+    val recreated = old.recreated("recreated")
+    old.moveTo(Lifecycle.State.DESTROYED)
+    recreated.moveTo(Lifecycle.State.CREATED)
 
-    bindScreen("only").moveTo(Lifecycle.State.RESUMED)
-    relay.deliverResult(true)
-    assertTrue(relay.request())
-    relay.setResultListener { results.add(it) }
+    recreated.answer(true)
 
-    assertEquals(emptyList(), results)
+    assertEquals(true, answer.await())
   }
 
   @Test
-  fun stalePendingResultIsClearedWhenNewScreenBinds() {
-    val results = mutableListOf<Boolean>()
+  fun aQuestionWhoseScreenClosesEndsWithoutAnAnswer() = runTest {
+    val screen = Screen("only").apply { moveTo(Lifecycle.State.RESUMED) }
+    val answer = ask()
 
-    relay.deliverResult(true)
-    bindScreen("new")
-    relay.setResultListener { results.add(it) }
+    screen.close()
+    runCurrent()
 
-    assertEquals(emptyList(), results)
+    assertTrue(answer.isCancelled)
   }
 
   @Test
-  fun theFirstScreenAsksAgainOnceASecondOneOverItCloses() {
-    val first = bindScreen("first")
+  fun theFirstScreenAsksAgainOnceASecondOneOverItCloses() = runTest {
+    val first = Screen("first")
     first.moveTo(Lifecycle.State.RESUMED)
     first.moveTo(Lifecycle.State.CREATED)
-    val second = bindScreen("second")
+    val second = Screen("second")
     second.moveTo(Lifecycle.State.RESUMED)
 
     first.moveTo(Lifecycle.State.RESUMED)
     second.moveTo(Lifecycle.State.DESTROYED)
+    val answer = ask()
+    first.answer(true)
 
-    assertTrue(relay.request())
     assertEquals(listOf("first"), askedOn)
+    assertEquals(true, answer.await())
   }
 
   @Test
-  fun aRecreatedScreenAsksUntilItCloses() {
-    val old = bindScreen("old")
+  fun aRecreatedScreenAsksUntilItCloses() = runTest {
+    val old = Screen("old")
     old.moveTo(Lifecycle.State.RESUMED)
     old.moveTo(Lifecycle.State.CREATED)
-    val recreated = bindScreen("recreated")
+    val recreated = old.recreated("recreated")
     recreated.moveTo(Lifecycle.State.RESUMED)
     old.moveTo(Lifecycle.State.DESTROYED)
 
-    assertTrue(relay.request())
+    val answer = ask()
+    recreated.answer(true)
     assertEquals(listOf("recreated"), askedOn)
+    assertEquals(true, answer.await())
 
     recreated.moveTo(Lifecycle.State.DESTROYED)
-    assertFalse(relay.request())
+    assertNull(relay.ask())
   }
 
   @Test
-  fun requestWithoutBoundScreenReturnsFalse() {
-    assertFalse(relay.request())
+  fun withNoScreenThereIsNoAnswer() = runTest {
+    assertNull(relay.ask())
   }
 }

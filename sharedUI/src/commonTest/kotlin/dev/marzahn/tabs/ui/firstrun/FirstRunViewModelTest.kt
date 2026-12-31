@@ -1,12 +1,27 @@
 package dev.marzahn.tabs.ui.firstrun
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class FirstRunViewModelTest {
+
+  @BeforeTest
+  fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+  @AfterTest
+  fun tearDown() = Dispatchers.resetMain()
 
   @Test
   fun api26To30ShowsOnlyWelcomeWithoutDotsAndCompletesOnStart() {
@@ -159,10 +174,7 @@ class FirstRunViewModelTest {
 
   @Test
   fun lateNotificationPermissionResultDeliversWithoutStoredCallback() {
-    val permissions = FakeReminderPermissions(
-      bothRequiredAndDenied(),
-      deliverNotificationImmediately = false,
-    )
+    val permissions = FakeReminderPermissions(bothRequiredAndDenied())
     val viewModel = createViewModel(permissions)
 
     viewModel.onPrimaryAction()
@@ -176,10 +188,7 @@ class FirstRunViewModelTest {
   @Test
   fun droppedNotificationPermissionResultShowsDeniedNoticeOnResume() {
     val savedStateHandle = SavedStateHandle()
-    val permissions = FakeReminderPermissions(
-      bothRequiredAndDenied(),
-      deliverNotificationImmediately = false,
-    )
+    val permissions = FakeReminderPermissions(bothRequiredAndDenied())
     val initialViewModel = createViewModel(permissions, savedStateHandle = savedStateHandle)
 
     initialViewModel.onPrimaryAction()
@@ -289,41 +298,65 @@ class FirstRunViewModelTest {
   }
 
   @Test
-  fun bufferedNotificationPermissionResultDeliversWhenRestoredViewModelAttaches() {
-    val savedStateHandle = SavedStateHandle()
-    val permissions = FakeReminderPermissions(
-      bothRequiredAndDenied(),
-      deliverNotificationImmediately = false,
+  fun aPageRecreatedWhileTheQuestionWasOpenGetsItsAnswer() {
+    val pageByAnswer = listOf(true, false).associateWith { answer ->
+      val savedStateHandle = SavedStateHandle()
+      val permissions = FakeReminderPermissions(bothRequiredAndDenied())
+      val oldActivity = ViewModelStore()
+      val oldPage = oldActivity.openFirstRun(permissions, savedStateHandle = savedStateHandle)
+      oldPage.onPrimaryAction()
+      oldPage.onPrimaryAction()
+      oldActivity.clear()
+
+      val recreatedPage = createViewModel(permissions, savedStateHandle = savedStateHandle)
+      permissions.deliverNotificationResult(answer)
+      recreatedPage.onResume()
+      recreatedPage.uiState.value.currentPage
+    }
+
+    assertEquals(
+      mapOf(
+        true to FirstRunPageState.ExactAlarms(denied = false),
+        false to FirstRunPageState.Notifications(denied = true),
+      ),
+      pageByAnswer,
     )
-    val initialViewModel = createViewModel(permissions, savedStateHandle = savedStateHandle)
-
-    initialViewModel.onPrimaryAction()
-    initialViewModel.onPrimaryAction()
-    permissions.setNotificationResultListener(null)
-    permissions.deliverNotificationResult(false)
-
-    val restoredViewModel = createViewModel(permissions, savedStateHandle = savedStateHandle)
-
-    assertEquals(FirstRunPageState.Notifications(denied = true), restoredViewModel.uiState.value.currentPage)
   }
 
   @Test
-  fun staleBufferedNotificationResultDoesNotReplayAfterNewRequest() {
-    val savedStateHandle = SavedStateHandle()
-    val permissions = FakeReminderPermissions(
-      bothRequiredAndDenied(),
-      deliverNotificationImmediately = false,
-    )
-    val initialViewModel = createViewModel(permissions, savedStateHandle = savedStateHandle)
+  fun aPageAskingAfterAnotherOverItClosedMovesOnWhenAllowed() {
+    val permissions = FakeReminderPermissions(bothRequiredAndDenied())
+    val page = openPageThatAsksAfterAnotherOverItClosed(permissions)
 
-    initialViewModel.onPrimaryAction()
-    permissions.setNotificationResultListener(null)
+    permissions.deliverNotificationResult(true)
+
+    assertEquals(FirstRunPageState.ExactAlarms(denied = false), page.uiState.value.currentPage)
+  }
+
+  @Test
+  fun aPageAskingAfterAnotherOverItClosedShowsItsDeniedStateWhenDenied() {
+    val permissions = FakeReminderPermissions(bothRequiredAndDenied())
+    val page = openPageThatAsksAfterAnotherOverItClosed(permissions)
+
     permissions.deliverNotificationResult(false)
-    initialViewModel.onPrimaryAction()
 
-    val restoredViewModel = createViewModel(permissions, savedStateHandle = savedStateHandle)
+    assertEquals(FirstRunPageState.Notifications(denied = true), page.uiState.value.currentPage)
+  }
 
-    assertEquals(FirstRunPageState.Notifications(denied = false), restoredViewModel.uiState.value.currentPage)
+  @Test
+  fun aPageHearsItsAnswerOncePagesOpenedBeforeAndAfterItClosed() {
+    val permissions = FakeReminderPermissions(bothRequiredAndDenied())
+    val earlier = ViewModelStore().also { it.openFirstRun(permissions) }
+    val page = createViewModel(permissions)
+    val later = ViewModelStore().also { it.openFirstRun(permissions) }
+    page.onPrimaryAction()
+    page.onPrimaryAction()
+
+    later.clear()
+    earlier.clear()
+    permissions.deliverNotificationResult(false)
+
+    assertEquals(FirstRunPageState.Notifications(denied = true), page.uiState.value.currentPage)
   }
 
   @Test
@@ -339,10 +372,7 @@ class FirstRunViewModelTest {
   @Test
   fun restoringAfterNotificationsGrantedAdvancesToExactAlarmsWithoutMarkingDenied() {
     val savedStateHandle = SavedStateHandle()
-    val permissions = FakeReminderPermissions(
-      bothRequiredAndDenied(),
-      deliverNotificationImmediately = false,
-    )
+    val permissions = FakeReminderPermissions(bothRequiredAndDenied())
     val initialViewModel = createViewModel(permissions, savedStateHandle = savedStateHandle)
 
     initialViewModel.onPrimaryAction()
@@ -355,83 +385,18 @@ class FirstRunViewModelTest {
     assertEquals(FirstRunPageState.ExactAlarms(denied = false), restoredViewModel.uiState.value.currentPage)
   }
 
+  private fun openPageThatAsksAfterAnotherOverItClosed(permissions: ReminderPermissions): FirstRunViewModel {
+    val page = createViewModel(permissions)
+    val pageOverIt = ViewModelStore().also { it.openFirstRun(permissions) }
+    pageOverIt.clear()
+    page.onPrimaryAction()
+    page.onPrimaryAction()
+    return page
+  }
+
   private fun createViewModel(
     permissions: ReminderPermissions,
     storage: FirstRunStorage = FakeFirstRunStorage(),
     savedStateHandle: SavedStateHandle = SavedStateHandle(),
-  ) = FirstRunViewModel(
-    savedStateHandle = savedStateHandle,
-    reminderPermissions = permissions,
-    firstRunStorage = storage,
-  )
-
-  private fun bothRequiredAndDenied() = ReminderPermissionState(
-    notificationsRequired = true,
-    notificationsGranted = false,
-    exactAlarmsRequired = true,
-    exactAlarmsGranted = false,
-  )
-
-  private class FakeReminderPermissions(
-    var state: ReminderPermissionState,
-    private val nextNotificationResult: Boolean = false,
-    private val deliverNotificationImmediately: Boolean = true,
-  ) : ReminderPermissions {
-    var requestNotificationsCalls: Int = 0
-    var openNotificationSettingsCalls: Int = 0
-    var openExactAlarmSettingsCalls: Int = 0
-    private var notificationListener: ((Boolean) -> Unit)? = null
-    private var pendingNotificationResult: Boolean? = null
-
-    override fun currentState(): ReminderPermissionState = state
-
-    override fun requestNotifications() {
-      requestNotificationsCalls++
-      pendingNotificationResult = null
-      if (deliverNotificationImmediately) {
-        deliverNotificationResult(nextNotificationResult)
-      }
-    }
-
-    override fun setNotificationResultListener(listener: ((Boolean) -> Unit)?) {
-      notificationListener = listener
-      if (listener != null) {
-        val pending = pendingNotificationResult
-        if (pending != null) {
-          pendingNotificationResult = null
-          listener(pending)
-        }
-      }
-    }
-
-    fun deliverNotificationResult(granted: Boolean) {
-      if (granted) {
-        state = state.copy(notificationsGranted = true)
-      }
-      val activeListener = notificationListener
-      if (activeListener != null) {
-        activeListener(granted)
-      } else {
-        pendingNotificationResult = granted
-      }
-    }
-
-    override fun openNotificationSettings() {
-      openNotificationSettingsCalls++
-    }
-
-    override fun openExactAlarmSettings() {
-      openExactAlarmSettingsCalls++
-    }
-  }
-
-  private class FakeFirstRunStorage(
-    var completed: Boolean = false,
-  ) : FirstRunStorage {
-    override fun isCompleted(): Boolean = completed
-
-    override fun markCompleted() {
-      completed = true
-    }
-  }
+  ) = ViewModelStore().openFirstRun(permissions, storage, savedStateHandle)
 }

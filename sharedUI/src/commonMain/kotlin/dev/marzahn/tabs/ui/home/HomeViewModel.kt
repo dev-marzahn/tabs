@@ -11,6 +11,7 @@ import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.ui.common.minuteTickerFlow
 import dev.marzahn.tabs.ui.common.runCatchingNonCancellation
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +38,7 @@ class HomeViewModel(
 ) : ViewModel() {
 
   private val refreshSignal = MutableStateFlow(0)
+  private var latestTurnOn: Job? = null
 
   val doseSheet: DoseSheetController = DoseSheetController(
     intakeRepository = intakeRepository,
@@ -63,28 +65,17 @@ class HomeViewModel(
       .launchIn(viewModelScope)
   }
 
-  override fun onCleared() {
-    reminderPermissions.setNotificationResultListener(null)
-  }
-
-  fun onForeground() {
-    refreshSignal.update { it + 1 }
-  }
+  fun onForeground() = refresh()
 
   fun onTurnOnNotifications() {
-    val state = reminderPermissions.currentState()
-    if (state.notificationsRequired) {
-      reminderPermissions.setNotificationResultListener { granted ->
-        reminderPermissions.setNotificationResultListener(null)
-        if (granted) {
-          refreshSignal.update { it + 1 }
-        } else {
-          reminderPermissions.openNotificationSettings()
-        }
+    latestTurnOn?.cancel()
+    latestTurnOn = viewModelScope.launch {
+      if (reminderPermissions.currentState().notificationsRequired) {
+        val isGranted = reminderPermissions.requestNotifications()
+        if (isGranted) refresh() else reminderPermissions.openNotificationSettings()
+      } else {
+        reminderPermissions.openNotificationSettings()
       }
-      reminderPermissions.requestNotifications()
-    } else {
-      reminderPermissions.openNotificationSettings()
     }
   }
 
@@ -97,6 +88,10 @@ class HomeViewModel(
   }
 
   suspend fun retryReminderScheduling(): Boolean = reminderScheduler.tryReschedule()
+
+  private fun refresh() {
+    refreshSignal.update { it + 1 }
+  }
 
   private suspend fun buildContentState(
     medications: List<Medication>,

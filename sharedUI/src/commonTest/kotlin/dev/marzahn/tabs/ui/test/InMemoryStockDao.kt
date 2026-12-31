@@ -16,7 +16,7 @@ internal class InMemoryStockDao : StockDao {
   private val rows = MutableStateFlow<List<StockWithChanges>>(emptyList())
   var writeFailure: Exception? = null
   var readFailure: Exception? = null
-  var stopDuration = Duration.ZERO
+  var deleteDuration = Duration.ZERO
 
   fun recordTaken(medicationId: Long, amount: String) = change(medicationId) {
     it.copy(takenAmounts = it.takenAmounts + amount)
@@ -30,7 +30,7 @@ internal class InMemoryStockDao : StockDao {
   }
 
   override suspend fun deleteForMedication(medicationId: Long) {
-    delay(stopDuration)
+    delay(deleteDuration)
     writeFailure?.let { throw it }
     rows.update { all -> all.filterNot { it.stock.medicationId == medicationId } }
   }
