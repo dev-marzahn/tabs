@@ -103,7 +103,7 @@ class StockViewModelTest {
     val medicationId = harness.addExamplinWithStock("10").id
     val viewModel = open(medicationId)
     harness.stockDao.writeFailure = IllegalStateException("disk full")
-    harness.stockDao.stopDuration = 1.seconds
+    harness.stockDao.deleteDuration = 1.seconds
 
     viewModel.askToStop()
     viewModel.stopKeepingStock()
