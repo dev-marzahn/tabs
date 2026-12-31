@@ -12,8 +12,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -22,6 +20,7 @@ import androidx.lifecycle.compose.currentStateAsState
 import dev.marzahn.tabs.ui.addmedication.ConnectedToggleGroup
 import dev.marzahn.tabs.ui.addmedication.FormInfoCard
 import dev.marzahn.tabs.ui.common.BottomActionBar
+import dev.marzahn.tabs.ui.common.FieldFocus
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.rememberScreenReader
 import dev.marzahn.tabs.ui.resources.Res
@@ -148,21 +147,21 @@ private fun SaveBackupFields(form: SaveBackupForm, enabled: Boolean, actions: Sa
 
 @Composable
 private fun PasswordFields(form: SaveBackupForm, enabled: Boolean, actions: SaveBackupActions) {
-  val passwordFocus = remember { FocusRequester() }
-  val repeatedPasswordFocus = remember { FocusRequester() }
-  val screenReader = rememberScreenReader()
+  val passwordFocus = remember { FieldFocus() }
+  val repeatedPasswordFocus = remember { FieldFocus() }
   val passwordError = if (form.isPasswordTooShort) stringResource(Res.string.backup_password_too_short) else null
   val repeatedPasswordError = when (form.repeatedPasswordError) {
     RepeatedPasswordError.Missing -> stringResource(Res.string.backup_repeated_password_missing)
     RepeatedPasswordError.Different -> stringResource(Res.string.backup_repeated_password_different)
     null -> null
   }
-  SideEffect(form.refusals) {
-    if (form.isRefused) {
-      (if (form.isPasswordTooShort) passwordFocus else repeatedPasswordFocus).requestFocus()
-      screenReader.announce(listOfNotNull(passwordError, repeatedPasswordError).joinToString(" "))
-    }
-  }
+  FieldErrorsEffect(
+    refusals = form.refusals,
+    errorsInFieldOrder = listOfNotNull(
+      passwordError?.let { FieldError(passwordFocus, it) },
+      repeatedPasswordError?.let { FieldError(repeatedPasswordFocus, it) },
+    ),
+  )
 
   Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.extraLarge)) {
     PasswordField(
@@ -171,10 +170,10 @@ private fun PasswordFields(form: SaveBackupForm, enabled: Boolean, actions: Save
       labels = PasswordFieldLabels.Password,
       enabled = enabled,
       imeAction = ImeAction.Next,
-      onImeAction = { repeatedPasswordFocus.requestFocus() },
+      onImeAction = repeatedPasswordFocus::takeCursor,
       helpText = stringResource(Res.string.backup_password_help),
       errorText = passwordError,
-      modifier = Modifier.focusRequester(passwordFocus),
+      modifier = passwordFocus.modifier,
     )
     PasswordField(
       initialPassword = form.repeatedPassword,
@@ -184,7 +183,7 @@ private fun PasswordFields(form: SaveBackupForm, enabled: Boolean, actions: Save
       imeAction = ImeAction.Done,
       onImeAction = actions.onChooseWhereToSave,
       errorText = repeatedPasswordError,
-      modifier = Modifier.focusRequester(repeatedPasswordFocus),
+      modifier = repeatedPasswordFocus.modifier,
     )
   }
 }

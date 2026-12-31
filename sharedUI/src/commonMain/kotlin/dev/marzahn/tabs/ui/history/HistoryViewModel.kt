@@ -11,6 +11,7 @@ import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.ui.common.DoseDisplayState
+import dev.marzahn.tabs.ui.common.medicationsOnEveryChange
 import dev.marzahn.tabs.ui.common.minuteTickerFlow
 import dev.marzahn.tabs.ui.common.resolveTakenDateTime
 import dev.marzahn.tabs.ui.common.stableKey
@@ -81,12 +82,10 @@ class HistoryViewModel(
 
   init {
     val dataChanges = combine(
-      medicationRepository.observeAll(),
-      scheduleRepository.observeAll(),
-      intakeRepository.observeAll(),
+      medicationsOnEveryChange(medicationRepository, scheduleRepository, intakeRepository),
       minuteTickerFlow(clock),
       refreshSignal,
-    ) { _, _, _, _, _ -> Unit }
+    ) { _, _, _ -> Unit }
 
     val summaryFlow = dataChanges.map {
       loadSummary(history, clock, timeZoneProvider)

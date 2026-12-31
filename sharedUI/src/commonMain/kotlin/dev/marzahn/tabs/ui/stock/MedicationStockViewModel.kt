@@ -2,6 +2,7 @@ package dev.marzahn.tabs.ui.stock
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.marzahn.tabs.logic.stock.AddRefillResult
 import dev.marzahn.tabs.logic.stock.StockChangeResult
 import dev.marzahn.tabs.ui.common.runCatchingNonCancellation
 import kotlinx.coroutines.channels.Channel
@@ -28,7 +29,9 @@ internal abstract class MedicationStockViewModel<State, Effect>(
 
   private val isChanging = MutableStateFlow(false)
 
-  protected abstract fun onRead(read: MedicationStock.Kept)
+  protected abstract suspend fun onRead(read: MedicationStock.Kept)
+
+  protected abstract fun leaveWithoutStock()
 
   protected fun follow(failed: State) {
     viewModelScope.launch {
@@ -38,7 +41,7 @@ internal abstract class MedicationStockViewModel<State, Effect>(
           .collect { read ->
             when (read) {
               is MedicationStock.Kept -> onRead(read)
-              MedicationStock.MedicationGone -> leave(StockNotice.MedicationGone, medicationGone)
+              MedicationStock.MedicationGone -> leaveWithoutMedication()
             }
           }
       }.onFailure { currentState.value = failed }
@@ -46,7 +49,7 @@ internal abstract class MedicationStockViewModel<State, Effect>(
   }
 
   protected fun change(
-    change: suspend () -> StockChangeResult,
+    change: suspend () -> AddRefillResult,
     onSaved: () -> Unit,
     onFailure: () -> Unit,
   ) {
@@ -54,21 +57,30 @@ internal abstract class MedicationStockViewModel<State, Effect>(
     viewModelScope.launch {
       when (runCatchingNonCancellation { change() }.getOrNull()) {
         StockChangeResult.Saved -> onSaved()
-        StockChangeResult.MedicationGone -> leave(StockNotice.MedicationGone, medicationGone)
+        StockChangeResult.MedicationGone -> leaveWithoutMedication()
+        AddRefillResult.StockStopped -> leaveWithoutStock()
         null -> {
-          isChanging.value = false
+          followAgain()
           onFailure()
         }
       }
     }
   }
 
+  protected fun followAgain() {
+    isChanging.value = false
+  }
+
   protected fun leave(notice: StockNotice, effect: Effect) {
-    noticeHolder.post(notice)
+    post(notice)
     send(effect)
   }
+
+  protected fun post(notice: StockNotice) = noticeHolder.post(notice)
 
   protected fun send(effect: Effect) {
     _effects.trySend(effect)
   }
+
+  private fun leaveWithoutMedication() = leave(StockNotice.MedicationGone, medicationGone)
 }

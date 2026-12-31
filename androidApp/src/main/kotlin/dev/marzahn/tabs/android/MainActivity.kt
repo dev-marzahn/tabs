@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.annotation.RequiresApi
 import dev.marzahn.tabs.android.backup.SystemFilePicker
 import dev.marzahn.tabs.android.lock.FrontWatch
@@ -16,6 +17,7 @@ import dev.marzahn.tabs.android.lock.SystemOwnerPrompt
 import dev.marzahn.tabs.android.lock.coverContentsWhile
 import dev.marzahn.tabs.android.lock.hideFromRecentAppsAndScreenshotsWhile
 import dev.marzahn.tabs.android.permissions.NotificationPermissionRelay
+import dev.marzahn.tabs.android.permissions.NotificationQuestion
 import dev.marzahn.tabs.android.reminders.ReminderIntents
 import dev.marzahn.tabs.android.reminders.ReminderRoutes
 import dev.marzahn.tabs.logic.lock.AppLock
@@ -36,10 +38,12 @@ class MainActivity : ComponentActivity() {
   private val frontWatch: FrontWatch by inject()
   private val ownerPrompt: SystemOwnerPrompt by inject()
 
+  private val notificationQuestion: NotificationQuestion by viewModels()
+
   private val notificationPermissionLauncher = registerForActivityResult(
     ActivityResultContracts.RequestPermission(),
   ) { granted ->
-    notificationRelay.deliverResult(granted)
+    notificationQuestion.answer(granted)
   }
 
   private val launchNotificationPermission: () -> Unit = {
@@ -60,7 +64,7 @@ class MainActivity : ComponentActivity() {
       coverContentsWhile(frontWatch.isTabsBehind, appLock)
     }
     ownerPrompt.bindTo(this)
-    notificationRelay.bindTo(lifecycle, launchNotificationPermission)
+    notificationRelay.bindTo(lifecycle) { notificationQuestion.ask(launchNotificationPermission) }
     backupSaver.recoverAfterStop()
     filePicker.bindTo(this, onPlaceChosenAfterStop = backupSaver::placeChosenAfterStop)
     val isNewlyOpened = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0

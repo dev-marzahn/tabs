@@ -29,7 +29,7 @@ private class AndroidAlarmBackend(
     Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
 
   override fun setAlarmClock(triggerAtMillis: Long) {
-    val alarmIntent = ReminderIntents.alarmPendingIntent(context, triggerAtMillis)
+    val alarmIntent = ReminderIntents.alarmPendingIntent(context)
     val showIntent = ReminderIntents.showAppPendingIntent(context)
     alarmManager.setAlarmClock(
       AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
@@ -38,7 +38,7 @@ private class AndroidAlarmBackend(
   }
 
   override fun setInexactWhileIdle(triggerAtMillis: Long) {
-    val alarmIntent = ReminderIntents.alarmPendingIntent(context, triggerAtMillis)
+    val alarmIntent = ReminderIntents.alarmPendingIntent(context)
     alarmManager.setAndAllowWhileIdle(
       AlarmManager.RTC_WAKEUP,
       triggerAtMillis,

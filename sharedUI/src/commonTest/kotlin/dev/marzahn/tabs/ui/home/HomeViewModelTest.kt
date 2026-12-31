@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.ui.home
 
+import androidx.lifecycle.ViewModelStore
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.Intake
@@ -8,7 +9,10 @@ import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import dev.marzahn.tabs.ui.common.DoseDisplayState
-import dev.marzahn.tabs.ui.firstrun.ReminderPermissionState
+import dev.marzahn.tabs.ui.firstrun.FakeReminderPermissions
+import dev.marzahn.tabs.ui.firstrun.FirstRunPageState
+import dev.marzahn.tabs.ui.firstrun.bothRequiredAndDenied
+import dev.marzahn.tabs.ui.firstrun.openFirstRun
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -429,14 +433,7 @@ class HomeViewModelTest {
 
   @Test
   fun permissionNoticesMapFromReminderPermissionsAndHandleTurnOnAndAllow() = withHarness {
-    val permissions = FakeReminderPermissions(
-      ReminderPermissionState(
-        notificationsRequired = true,
-        notificationsGranted = false,
-        exactAlarmsRequired = true,
-        exactAlarmsGranted = false,
-      ),
-    )
+    val permissions = FakeReminderPermissions(bothRequiredAndDenied())
     val viewModel = createViewModel(permissions = permissions)
 
     val initial = awaitContent(viewModel)
@@ -448,15 +445,15 @@ class HomeViewModelTest {
 
     permissions.nextNotificationResult = false
     viewModel.onTurnOnNotifications()
+    testScope.runCurrent()
     assertEquals(1, permissions.requestNotificationsCalls)
     assertEquals(1, permissions.openNotificationSettingsCalls)
-    assertNull(permissions.notificationListener)
 
     permissions.nextNotificationResult = true
     viewModel.onTurnOnNotifications()
+    testScope.runCurrent()
     assertEquals(2, permissions.requestNotificationsCalls)
     assertEquals(1, permissions.openNotificationSettingsCalls)
-    assertNull(permissions.notificationListener)
 
     val afterGrant = awaitContent(viewModel)
     assertFalse(afterGrant.notices.notificationsOff)
@@ -473,7 +470,77 @@ class HomeViewModelTest {
     assertFalse(preTiramisu.notices.exactAlarmsOff)
 
     viewModel.onTurnOnNotifications()
+    testScope.runCurrent()
     assertEquals(2, permissions.openNotificationSettingsCalls)
+  }
+
+  @Test
+  fun todayHearsItsAnswerOnceFirstRunPagesOpenedBeforeAndAfterItClosed() = withHarness {
+    val permissions = FakeReminderPermissions(bothRequiredAndDenied())
+    val earlier = ViewModelStore().also { it.openFirstRun(permissions) }
+    val today = createViewModel(permissions = permissions)
+    val later = ViewModelStore().also { it.openFirstRun(permissions) }
+    today.onTurnOnNotifications()
+    testScope.runCurrent()
+
+    later.clear()
+    earlier.clear()
+    permissions.deliverNotificationResult(false)
+    testScope.runCurrent()
+
+    assertEquals(1, permissions.openNotificationSettingsCalls)
+  }
+
+  @Test
+  fun firstRunPagesOpenedBeforeAndAfterTodayHearTheirAnswersOnceItClosed() = withHarness {
+    val permissions = FakeReminderPermissions(bothRequiredAndDenied())
+    val earlierPage = ViewModelStore().openFirstRun(permissions)
+    createViewModel(permissions = permissions)
+    val laterPage = ViewModelStore().openFirstRun(permissions)
+    viewModelStore.clear()
+
+    listOf(earlierPage, laterPage).forEach { page ->
+      page.onPrimaryAction()
+      page.onPrimaryAction()
+      testScope.runCurrent()
+      permissions.deliverNotificationResult(false)
+      testScope.runCurrent()
+
+      assertEquals(FirstRunPageState.Notifications(denied = true), page.uiState.value.currentPage)
+    }
+  }
+
+  @Test
+  fun aNoToADoubleTapOnTurnOnOpensSettingsOnce() = withHarness {
+    val permissions = FakeReminderPermissions(bothRequiredAndDenied())
+    val today = createViewModel(permissions = permissions)
+    repeat(2) {
+      today.onTurnOnNotifications()
+      testScope.runCurrent()
+    }
+
+    permissions.deliverNotificationResult(false)
+    testScope.runCurrent()
+
+    assertEquals(1, permissions.openNotificationSettingsCalls)
+  }
+
+  @Test
+  fun anAnswerNobodyHeardIsNotHandedToALaterTap() = withHarness {
+    val permissions = FakeReminderPermissions(bothRequiredAndDenied())
+    createViewModel(permissions = permissions).onTurnOnNotifications()
+    testScope.runCurrent()
+    viewModelStore.clear()
+    permissions.deliverNotificationResult(false)
+
+    createViewModel(permissions = permissions).onTurnOnNotifications()
+    testScope.runCurrent()
+    assertEquals(2, permissions.requestNotificationsCalls)
+    assertEquals(0, permissions.openNotificationSettingsCalls)
+
+    permissions.deliverNotificationResult(false)
+    testScope.runCurrent()
+    assertEquals(1, permissions.openNotificationSettingsCalls)
   }
 
   @Test

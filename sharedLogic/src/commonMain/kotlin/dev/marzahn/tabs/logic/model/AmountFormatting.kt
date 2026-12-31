@@ -33,10 +33,12 @@ private val FRACTION_SYMBOLS_BY_DECIMALS = mapOf("25" to "¼", "5" to "½", "75"
 fun formatAmountWithUnit(amount: Amount, unit: String): String =
   formatStockQuantity(StockQuantity.of(amount), unit)
 
-fun formatStockQuantity(quantity: StockQuantity, unit: String): String {
+fun formatStockQuantity(quantity: StockQuantity, unit: String): String =
+  "${formatStockNumber(quantity, unit)} ${unitWord(unit, isPlural = quantity.isAboveOne())}"
+
+fun formatStockNumber(quantity: StockQuantity, unit: String): String {
   val decimal = quantity.toDecimalString()
-  val shownNumber = if (isMeasure(unit)) decimal else decimal.withFractionSymbol()
-  return "$shownNumber ${unitWord(unit, isPlural = quantity.isAboveOne())}"
+  return if (isMeasure(unit)) decimal else decimal.withFractionSymbol()
 }
 
 fun formatUnitWithoutNumber(unit: String): String = unitWord(unit, isPlural = true)

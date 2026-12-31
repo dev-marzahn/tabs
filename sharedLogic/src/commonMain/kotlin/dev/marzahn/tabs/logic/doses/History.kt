@@ -3,7 +3,6 @@ package dev.marzahn.tabs.logic.doses
 import dev.marzahn.tabs.logic.model.DayLog
 import dev.marzahn.tabs.logic.model.DoseState
 import dev.marzahn.tabs.logic.model.DoseStatus
-import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationAdherence
 import dev.marzahn.tabs.logic.model.MedicationAdherencePair
@@ -54,26 +53,16 @@ class History(
     timeZone: TimeZone = timeZoneProvider.current(),
   ): LocalDate? {
     val today = clock.now().toLocalDateTime(timeZone).date
-    val allIntakes = intakeRepository.getAll()
-    val earliestIntakeDate = allIntakes
-      .map { intake ->
-        val doseRef = intake.dose
-        if (doseRef != null) {
-          resolveFireInstant(doseRef.scheduledAt, timeZone).toLocalDateTime(timeZone).date
-        } else {
-          when (intake) {
-            is Intake.Taken -> intake.takenAt.toLocalDateTime(timeZone).date
-            is Intake.Skipped -> intake.skippedAt.toLocalDateTime(timeZone).date
-          }
-        }
-      }
+    val earliestIntakes = listOfNotNull(
+      intakeRepository.earliestAnsweredDoseTime()?.let { resolveFireInstant(it, timeZone) },
+      unscheduledIntakeRepository.earliestTakenAt(),
+    )
+    val intakeDates = earliestIntakes
+      .map { it.toLocalDateTime(timeZone).date }
       .filter { it <= today }
-      .minOrNull()
-    val intakesByRef = allIntakes.associateByDoseRef()
-    val earliestDoseDate = source.loadVersions()
-      .mapNotNull { version -> earliestVisibleDoseDate(version, today, timeZone, intakesByRef) }
-      .minOrNull()
-    return listOfNotNull(earliestIntakeDate, earliestDoseDate).minOrNull()
+    val doseDates = source.loadVersions()
+      .mapNotNull { version -> earliestDateShowingAnUnansweredDose(version, today, timeZone) }
+    return (intakeDates + doseDates).minOrNull()
   }
 
   suspend fun adherenceWindows(

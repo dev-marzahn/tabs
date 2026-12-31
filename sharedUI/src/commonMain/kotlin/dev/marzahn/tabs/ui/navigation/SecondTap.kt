@@ -8,14 +8,14 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.navigation3.runtime.NavKey
 
-internal fun Modifier.keepSecondTapFromEditMedication(backStack: List<NavKey>): Modifier =
+internal fun Modifier.keepSecondTapFromStockAndEditMedication(backStack: List<NavKey>): Modifier =
   pointerInput(backStack) {
     var lastTap: Tap? = null
     awaitEachGesture {
       val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
       val screenInFront = backStack.last()
       val closedScreenMeant = lastTap
-        ?.takeIf { screenInFront is EditMedication }
+        ?.takeIf { screenInFront is Stock || screenInFront is EditMedication }
         ?.takeIf { down.uptimeMillis - it.endedAtMillis < viewConfiguration.doubleTapTimeoutMillis }
         ?.screen
         ?.takeIf { it !in backStack }

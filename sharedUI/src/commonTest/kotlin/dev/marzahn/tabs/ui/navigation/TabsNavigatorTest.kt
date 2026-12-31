@@ -1,7 +1,8 @@
 package dev.marzahn.tabs.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
-import dev.marzahn.tabs.ui.stock.showSavedCount
+import dev.marzahn.tabs.ui.stock.StockFormExit
+import dev.marzahn.tabs.ui.stock.exitForm
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -158,11 +159,38 @@ class TabsNavigatorTest {
     val firstCount = mutableListOf<NavKey>(Home, Medications, EditMedication(42L), firstRoute)
     val newCount = (stockStack + newRoute).toMutableList()
 
-    TabsNavigator().apply { attach(firstCount) }.showSavedCount(firstRoute)
-    TabsNavigator().apply { attach(newCount) }.showSavedCount(newRoute)
+    TabsNavigator().apply { attach(firstCount) }.exitForm(firstRoute, 42L, StockFormExit.Saved)
+    TabsNavigator().apply { attach(newCount) }.exitForm(newRoute, 42L, StockFormExit.Saved)
 
     assertEquals(stockStack, firstCount)
     assertEquals(stockStack, newCount)
+  }
+
+  @Test
+  fun aRefillFormOpenedStraightFromTodayIsGoneHoweverItEnds() {
+    val route = AddRefill(42L)
+    val screenByExit = mapOf(
+      StockFormExit.Closed to emptyList(),
+      StockFormExit.Saved to listOf(Stock(42L)),
+      StockFormExit.StockStopped to listOf(EditMedication(42L)),
+      StockFormExit.MedicationGone to listOf(Medications),
+    )
+
+    screenByExit.forEach { (exit, opened) ->
+      val backStack = mutableListOf<NavKey>(Home, route)
+      TabsNavigator().apply { attach(backStack) }.exitForm(route, 42L, exit)
+      assertEquals(listOf<NavKey>(Home) + opened, backStack, "$exit")
+    }
+  }
+
+  @Test
+  fun aDoubleTapOnAButtonOpensItsScreenOnce() {
+    val backStack = mutableListOf<NavKey>(Home, Stock(42L))
+    val navigator = TabsNavigator().apply { attach(backStack) }
+
+    repeat(2) { navigator.navigate(AddRefill(42L)) }
+
+    assertEquals(listOf<NavKey>(Home, Stock(42L), AddRefill(42L)), backStack)
   }
 
   private fun assertRouteOpensAndLeavesOnce(

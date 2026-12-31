@@ -79,7 +79,7 @@ internal fun earliestUnansweredDoses(
   if (!version.hasReminders) return emptyList()
   val unanswered = version.matchingDatesFrom(searchStart, timeZone)
     .map { date ->
-      dosesOnScheduledDate(version, date, timeZone, answeredRefs = emptySet())
+      version.dosesShownUnansweredOn(date, timeZone)
         .filter { dose -> dose.fireAt >= from && dose.slot !in answeredSlots }
     }
     .firstOrNull { it.isNotEmpty() }
@@ -94,11 +94,10 @@ private fun ScheduleVersion.matchingDatesFrom(searchStart: LocalDate, timeZone: 
     .takeWhile { date -> lastDate == null || date <= lastDate }
 }
 
-internal fun earliestVisibleDoseDate(
+internal fun earliestDateShowingAnUnansweredDose(
   version: ScheduleVersion,
   today: LocalDate,
   timeZone: TimeZone,
-  intakesByRef: Map<DoseRef, Intake>,
 ): LocalDate? {
   val schedule = version.schedule
   val searchStart = maxOf(
@@ -108,12 +107,15 @@ internal fun earliestVisibleDoseDate(
   return version.matchingDatesFrom(searchStart, timeZone)
     .takeWhile { it <= today }
     .firstNotNullOfOrNull { date ->
-      dosesOnScheduledDate(version, date, timeZone, intakesByRef.keys)
+      version.dosesShownUnansweredOn(date, timeZone)
         .map { it.fireAt.toLocalDateTime(timeZone).date }
         .filter { it <= today }
         .minOrNull()
     }
 }
+
+private fun ScheduleVersion.dosesShownUnansweredOn(date: LocalDate, timeZone: TimeZone): List<Dose> =
+  dosesOnScheduledDate(this, date, timeZone, answeredRefs = emptySet())
 
 internal fun dosesOnScheduledDate(
   version: ScheduleVersion,

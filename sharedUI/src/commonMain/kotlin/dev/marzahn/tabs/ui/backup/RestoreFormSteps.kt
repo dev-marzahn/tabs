@@ -1,12 +1,9 @@
 package dev.marzahn.tabs.ui.backup
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,12 +20,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import dev.marzahn.tabs.ui.addmedication.FormInfoCard
 import dev.marzahn.tabs.ui.addmedication.FormNoteCard
+import dev.marzahn.tabs.ui.common.FactRow
+import dev.marzahn.tabs.ui.common.FieldFocus
 import dev.marzahn.tabs.ui.common.FormScrollColumn
+import dev.marzahn.tabs.ui.common.SegmentedRows
 import dev.marzahn.tabs.ui.common.countStringResource
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatLongDate
 import dev.marzahn.tabs.ui.common.fullWeekdayRes
-import dev.marzahn.tabs.ui.common.rememberScreenReader
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_restore_confirm_title
@@ -100,8 +99,7 @@ internal fun RestorePasswordStep(
   onChangePassword: (String) -> Unit,
   onOpen: () -> Unit,
 ) {
-  val focus = remember { FocusRequester() }
-  val screenReader = rememberScreenReader()
+  val focus = remember { FieldFocus() }
   val errorText = when (step.error) {
     RestorePasswordError.Missing -> stringResource(Res.string.backup_restore_password_missing)
     RestorePasswordError.Wrong -> stringResource(Res.string.backup_restore_password_wrong)
@@ -117,32 +115,31 @@ internal fun RestorePasswordStep(
       imeAction = ImeAction.Done,
       onImeAction = onOpen,
       errorText = errorText,
-      modifier = Modifier.focusRequester(focus),
+      modifier = focus.modifier,
     )
     FormInfoCard(heading = null, text = stringResource(Res.string.backup_restore_password_info))
   }
-  SideEffect(step.refusals) {
-    if (errorText != null) {
-      focus.requestFocus()
-      screenReader.announce(errorText)
-    }
-  }
+  FieldErrorsEffect(step.refusals, listOfNotNull(errorText?.let { FieldError(focus, it) }))
 }
 
 @Composable
 internal fun RestoreConfirmationStep(step: RestoreStep.Confirming, innerPadding: PaddingValues) {
   FormScrollColumn(innerPadding, sectionSpacing = TabsTheme.spacing.extraLarge) {
     RestoreStepTitle(Res.string.backup_restore_confirm_title)
-    Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.hairline)) {
-      Fact(Res.string.backup_restore_saved, formatSavedAt(step.savedAt), index = 0)
-      Fact(
-        label = Res.string.backup_restore_holds,
+    SegmentedRows {
+      FactRow(
+        label = stringResource(Res.string.backup_restore_saved),
+        value = formatSavedAt(step.savedAt),
+        shape = segmentedItemShape(index = 0, count = 2),
+      )
+      FactRow(
+        label = stringResource(Res.string.backup_restore_holds),
         value = countStringResource(
           step.backup.medicationCount,
           one = Res.string.backup_restore_medications_one,
           more = Res.string.backup_restore_medications_more,
         ),
-        index = 1,
+        shape = segmentedItemShape(index = 1, count = 2),
       )
     }
     Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.medium)) {
@@ -169,18 +166,3 @@ private fun formatSavedAt(savedAt: LocalDateTime): String = stringResource(
   formatLongDate(savedAt.date),
   formatClockTime(savedAt.time, rememberIs24HourFormat()),
 )
-
-@Composable
-private fun Fact(label: StringResource, value: String, index: Int) {
-  Column(
-    modifier = Modifier
-      .fillMaxWidth()
-      .background(TabsTheme.colors.rowContainer, segmentedItemShape(index, count = 2))
-      .padding(TabsTheme.spacing.large)
-      .semantics(mergeDescendants = true) {},
-    verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.hairline),
-  ) {
-    SecondaryText(label, MaterialTheme.typography.bodyMedium)
-    Text(text = value, style = MaterialTheme.typography.bodyLarge)
-  }
-}

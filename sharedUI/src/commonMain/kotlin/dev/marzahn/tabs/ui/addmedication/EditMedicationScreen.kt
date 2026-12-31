@@ -17,12 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.ui.common.CollectEffects
+import dev.marzahn.tabs.ui.navigation.EditMedication
 import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_save_error
 import dev.marzahn.tabs.ui.resources.edit_medication_read_error
 import dev.marzahn.tabs.ui.resources.edit_medication_title
-import dev.marzahn.tabs.ui.stock.StockNoticePlace
 import dev.marzahn.tabs.ui.stock.StockNoticeSnackbarEffect
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.coroutines.launch
@@ -66,7 +66,7 @@ fun EditMedicationScreen(
       EditMedicationEffect.ShowStock -> onShowStock()
     }
   }
-  StockNoticeSnackbarEffect(StockNoticePlace.EditMedication, snackbarHostState)
+  StockNoticeSnackbarEffect(EditMedication(medicationId), snackbarHostState)
 
   MedicationFormHost(
     title = stringResource(Res.string.edit_medication_title),

@@ -7,7 +7,7 @@ Something the user takes. Each Medication has a name, a form and a unit for meas
 _Avoid_: Medicine, drug, pill, prescription
 
 **Catalogue**:
-The list the user searches when adding a Medication. In [builds with dm+d data](CONTRIBUTING.md#catalogue), it lists UK medicines.
+The list the user searches when adding a Medication. It also gives the pack sizes for a Refill. In [builds with dm+d data](CONTRIBUTING.md#catalogue), it lists UK medicines.
 _Avoid_: Database, drug list, dm+d (in the app)
 
 **As-needed Medication**:
@@ -62,6 +62,16 @@ _Avoid_: Extra dose, ad-hoc dose
 For one Medication over a period, Taken ÷ (Taken + Skipped + Missed). Only scheduled Doses count. Due and Upcoming Doses do not count.
 _Avoid_: Compliance, score
 
+## Stock
+
+**Stock**:
+How much of a Medication the user has left: the quantity they last counted, plus the Refills added since, less the Amounts Taken since. The user [sets it](README.md#stock) for each Medication they want to keep it for.
+_Avoid_: Inventory, supply, balance
+
+**Refill**:
+A quantity of a Medication the user adds to its Stock, such as a pack they picked up.
+_Avoid_: Prescription, order, top-up, restock
+
 ## Locks
 
 **App lock**:
@@ -79,7 +89,7 @@ _Avoid_: Boot, restart, unlocking Tabs
 ## Backups
 
 **Backup file**:
-A file the user saves from Tabs with every Medication and its stock, Schedule and Intake, with or without a password. The app calls it a backup.
+A file the user saves from Tabs with every Medication and its Stock, Schedule and Intake, with or without a password. The app calls it a backup.
 _Avoid_: Export, archive, device backup
 
 **Device backup**:

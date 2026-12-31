@@ -9,8 +9,12 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.TwoRowsTopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.ui.common.ScreenTitle
 import dev.marzahn.tabs.ui.common.TopBarAction
 import dev.marzahn.tabs.ui.common.formatFullDate
@@ -27,6 +31,14 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 private const val HALF_COLLAPSED = 0.5f
+private const val COLLAPSED_DATE_MAX_FONT_SCALE = 1f
+private val CollapsedDateMinWindowWidth = 360.dp
+
+@Composable
+@ReadOnlyComposable
+private fun collapsedRowHasRoomForDate(): Boolean =
+  LocalWindowInfo.current.containerDpSize.width >= CollapsedDateMinWindowWidth &&
+    LocalDensity.current.fontScale <= COLLAPSED_DATE_MAX_FONT_SCALE
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -35,24 +47,32 @@ internal fun TodayTopBar(
   scrollBehavior: TopAppBarScrollBehavior,
   navigation: TodayTopBarNavigation,
 ) {
+  val collapsedRowHasRoomForDate = collapsedRowHasRoomForDate()
   TwoRowsTopAppBar(
     expandedHeight = TopAppBarDefaults.LargeFlexibleAppBarWithSubtitleExpandedHeight,
     title = { isExpandedTitle ->
       ScreenTitle(
         text = stringResource(Res.string.home_title),
-        style = MaterialTheme.typography.headlineLargeEmphasized,
+        style = if (isExpandedTitle || collapsedRowHasRoomForDate) {
+          MaterialTheme.typography.headlineLargeEmphasized
+        } else {
+          MaterialTheme.typography.titleLargeEmphasized
+        },
+        maxLines = if (isExpandedTitle) Int.MAX_VALUE else 1,
         isInView = { isExpandedTitle == scrollBehavior.state.collapsedFraction < HALF_COLLAPSED },
       )
     },
     subtitle = { isExpandedSubtitle ->
-      Text(
-        text = formatFullDate(today),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.paddingFromBaseline(
-          bottom = if (isExpandedSubtitle) TabsTheme.spacing.section else Dp.Unspecified,
-        ),
-      )
+      if (isExpandedSubtitle || collapsedRowHasRoomForDate) {
+        Text(
+          text = formatFullDate(today),
+          style = MaterialTheme.typography.bodyLarge,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.paddingFromBaseline(
+            bottom = if (isExpandedSubtitle) TabsTheme.spacing.section else Dp.Unspecified,
+          ),
+        )
+      }
     },
     actions = {
       TopBarAction(

@@ -16,6 +16,7 @@ import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -93,6 +94,8 @@ class IntakeRepository(
   suspend fun getForDose(dose: DoseRef): Intake? =
     intakeDao.getForDose(dose.scheduleId, dose.scheduledAt.toString())?.toDomain()
 
+  suspend fun getAll(): List<Intake> = intakeDao.getAll().map { it.toDomain() }
+
   suspend fun getForScheduledRange(
     fromInclusive: LocalDate,
     toExclusive: LocalDate? = null,
@@ -101,13 +104,10 @@ class IntakeRepository(
       .getForScheduledRange(fromInclusive.toString(), toExclusive?.toString())
       .map { it.toDomain() }
 
-  suspend fun getForMedication(medicationId: Long): List<Intake> =
-    intakeDao.getForMedication(medicationId).map { it.toDomain() }
+  suspend fun earliestAnsweredDoseTime(): LocalDateTime? =
+    intakeDao.getEarliestScheduledAt()?.let(LocalDateTime::parse)
 
-  suspend fun getAll(): List<Intake> = intakeDao.getAll().map { it.toDomain() }
-
-  fun observeAll(): Flow<List<Intake>> =
-    intakeDao.observeAll().map { list -> list.map { it.toDomain() } }
+  fun observeChanges(): Flow<Unit> = intakeDao.observeWhetherAny().map { }
 }
 
 private suspend fun ScheduleDao.validateDoseIntake(

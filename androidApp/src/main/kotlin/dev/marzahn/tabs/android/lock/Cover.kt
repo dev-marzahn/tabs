@@ -38,7 +38,7 @@ internal fun ComponentActivity.coverContentsWhile(isTabsBehind: StateFlow<Boolea
       isCovered.collectLatest { mustCover ->
         if (mustCover) {
           closeKeyboard()
-          coverEachWindowAsItOpens()
+          withPlainWindowInFront { coverEachWindowAsItOpens() }
         } else {
           if (lock.isLocked.value) repeat(FRAMES_UNTIL_THE_LOCK_SCREEN_REPLACED_THE_CONTENTS) { awaitFrame() }
           uncoverWindows()
@@ -71,6 +71,6 @@ private fun closeKeyboard() = WindowInspector.getGlobalWindowViews().forEach {
 }
 
 @RequiresApi(Build.VERSION_CODES.S)
-private fun contentsOfWindows() = WindowInspector.getGlobalWindowViews().map { window ->
+private fun contentsOfWindows() = WindowInspector.getGlobalWindowViews().filter { it !is PlainWindow }.map { window ->
   window.findViewById<View>(android.R.id.content) ?: window
 }

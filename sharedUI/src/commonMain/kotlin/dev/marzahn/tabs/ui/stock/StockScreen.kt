@@ -29,18 +29,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.logic.model.formatStockQuantity
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.addmedication.MedicationConfirmation
+import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.CollectEffects
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.ScreenTopBar
 import dev.marzahn.tabs.ui.common.displayLabel
+import dev.marzahn.tabs.ui.navigation.Stock
 import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.add_refill_title
 import dev.marzahn.tabs.ui.resources.ic_stock_stop
 import dev.marzahn.tabs.ui.resources.stock_card_spoken
 import dev.marzahn.tabs.ui.resources.stock_card_with_excess_spoken
 import dev.marzahn.tabs.ui.resources.stock_excess_explained
 import dev.marzahn.tabs.ui.resources.stock_new_count
 import dev.marzahn.tabs.ui.resources.stock_read_error
+import dev.marzahn.tabs.ui.resources.stock_refill_remove_dialog_confirm
+import dev.marzahn.tabs.ui.resources.stock_refill_remove_dialog_title
+import dev.marzahn.tabs.ui.resources.stock_refill_remove_failed
 import dev.marzahn.tabs.ui.resources.stock_stop
 import dev.marzahn.tabs.ui.resources.stock_stop_dialog_body
 import dev.marzahn.tabs.ui.resources.stock_stop_dialog_confirm
@@ -57,46 +63,72 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun StockScreen(
+  route: Stock,
   viewModel: StockViewModel,
   onBack: () -> Unit,
   onEnterNewCount: () -> Unit,
+  onAddRefill: () -> Unit,
   onShowMedication: () -> Unit,
   onShowMedications: () -> Unit,
 ) {
   val snackbar = remember { SnackbarHostState() }
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val stopFailed = stringResource(Res.string.stock_stop_failed)
+  val removalFailed = stringResource(Res.string.stock_refill_remove_failed)
   CollectEffects(viewModel.effects) { effect ->
     when (effect) {
       StockEffect.StockGone -> onShowMedication()
       StockEffect.MedicationGone -> onShowMedications()
       StockEffect.StopFailed -> launch { snackbar.showSnackbar(stopFailed) }
+      StockEffect.RemovalFailed -> launch { snackbar.showSnackbar(removalFailed) }
     }
   }
-  StockNoticeSnackbarEffect(StockNoticePlace.Stock, snackbar)
+  StockNoticeSnackbarEffect(route, snackbar)
 
-  PinnedBarScaffold(snackbar, topBar = { ScreenTopBar(Res.string.stock_title, onBack, it) }) { innerPadding ->
+  PinnedBarScaffold(
+    snackbarHostState = snackbar,
+    topBar = { ScreenTopBar(Res.string.stock_title, onBack, it) },
+    bottomBar = {
+      (state as? StockUiState.Content)?.let {
+        val addRefill = stringResource(Res.string.add_refill_title)
+        BottomActionBar(addRefill, enabled = it.canChange, isWorking = false, onAddRefill)
+      }
+    },
+  ) { innerPadding ->
     when (val current = state) {
       StockUiState.Loading -> Unit
       StockUiState.Error -> StockReadError(innerPadding)
       is StockUiState.Content -> {
         FormScrollColumn(innerPadding, sectionSpacing = TabsTheme.spacing.extraLarge) {
           StockCard(current, onEnterNewCount)
-          StopButton(enabled = current.stopping != StockStopping.Running, onClick = viewModel::askToStop)
+          StockRefills(current, viewModel::askToRemove)
+          StopButton(enabled = current.canChange, onClick = viewModel::askToStop)
         }
-        if (current.stopping == StockStopping.Confirming) {
-          MedicationConfirmation(
-            title = stringResource(Res.string.stock_stop_dialog_title),
-            body = stringResource(Res.string.stock_stop_dialog_body, current.medication.name),
-            confirm = stringResource(Res.string.stock_stop_dialog_confirm),
-            onCancel = viewModel::keepStock,
-            onConfirm = viewModel::stopKeepingStock,
-          )
-        }
+        StockQuestion(current, onCancel = viewModel::cancel, onConfirm = viewModel::confirm)
       }
     }
   }
 }
+
+@Composable
+private fun StockQuestion(content: StockUiState.Content, onCancel: () -> Unit, onConfirm: () -> Unit) {
+  val words = when (val step = content.step) {
+    StockStep.ConfirmingStop -> StockQuestionWords(
+      title = stringResource(Res.string.stock_stop_dialog_title),
+      body = stringResource(Res.string.stock_stop_dialog_body, content.medication.name),
+      confirm = stringResource(Res.string.stock_stop_dialog_confirm),
+    )
+    is StockStep.ConfirmingRemoval -> StockQuestionWords(
+      title = stringResource(Res.string.stock_refill_remove_dialog_title),
+      body = formatRefillRemoval(step.added, content),
+      confirm = stringResource(Res.string.stock_refill_remove_dialog_confirm),
+    )
+    StockStep.Idle, StockStep.Changing -> return
+  }
+  MedicationConfirmation(words.title, words.body, words.confirm, onCancel, onConfirm)
+}
+
+private class StockQuestionWords(val title: String, val body: String, val confirm: String)
 
 @Composable
 internal fun StockReadError(innerPadding: PaddingValues) {
@@ -126,7 +158,7 @@ private fun StockCard(content: StockUiState.Content, onEnterNewCount: () -> Unit
     StockCardText(content)
     FilledTonalButton(
       onClick = onEnterNewCount,
-      enabled = content.stopping != StockStopping.Running,
+      enabled = content.canChange,
       colors = with(MaterialTheme.colorScheme) {
         ButtonDefaults.filledTonalButtonColors(primaryContainer, onPrimaryContainer)
       },

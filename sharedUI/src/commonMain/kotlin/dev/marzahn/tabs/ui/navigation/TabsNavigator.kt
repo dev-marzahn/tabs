@@ -32,12 +32,13 @@ class TabsNavigator {
   }
 
   fun navigate(route: TabsRoute) {
+    if (currentRoute == route) return
     val stack = backStack
     if (stack == null) showOnceAttached = route else stack.add(route)
   }
 
   fun showAtOnce(route: TabsRoute) {
-    if (backStack != null) timesShownAtOnce++
+    if (backStack != null && currentRoute != route) timesShownAtOnce++
     navigate(route)
   }
 
@@ -53,6 +54,11 @@ class TabsNavigator {
 
   fun leave(route: TabsRoute) {
     if (currentRoute == route) pop()
+  }
+
+  fun leaveFor(route: TabsRoute, destination: TabsRoute) {
+    leave(route)
+    popToOrOpen(destination)
   }
 
   fun popToOrOpen(route: TabsRoute) {
