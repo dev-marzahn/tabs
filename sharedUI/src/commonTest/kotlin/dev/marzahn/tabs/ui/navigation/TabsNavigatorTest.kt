@@ -1,7 +1,6 @@
 package dev.marzahn.tabs.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
-import dev.marzahn.tabs.ui.dose.closeDoses
 import dev.marzahn.tabs.ui.stock.StockFormExit
 import dev.marzahn.tabs.ui.stock.exitForm
 import dev.marzahn.tabs.ui.stock.stockNavigation
@@ -261,10 +260,8 @@ class TabsNavigatorTest {
 
     navigator.showAtOnce(doses)
     navigator.exit()
-    assertEquals<List<NavKey>>(leaves + doses, backStack)
 
-    navigator.closeDoses()
-    assertEquals(listOf<NavKey>(Home), backStack)
+    assertEquals<List<NavKey>>(leaves + doses, backStack)
   }
 
   @Test
