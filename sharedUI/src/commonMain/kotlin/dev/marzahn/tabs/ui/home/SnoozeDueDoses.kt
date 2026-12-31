@@ -3,15 +3,15 @@ package dev.marzahn.tabs.ui.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import dev.marzahn.tabs.ui.common.TabsButton
+import dev.marzahn.tabs.ui.common.TabsButtonSize
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_sheet_snooze_for_all
@@ -34,13 +34,7 @@ internal fun SnoozeDueDoses(
   val label = stringResource(Res.string.snooze_action)
   val spokenForSeveral = stringResource(Res.string.home_sheet_snooze_for_all_cd, snooze.dueCount, dueTime)
   Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.small)) {
-    OutlinedButton(
-      onClick = onSnooze,
-      modifier = Modifier
-        .heightIn(min = TabsTheme.sizes.mainButtonHeight)
-        .fillMaxWidth(),
-      shape = CircleShape,
-    ) {
+    TabsButton(TabsButtonStyle.Outlined, onSnooze, Modifier.fillMaxWidth(), TabsButtonSize.Medium) {
       Text(
         label,
         modifier = if (isForSeveral) {

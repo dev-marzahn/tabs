@@ -9,7 +9,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +19,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.ui.common.FractionOption
+import dev.marzahn.tabs.ui.common.TabsButton
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.TypedField
 import dev.marzahn.tabs.ui.common.parseEditorAmount
 import dev.marzahn.tabs.ui.common.splitAmountForEditor
@@ -76,20 +77,16 @@ internal fun EditAmountDialog(
       }
     },
     confirmButton = {
-      TextButton(
+      TabsButton(
+        label = stringResource(Res.string.dose_answer_save),
         onClick = {
           val parsed = parseEditorAmount(textValue, selectedFraction)
           if (parsed != null) onConfirm(parsed) else showError = true
         },
-      ) {
-        Text(text = stringResource(Res.string.dose_answer_save))
-      }
+        style = TabsButtonStyle.Text,
+      )
     },
-    dismissButton = {
-      TextButton(onClick = onDismiss) {
-        Text(text = stringResource(Res.string.common_cancel))
-      }
-    },
+    dismissButton = { TabsButton(stringResource(Res.string.common_cancel), onDismiss, TabsButtonStyle.Text) },
   )
 }
 

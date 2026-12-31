@@ -7,32 +7,34 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
+import dev.marzahn.tabs.ui.common.ButtonHelp
 import dev.marzahn.tabs.ui.common.FieldSupportingText
 import dev.marzahn.tabs.ui.common.FullHeightBottomSheet
 import dev.marzahn.tabs.ui.common.PickerField
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
+import dev.marzahn.tabs.ui.common.TabsButton
+import dev.marzahn.tabs.ui.common.TabsButtonSize
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.TabsDatePickerDialog
 import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
+import dev.marzahn.tabs.ui.common.WideTabsButton
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatShortDate
@@ -317,50 +319,32 @@ private fun MissedSheetFoot(
   onConfirmTake: () -> Unit,
   onClearAnswer: () -> Unit,
 ) {
-  val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
-
   Column(
     modifier = Modifier
       .fillMaxWidth()
       .navigationBarsPadding()
-      .padding(horizontal = spacing.extraExtraLarge)
-      .padding(bottom = spacing.extraExtraLarge),
+      .padding(horizontal = TabsTheme.spacing.extraExtraLarge)
+      .padding(bottom = TabsTheme.spacing.extraExtraLarge),
   ) {
+    Spacer(modifier = Modifier.height(TabsTheme.spacing.extraLarge))
     when (sheet) {
       is MissedDoseSheetState.MarkTaken -> {
-        Spacer(modifier = Modifier.height(spacing.extraLarge))
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.End,
-        ) {
-          Button(
-            onClick = onConfirmTake,
-            enabled = !sheet.isLaterThanNow,
-            shape = CircleShape,
-            modifier = Modifier.heightIn(min = sizes.mainButtonHeight),
-          ) {
-            Text(text = stringResource(Res.string.history_missed_sheet_mark_taken))
-          }
-        }
+        TabsButton(
+          label = stringResource(Res.string.history_missed_sheet_mark_taken),
+          onClick = onConfirmTake,
+          style = TabsButtonStyle.Filled,
+          modifier = Modifier.align(Alignment.End),
+          size = TabsButtonSize.Medium,
+          enabled = !sheet.isLaterThanNow,
+        )
       }
       is MissedDoseSheetState.RecordedAfterMissed -> {
-        Spacer(modifier = Modifier.height(spacing.extraLarge))
-        OutlinedButton(
+        WideTabsButton(
+          label = stringResource(Res.string.history_missed_sheet_clear_answer),
           onClick = onClearAnswer,
-          shape = CircleShape,
-          modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = sizes.mainButtonHeight),
-        ) {
-          Text(text = stringResource(Res.string.history_missed_sheet_clear_answer))
-        }
-        Spacer(modifier = Modifier.height(spacing.small))
-        Text(
-          text = stringResource(Res.string.history_missed_sheet_clear_help),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          style = TabsButtonStyle.Outlined,
         )
+        ButtonHelp(stringResource(Res.string.history_missed_sheet_clear_help))
       }
     }
   }

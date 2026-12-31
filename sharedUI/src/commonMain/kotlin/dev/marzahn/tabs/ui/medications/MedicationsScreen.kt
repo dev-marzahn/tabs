@@ -2,24 +2,16 @@ package dev.marzahn.tabs.ui.medications
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -38,10 +30,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.ui.common.BadgeTone
-import dev.marzahn.tabs.ui.common.BadgedMessage
+import dev.marzahn.tabs.ui.common.EmptyState
 import dev.marzahn.tabs.ui.common.ReminderSnackbarCallbacks
 import dev.marzahn.tabs.ui.common.MedicationBadge
 import dev.marzahn.tabs.ui.common.ScreenTopBar
+import dev.marzahn.tabs.ui.common.TabsButton
+import dev.marzahn.tabs.ui.common.TabsButtonSize
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.TabsSnackbarHost
 import dev.marzahn.tabs.ui.common.TopBarAction
 import dev.marzahn.tabs.ui.common.runReminderSnackbar
@@ -62,7 +57,6 @@ import dev.marzahn.tabs.ui.resources.medications_title
 import dev.marzahn.tabs.ui.stock.StockNoticeSnackbarEffect
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -318,33 +312,21 @@ private fun EmptyMedicationsState(
   onAddMedication: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
-  Box(
-    modifier = modifier.padding(horizontal = spacing.extraExtraLarge),
-    contentAlignment = Alignment.Center,
-  ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-      BadgedMessage(
-        title = stringResource(Res.string.medications_empty_title),
-        body = stringResource(Res.string.medications_empty_body),
-      ) {
-        MedicationBadge(BadgeTone.Primary)
-      }
-      Spacer(modifier = Modifier.height(spacing.extraExtraLarge))
-      Button(
+  EmptyState(
+    title = stringResource(Res.string.medications_empty_title),
+    body = stringResource(Res.string.medications_empty_body),
+    modifier = modifier,
+    action = {
+      TabsButton(
+        label = stringResource(Res.string.medications_empty_add_button),
         onClick = onAddMedication,
-        modifier = Modifier.heightIn(min = sizes.mainButtonHeight),
-      ) {
-        Icon(
-          painter = painterResource(Res.drawable.ic_home_add),
-          contentDescription = null,
-          modifier = Modifier.size(sizes.buttonIcon),
-        )
-        Spacer(modifier = Modifier.width(spacing.small))
-        Text(text = stringResource(Res.string.medications_empty_add_button))
-      }
-    }
+        style = TabsButtonStyle.Filled,
+        size = TabsButtonSize.Medium,
+        icon = Res.drawable.ic_home_add,
+      )
+    },
+  ) {
+    MedicationBadge(BadgeTone.Primary)
   }
 }
 

@@ -1,13 +1,11 @@
 package dev.marzahn.tabs.ui.dose
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -15,13 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,12 +29,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
 import dev.marzahn.tabs.ui.common.AnswerLabel
 import dev.marzahn.tabs.ui.common.LabelledRowText
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
+import dev.marzahn.tabs.ui.common.SkipTakeButtons
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.common_status_skipped
@@ -48,8 +43,6 @@ import dev.marzahn.tabs.ui.resources.common_status_taken
 import dev.marzahn.tabs.ui.resources.dose_answer_row_cd_due
 import dev.marzahn.tabs.ui.resources.dose_answer_row_cd_skipped
 import dev.marzahn.tabs.ui.resources.dose_answer_row_cd_taken
-import dev.marzahn.tabs.ui.resources.dose_answer_skip
-import dev.marzahn.tabs.ui.resources.dose_answer_take
 import dev.marzahn.tabs.ui.resources.ic_dose_check
 import dev.marzahn.tabs.ui.resources.ic_dose_pill
 import dev.marzahn.tabs.ui.resources.ic_dose_remove
@@ -59,9 +52,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private val STATUS_BADGE_SIZE = 40.dp
-private val ROW_ACTION_HEIGHT = 40.dp
 private val ROW_MIN_HEIGHT = 72.dp
-private val ROW_ACTION_ICON_SIZE = 18.dp
 private val STATUS_ICON_SIZE = 20.dp
 private val DASHED_STROKE_WIDTH = 1.5.dp
 private val DASH_LENGTH = 4.dp
@@ -107,13 +98,7 @@ internal fun DoseAnswerRow(
       )
       if (showActions) {
         Spacer(modifier = Modifier.height(spacing.medium))
-        DoseRowActions(
-          onSkip = onSkip,
-          onTake = onTake,
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = STATUS_BADGE_SIZE + spacing.large),
-        )
+        SkipTakeButtons(onSkip, onTake, takeStyle = TabsButtonStyle.Tonal, takeIcon = Res.drawable.ic_dose_check)
       }
     }
   }
@@ -248,59 +233,6 @@ private fun DoseAnswerStatus(
     isTaken = answer is DoseItemAnswer.Taken,
     modifier = modifier,
   )
-}
-
-@Composable
-private fun DoseRowActions(
-  onSkip: () -> Unit,
-  onTake: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  Row(
-    horizontalArrangement = Arrangement.spacedBy(TabsTheme.spacing.small),
-    modifier = modifier,
-  ) {
-    OutlinedButton(
-      onClick = onSkip,
-      shape = CircleShape,
-      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-      contentPadding = PaddingValues(horizontal = TabsTheme.spacing.medium),
-      modifier = Modifier
-        .weight(1f)
-        .defaultMinSize(minHeight = ROW_ACTION_HEIGHT),
-    ) {
-      Text(
-        text = stringResource(Res.string.dose_answer_skip),
-        color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-    }
-    FilledTonalButton(
-      onClick = onTake,
-      shape = CircleShape,
-      colors = ButtonDefaults.filledTonalButtonColors(
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-      ),
-      contentPadding = PaddingValues(horizontal = TabsTheme.spacing.medium),
-      modifier = Modifier
-        .weight(1f)
-        .defaultMinSize(minHeight = ROW_ACTION_HEIGHT),
-    ) {
-      Icon(
-        painter = painterResource(Res.drawable.ic_dose_check),
-        contentDescription = null,
-        modifier = Modifier.size(ROW_ACTION_ICON_SIZE),
-      )
-      Spacer(modifier = Modifier.width(TabsTheme.spacing.small))
-      Text(
-        text = stringResource(Res.string.dose_answer_take),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-    }
-  }
 }
 
 @Composable
