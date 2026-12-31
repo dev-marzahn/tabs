@@ -8,11 +8,11 @@ import androidx.compose.ui.Modifier
 import dev.marzahn.tabs.ui.theme.TabsTheme
 
 @Composable
-internal fun FieldSupportingText(text: String, isError: Boolean) {
+internal fun FieldSupportingText(text: String, isError: Boolean, modifier: Modifier = Modifier) {
   Text(
     text = text,
     style = MaterialTheme.typography.bodySmall,
     color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-    modifier = Modifier.padding(horizontal = TabsTheme.spacing.large),
+    modifier = modifier.padding(horizontal = TabsTheme.spacing.large),
   )
 }

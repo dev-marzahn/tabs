@@ -36,7 +36,7 @@ Android builds run `:sharedLogic:generateCatalogue` to produce `sharedLogic/buil
 
 For the APKs that CI publishes, see [what happens without a TRUD key](#secrets). To see what a build holds, find the line that starts with `Catalogue:` in its Gradle log. It gives the number of entries, the file size and the dm+d release, or `fixture.zip` for made-up data. A local build prints this line only when it generates the Catalogue, not when the task is `UP-TO-DATE`. To print it again, run `./gradlew :sharedLogic:generateCatalogue --rerun` with the same `-PdmdZip` or `TRUD_API_KEY` input, if you used one.
 
-The generator joins the weekly XML by identifier and writes the name, optional strength, form and distinct pack sizes with units. Android and JVM share the resource reader in `sharedLogic/src/jvmSharedMain`. Resolve the Catalogue off the UI thread: the first Koin resolution reads the file and prepares the search strings. Koin keeps one instance.
+The generator joins the weekly XML by identifier and writes the name, optional strength, form and distinct pack sizes with units. Android and JVM share the resource reader in `sharedLogic/src/jvmSharedMain`. Resolve the Catalogue off the UI thread: the first Koin resolution reads the file and prepares the search strings. Koin keeps one instance. `packSizesFor` goes through every entry on each call, so call it off the UI thread too, as `PackSizeFinder` does.
 
 ### Failed dm+d fetches
 
@@ -98,7 +98,8 @@ Pass every count in a Reminder as text, even if its wording never changes, as in
 `AmountFormatting.kt` in `sharedLogic` writes every quantity with its unit, for the screens and for Reminders. Its `unitWord` is the one rule for a unit's word. It knows the singular and plural of the units in `KNOWN_UNITS_BY_WORD`, and leaves any other unit as the user typed it, such as “2 scoop”. To add a unit with a plural, add it to that list. Don't put a unit's word in a string or add an “s” to it yourself. Call one of these and pass the result to the string's placeholder:
 
 - `formatAmountWithUnit` for an Amount, such as “2½ tablets”.
-- `formatStockQuantity` for a quantity of stock.
+- `formatStockQuantity` for a quantity of Stock.
+- `formatStockNumber` for a quantity of Stock in a sentence that already gives its unit, such as the 28 in “28 of the 30 tablets”.
 - `formatUnitWithoutNumber` for a unit on its own, such as “tablets”.
 
 If the rest of the wording depends on an Amount, write two strings, like `intake_remove_body_one` and `intake_remove_body_more`. The `_one` string is for an Amount up to 1 and for any Amount in a measure such as ml. The `_more` string is for every other Amount. Use the `_more` string if `takesPluralVerb` in `AmountFormatting.kt` returns true.
@@ -118,27 +119,26 @@ An alarm can fail to reach Tabs while the phone is off, Tabs is force-stopped or
 | What runs | Call on `ReminderCoordinator` | If the stored time has passed |
 | --- | --- | --- |
 | Every start of Tabs, once storage is open, or a time or time-zone change | `rescheduleUnlessAlarmPassed` | Leaves everything as it is. The late alarm may be what started Tabs, and Android fires the alarms that a clock set forward has passed. |
-| The first activity since Tabs started, `LOCKED_BOOT_COMPLETED`, `BOOT_COMPLETED` or `MY_PACKAGE_REPLACED` | `catchUpAfterGap` | Fires each Reminder missed today. A repeat or a snoozed Reminder whose time has passed fires too. Reminders that were showing are posted again, without sound. |
-| The late alarm | `onAlarmFired` | Shows its Reminder. |
-| An edit, a saved answer to a Reminder (**Take**, **Skip**, **Take all** or **Skip all**), a grant of exact-alarm access or the end of a device backup | `reschedule` or `onAlarmsHeldBack`. `onAction` saves the answer, and the save calls `reschedule`. | Shows the late alarm's Reminder in its place. |
-| **Snooze** or a swipe | `onAction`, or `onDismissedWithoutRestoreId` for a swipe of a Reminder posted before the first unlock | Puts that Reminder away, then does the same as an edit. |
+| The first activity since Tabs started, `LOCKED_BOOT_COMPLETED`, `BOOT_COMPLETED` or `MY_PACKAGE_REPLACED` | `reschedule` | Fires each missed Reminder that still has Doses due. A repeat or a snoozed Reminder whose time has passed fires too. |
+| The late alarm | `onAlarmFired` | Fires the same Reminders as the first activity. |
+| An edit, a saved answer to a Reminder (**Take**, **Skip**, **Take all** or **Skip all**), a grant of exact-alarm access or the end of a device backup | `reschedule` or `onAlarmsHeldBack`. `onAction` saves the answer, and the save calls `reschedule`. | Does the same as the first activity, so it shows the late alarm's Reminder in its place. |
+| **Snooze** or a swipe | `onAction`, or `onDismissedWithoutRestoreId` for a swipe of a Reminder posted before the first unlock | Puts that Reminder away, then fires the same Reminders as an edit. |
 
 Before the [first unlock](GLOSSARY.md#locks), [`RemindersBeforeUnlock`](#reminders-before-the-first-unlock) handles alarms, system events and swipes instead.
 
 Every Reminder that fires [repeats](README.md#getting-started). `ReminderPhase.Repeating` holds the time of the next repeat, and `REPEAT_INTERVAL` in `ReminderCoordinator` sets the interval.
 
-`catchUpAfterGap` always posts the Reminders that were showing again, without sound. `rescheduleUnlessAlarmPassed` and `reschedule` do so unless the stored time has passed. Every call in the table sets the next alarm, except `rescheduleUnlessAlarmPassed` when the stored time has passed.
+`reschedule` always posts the Reminders that were showing again, without sound. `rescheduleUnlessAlarmPassed` does so unless the stored time has passed. Every call in the table sets the next alarm, except `rescheduleUnlessAlarmPassed` when the stored time has passed.
 
-A swiped Reminder leaves the stored state, so the state alone can't tell it from one that never fired. `missedToFireNow` in `ReminderReconciler` compares today's Doses with the stored time:
+A swiped Reminder leaves the stored state, so the state alone can't tell it from one that never fired. `missedToFireNow` in `ReminderReconciler` compares the Doses that are still due, today's and yesterday's, with the stored time:
 
 - **Before the stored time, on the clock of the stored zone:** the Dose counts as reminded. If the state holds no Reminder for it, for example because the user swiped it away, it gets none.
-- **Any other Dose that is still due and whose minute has passed on the phone's clock:** its Reminder was missed, unless the state holds one. This includes a Dose whose minute a time-zone change skipped, even while Tabs was running.
+- **Any other of these Doses whose minute has passed on the phone's clock:** its Reminder was missed, unless the state holds one. This includes a Dose whose minute a time-zone change skipped, even while Tabs was running.
 
 When you change this code:
 
 - Store the next alarm with its zone before you set it, as `saveAndSchedule` in `ReminderAlarms` does. If setting it fails, Tabs can then still find the Reminder it missed.
-- Fire what was missed before you replace the stored time, because nothing else records it. `saveAndSchedule` does this for today's Doses only. If your code can run before a late alarm arrives, check `passedAlarm` and call `showDueSince` first, as `reschedule` and `putAway` do, so that a late alarm from just before midnight still shows its Reminder.
-- Don't call `catchUpAfterGap` at every start. A start doesn't mean that a gap has ended: the late alarm can still be on its way. `catchUpAfterGap` replaces that alarm but looks only at today's Doses, so a Reminder from just before midnight could be lost.
+- Fire what was missed before you replace the stored time, because nothing else records it. `saveAndSchedule` does this, also for the Reminder of an alarm that is still on its way. When that alarm arrives, the new stored time tells it that the Reminder has fired, even if the user has swiped it away since.
 
 `ReminderGapTest` covers each way a gap ends, late alarms and time-zone changes. To try a gap on the emulator, run `adb shell am force-stop dev.marzahn.tabs.debug` before a Dose is due, let its minute pass and open Tabs.
 
@@ -177,7 +177,7 @@ To try it on an emulator, use one on which `adb shell getprop ro.crypto.type` pr
 
 `BackupFiles.restore` and `DeviceBackup.restoreFrom` replace all records through `ReminderCoordinator.resetAfter`, which then clears every notification and the stored Reminder state and sets the Reminders for the restored data. A `RestoreMark` stored with the Reminder state holds the restore's number and the reset step still to do. If Tabs stops during a restore, the next start, alarm or Reminder action does what is left.
 
-After a backup file's restore, Tabs reminds of each of today's Doses that has passed and is still due, even if the user swiped its Reminder away before the restore. After a device backup's restore, it never reminds of Doses that passed before the Reminders were set, because the user may have taken them on the old phone. The mark's `remindersFrom` holds that time.
+After a backup file's restore, Tabs reminds of each Dose whose minute has passed and that is still due, today's or yesterday's, even if the user swiped its Reminder away before the restore. After a device backup's restore, it never reminds of Doses that passed before the Reminders were set, because the user may have taken them on the old phone. The mark's `remindersFrom` holds that time.
 
 When you change the Reminder code:
 
@@ -207,14 +207,13 @@ While the [app lock](GLOSSARY.md#locks) has locked Tabs, its screen may show not
 - Show every screen, dialog, sheet and menu from inside the content of `BehindAppLock` in `App.kt`. While Tabs is locked, that content isn't composed, so an open dialog goes away with its screen. Anything you show from outside it stays in front of the lock.
 - Keep whether a dialog is open, and what the user typed in it, in a ViewModel or with `retain`, so that both are back after unlocking. `remember` loses them when Tabs locks. `rememberSaveable` also brings them back after Android stopped Tabs, when an amount typed for one Dose could show up on another.
 - Keep `FLAG_SECURE` set on the activity's window for as long as the app lock is on, locked or not. `MainActivity` does this with `hideFromRecentAppsAndScreenshotsWhile`. The flag keeps Tabs out of screenshots and empties its card in the recent-apps view. From Android 12 on, that view can show Tabs running in the card, which the flag doesn't empty. The cover hides the contents there.
-- The cover, `coverContentsWhile`, makes the contents of every window of Tabs invisible from Android 12 on, while something else is in front of an unlocked Tabs with the app lock on, but [not in split screen](README.md#app-lock). It finds the windows itself, so a new screen, a new menu, and a new dialog or sheet without an enabled text field need nothing for it.
-- In a new dialog or sheet with an enabled text field, even a read-only one, put `HandlesStayUntilCovered` around the field, inside the dialog or sheet, as `EditAmountDialog` does. This includes a field that a Material component brings, such as the one in `DatePicker`. Without it, on Android 13 the cursor's handle or the selection handles stay on Tabs's card in the recent-apps view. A field on a screen doesn't need its own, because `BehindAppLock` puts one around every screen. That one doesn't reach into a dialog or sheet, which has its own window and focus.
+- The cover, `coverContentsWhile`, makes the contents of every window of Tabs invisible from Android 12 on, while something else is in front of an unlocked Tabs with the app lock on, but [not in split screen](README.md#app-lock). It finds the windows itself, so a new screen, dialog, sheet or menu needs nothing for it. It also puts a `PlainWindow` in front of the windows open at that moment. A window that opens later is in front of the `PlainWindow`, and the cover hides it only by making its contents invisible. Without the `PlainWindow`, Android 13 can leave the copy menu or a text field's handles on Tabs's card in the recent-apps view, because it keeps showing a window that closes while the view opens.
 - Give a new activity everything `MainActivity` has for the app lock, unless it shows nothing, like `OpenOnceUnlockedActivity`:
   - The `hideFromRecentAppsAndScreenshotsWhile` call.
   - The `ScreenWatch` observer, which locks Tabs.
   - `SystemOwnerPrompt.bindTo`, without which Tabs can't ask for a fingerprint or face on that activity.
   - For the cover, the minute while something else is in front, and the prompt that opens by itself, from Android 12 on: `FrontWatch.bindTo`, the `coverContentsWhile` call, and an `onTopResumedActivityChanged` that passes its value to `FrontWatch.topResumedChanged`.
-  - A theme with `@color/surface` as its `windowBackground`, as `Theme.Tabs` has. A covered screen shows only this background.
+  - A theme with `@color/surface` as its `windowBackground`, as `Theme.Tabs` has. It shows on a covered screen until the `PlainWindow` is drawn, and again when that has gone but the contents are still invisible, as while Tabs locks.
   - `BehindAppLock` around its content.
 - Set `FLAG_ACTIVITY_SINGLE_TOP` on an intent that opens Tabs, as `openTabsIntent` in `ReminderIntents.kt` does. Without it, the intent starts a new `MainActivity` even when Tabs is in front, and the cover can show for a moment.
 - A dialog, sheet or menu has its own window, which takes the flag from the activity when it opens. Don't override that with another `SecureFlagPolicy`. One that is already open when the app lock turns on or off keeps what it had until it closes.

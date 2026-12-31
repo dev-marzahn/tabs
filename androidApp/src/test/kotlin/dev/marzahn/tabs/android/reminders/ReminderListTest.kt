@@ -63,7 +63,7 @@ class ReminderListTest {
   fun itHoldsTheNextSevenDaysAndEarlierRemindersStillDue() = withList {
     addDailyMedication("Examplin", "10 mg", eightAm.time, "1")
     clock.current = Instant.parse("2026-12-15T12:00:00Z")
-    coordinator.catchUpAfterGap()
+    coordinator.reschedule()
 
     val expectedDays = (15..22).map { day -> LocalDateTime(LocalDate(2026, 12, day), eightAm.time) }
     assertEquals(expectedDays, list.read().reminders.map { it.dueAt })

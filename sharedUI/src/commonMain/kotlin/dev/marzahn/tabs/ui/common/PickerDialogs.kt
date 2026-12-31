@@ -123,7 +123,7 @@ internal fun TabsDatePickerDialog(
     },
     dismissButton = { DialogButton(cancelLabel, onDismiss) },
   ) {
-    HandlesStayUntilCovered { DatePicker(state = pickerState) }
+    DatePicker(state = pickerState)
   }
 }
 

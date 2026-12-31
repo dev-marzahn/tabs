@@ -1,12 +1,9 @@
 package dev.marzahn.tabs.ui.backup
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +20,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import dev.marzahn.tabs.ui.addmedication.FormInfoCard
 import dev.marzahn.tabs.ui.addmedication.FormNoteCard
+import dev.marzahn.tabs.ui.common.FactRow
 import dev.marzahn.tabs.ui.common.FieldFocus
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.SegmentedRows
@@ -129,15 +127,19 @@ internal fun RestoreConfirmationStep(step: RestoreStep.Confirming, innerPadding:
   FormScrollColumn(innerPadding, sectionSpacing = TabsTheme.spacing.extraLarge) {
     RestoreStepTitle(Res.string.backup_restore_confirm_title)
     SegmentedRows {
-      Fact(Res.string.backup_restore_saved, formatSavedAt(step.savedAt), index = 0)
-      Fact(
-        label = Res.string.backup_restore_holds,
+      FactRow(
+        label = stringResource(Res.string.backup_restore_saved),
+        value = formatSavedAt(step.savedAt),
+        shape = segmentedItemShape(index = 0, count = 2),
+      )
+      FactRow(
+        label = stringResource(Res.string.backup_restore_holds),
         value = countStringResource(
           step.backup.medicationCount,
           one = Res.string.backup_restore_medications_one,
           more = Res.string.backup_restore_medications_more,
         ),
-        index = 1,
+        shape = segmentedItemShape(index = 1, count = 2),
       )
     }
     Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.medium)) {
@@ -164,18 +166,3 @@ private fun formatSavedAt(savedAt: LocalDateTime): String = stringResource(
   formatLongDate(savedAt.date),
   formatClockTime(savedAt.time, rememberIs24HourFormat()),
 )
-
-@Composable
-private fun Fact(label: StringResource, value: String, index: Int) {
-  Column(
-    modifier = Modifier
-      .fillMaxWidth()
-      .background(TabsTheme.colors.rowContainer, segmentedItemShape(index, count = 2))
-      .padding(TabsTheme.spacing.large)
-      .semantics(mergeDescendants = true) {},
-    verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.hairline),
-  ) {
-    SecondaryText(label, MaterialTheme.typography.bodyMedium)
-    Text(text = value, style = MaterialTheme.typography.bodyLarge)
-  }
-}

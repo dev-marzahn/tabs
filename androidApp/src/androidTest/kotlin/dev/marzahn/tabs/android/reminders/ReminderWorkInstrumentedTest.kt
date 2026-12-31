@@ -41,8 +41,7 @@ class ReminderWorkInstrumentedTest {
   fun alarmAndActionBroadcastsExecuteCoordinatorThroughRunReminderWork() = runBlocking {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val dueAt = LocalDateTime(2026, 12, 15, 8, 0)
-    val fireAt = Instant.parse("2026-12-15T08:00:00Z")
-    val fixture = createFixture(context, fireAt)
+    val fixture = createFixture(context, now = Instant.parse("2026-12-15T08:00:00Z"))
 
     loadKoinModules(module { single { fixture.coordinator } })
     try {
@@ -63,10 +62,7 @@ class ReminderWorkInstrumentedTest {
       )
 
       context.sendBroadcast(
-        Intent(context, ReminderAlarmReceiver::class.java).apply {
-          action = ReminderIntents.ACTION_ALARM_FIRED
-          putExtra(ReminderIntents.EXTRA_SCHEDULED_FIRE_AT_MILLIS, fireAt.toEpochMilliseconds())
-        },
+        Intent(context, ReminderAlarmReceiver::class.java).setAction(ReminderIntents.ACTION_ALARM_FIRED),
       )
       assertEquals(dueAt, withTimeout(TIMEOUT_MS) { fixture.notifier.shown.receive() })
 
@@ -83,9 +79,9 @@ class ReminderWorkInstrumentedTest {
     }
   }
 
-  private fun createFixture(context: Context, fireAt: Instant): Fixture {
+  private fun createFixture(context: Context, now: Instant): Fixture {
     val clock = object : Clock {
-      override fun now(): Instant = fireAt
+      override fun now(): Instant = now
     }
     val zoneProvider = TimeZoneProvider { TimeZone.UTC }
     val notifier = RecordingNotifier()

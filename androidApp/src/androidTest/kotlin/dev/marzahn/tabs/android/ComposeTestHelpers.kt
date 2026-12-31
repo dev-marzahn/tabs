@@ -16,6 +16,8 @@ import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
@@ -39,6 +41,12 @@ internal fun ComposeTestRule.click(matcher: SemanticsMatcher) {
 
 internal fun ComposeTestRule.awaitWindowFocus(activity: ActivityScenario<MainActivity>, hasFocus: Boolean) =
   awaitActivity(activity) { it.hasWindowFocus() == hasFocus }
+
+internal fun ComposeTestRule.awaitKeyboard(activity: ActivityScenario<MainActivity>, isOpen: Boolean) =
+  awaitActivity(activity) {
+    val insets = ViewCompat.getRootWindowInsets(it.window.decorView)
+    insets?.isVisible(WindowInsetsCompat.Type.ime()) == isOpen
+  }
 
 internal fun ComposeTestRule.awaitActivity(
   activity: ActivityScenario<MainActivity>,

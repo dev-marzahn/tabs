@@ -25,6 +25,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.marzahn.tabs.android.MainActivity
+import dev.marzahn.tabs.android.awaitNode
 import dev.marzahn.tabs.android.reminders.ReminderIntents
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
@@ -78,10 +79,8 @@ class StockScreensInstrumentedTest {
 
   @After
   fun tearDown() = runBlocking {
-    seededIds.forEach { medicationId ->
-      intakeRepository.getForMedication(medicationId).forEach { intakeRepository.deleteById(it.id) }
-      medicationRepository.delete(medicationId)
-    }
+    intakeRepository.getAll().filter { it.medicationId in seededIds }.forEach { intakeRepository.deleteById(it.id) }
+    seededIds.forEach { medicationRepository.delete(it) }
   }
 
   @Test
@@ -150,6 +149,49 @@ class StockScreensInstrumentedTest {
       clickText("Close")
       awaitText("As needed")
       compose.onNode(hasText("None left", substring = true)).assertDoesNotExist()
+    }
+  }
+
+  @Test
+  fun aTypedRefillSurvivesThePhoneTurningAndIsAddedOnce() {
+    val samplex = seedAsNeeded(count = "5")
+    launchAt(Stock(samplex.id)).use { scenario ->
+      awaitText("None added yet.")
+      doubleTap("Add a refill")
+      compose.awaitNode(refillField)
+      clickText("Save")
+      awaitText("Enter a quantity more than 0.")
+      compose.onNode(refillField).performTextInput("28")
+      scenario.recreate()
+      compose.awaitNode(refillField and hasText("28"))
+      compose.awaitNode(hasContentDescription("After this refill, 33 tablets left"))
+
+      clickText("Close")
+      awaitText("Discard this refill?")
+      clickText("Keep editing")
+      doubleTap("Save")
+      awaitText("Refill added. 33 tablets left.")
+      bringIntoView(hasContentDescription("28 tablets, added", substring = true)).assertIsDisplayed()
+
+      clickText("Back")
+      awaitText("Today")
+    }
+  }
+
+  @Test
+  fun removingAWrongRefillGivesTheStockWithoutIt() {
+    val samplex = seedAsNeeded(count = "5")
+    runBlocking { stockRepository.addRefill(samplex.id, Amount.parse("280")) }
+    launchAt(Stock(samplex.id)).use {
+      awaitText("285 tablets left")
+      clickInForm("Remove the refill of 280 tablets")
+      awaitText("Remove this refill?")
+      compose.awaitNode(hasText("Stock goes from 285 tablets to 5 tablets.", substring = true))
+      clickText("Cancel")
+      clickInForm("Remove the refill of 280 tablets")
+      clickText("Remove")
+      awaitText("Refill removed. 5 tablets left.")
+      awaitText("None added yet.")
     }
   }
 
@@ -252,8 +294,9 @@ class StockScreensInstrumentedTest {
   private suspend fun setCount(medicationId: Long, count: String) =
     stockRepository.setCount(medicationId, StockQuantity.of(Amount.parse(count)))
 
-  private fun doubleTap(label: String) =
-    compose.onNode(hasContentDescription(label) and hasClickAction()).performTouchInput { doubleClick() }
+  private fun doubleTap(label: String) {
+    awaitWithKeyboardClosed(clickable(label)).performTouchInput { doubleClick() }
+  }
 
   private fun assertUnsavedChangesShowWithoutQuestion() {
     bringIntoView(unsavedStrengthField).assertIsDisplayed()
@@ -285,6 +328,7 @@ class StockScreensInstrumentedTest {
     const val UNSAVED_STRENGTH = "400 mg"
     const val SCREEN_UPDATE_TIMEOUT_MS = 5_000L
     val countField = hasSetTextAction() and hasContentDescription("How much you have now, in tablets")
+    val refillField = hasSetTextAction() and hasContentDescription("Quantity, in tablets")
     val savedStrengthField = hasSetTextAction() and hasText(SAVED_STRENGTH)
     val unsavedStrengthField = hasSetTextAction() and hasText(UNSAVED_STRENGTH)
 

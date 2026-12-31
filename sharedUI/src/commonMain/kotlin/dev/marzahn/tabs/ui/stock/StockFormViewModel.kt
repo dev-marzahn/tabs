@@ -2,16 +2,20 @@ package dev.marzahn.tabs.ui.stock
 
 import androidx.lifecycle.SavedStateHandle
 import dev.marzahn.tabs.logic.model.Medication
-import dev.marzahn.tabs.logic.stock.StockChangeResult
+import dev.marzahn.tabs.logic.stock.AddRefillResult
 import dev.marzahn.tabs.ui.addmedication.AmountInputMode
 import dev.marzahn.tabs.ui.addmedication.amountInputModeFor
 
-internal sealed interface StockFormUiState<out Content> {
+internal interface StockFormContent {
+  val isBlank: Boolean get() = true
+}
+
+internal sealed interface StockFormUiState<out Content : StockFormContent> {
   data object Loading : StockFormUiState<Nothing>
 
   data object Error : StockFormUiState<Nothing>
 
-  data class Form<out Content>(
+  data class Form<out Content : StockFormContent>(
     val medication: Medication,
     val content: Content,
     val typed: TypedQuantity,
@@ -20,7 +24,8 @@ internal sealed interface StockFormUiState<out Content> {
     val isAskingToDiscard: Boolean = false,
   ) : StockFormUiState<Content> {
     val amountInputMode: AmountInputMode get() = amountInputModeFor(medication.form)
-    val interceptsBack: Boolean get() = isSaving || !typed.isBlank
+    val isBlank: Boolean get() = typed.isBlank && content.isBlank
+    val interceptsBack: Boolean get() = isSaving || !isBlank
   }
 }
 
@@ -33,17 +38,18 @@ internal sealed interface StockFormEffect {
 internal enum class StockFormExit : StockFormEffect {
   Closed,
   Saved,
+  StockStopped,
   MedicationGone,
 }
 
 internal class StockSubmission(
   val savedNotice: StockNotice,
-  val write: suspend () -> StockChangeResult,
+  val write: suspend () -> AddRefillResult,
 )
 
-internal abstract class StockFormViewModel<Content>(
+internal abstract class StockFormViewModel<Content : StockFormContent>(
   medicationId: Long,
-  private val savedState: SavedStateHandle,
+  protected val savedState: SavedStateHandle,
   medicationStockReader: MedicationStockReader,
   noticeHolder: StockNoticeHolder,
 ) : MedicationStockViewModel<StockFormUiState<Content>, StockFormEffect>(
@@ -56,22 +62,21 @@ internal abstract class StockFormViewModel<Content>(
     get() = currentState.value as? StockFormUiState.Form<Content>
   private val editableForm get() = currentForm?.takeUnless { it.isSaving }
 
-  protected abstract fun contentOf(read: MedicationStock.Kept): Content
+  protected abstract suspend fun contentOf(read: MedicationStock.Kept, shown: Content?): Content?
 
   protected abstract fun submissionOf(form: StockFormUiState.Form<Content>): StockSubmission?
 
-  fun onTypedChange(change: TypedQuantityChange) {
-    val form = editableForm ?: return
+  fun onTypedChange(change: TypedQuantityChange) = edit { form ->
     val typed = change(form.typed)
     savedState.typedQuantity = typed
-    currentState.value = form.copy(typed = typed, hasError = false)
+    form.copy(typed = typed)
   }
 
   fun close() {
     val form = currentForm
     when {
       form?.isSaving == true -> Unit
-      form == null || form.typed.isBlank -> send(StockFormExit.Closed)
+      form == null || form.isBlank -> send(StockFormExit.Closed)
       else -> currentState.value = form.copy(isAskingToDiscard = true)
     }
   }
@@ -97,11 +102,17 @@ internal abstract class StockFormViewModel<Content>(
     }
   }
 
-  override fun onRead(read: MedicationStock.Kept) {
-    val content = contentOf(read)
+  protected fun edit(change: (StockFormUiState.Form<Content>) -> StockFormUiState.Form<Content>) {
+    editableForm?.let { currentState.value = change(it).copy(hasError = false) }
+  }
+
+  override suspend fun onRead(read: MedicationStock.Kept) {
+    val content = contentOf(read, currentForm?.content) ?: return leaveWithoutStock()
     currentState.value = currentForm?.copy(medication = read.medication, content = content)
       ?: StockFormUiState.Form(read.medication, content, savedState.typedQuantity)
   }
+
+  override fun leaveWithoutStock() = send(StockFormExit.StockStopped)
 
   private fun submit(submission: StockSubmission) = change(
     change = submission.write,

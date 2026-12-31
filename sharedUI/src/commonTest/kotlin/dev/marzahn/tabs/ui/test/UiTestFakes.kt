@@ -286,13 +286,15 @@ internal class InMemoryIntakeDao : IntakeDao {
       .sortedWith(compareBy<IntakeEntity> { it.recordedAtEpochMillis }.thenBy { it.id })
   }
 
-  override suspend fun getForMedication(medicationId: Long): List<IntakeEntity> =
-    rows.value.filter { it.medicationId == medicationId }.sortedByDescending { it.recordedAtEpochMillis }
-
   override suspend fun getAll(): List<IntakeEntity> =
     rows.value.sortedByDescending { it.recordedAtEpochMillis }
 
-  override fun observeAll(): Flow<List<IntakeEntity>> = rows
+  override suspend fun getEarliestScheduledAt(): String? = rows.value.mapNotNull { it.dose?.scheduledAt }.minOrNull()
+
+  override suspend fun getEarliestUnscheduledEpochMillis(): Long? =
+    rows.value.filter { it.dose == null }.minOfOrNull { it.recordedAtEpochMillis }
+
+  override fun observeWhetherAny(): Flow<Boolean> = rows.map { it.isNotEmpty() }
 
   override suspend fun upsertForDose(entity: IntakeEntity, dose: DoseRefColumns): Long {
     writeFailure?.let { throw it }

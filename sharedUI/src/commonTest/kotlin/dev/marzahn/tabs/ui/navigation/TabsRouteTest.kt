@@ -33,6 +33,7 @@ class TabsRouteTest {
       RestoreBackup,
       Stock(medicationId = 42L),
       StockCount(medicationId = 42L, replacesCount = true),
+      AddRefill(medicationId = 42L),
     )
 
     for (route in routes) {

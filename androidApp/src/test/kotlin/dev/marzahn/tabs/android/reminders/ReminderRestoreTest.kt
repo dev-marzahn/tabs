@@ -25,6 +25,7 @@ import kotlin.time.Instant
 class ReminderRestoreTest {
   private val eightAm = LocalDateTime(2026, 12, 15, 8, 0)
   private val nineAm = LocalDateTime(2026, 12, 15, 9, 0)
+  private val eightPm = LocalDateTime(2026, 12, 15, 20, 0)
 
   @Test
   fun aRestoreEndsEveryEarlierReminderAndRemindsFromThereOfADoseStillDueToday() = withDoseAtEight {
@@ -53,13 +54,12 @@ class ReminderRestoreTest {
     alarmGateway.isRefusing = false
 
     coordinator.reschedule()
-    coordinator.catchUpAfterGap()
 
     assertEquals(emptySet(), notifier.showing())
     assertEquals(Instant.parse("2026-12-15T09:00:00Z"), nextAlarm())
 
     clock.current = Instant.parse("2026-12-15T09:10:00Z")
-    coordinator.catchUpAfterGap()
+    coordinator.reschedule()
     assertEquals(setOf(nineAm), notifier.showing())
   }
 
@@ -74,8 +74,38 @@ class ReminderRestoreTest {
     assertEquals(eightAm, notifier.shown.single().group.dueAt)
 
     coordinator.onAction(shownNow(eightAm), ReminderAction.Dismiss)
-    coordinator.catchUpAfterGap()
+    coordinator.reschedule()
     assertEquals(emptySet(), notifier.showing())
+  }
+
+  @Test
+  fun aBackupFilesRestoreRemindsOfYesterdayEveningsDoseStillDueAlsoWhenItWasSwipedAwayBeforeIt() {
+    for (isSwipedAway in listOf(false, true)) {
+      withDosesInTheMorningAndEvening {
+        fireAlarmAt("2026-12-15T20:00:00Z")
+        if (isSwipedAway) coordinator.onDismissed(eightPm)
+        notifier.shown.clear()
+
+        clock.current = Instant.parse("2026-12-16T00:30:00Z")
+        assertTrue(coordinator.resetAfter {})
+
+        val reminder = notifier.shown.single()
+        assertEquals(eightPm to true, reminder.group.dueAt to reminder.alert)
+        fireEveryTenMinutes(from = "2026-12-16T00:40:00Z", until = "2026-12-16T07:50:00Z")
+      }
+    }
+  }
+
+  @Test
+  fun yesterdayEveningsDoseFromBeforeADeviceRestoreSetTheRemindersNeverHasOne() = withDosesInTheMorningAndEvening {
+    clock.current = Instant.parse("2026-12-16T00:30:00Z")
+    assertTrue(coordinator.resetAfter(PassedDoses.NeverRemindedOf) {})
+
+    clock.current = Instant.parse("2026-12-16T01:00:00Z")
+    coordinator.reschedule()
+
+    assertEquals(emptyList(), notifier.shown)
+    assertEquals(Instant.parse("2026-12-16T08:00:00Z"), nextAlarm())
   }
 
   @Test
@@ -87,7 +117,7 @@ class ReminderRestoreTest {
 
     assertNull(stateStore.readMark().resetStep)
     assertEquals(Instant.parse("2026-12-15T09:10:00Z"), nextAlarm())
-    coordinator.catchUpAfterGap()
+    coordinator.reschedule()
     assertEquals(eightAm, notifier.shown.single().group.dueAt)
   }
 
@@ -262,6 +292,12 @@ class ReminderRestoreTest {
   private fun withDoseAtEight(block: suspend TestHarness.() -> Unit) = runBlocking {
     val harness = ReminderCoordinatorTest.createHarness(Instant.parse("2026-12-15T07:50:00Z"))
     harness.addDailyMedication("Examplin", "10 mg", LocalTime(8, 0), "1")
+    harness.block()
+  }
+
+  private fun withDosesInTheMorningAndEvening(block: suspend TestHarness.() -> Unit) = runBlocking {
+    val harness = ReminderCoordinatorTest.createHarness(Instant.parse("2026-12-15T07:50:00Z"))
+    harness.addScheduledMedication("Examplin", listOf(eightAm.time to "1", eightPm.time to "1"))
     harness.block()
   }
 

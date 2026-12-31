@@ -22,7 +22,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.navigation3.runtime.NavKey
 import dev.marzahn.tabs.logic.lock.AppLock
-import dev.marzahn.tabs.ui.common.HandlesStayUntilCovered
 import dev.marzahn.tabs.ui.common.ScreenTitleFocus
 import dev.marzahn.tabs.ui.common.rememberScreenReader
 import kotlinx.coroutines.flow.collectLatest
@@ -41,9 +40,7 @@ internal fun BehindAppLock(backStack: List<NavKey>, content: @Composable () -> U
   if (isLocked) {
     LockScreen(backStack, rememberFocusAfterLanding(screenReader, readerFocus))
   } else {
-    LocalRetainedValuesStoreProvider(whatWasOpen) {
-      UnlockedTabs(lock) { HandlesStayUntilCovered(content) }
-    }
+    LocalRetainedValuesStoreProvider(whatWasOpen) { UnlockedTabs(lock, content) }
   }
   FocusAfterUnlockingEffect(lock, backStack, rememberFocusAfterLanding(screenReader, readerFocus))
 }

@@ -94,39 +94,4 @@ class ReminderReconcilerTest {
       updatedAtTrigger.single().phase,
     )
   }
-
-  @Test
-  fun fireNewlyDueAlertsUntrackedGroupsAndSkipsTrackedOnes() = runBlocking {
-    val harness = ReminderCoordinatorTest.createHarness(Instant.parse("2026-12-15T07:50:00Z"))
-    harness.addDailyMedication("Examplin", "10 mg", LocalTime(8, 0), "1")
-    harness.addDailyMedication("Samplexin", "5 mg", LocalTime(8, 15), "1")
-    val doses = Doses(
-      harness.medicationRepository,
-      harness.scheduleRepository,
-      harness.intakeRepository,
-      harness.clock,
-      TimeZoneProvider { utc },
-    )
-    val reconciler = ReminderReconciler(lazy { doses }, harness.notifier)
-    val secondDueAt = LocalDateTime(2026, 12, 15, 8, 15)
-
-    val fired = reconciler.fireNewlyDue(
-      trackedDueAts = setOf(dueAt),
-      scheduledFireAt = Instant.parse("2026-12-15T08:00:00Z"),
-      now = Instant.parse("2026-12-15T08:15:30Z"),
-      zone = utc,
-    )
-
-    assertEquals(1, fired.size)
-    assertEquals(secondDueAt, fired.single().dueAt)
-    assertEquals(
-      ReminderPhase.Repeating(
-        nextRepeatAt = Instant.parse("2026-12-15T08:25:00Z"),
-      ),
-      fired.single().phase,
-    )
-    assertEquals(1, harness.notifier.shown.size)
-    assertTrue(harness.notifier.shown.single().alert)
-    assertEquals(secondDueAt, harness.notifier.shown.single().group.dueAt)
-  }
 }

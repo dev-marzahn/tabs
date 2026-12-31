@@ -27,6 +27,16 @@ gh attestation verify tabs-100.1.0.apk --repo dev-marzahn/tabs --signer-repo dev
 
 If the check passes, the command prints `Verification succeeded!`. Canaries and nightlies have no attestation, so the check fails for them.
 
+## Stock
+
+Stock is how much of a medication you have left. You count what you have once, and Tabs takes off each amount you take from then on. Doses you skip or miss don't change it. A refill is a quantity you add to stock, such as a pack you picked up.
+
+- **To set stock:** On **Today**, tap the pill icon (**Medications**), then the medication, then **Set stock**. Enter how much you have, opened packs included, and tap **Save**. You can enter 0.
+- **To add a refill:** Tap the medication's stock in the same place, then **Add a refill**. Choose a pack size, or **Another quantity** to type one. If Tabs has no pack sizes for the medication, you type the quantity. Tabs shows your stock before and after the refill. Tap **Save**.
+- **To remove a wrong refill:** Tap the medication's stock, then the bin icon next to the refill, then **Remove**. Your stock is then what it would be without that refill, and your history stays.
+
+If you take more than your stock had, Tabs shows how much more, and it comes off your next refill. If the count was wrong, tap **Enter a new count**. The new count replaces the old one and the refills added to it.
+
 ## Reminders while Tabs can't run
 
 If you tap **Force stop** for Tabs in your phone's settings, you get no reminders until you open Tabs. On some phones, the battery manager can stop Tabs in the same way.
@@ -37,7 +47,7 @@ If a dose's time passes while Tabs is stopped, your phone is off or an update of
 - **Your phone was off:** when it has started, even [before you unlock it](#reminders-before-you-unlock-a-restarted-phone).
 - **Tabs was updating:** when the update is installed.
 
-You get this reminder only if the dose is from today and still due. It repeats like any other. A reminder you swiped away stays away.
+You get this reminder only if you haven't answered the dose and it isn't [missed](GLOSSARY.md#intakes) yet. If you take a medication several times a day, yesterday evening's dose can still be due after midnight. The reminder repeats like any other. A reminder you swiped away stays away.
 
 ## Reminders before you unlock a restarted phone
 

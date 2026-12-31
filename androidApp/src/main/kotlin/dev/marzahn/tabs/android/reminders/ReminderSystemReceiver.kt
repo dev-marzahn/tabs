@@ -7,9 +7,8 @@ import android.content.Intent
 import android.os.Build
 
 internal enum class SystemReminderEvent {
-  GapEnded,
+  CatchUpNeeded,
   ClockChanged,
-  ExactAlarmsAllowed,
 }
 
 internal fun resolveSystemReminderEvent(
@@ -19,27 +18,24 @@ internal fun resolveSystemReminderEvent(
   Intent.ACTION_LOCKED_BOOT_COMPLETED,
   Intent.ACTION_BOOT_COMPLETED,
   Intent.ACTION_MY_PACKAGE_REPLACED,
-  -> SystemReminderEvent.GapEnded
+  -> SystemReminderEvent.CatchUpNeeded
   Intent.ACTION_TIME_CHANGED,
   Intent.ACTION_TIMEZONE_CHANGED,
   -> SystemReminderEvent.ClockChanged
   AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED ->
-    if (sdkInt >= Build.VERSION_CODES.S) SystemReminderEvent.ExactAlarmsAllowed else null
+    if (sdkInt >= Build.VERSION_CODES.S) SystemReminderEvent.CatchUpNeeded else null
   else -> null
 }
 
 interface RemindersToAdjust<out Outcome> {
-  suspend fun catchUpAfterGap(): Outcome
-
   suspend fun rescheduleUnlessAlarmPassed(): Outcome
 
   suspend fun reschedule(): Outcome
 }
 
 internal suspend fun <Outcome> RemindersToAdjust<Outcome>.adjustTo(event: SystemReminderEvent): Outcome = when (event) {
-  SystemReminderEvent.GapEnded -> catchUpAfterGap()
+  SystemReminderEvent.CatchUpNeeded -> reschedule()
   SystemReminderEvent.ClockChanged -> rescheduleUnlessAlarmPassed()
-  SystemReminderEvent.ExactAlarmsAllowed -> reschedule()
 }
 
 class ReminderSystemReceiver : BroadcastReceiver() {

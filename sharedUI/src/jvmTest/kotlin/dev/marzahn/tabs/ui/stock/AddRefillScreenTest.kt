@@ -1,0 +1,111 @@
+package dev.marzahn.tabs.ui.stock
+
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
+import dev.marzahn.tabs.ui.test.ProvideScreenTitleFocus
+import dev.marzahn.tabs.ui.test.runComposeUiTestOnAPhoneSetTo
+import dev.marzahn.tabs.ui.theme.TabsTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import java.util.Locale
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+
+@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+class AddRefillScreenTest {
+  private val testDispatcher = UnconfinedTestDispatcher()
+  private val harness = StockTestHarness()
+
+  @BeforeTest
+  fun setUp() = Dispatchers.setMain(testDispatcher)
+
+  @AfterTest
+  fun tearDown() = Dispatchers.resetMain()
+
+  @Test
+  fun savingWithNothingPickedTakesTheScreenReaderToTheFirstSize() = onTheFormWithPacksOf("56 tablet", "28 tablet") {
+    onNodeWithText("28 tablets").assertIsNotSelected().assert(hasRole(Role.RadioButton))
+
+    onNodeWithText("Save").performClick()
+
+    onNodeWithText("28 tablets").assertIsFocused().assert(hasError("Choose a pack size or another quantity."))
+    onNodeWithText("Choose a pack size or another quantity.").assertExists()
+
+    onNodeWithText("28 tablets").performClick()
+
+    onNodeWithText("28 tablets").assertIsSelected()
+    onNodeWithText("Choose a pack size or another quantity.").assertDoesNotExist()
+  }
+
+  @Test
+  fun anotherQuantityIsAskedForInTheMedicationsUnit() = onTheFormWithPacksOf("28 tablet") {
+    onNodeWithText("Another quantity").performClick()
+
+    onNodeWithContentDescription("Quantity, in tablets").assertIsFocused()
+    onNodeWithText("Enter how much you're adding.").assertExists()
+
+    onNodeWithText("Save").performClick()
+
+    onNodeWithContentDescription("Quantity, in tablets").assert(hasError("Enter a quantity more than 0."))
+  }
+
+  @Test
+  fun withoutPackSizesTheFormSaysSoAndAsksForAQuantity() = onTheFormWithPacksOf {
+    onNodeWithContentDescription("Quantity, in tablets").assertIsFocused()
+    onNodeWithText("Tabs has no pack size to offer for this medication. Enter how much you're adding.").assertExists()
+    onNodeWithText("Another quantity").assertDoesNotExist()
+  }
+
+  @Test
+  fun aFailedSaveSaysStockHasNotChanged() = onTheFormWithPacksOf("28 tablet") {
+    harness.stockDao.writeFailure = IllegalStateException("disk full")
+    onNodeWithText("28 tablets").performClick()
+
+    onNodeWithText("Save").performClick()
+
+    onNodeWithText("Tabs couldn't add this refill. Your stock hasn't changed. The phone's storage may be full.")
+      .assertExists()
+  }
+
+  private fun onTheFormWithPacksOf(vararg packSizes: String, test: ComposeUiTest.() -> Unit) =
+    runComposeUiTestOnAPhoneSetTo(Locale.UK) {
+      val viewModel = AddRefillViewModel(
+        harness.addExamplinWithStock("5").id,
+        SavedStateHandle(),
+        PackSizeFinder(lazyOf(catalogueWithPacksOf(*packSizes)), testDispatcher),
+        harness.stocks,
+        harness.reader,
+        harness.notices,
+      )
+      setContent {
+        ProvideScreenTitleFocus {
+          TabsTheme {
+            StockFormScreen(StockFormTexts.Refill, viewModel, sectionSpacing = 0.dp, onExit = {}) { form, errorFocus ->
+              AddRefillFields(form, errorFocus, viewModel::onChoose, viewModel::onTypedChange)
+            }
+          }
+        }
+      }
+      test()
+    }
+
+  private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
+
+  private fun hasError(text: String) = SemanticsMatcher.expectValue(SemanticsProperties.Error, text)
+}
