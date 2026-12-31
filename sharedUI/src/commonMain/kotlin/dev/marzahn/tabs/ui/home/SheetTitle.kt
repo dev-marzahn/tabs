@@ -4,16 +4,15 @@ import androidx.compose.foundation.focusable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import dev.marzahn.tabs.ui.common.ItemUnderScreenReader
 import dev.marzahn.tabs.ui.common.ScreenReader
-import dev.marzahn.tabs.ui.common.rememberFindItemUnderScreenReader
 import dev.marzahn.tabs.ui.common.rememberScreenReader
-import dev.marzahn.tabs.ui.snooze.FocusAfterSnoozeGoesEffect
 
 @Composable
 internal fun SheetTitle(
@@ -24,7 +23,18 @@ internal fun SheetTitle(
   findItemUnderScreenReader: () -> ItemUnderScreenReader? = rememberFindItemUnderScreenReader(),
 ) {
   val title = remember { FocusRequester() }
-  FocusAfterSnoozeGoesEffect(isSnoozeShown, nextFocus = title, screenReader, findItemUnderScreenReader)
+  val itemBeforeSnoozeWent = remember(isSnoozeShown) {
+    if (isSnoozeShown) null else Snapshot.withoutReadObservation { findItemUnderScreenReader() }
+  }
+  if (itemBeforeSnoozeWent != null) {
+    LaunchedEffect(itemBeforeSnoozeWent) {
+      awaitLayoutIsReported()
+      if (!itemBeforeSnoozeWent.isStillUnderIt()) {
+        title.requestFocus()
+        screenReader.moveToFocusedItem()
+      }
+    }
+  }
   Text(
     text = text,
     modifier = modifier

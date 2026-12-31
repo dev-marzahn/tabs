@@ -28,7 +28,6 @@ import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
 import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
 import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
 import dev.marzahn.tabs.ui.test.NoStockDao
-import dev.marzahn.tabs.ui.test.SnoozeFixture
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestDispatcher
@@ -56,15 +55,6 @@ internal fun runHomeTest(
   timeZone: TimeZone,
   block: suspend HomeTestHarness.() -> Unit,
 ) = runTest(dispatcher) {
-  val harness = homeTestHarness(testScope = this, initialNow, timeZone)
-  try {
-    harness.block()
-  } finally {
-    harness.viewModelStore.clear()
-  }
-}
-
-internal fun homeTestHarness(testScope: TestScope, initialNow: Instant, timeZone: TimeZone): HomeTestHarness {
   val scheduleDao = InMemoryScheduleDao()
   val medicationDao = InMemoryMedicationDao(scheduleDao)
   val intakeDao = InMemoryIntakeDao()
@@ -76,20 +66,25 @@ internal fun homeTestHarness(testScope: TestScope, initialNow: Instant, timeZone
   val schedules = ScheduleRepository(scheduleDao, versioning, medicationDao, tx, scheduler, clock, timeZoneProvider)
   val medications = MedicationRepository(medicationDao, NoStockDao, versioning, intakeDao, tx, scheduler, clock)
   val intakes = IntakeRepository(tx, intakeDao, scheduleDao, scheduler, clock, timeZoneProvider)
-  return HomeTestHarness(
-    testScope = testScope,
-    viewModelStore = ViewModelStore(),
-    medicationDao = medicationDao,
-    intakeDao = intakeDao,
-    clock = clock,
-    timeZone = timeZone,
-    medications = medications,
-    schedules = schedules,
-    intakes = intakes,
-    unscheduled = UnscheduledIntakeRepository(intakeDao, medicationDao, tx, clock, timeZoneProvider),
-    doses = Doses(medications, schedules, intakes, clock, timeZoneProvider),
-    repositoryReminders = scheduler,
-  )
+  val viewModelStore = ViewModelStore()
+  try {
+    HomeTestHarness(
+      testScope = this,
+      viewModelStore = viewModelStore,
+      medicationDao = medicationDao,
+      intakeDao = intakeDao,
+      clock = clock,
+      timeZone = timeZone,
+      medications = medications,
+      schedules = schedules,
+      intakes = intakes,
+      unscheduled = UnscheduledIntakeRepository(intakeDao, medicationDao, tx, clock, timeZoneProvider),
+      doses = Doses(medications, schedules, intakes, clock, timeZoneProvider),
+      repositoryReminders = scheduler,
+    ).block()
+  } finally {
+    viewModelStore.clear()
+  }
 }
 
 internal class HomeTestHarness(
@@ -106,8 +101,8 @@ internal class HomeTestHarness(
   val doses: Doses,
   val repositoryReminders: FakeReminderScheduler,
 ) {
-  val timeZoneProvider = TimeZoneProvider { timeZone }
-  val snooze = SnoozeFixture(doses, clock, timeZoneProvider)
+  private val timeZoneProvider = TimeZoneProvider { timeZone }
+  val snooze = SheetSnoozeFixture(doses, clock, timeZoneProvider)
 
   fun createViewModel(
     permissions: ReminderPermissions = FakeReminderPermissions(allGranted()),

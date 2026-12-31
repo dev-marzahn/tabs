@@ -12,10 +12,17 @@ import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.resolveTakenDateTime
+import dev.marzahn.tabs.ui.common.runCatchingNonCancellation
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -54,7 +61,6 @@ sealed interface DoseAnswerContentState {
     val items: List<DoseAnswerItem>,
     val takenAt: LocalTime,
     val isTakenAtNow: Boolean,
-    val isSnoozeOffered: Boolean,
     val showTimePicker: Boolean = false,
     val timePickerError: Boolean = false,
     val editingAmountFor: DoseRef? = null,
@@ -74,16 +80,20 @@ sealed interface DoseAnswerContentState {
 data class DoseAnswerUiState(
   val dueAt: LocalDateTime,
   val content: DoseAnswerContentState = DoseAnswerContentState.Loading,
-  val snooze: SnoozeStep = SnoozeStep.Idle,
 )
 
-internal sealed interface TakenTimeChoice {
+private sealed interface TakenTimeChoice {
   data object DefaultNow : TakenTimeChoice
 
   data class Explicit(val dateTime: LocalDateTime) : TakenTimeChoice
 }
 
-internal sealed interface DoseAnswerInternalState {
+private data class EffectiveTake(
+  val amount: Amount,
+  val takenAt: Instant,
+)
+
+private sealed interface DoseAnswerInternalState {
   data object Loading : DoseAnswerInternalState
 
   data object LoadError : DoseAnswerInternalState
@@ -92,7 +102,6 @@ internal sealed interface DoseAnswerInternalState {
     val statuses: List<DoseStatus>,
     val now: Instant,
     val timeZone: TimeZone,
-    val isSnoozeOffered: Boolean,
     val selectedTakenTime: TakenTimeChoice = TakenTimeChoice.DefaultNow,
     val showTimePicker: Boolean = false,
     val timePickerError: Boolean = false,
@@ -104,26 +113,20 @@ internal sealed interface DoseAnswerInternalState {
   ) : DoseAnswerInternalState
 }
 
-private data class EffectiveTake(
-  val amount: Amount,
-  val takenAt: Instant,
-)
-
 class DoseAnswerViewModel(
   private val dueAt: LocalDateTime,
-  doses: Doses,
-  snooze: DoseAnswerSnooze,
+  private val doses: Doses,
   private val intakeRepository: IntakeRepository,
   private val clock: Clock,
   private val timeZoneProvider: TimeZoneProvider,
 ) : ViewModel() {
 
-  private val session = DoseAnswerSession(dueAt, doses, snooze, timeZoneProvider, clock, viewModelScope)
+  private val actionMutex = Mutex()
+  private val internalState = MutableStateFlow<DoseAnswerInternalState>(DoseAnswerInternalState.Loading)
 
-  val uiState: StateFlow<DoseAnswerUiState> =
-    combine(session.state, snooze.step) { answers, step ->
-      DoseAnswerUiState(dueAt, answers.toContentState(), step)
-    }.stateIn(
+  val uiState: StateFlow<DoseAnswerUiState> = internalState
+    .map { it.toUiState(dueAt) }
+    .stateIn(
       scope = viewModelScope,
       started = SharingStarted.Eagerly,
       initialValue = DoseAnswerUiState(dueAt = dueAt),
@@ -133,86 +136,184 @@ class DoseAnswerViewModel(
     onResume()
   }
 
-  fun onResume() = session.refresh()
-
-  fun onToggleExpanded(doseRef: DoseRef) = session.onTap { state ->
-    val updated = if (doseRef in state.expandedDoses) {
-      state.expandedDoses - doseRef
-    } else {
-      state.expandedDoses + doseRef
+  fun onResume() {
+    viewModelScope.launch {
+      actionMutex.withLock {
+        val timeZone = timeZoneProvider.current()
+        val now = clock.now()
+        runCatchingNonCancellation {
+          doses.statusesAt(dueAt.toInstant(timeZone), timeZone)
+        }.onSuccess { statuses ->
+          internalState.update { current ->
+            when (current) {
+              is DoseAnswerInternalState.Loaded -> current.copy(
+                statuses = statuses,
+                now = now,
+                timeZone = timeZone,
+              )
+              DoseAnswerInternalState.Loading,
+              DoseAnswerInternalState.LoadError,
+              -> DoseAnswerInternalState.Loaded(
+                statuses = statuses,
+                now = now,
+                timeZone = timeZone,
+              )
+            }
+          }
+        }.onFailure {
+          internalState.update { current ->
+            when (current) {
+              is DoseAnswerInternalState.Loaded -> current
+              DoseAnswerInternalState.Loading,
+              DoseAnswerInternalState.LoadError,
+              -> DoseAnswerInternalState.LoadError
+            }
+          }
+        }
+      }
     }
-    state.copy(expandedDoses = updated)
   }
 
-  fun onTimePickerChange(open: Boolean) = session.onTap { state ->
-    state.copy(showTimePicker = open, timePickerError = false)
+  fun onToggleExpanded(doseRef: DoseRef) {
+    internalState.updateLoadedLocked(viewModelScope, actionMutex) { state ->
+      val updated = if (doseRef in state.expandedDoses) {
+        state.expandedDoses - doseRef
+      } else {
+        state.expandedDoses + doseRef
+      }
+      state.copy(expandedDoses = updated)
+    }
+  }
+
+  fun onTimePickerChange(open: Boolean) {
+    internalState.updateLoadedLocked(viewModelScope, actionMutex) { state ->
+      state.copy(showTimePicker = open, timePickerError = false)
+    }
   }
 
   fun onConfirmTakenTime(
     hour: Int,
     minute: Int,
-  ) = session.onTap { state ->
-    val now = clock.now()
-    val timeZone = timeZoneProvider.current()
-    val today = now.toLocalDateTime(timeZone).date
-    val resolved = resolveTakenDateTime(
-      now = now,
-      timeZone = timeZone,
-      selectedTime = LocalTime(hour, minute),
-      allowYesterdayInference = dueAt.date < today,
-    )
-    if (resolved.isLaterThanNow) {
-      state.copy(timePickerError = true)
-    } else {
-      state.copy(
-        selectedTakenTime = TakenTimeChoice.Explicit(resolved.dateTime),
-        showTimePicker = false,
-        timePickerError = false,
+  ) {
+    internalState.updateLoadedLocked(viewModelScope, actionMutex) { state ->
+      val now = clock.now()
+      val timeZone = timeZoneProvider.current()
+      val today = now.toLocalDateTime(timeZone).date
+      val resolved = resolveTakenDateTime(
         now = now,
         timeZone = timeZone,
+        selectedTime = LocalTime(hour, minute),
+        allowYesterdayInference = dueAt.date < today,
       )
+      if (resolved.isLaterThanNow) {
+        state.copy(timePickerError = true)
+      } else {
+        state.copy(
+          selectedTakenTime = TakenTimeChoice.Explicit(resolved.dateTime),
+          showTimePicker = false,
+          timePickerError = false,
+          now = now,
+          timeZone = timeZone,
+        )
+      }
     }
   }
 
-  fun onEditAmount(doseRef: DoseRef?) = session.onTap { state -> state.copy(editingAmountFor = doseRef) }
+  fun onEditAmount(doseRef: DoseRef?) {
+    internalState.updateLoadedLocked(viewModelScope, actionMutex) { state ->
+      state.copy(editingAmountFor = doseRef)
+    }
+  }
 
   fun onConfirmAmount(
     doseRef: DoseRef,
     amount: Amount,
-  ) = session.onTap { state ->
-    state.copy(
-      customAmounts = state.customAmounts + (doseRef to amount),
-      editingAmountFor = null,
-    )
+  ) {
+    internalState.updateLoadedLocked(viewModelScope, actionMutex) { state ->
+      state.copy(
+        customAmounts = state.customAmounts + (doseRef to amount),
+        editingAmountFor = null,
+      )
+    }
   }
 
-  fun onDismissWriteError(id: Int) = session.updateLoaded { state ->
-    if (state.writeErrorId == id) state.copy(writeErrorId = null) else state
+  fun onDismissWriteError(id: Int) {
+    internalState.updateLoadedLocked(viewModelScope, actionMutex) { state ->
+      if (state.writeErrorId == id) state.copy(writeErrorId = null) else state
+    }
   }
 
-  fun onTake(doseRef: DoseRef) = session.onAnswerTap { state, now, timeZone ->
-    val status = state.statusOf(doseRef) ?: return@onAnswerTap null
-    listOf(intakeRepository.record(state.takenIntakeFor(status, answeredAt = now, timeZone)))
+  fun onTake(doseRef: DoseRef) {
+    performWrite { state, now, timeZone ->
+      val status = state.statusOf(doseRef) ?: return@performWrite null
+      listOf(intakeRepository.record(state.takenIntakeFor(status, answeredAt = now, timeZone)))
+    }
   }
 
-  fun onSkip(doseRef: DoseRef) = session.onAnswerTap { state, now, _ ->
-    val status = state.statusOf(doseRef) ?: return@onAnswerTap null
-    val intake = Intake.Skipped(
-      medicationId = status.dose.medication.id,
-      dose = doseRef,
-      skippedAt = now,
-    )
-    intakeRepository.record(intake)
-    listOf(intake)
+  fun onSkip(doseRef: DoseRef) {
+    performWrite { state, now, _ ->
+      val status = state.statusOf(doseRef) ?: return@performWrite null
+      val intake = Intake.Skipped(
+        medicationId = status.dose.medication.id,
+        dose = doseRef,
+        skippedAt = now,
+      )
+      intakeRepository.record(intake)
+      listOf(intake)
+    }
   }
 
-  fun onTakeAll() = session.onAnswerTap { state, now, timeZone ->
-    val unanswered = state.statuses.filter { it.intake == null }
-    if (unanswered.isEmpty()) return@onAnswerTap null
-    intakeRepository.recordAll(unanswered.map { state.takenIntakeFor(it, answeredAt = now, timeZone) })
+  fun onTakeAll() {
+    performWrite { state, now, timeZone ->
+      val unanswered = state.statuses.filter { it.intake == null }
+      if (unanswered.isEmpty()) return@performWrite null
+      intakeRepository.recordAll(unanswered.map { state.takenIntakeFor(it, answeredAt = now, timeZone) })
+    }
   }
 
-  fun onSnooze() = session.onSnoozeTap()
+  private fun performWrite(
+    write: suspend (
+      state: DoseAnswerInternalState.Loaded,
+      now: Instant,
+      timeZone: TimeZone,
+    ) -> List<Intake>?,
+  ) {
+    viewModelScope.launch {
+      actionMutex.withLock {
+        val current = internalState.value as? DoseAnswerInternalState.Loaded ?: return@withLock
+        val timeZone = timeZoneProvider.current()
+        val now = clock.now()
+        val writeResult = runCatchingNonCancellation { write(current, now, timeZone) }
+        if (writeResult.isFailure) {
+          internalState.updateLoaded { latest ->
+            val nextId = latest.nextWriteErrorId + 1
+            latest.copy(nextWriteErrorId = nextId, writeErrorId = nextId)
+          }
+          return@withLock
+        }
+        val recordedIntakes = writeResult.getOrNull() ?: return@withLock
+        val refreshed = runCatchingNonCancellation {
+          doses.statusesAt(dueAt.toInstant(timeZone), timeZone)
+        }.getOrNull()
+        val recordedByRef = recordedIntakes.mapNotNull { intake ->
+          intake.dose?.let { ref -> ref to intake }
+        }.toMap()
+        internalState.updateLoaded { latest ->
+          val nextStatuses = refreshed ?: latest.statuses.map { status ->
+            val recorded = recordedByRef[status.dose.ref]
+            if (recorded != null) status.copy(intake = recorded) else status
+          }
+          latest.copy(
+            statuses = nextStatuses,
+            now = now,
+            timeZone = timeZone,
+            expandedDoses = latest.expandedDoses - recordedByRef.keys,
+            customAmounts = latest.customAmounts - recordedByRef.keys,
+          )
+        }
+      }
+    }
+  }
 }
 
 private fun DoseAnswerInternalState.Loaded.statusOf(doseRef: DoseRef): DoseStatus? =
@@ -247,14 +348,39 @@ private fun DoseAnswerInternalState.Loaded.effectiveTakeFor(
   return EffectiveTake(amount = amount, takenAt = takenAt)
 }
 
-private fun DoseAnswerInternalState.toContentState(): DoseAnswerContentState = when (this) {
-  DoseAnswerInternalState.Loading -> DoseAnswerContentState.Loading
-  DoseAnswerInternalState.LoadError -> DoseAnswerContentState.Error
-  is DoseAnswerInternalState.Loaded -> when {
-    statuses.isEmpty() -> DoseAnswerContentState.Empty
-    statuses.all { it.intake != null } -> DoseAnswerContentState.AllAnswered
-    else -> buildActiveContentState()
+private fun MutableStateFlow<DoseAnswerInternalState>.updateLoadedLocked(
+  scope: CoroutineScope,
+  mutex: Mutex,
+  transform: (DoseAnswerInternalState.Loaded) -> DoseAnswerInternalState.Loaded,
+) {
+  scope.launch {
+    mutex.withLock {
+      updateLoaded(transform)
+    }
   }
+}
+
+private fun MutableStateFlow<DoseAnswerInternalState>.updateLoaded(
+  transform: (DoseAnswerInternalState.Loaded) -> DoseAnswerInternalState.Loaded,
+) {
+  update { current ->
+    if (current is DoseAnswerInternalState.Loaded) transform(current) else current
+  }
+}
+
+private fun DoseAnswerInternalState.toUiState(dueAt: LocalDateTime): DoseAnswerUiState {
+  val content = when (this) {
+    DoseAnswerInternalState.Loading -> DoseAnswerContentState.Loading
+    DoseAnswerInternalState.LoadError -> DoseAnswerContentState.Error
+    is DoseAnswerInternalState.Loaded -> toContentState()
+  }
+  return DoseAnswerUiState(dueAt = dueAt, content = content)
+}
+
+private fun DoseAnswerInternalState.Loaded.toContentState(): DoseAnswerContentState = when {
+  statuses.isEmpty() -> DoseAnswerContentState.Empty
+  statuses.all { it.intake != null } -> DoseAnswerContentState.AllAnswered
+  else -> buildActiveContentState()
 }
 
 private fun DoseAnswerInternalState.Loaded.buildActiveContentState(): DoseAnswerContentState.Active {
@@ -294,7 +420,6 @@ private fun DoseAnswerInternalState.Loaded.buildActiveContentState(): DoseAnswer
     items = items,
     takenAt = takenAt,
     isTakenAtNow = isTakenAtNow,
-    isSnoozeOffered = isSnoozeOffered,
     showTimePicker = showTimePicker,
     timePickerError = timePickerError,
     editingAmountFor = editingAmountFor,

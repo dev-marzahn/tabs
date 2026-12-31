@@ -142,7 +142,6 @@ class DoseAnswerRowInstrumentedTest {
     intakeRepository = koin.get(),
     clock = clockAt(LocalTime(8, 3)),
     timeZoneProvider = koin.get(),
-    snooze = koin.get(),
   )
 
   private fun answerFirstUnanswered(label: String, thenLeft: String) {

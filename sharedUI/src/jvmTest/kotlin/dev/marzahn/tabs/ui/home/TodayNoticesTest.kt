@@ -27,7 +27,6 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import dev.marzahn.tabs.ui.common.ItemUnderScreenReader
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime

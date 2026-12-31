@@ -1,4 +1,4 @@
-package dev.marzahn.tabs.ui.common
+package dev.marzahn.tabs.ui.home
 
 import androidx.compose.runtime.Composable
 

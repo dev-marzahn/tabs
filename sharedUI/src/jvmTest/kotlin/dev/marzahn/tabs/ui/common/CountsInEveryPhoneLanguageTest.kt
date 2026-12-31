@@ -105,7 +105,7 @@ private fun EveryCount(count: Int) {
     onDismiss = {},
   )
   Box {
-    DoseAnswerContent(dosesLeft(count), snoozeFailure = null, is24Hour = true, callbacks = noDoseAnswers)
+    DoseAnswerContent(state = dosesLeft(count), is24Hour = true, callbacks = noDoseAnswers)
     Text(formatScheduleSummary(medicationTakenEvery(days = count), is24Hour = true))
     RestoreConfirmationStep(
       step = RestoreStep.Confirming(backup = backupOf(count), savedAt = dueAt, medicationsInTabs = count),
@@ -127,8 +127,6 @@ private val noDoseAnswers = DoseAnswerCallbacks(
   onSkip = {},
   onTakeAll = {},
   onDismissWriteError = {},
-  onSnooze = {},
-  onAcknowledgeSnoozeFailure = {},
 )
 
 private fun dosesLeft(count: Int) = DoseAnswerUiState(
@@ -149,7 +147,6 @@ private fun dosesLeft(count: Int) = DoseAnswerUiState(
     },
     takenAt = dueAt.time,
     isTakenAtNow = true,
-    isSnoozeOffered = true,
   ),
 )
 

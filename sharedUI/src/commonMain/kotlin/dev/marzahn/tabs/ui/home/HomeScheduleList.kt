@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.ui.home
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.ui.common.displayLabel
-import dev.marzahn.tabs.ui.common.screenContentPadding
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.common.stableKey
 import dev.marzahn.tabs.ui.resources.Res
@@ -47,7 +47,11 @@ internal fun ScheduleLayout(
   LazyColumn(
     state = listState,
     modifier = modifier,
-    contentPadding = screenContentPadding(bottom = sizes.fabBottomClearance),
+    contentPadding = PaddingValues(
+      start = spacing.screenMargin,
+      end = spacing.screenMargin,
+      bottom = sizes.fabBottomClearance,
+    ),
   ) {
     if (notices.anyVisible) {
       item(key = "notices") {
