@@ -41,6 +41,7 @@ import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.navigation.advance
 import dev.marzahn.tabs.ui.navigation.advanceToTheEnd
 import dev.marzahn.tabs.ui.snooze.SnoozeNoticeEffect
+import dev.marzahn.tabs.ui.test.FakeReminderSnooze
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.Dispatchers
@@ -97,7 +98,7 @@ class GoingToAndFromAnsweringAReminderTest {
   @Test
   fun aFailureWhileTheScreenIsStillLeavingIsSaidOnToday() = runComposeUiTest {
     openReminder()
-    val failing = snoozeThatIsAboutToFail()
+    val failing = startFailingSnooze(harness.snooze.reminderSnooze)
 
     onNodeWithContentDescription("Back").performClick()
     advance(MID_CHANGE_MILLIS)
@@ -113,7 +114,7 @@ class GoingToAndFromAnsweringAReminderTest {
   fun aFailuresDialogWaitsForTodayWhileTheScreenIsStillLeaving() = runComposeUiTest {
     screens.addDaily("Demoxil", LocalTime(8, 0), LocalTime(8, 10))
     openReminder()
-    val failing = snoozeThatIsAboutToFail()
+    val failing = startFailingSnooze(harness.snooze.reminderSnooze)
 
     onNodeWithContentDescription("Back").performClick()
     advance(MID_CHANGE_MILLIS)
@@ -130,7 +131,7 @@ class GoingToAndFromAnsweringAReminderTest {
   @Test
   fun aFailureUnderAnotherRemindersScreenIsSaidOnTodayAndNotThere() = runComposeUiTest {
     openReminder()
-    val failing = snoozeThatIsAboutToFail()
+    val failing = startFailingSnooze(harness.snooze.reminderSnooze)
 
     screens.navigator.navigate(tenPastEight)
     advanceToTheEnd()
@@ -142,6 +143,20 @@ class GoingToAndFromAnsweringAReminderTest {
     onNodeWithContentDescription("Back").performClick()
     advanceToTheEnd()
     onNodeWithText(SNOOZE_FAILED).assertIsDisplayed()
+  }
+
+  @Test
+  fun aSnoozeThatEndsUnderAnotherRemindersScreenLeavesItInFront() = runComposeUiTest {
+    openReminder()
+    val snoozing = startSnooze(harness.snooze.reminderSnooze)
+
+    screens.navigator.navigate(tenPastEight)
+    advance(MID_CHANGE_MILLIS)
+    onNodeWithText("Due at 08:00").assertExists()
+    snoozing.complete()
+    advanceToTheEnd()
+
+    onNodeWithText("Due at 08:10").assertIsDisplayed()
   }
 
   @Test
@@ -182,14 +197,20 @@ class GoingToAndFromAnsweringAReminderTest {
     setContent { screens.Content() }
     advanceToTheEnd()
   }
+}
 
-  private fun ComposeUiTest.snoozeThatIsAboutToFail(): CompletableJob {
-    val holdUp = Job()
-    harness.snooze.reminderSnooze.heldUpBy = holdUp
-    harness.snooze.reminderSnooze.failure = IllegalStateException("no alarm")
-    onNodeWithText("Snooze").performClick()
-    return holdUp
-  }
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.startFailingSnooze(reminderSnooze: FakeReminderSnooze): CompletableJob {
+  reminderSnooze.failure = IllegalStateException("no alarm")
+  return startSnooze(reminderSnooze)
+}
+
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.startSnooze(reminderSnooze: FakeReminderSnooze): CompletableJob {
+  val holdUp = Job()
+  reminderSnooze.heldUpBy = holdUp
+  onNodeWithText("Snooze").performClick()
+  return holdUp
 }
 
 private fun dueAt(time: LocalTime) = LocalDateTime(2026, 12, 15, time.hour, time.minute)
