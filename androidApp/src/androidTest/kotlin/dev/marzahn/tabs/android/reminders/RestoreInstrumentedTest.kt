@@ -25,6 +25,7 @@ import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.LocalDateTime
@@ -108,7 +109,8 @@ class RestoreInstrumentedTest {
     reminder.actions.first().actionIntent.send()
 
     val answer = withTimeout(TIMEOUT_MILLIS) {
-      koin.get<IntakeRepository>().observeAll().first { it.isNotEmpty() }.single()
+      val intakes = koin.get<IntakeRepository>()
+      intakes.observeChanges().map { intakes.getAll() }.first { it.isNotEmpty() }.single()
     }
     assertTrue(answer is Intake.Taken)
     assertEquals(dueAt, answer.dose?.scheduledAt)

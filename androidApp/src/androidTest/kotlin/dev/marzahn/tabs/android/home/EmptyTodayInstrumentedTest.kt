@@ -259,9 +259,10 @@ class EmptyTodayInstrumentedTest {
       fromEpochMillis: Long,
       toEpochMillisExclusive: Long,
     ): List<IntakeEntity> = emptyList()
-    override suspend fun getForMedication(medicationId: Long): List<IntakeEntity> = emptyList()
     override suspend fun getAll(): List<IntakeEntity> = emptyList()
-    override fun observeAll(): Flow<List<IntakeEntity>> = flowOf(emptyList())
+    override suspend fun getEarliestScheduledAt(): String? = null
+    override suspend fun getEarliestUnscheduledEpochMillis(): Long? = null
+    override fun observeWhetherAny(): Flow<Boolean> = flowOf(false)
     override suspend fun getStock(medicationId: Long): StockEntity? = null
   }
 

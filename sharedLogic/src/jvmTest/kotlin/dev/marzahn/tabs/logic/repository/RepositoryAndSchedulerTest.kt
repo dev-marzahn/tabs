@@ -280,7 +280,7 @@ class RepositoryAndSchedulerTest {
       medications.delete(med.id)
     }
 
-    val preserved = intakes.getForMedication(med.id).single()
+    val preserved = intakes.getAll().single()
     assertEquals(morningRef, preserved.dose)
     assertNotNull(schedules.getActiveForMedication(med.id))
   }
