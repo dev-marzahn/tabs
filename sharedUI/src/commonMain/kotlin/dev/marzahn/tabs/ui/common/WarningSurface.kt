@@ -11,7 +11,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.Dp
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.ic_backup_warning
 import dev.marzahn.tabs.ui.theme.TabsTheme
@@ -20,13 +19,12 @@ import dev.marzahn.tabs.ui.theme.TabsTheme
 internal fun WarningSurface(
   shape: Shape,
   contentPadding: PaddingValues,
-  iconSpacing: Dp,
   modifier: Modifier = Modifier,
   content: @Composable () -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
   Surface(modifier.fillMaxWidth(), shape, colors.tertiaryContainer, colors.onTertiaryContainer) {
-    Row(Modifier.padding(contentPadding), Arrangement.spacedBy(iconSpacing)) {
+    Row(Modifier.padding(contentPadding), Arrangement.spacedBy(TabsTheme.spacing.medium)) {
       FirstLineIcon(Res.drawable.ic_backup_warning, TabsTheme.sizes.noticeIcon)
       Box(Modifier.weight(1f)) { content() }
     }

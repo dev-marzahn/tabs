@@ -53,7 +53,6 @@ internal fun LowStockCard(
     modifier = modifier,
     shape = MaterialTheme.shapes.largeIncreased,
     contentPadding = with(spacing) { PaddingValues(large, large, extraSmall, medium) },
-    iconSpacing = spacing.medium,
   ) {
     Column(Modifier, Arrangement.spacedBy(spacing.small)) {
       LowStockTitle(rows.total, titleModifier)

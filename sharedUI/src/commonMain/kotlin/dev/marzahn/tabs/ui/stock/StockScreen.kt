@@ -214,7 +214,6 @@ private fun RunningLowStrip(text: String) {
   WarningSurface(
     shape = MaterialTheme.shapes.medium,
     contentPadding = PaddingValues(TabsTheme.spacing.medium),
-    iconSpacing = TabsTheme.spacing.small,
     modifier = Modifier.padding(vertical = TabsTheme.spacing.extraSmall),
   ) {
     Text(text, style = MaterialTheme.typography.bodyMedium.tabularFigures())
