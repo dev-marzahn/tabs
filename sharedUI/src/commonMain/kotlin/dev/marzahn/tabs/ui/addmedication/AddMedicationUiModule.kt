@@ -15,7 +15,7 @@ import org.koin.dsl.navigation3.navigation
 
 internal fun TabsNavigator.closeAddMedication() = leave(AddMedication)
 
-internal fun TabsNavigator.finishAddMedication() = replaceAll(Home)
+internal fun TabsNavigator.finishAddMedication() = leaveFor(AddMedication, Home)
 
 @OptIn(KoinExperimentalAPI::class)
 val addMedicationUiModule = module {
