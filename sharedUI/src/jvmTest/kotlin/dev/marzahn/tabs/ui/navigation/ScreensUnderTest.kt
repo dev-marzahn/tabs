@@ -2,15 +2,19 @@ package dev.marzahn.tabs.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -25,12 +29,14 @@ internal val AnimationsOff = object : MotionDurationScale {
 
 private data class NamedScreen(val name: String) : NavKey
 
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 internal class ScreensUnderTest(ui: ComposeUiTest) : ComposeUiTest by ui {
   private val backStack = mutableStateListOf<NavKey>(NamedScreen("First"))
   private val navigator = TabsNavigator().apply { attach(backStack) }
+  private val lifecycles = mutableMapOf<String, Lifecycle>()
   val backSwipe = BackSwipe()
   val openScreens get() = backStack.map { (it as NamedScreen).name }
+  var millisToComposeAScreen = 0L
 
   @Composable
   fun Show() {
@@ -42,6 +48,8 @@ internal class ScreensUnderTest(ui: ComposeUiTest) : ComposeUiTest by ui {
             backStack,
             entryProvider = entryProvider {
               entry<NamedScreen> { (name) ->
+                lifecycles[name] = LocalLifecycleOwner.current.lifecycle
+                remember { mainClock.scheduler.advanceTimeBy(millisToComposeAScreen) }
                 Page(name, onUpperHalf = { open("$name+") }, onLowerHalf = ::goBack)
               }
             },
@@ -50,6 +58,8 @@ internal class ScreensUnderTest(ui: ComposeUiTest) : ComposeUiTest by ui {
       }
     }
   }
+
+  fun lifecycleOf(name: String): Lifecycle.State = lifecycles.getValue(name).currentState
 
   fun goBack() = navigator.pop()
 

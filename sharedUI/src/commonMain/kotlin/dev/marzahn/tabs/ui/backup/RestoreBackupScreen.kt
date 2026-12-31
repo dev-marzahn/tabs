@@ -12,7 +12,7 @@ import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.rememberScreenReader
 import dev.marzahn.tabs.ui.navigation.MovingSteps
 import dev.marzahn.tabs.ui.navigation.PageMovement
-import dev.marzahn.tabs.ui.navigation.untouchableDuring
+import dev.marzahn.tabs.ui.navigation.untouchableWhile
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_close
 import dev.marzahn.tabs.ui.resources.backup_restore_cancel
@@ -91,7 +91,7 @@ internal fun RestoreBackupScreen(
     interceptsSystemBack = step?.interceptsSystemBack == true,
     snackbarHostState = snackbarHostState,
     onClose = actions.onClose,
-    modifier = modifier.untouchableDuring(movement),
+    modifier = modifier.untouchableWhile(movement.isUnderway),
     bottomBar = { if (step != null) RestoreStepBar(step, actions) },
   ) { innerPadding ->
     if (step != null) {

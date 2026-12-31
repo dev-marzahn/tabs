@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.ui.addmedication
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -19,9 +20,9 @@ import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
 import dev.marzahn.tabs.ui.common.CollectEffects
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.navigation.MovingScreens
-import dev.marzahn.tabs.ui.navigation.PageMovement
+import dev.marzahn.tabs.ui.navigation.ScreenChange
 import dev.marzahn.tabs.ui.navigation.SystemBackHandler
-import dev.marzahn.tabs.ui.navigation.untouchableDuring
+import dev.marzahn.tabs.ui.navigation.untouchableWhile
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_save_error
 import dev.marzahn.tabs.ui.resources.add_medication_title
@@ -59,29 +60,34 @@ fun AddMedicationScreen(
     }
   }
 
+  val steps = if (details) AddStep.entries else listOf(AddStep.Find)
+  val stepInFront = steps.last().name
+  val change = remember { ScreenChange(stepInFront) }
+  val showsDetails = change.screenInFrontOnTheWayTo(stepInFront) == AddStep.Details.name
   val findScroll = TopAppBarDefaults.pinnedScrollBehavior()
-  val detailsScroll = key(details) { TopAppBarDefaults.pinnedScrollBehavior() }
-  val movement = remember { PageMovement() }
+  val detailsScroll = key(showsDetails) { TopAppBarDefaults.pinnedScrollBehavior() }
   MedicationFormHost(
     title = stringResource(Res.string.add_medication_title),
-    form = state.takeIf { details },
+    form = state.takeIf { showsDetails },
     snackbarHostState = snackbarHostState,
     onEvent = viewModel::onEvent,
-    modifier = modifier.untouchableDuring(movement),
-    scrollBehavior = if (details) detailsScroll else findScroll,
+    modifier = modifier.untouchableWhile(change.isUnderway),
+    scrollBehavior = if (showsDetails) detailsScroll else findScroll,
   ) { innerPadding, context ->
-    val steps = rememberDecoratedNavEntries(
-      backStack = if (details) AddStep.entries else listOf(AddStep.Find),
+    val entries = rememberDecoratedNavEntries(
+      backStack = steps,
       entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
       entryProvider = entryProvider {
-        entry(AddStep.Find) { FindMedication(query, search, onChoose = viewModel::choose) }
-        entry(AddStep.Details) {
+        entry(AddStep.Find, contentKey = AddStep.Find.name) {
+          FindMedication(query, search, onChoose = viewModel::choose)
+        }
+        entry(AddStep.Details, contentKey = AddStep.Details.name) {
           SystemBackHandler(isEnabled = state.isSaving, onBack = back)
           AddMedicationFormBody(state, context, innerPadding = PaddingValues())
         }
       },
     )
-    MovingScreens(steps, back, movement, Modifier.padding(innerPadding))
+    MovingScreens(entries, back, change, Modifier.padding(innerPadding).consumeWindowInsets(innerPadding))
   }
   DiscardMedicationDialog(state, viewModel::onEvent)
 }

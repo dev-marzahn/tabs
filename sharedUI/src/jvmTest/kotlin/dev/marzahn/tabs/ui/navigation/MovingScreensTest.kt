@@ -27,6 +27,17 @@ class MovingScreensTest {
   }
 
   @Test
+  fun aScreenThatIsSlowToComposeStillShowsItsStart() = runWithScreens {
+    millisToComposeAScreen = 10 * FRAME_MILLIS
+
+    open("Second")
+    advance(millisToComposeAScreen + 4 * FRAME_MILLIS)
+
+    assertBetween(windowWidth / 8, windowWidth / 4, leftOf("Second"))
+    assertBetween(-windowWidth / 8, 0f, leftOf("First"))
+  }
+
+  @Test
   fun goingBackMirrorsOpening() = runWithScreens {
     openWithoutWatching("Second")
 
@@ -41,6 +52,18 @@ class MovingScreensTest {
 
     advanceToTheEnd()
     assertShownAlone("First")
+  }
+
+  @Test
+  fun goingBackBeforeAScreenHasOpenedReturnsToTheOldOne() = runWithScreens {
+    listOf(0L, FRAME_MILLIS, MID_CHANGE_MILLIS).forEach { millisOpen ->
+      open("Second")
+      advance(millisOpen)
+      goBack()
+      advanceToTheEnd()
+
+      assertShownAlone("First")
+    }
   }
 
   @Test

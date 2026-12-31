@@ -14,7 +14,6 @@ style:
       - value: 'androidx.navigation3.ui.NavDisplay'
         reason: 'Use MovingScreens: NavDisplay on its own fades and lets a second tap through.'
     excludes:
-      - '**/navigation/MovingScreens.kt'
       - '**/jvmTest/**'
 
 Compose:
