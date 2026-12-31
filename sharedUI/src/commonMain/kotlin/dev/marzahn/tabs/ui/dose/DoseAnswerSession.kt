@@ -36,8 +36,7 @@ internal class DoseAnswerSession(
   private val actionMutex = Mutex()
   private val _state = MutableStateFlow<DoseAnswerInternalState>(DoseAnswerInternalState.Loading)
   val state: StateFlow<DoseAnswerInternalState> = _state.asStateFlow()
-  private val _saves = MutableStateFlow<AnswerSaves>(AnswerSaves.None)
-  val saves: StateFlow<AnswerSaves> = _saves.asStateFlow()
+  val saves = AnswerSaves()
 
   fun refresh() {
     scope.launch { actionMutex.withLock { load() } }
@@ -49,15 +48,8 @@ internal class DoseAnswerSession(
 
   fun onAnswerTap(write: WriteAnswers) {
     if (!snooze.leavesButtonsActive) return
-    _saves.update { it.withOneStarted() }
-    scope.launch {
-      val isSaved = actionMutex.withLock { recordAnswers(write) }
-      _saves.update { it.withOneEnded(isSaved) }
-    }
-  }
-
-  fun acknowledgeAllSaved() {
-    _saves.compareAndSet(AnswerSaves.AllSaved, AnswerSaves.None)
+    saves.start()
+    scope.launch { saves.end(isSaved = actionMutex.withLock { recordAnswers(write) }) }
   }
 
   fun onSnoozeTap() {

@@ -6,6 +6,13 @@ import org.koin.compose.koinInject
 
 internal enum class SaveInFront { None, Running, RunningBeforeToday }
 
+internal fun TabsNavigator.openTodayIfHeldBack(): HeldBackToday {
+  if (saveInFront != SaveInFront.RunningBeforeToday) return HeldBackToday.None
+  saveInFront = SaveInFront.None
+  showTopOfToday()
+  return HeldBackToday.Opened
+}
+
 @Composable
 internal fun HoldTodayBackWhile(isSaving: Boolean) {
   val navigator = koinInject<TabsNavigator>()

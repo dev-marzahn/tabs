@@ -228,7 +228,7 @@ When you change this code:
 
 A tap calls `TabsNavigator.showTopOfToday`, which closes every screen over Today and Today's dose sheet, without asking about unsaved changes. Only a form that is saving, or `DoseAnswerScreen` while it saves answers, holds it back: Today opens once the save has ended, or not at all if it failed. Call `HoldTodayBackWhile` in each form that saves in its ViewModel, and keep `isSaving` true after a successful save until the form has closed. `DoseAnswerScreen` stays open after a save, so `HoldTodayBackUntilSaved` opens Today itself once every answer is saved. A snooze doesn't hold Today back, because it runs to its end without the screen and Today says its result. The screen that would show the form's message is skipped then, so `moveToToday` in `EditMedicationNoticeHolder` gives its message to Today. The one in `StockNoticeHolder` does so only if nothing was saved, and drops the message that a save worked.
 
-`LowStockNotificationTest` covers the checks and the number, `LowStockNotificationSwipeTest` the swipes, `ReminderRestoreTest` the wait for a restore, `TodayOpenedDuringASaveTest` a tap while a form is saving, and `GoingToAndFromAnsweringAReminderTest` a tap while answers are being saved.
+`LowStockNotificationTest` covers the checks and the number, `LowStockNotificationSwipeTest` the swipes, `ReminderRestoreTest` the wait for a restore, `TodayOpenedDuringASaveTest` a tap while a form is saving, and `TodayOpenedWhileAnsweringAReminderTest` a tap while answers are being saved.
 
 ## Privacy and logging
 
