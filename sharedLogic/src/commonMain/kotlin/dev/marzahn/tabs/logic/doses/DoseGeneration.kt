@@ -29,7 +29,7 @@ internal fun Instant.dateOfDayBefore(timeZone: TimeZone): LocalDate =
 
 internal data class DoseSlot(val medicationId: Long, val scheduledAt: LocalDateTime)
 
-private val Dose.slot get() = DoseSlot(medication.id, scheduledAt)
+internal val Dose.slot get() = DoseSlot(medication.id, scheduledAt)
 
 internal fun Map<DoseRef, Intake>.answeredSlots(): Set<DoseSlot> =
   entries.mapTo(mutableSetOf()) { (ref, intake) -> DoseSlot(intake.medicationId, ref.scheduledAt) }
@@ -77,16 +77,19 @@ internal fun earliestUnansweredDoses(
   answeredSlots: Set<DoseSlot>,
 ): List<Dose> {
   if (!version.hasReminders) return emptyList()
-  val unanswered = version.matchingDatesFrom(searchStart, timeZone)
-    .map { date ->
-      version.dosesShownUnansweredOn(date, timeZone)
-        .filter { dose -> dose.fireAt >= from && dose.slot !in answeredSlots }
-    }
+  val unanswered = version.dosesShownUnansweredByDate(searchStart, timeZone)
+    .map { doses -> doses.filter { it.fireAt >= from && it.slot !in answeredSlots } }
     .firstOrNull { it.isNotEmpty() }
     .orEmpty()
   val earliestFireAt = unanswered.minOfOrNull { it.fireAt }
   return unanswered.filter { it.fireAt == earliestFireAt }
 }
+
+internal fun ScheduleVersion.dosesShownUnansweredByDate(
+  searchStart: LocalDate,
+  timeZone: TimeZone,
+): Sequence<List<Dose>> =
+  matchingDatesFrom(searchStart, timeZone).map { date -> dosesShownUnansweredOn(date, timeZone) }
 
 private fun ScheduleVersion.matchingDatesFrom(searchStart: LocalDate, timeZone: TimeZone): Sequence<LocalDate> {
   val lastDate = endsAt?.toLocalDateTime(timeZone)?.date

@@ -2,7 +2,7 @@ package dev.marzahn.tabs.ui.stock
 
 import androidx.lifecycle.SavedStateHandle
 import dev.marzahn.tabs.logic.model.Medication
-import dev.marzahn.tabs.logic.stock.AddRefillResult
+import dev.marzahn.tabs.logic.stock.StartedStockChangeResult
 import dev.marzahn.tabs.ui.addmedication.AmountInputMode
 import dev.marzahn.tabs.ui.addmedication.amountInputModeFor
 
@@ -44,7 +44,7 @@ internal enum class StockFormExit : StockFormEffect {
 
 internal class StockSubmission(
   val savedNotice: StockNotice,
-  val write: suspend () -> AddRefillResult,
+  val write: suspend () -> StartedStockChangeResult,
 )
 
 internal abstract class StockFormViewModel<Content : StockFormContent>(

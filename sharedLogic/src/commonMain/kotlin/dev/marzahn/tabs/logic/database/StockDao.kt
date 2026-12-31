@@ -22,8 +22,24 @@ interface StockDao {
   @Query("SELECT * FROM stocks")
   fun observeAll(): Flow<List<StockWithChanges>>
 
-  @Query("SELECT id FROM stocks WHERE medication_id = :medicationId")
-  suspend fun getIdForMedication(medicationId: Long): Long?
+  @Transaction
+  @Query("SELECT * FROM stocks")
+  suspend fun getAll(): List<StockWithChanges>
+
+  @Query("SELECT EXISTS (SELECT 1 FROM stocks) OR EXISTS (SELECT 1 FROM refills)")
+  fun observeWhetherAny(): Flow<Boolean>
+
+  @Query("SELECT * FROM stocks WHERE medication_id = :medicationId")
+  suspend fun getForMedication(medicationId: Long): StockEntity?
+
+  @Query(
+    """
+    UPDATE stocks
+    SET warning_period_days = :warningPeriodDays, warning_count = :warningCount
+    WHERE medication_id = :medicationId
+    """,
+  )
+  suspend fun updateLowStock(medicationId: Long, warningPeriodDays: Int, warningCount: String?): Int
 
   @Insert
   suspend fun insertRefill(entity: RefillEntity): Long

@@ -78,7 +78,33 @@ class StockRepositoryTest {
     assertEquals(StockLevel.TakenBeyondCount(quantity("0.5")), changed.level)
 
     stocks.setCount(examplin.medicationId, StockQuantity.ZERO)
-    assertEquals(Stock(StockLevel.NoneLeft, StockQuantity.ZERO, now + 1.hours, emptyList()), stockOf(examplin))
+    assertEquals(
+      Stock(StockLevel.NoneLeft, StockQuantity.ZERO, now + 1.hours, emptyList(), LowStockSettings()),
+      stockOf(examplin),
+    )
+  }
+
+  @Test
+  fun lowStockSettingsStayUntilStockIsStopped() = withLogicFixture(now) {
+    val examplin = addExamplin()
+    val settings = LowStockSettings(warningPeriodDays = 14, warningCount = amount("10.5"))
+    assertEquals(
+      StartedStockChangeResult.StockStopped,
+      stocks.setLowStockSettings(examplin.medicationId, settings),
+    )
+    stocks.setCount(examplin.medicationId, quantity("10"))
+    assertEquals(LowStockSettings(warningPeriodDays = 7, warningCount = null), stockOf(examplin)?.lowStockSettings)
+
+    assertEquals(StockChangeResult.Saved, stocks.setLowStockSettings(examplin.medicationId, settings))
+    stocks.addRefill(examplin.medicationId, amount("28"))
+    stocks.setCount(examplin.medicationId, quantity("20"))
+    medications.archive(examplin.medicationId)
+    medications.restore(examplin.medicationId)
+    assertEquals(settings, stockOf(examplin)?.lowStockSettings)
+
+    stocks.stop(examplin.medicationId)
+    stocks.setCount(examplin.medicationId, quantity("20"))
+    assertEquals(LowStockSettings(), stockOf(examplin)?.lowStockSettings)
   }
 
   @Test
@@ -91,7 +117,7 @@ class StockRepositoryTest {
 
     assertNull(stockOf(examplin))
     assertEquals(listOf(intake), intakes.getAll())
-    assertEquals(AddRefillResult.StockStopped, stocks.addRefill(examplin.medicationId, amount("28")))
+    assertEquals(StartedStockChangeResult.StockStopped, stocks.addRefill(examplin.medicationId, amount("28")))
 
     stocks.setCount(examplin.medicationId, quantity("5"))
     assertEquals(left("5"), stockOf(examplin)?.level)
@@ -215,6 +241,7 @@ private suspend fun LogicFixture.assertEveryChangeFindsTheMedicationGone(
     stocks.stop(medication.medicationId),
     stocks.addRefill(medication.medicationId, amount("28")),
     stocks.removeRefill(medication.medicationId, refillId),
+    stocks.setLowStockSettings(medication.medicationId, LowStockSettings(warningPeriodDays = 1)),
   )
   assertEquals(List(results.size) { StockChangeResult.MedicationGone }, results)
 }

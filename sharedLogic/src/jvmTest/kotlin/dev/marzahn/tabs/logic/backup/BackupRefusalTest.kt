@@ -120,6 +120,8 @@ class BackupRefusalTest {
       "UPDATE stocks SET count = 'none' WHERE id = (SELECT max(id) FROM stocks)",
       "UPDATE stocks SET count = '-1' WHERE id = (SELECT max(id) FROM stocks)",
       "UPDATE stocks SET count = '0.1234567890123456' WHERE id = (SELECT max(id) FROM stocks)",
+      "UPDATE stocks SET warning_period_days = 91 WHERE id = (SELECT max(id) FROM stocks)",
+      "UPDATE stocks SET warning_count = 'none' WHERE id = (SELECT max(id) FROM stocks)",
       "UPDATE refills SET quantity = '0'",
       "DROP TABLE intakes",
       "UPDATE room_master_table SET identity_hash = 'unknown'",

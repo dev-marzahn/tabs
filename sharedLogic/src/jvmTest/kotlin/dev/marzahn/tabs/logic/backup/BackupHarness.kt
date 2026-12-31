@@ -16,6 +16,7 @@ import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
+import dev.marzahn.tabs.logic.stock.LowStockSettings
 import dev.marzahn.tabs.logic.stock.quantity
 import dev.marzahn.tabs.logic.test.LogicFixture
 import dev.marzahn.tabs.logic.test.createInMemoryTabsDatabase
@@ -116,6 +117,10 @@ internal class BackupHarness(val database: TabsDatabase = createInMemoryTabsData
     val placebrin = logic.medications.add(Medication(name = "Placebrin", form = MedicationForm.Liquid, unit = "ml"))
     logic.stocks.setCount(examplin.medication.id, quantity("10"))
     logic.stocks.addRefill(examplin.medication.id, Amount.parse("28"))
+    logic.stocks.setLowStockSettings(
+      examplin.medication.id,
+      LowStockSettings(warningPeriodDays = 30, warningCount = Amount.parse("12.5")),
+    )
     logic.stocks.setCount(placebrin.id, quantity("150.5"))
     logic.medications.archive(placebrin.id)
     val samplex = logic.medications.add(

@@ -10,6 +10,7 @@ import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.Schedule
 import dev.marzahn.tabs.logic.model.ScheduleClosed
 import dev.marzahn.tabs.logic.model.ScheduleTime
+import dev.marzahn.tabs.logic.stock.LowStockSettings
 import dev.marzahn.tabs.logic.stock.Refill
 import dev.marzahn.tabs.logic.stock.Stock
 import dev.marzahn.tabs.logic.stock.left
@@ -87,12 +88,14 @@ class EarlierBackupFilesTest {
       count = quantity("10"),
       countedAt = addedAt,
       refillsNewestFirst = listOf(Refill(id = 1, quantity = Amount.parse("28"), addedAt = addedAt)),
+      lowStockSettings = LowStockSettings(warningPeriodDays = 7, warningCount = null),
     ),
     2L to Stock(
       level = left("150.5"),
       count = quantity("150.5"),
       countedAt = addedAt,
       refillsNewestFirst = emptyList(),
+      lowStockSettings = LowStockSettings(warningPeriodDays = 7, warningCount = null),
     ),
   )
 
@@ -103,7 +106,7 @@ class EarlierBackupFilesTest {
   }
 
   @Test
-  fun aFileWrittenWithDatabaseVersion4StillOpensWithEveryRecordAndItsStock() = withBackupHarness {
+  fun aFileWrittenWithDatabaseVersion4StillOpensWithEveryRecordItsStockAndTheDefaultWarnings() = withBackupHarness {
     assertOpensWithEveryRecord("database4.tabsbackup", password = null, stocks)
   }
 

@@ -4,6 +4,13 @@ import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
+internal val MIGRATION_5_6 = object : Migration(5, 6) {
+  override fun migrate(connection: SQLiteConnection) {
+    connection.execSQL("ALTER TABLE `stocks` ADD COLUMN `warning_period_days` INTEGER NOT NULL DEFAULT 7")
+    connection.execSQL("ALTER TABLE `stocks` ADD COLUMN `warning_count` TEXT")
+  }
+}
+
 internal val MIGRATION_4_5 = object : Migration(4, 5) {
   override fun migrate(connection: SQLiteConnection) {
     connection.execSQL(
