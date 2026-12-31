@@ -4,41 +4,30 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.ui.common.ConnectedToggleGroup
 import dev.marzahn.tabs.ui.common.FormSection
+import dev.marzahn.tabs.ui.common.HelpText
 import dev.marzahn.tabs.ui.common.ReadOnlyField
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
+import dev.marzahn.tabs.ui.common.TabsIconButton
+import dev.marzahn.tabs.ui.common.TabsIconButtonStyle
 import dev.marzahn.tabs.ui.common.TypedField
 import dev.marzahn.tabs.ui.common.formatShortDate
 import dev.marzahn.tabs.ui.common.fullWeekdayRes
@@ -53,10 +42,8 @@ import dev.marzahn.tabs.ui.resources.add_medication_error_interval
 import dev.marzahn.tabs.ui.resources.add_medication_error_weekdays
 import dev.marzahn.tabs.ui.resources.add_medication_interval_label
 import dev.marzahn.tabs.ui.resources.add_medication_no_end_date
-import dev.marzahn.tabs.ui.resources.add_medication_not_selected
 import dev.marzahn.tabs.ui.resources.add_medication_section_dates
 import dev.marzahn.tabs.ui.resources.add_medication_section_days
-import dev.marzahn.tabs.ui.resources.add_medication_selected
 import dev.marzahn.tabs.ui.resources.add_medication_starts_label
 import dev.marzahn.tabs.ui.resources.edit_medication_error_end_date_before_today
 import dev.marzahn.tabs.ui.resources.edit_medication_start_locked_help
@@ -71,102 +58,65 @@ import dev.marzahn.tabs.ui.resources.ic_addmed_close
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.datetime.DayOfWeek
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-
-private val DayToggleCheckedShape = RoundedCornerShape(14.dp)
-private val DayToggleHeight = 44.dp
 
 @Composable
 internal fun DaysSection(
   state: AddMedicationUiState,
-  focusRegistry: AddMedicationFocusRegistry,
-  onEvent: (AddMedicationEvent) -> Unit,
-  modifier: Modifier = Modifier,
+  context: MedicationFormContext,
 ) {
-  val unselectedContainer = TabsTheme.colors.toggleContainer
-
-  FormSection(
-    title = stringResource(Res.string.add_medication_section_days),
-    modifier = modifier,
-  ) {
+  FormSection(title = stringResource(Res.string.add_medication_section_days)) {
     ConnectedToggleGroup(
       options = DayPatternMode.entries,
       selected = state.dayPatternMode,
-      label = { mode -> stringResource(dayPatternLabelRes(mode)) },
+      label = { stringResource(dayPatternLabelRes(it)) },
       enabled = true,
-      onSelect = { onEvent(AddMedicationEvent.DayPatternSelected(it)) },
+      onSelect = { context.onEvent(AddMedicationEvent.DayPatternSelected(it)) },
     )
 
     if (state.dayPatternMode == DayPatternMode.SomeDays) {
       WeekdayToggleRow(
         selectedWeekdays = state.selectedWeekdays,
         hasError = state.weekdaysError,
-        unselectedContainer = unselectedContainer,
-        focusRegistry = focusRegistry,
-        onToggle = { onEvent(AddMedicationEvent.WeekdayToggled(it)) },
+        focusRegistry = context.focusRegistry,
+        onToggle = { context.onEvent(AddMedicationEvent.WeekdayToggled(it)) },
       )
     }
 
     if (state.dayPatternMode == DayPatternMode.EveryFewDays) {
       TypedField(
         value = state.intervalDaysText,
-        onValueChange = { onEvent(AddMedicationEvent.IntervalDaysChanged(it)) },
+        onValueChange = { context.onEvent(AddMedicationEvent.IntervalDaysChanged(it)) },
         label = stringResource(Res.string.add_medication_interval_label),
         error = if (state.intervalDaysError) stringResource(Res.string.add_medication_error_interval) else null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = focusRegistry.focusFor(FormErrorTarget.IntervalDays).modifier,
+        modifier = context.focusRegistry.focusFor(FormErrorTarget.IntervalDays).modifier,
       )
     }
   }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun WeekdayToggleRow(
   selectedWeekdays: Set<DayOfWeek>,
   hasError: Boolean,
-  unselectedContainer: Color,
   focusRegistry: AddMedicationFocusRegistry,
   onToggle: (DayOfWeek) -> Unit,
 ) {
   val spacing = TabsTheme.spacing
-  val selectedDesc = stringResource(Res.string.add_medication_selected)
-  val notSelectedDesc = stringResource(Res.string.add_medication_not_selected)
-
   Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
     Row(
       modifier = Modifier.fillMaxWidth().then(focusRegistry.focusFor(FormErrorTarget.Weekdays).modifier),
       horizontalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
       WeekdaysMondayFirst.forEach { day ->
-        val selected = day in selectedWeekdays
-        val fullName = stringResource(weekdayFullNameRes(day))
-        ToggleButton(
-          checked = selected,
-          onCheckedChange = { onToggle(day) },
-          shapes = ToggleButtonShapes(
-            shape = CircleShape,
-            pressedShape = ToggleButtonDefaults.pressedShape,
-            checkedShape = DayToggleCheckedShape,
-          ),
-          colors = ToggleButtonDefaults.colors(
-            containerColor = unselectedContainer,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-          ),
-          contentPadding = PaddingValues(0.dp),
-          modifier = Modifier
-            .weight(1f)
-            .heightIn(min = DayToggleHeight)
-            .semantics {
-              contentDescription = fullName
-              stateDescription = if (selected) selectedDesc else notSelectedDesc
-            },
-        ) {
-          Text(text = stringResource(weekdayShortLabelRes(day)))
-        }
+        DayToggle(
+          letter = stringResource(weekdayShortLabelRes(day)),
+          dayName = stringResource(weekdayFullNameRes(day)),
+          isSelected = day in selectedWeekdays,
+          onToggle = { onToggle(day) },
+          modifier = Modifier.weight(1f),
+        )
       }
     }
 
@@ -203,11 +153,7 @@ internal fun DatesSection(
         onClearEndDate = onClearEndDate,
       )
       if (state.isStartDateLocked) {
-        Text(
-          text = stringResource(Res.string.edit_medication_start_locked_help),
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        HelpText(stringResource(Res.string.edit_medication_start_locked_help))
       }
       val endDateError = state.endDateError
       if (endDateError != null) {
@@ -323,12 +269,12 @@ private fun DatePickerField(
     label = label,
     trailingIcon = if (onClear != null) {
       {
-        IconButton(onClick = onClear) {
-          Icon(
-            painter = painterResource(Res.drawable.ic_addmed_close),
-            contentDescription = stringResource(Res.string.add_medication_clear_end_date),
-          )
-        }
+        TabsIconButton(
+          icon = Res.drawable.ic_addmed_close,
+          label = stringResource(Res.string.add_medication_clear_end_date),
+          onClick = onClear,
+          style = TabsIconButtonStyle.Plain,
+        )
       }
     } else {
       null

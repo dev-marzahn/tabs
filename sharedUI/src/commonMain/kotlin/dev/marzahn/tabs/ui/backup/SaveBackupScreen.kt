@@ -2,11 +2,9 @@ package dev.marzahn.tabs.ui.backup
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -18,6 +16,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import dev.marzahn.tabs.ui.common.BottomActionBar
+import dev.marzahn.tabs.ui.common.ConfirmDialog
 import dev.marzahn.tabs.ui.common.ConnectedToggleGroup
 import dev.marzahn.tabs.ui.common.FieldFocus
 import dev.marzahn.tabs.ui.common.FormInfoCard
@@ -38,7 +37,6 @@ import dev.marzahn.tabs.ui.resources.backup_save_intro
 import dev.marzahn.tabs.ui.resources.backup_save_title
 import dev.marzahn.tabs.ui.resources.backup_saving
 import dev.marzahn.tabs.ui.resources.backup_with_password
-import dev.marzahn.tabs.ui.resources.common_cancel
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -101,7 +99,13 @@ internal fun SaveBackupScreen(viewModel: SaveBackupViewModel, modifier: Modifier
   val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
   val failure = save as? BackupSave.NotSaved
   if (failure != null && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)) {
-    NotSavedDialog(failure, onCancel = viewModel::acknowledgeResult, onChooseAnother = viewModel::chooseAnotherPlace)
+    ConfirmDialog(
+      title = stringResource(Res.string.backup_not_saved_title),
+      body = failedSaveExplanation(failure.remains),
+      confirm = stringResource(Res.string.backup_not_saved_choose_another),
+      onCancel = viewModel::acknowledgeResult,
+      onConfirm = viewModel::chooseAnotherPlace,
+    )
   }
 }
 
@@ -186,17 +190,4 @@ private fun PasswordFields(form: SaveBackupForm, enabled: Boolean, actions: Save
       modifier = repeatedPasswordFocus.modifier,
     )
   }
-}
-
-@Composable
-private fun NotSavedDialog(failure: BackupSave.NotSaved, onCancel: () -> Unit, onChooseAnother: () -> Unit) {
-  AlertDialog(
-    onDismissRequest = onCancel,
-    title = { Text(stringResource(Res.string.backup_not_saved_title)) },
-    text = { Text(failedSaveExplanation(failure.remains)) },
-    confirmButton = {
-      TextButton(onClick = onChooseAnother) { Text(stringResource(Res.string.backup_not_saved_choose_another)) }
-    },
-    dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(Res.string.common_cancel)) } },
-  )
 }

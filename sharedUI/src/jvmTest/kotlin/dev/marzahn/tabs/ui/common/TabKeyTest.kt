@@ -24,10 +24,10 @@ import androidx.compose.ui.text.input.ImeAction
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DoseRef
 import dev.marzahn.tabs.logic.model.MedicationForm
-import dev.marzahn.tabs.ui.addmedication.AddMedicationFocusRegistry
 import dev.marzahn.tabs.ui.addmedication.AddMedicationUiState
 import dev.marzahn.tabs.ui.addmedication.MedicationSection
 import dev.marzahn.tabs.ui.addmedication.after
+import dev.marzahn.tabs.ui.addmedication.testFormContext
 import dev.marzahn.tabs.ui.backup.PasswordField
 import dev.marzahn.tabs.ui.backup.PasswordFieldLabels
 import dev.marzahn.tabs.ui.dose.DoseAnswerItem
@@ -46,11 +46,7 @@ class TabKeyTest {
     var form by mutableStateOf(AddMedicationUiState(initialStartDate = LocalDate(2026, 12, 23)))
     setContent {
       TabsTheme {
-        MedicationSection(
-          state = form,
-          focusRegistry = AddMedicationFocusRegistry(),
-          onEvent = { form = form.after(it) },
-        )
+        MedicationSection(form, testFormContext(onEvent = { form = form.after(it) }))
       }
     }
     onNodeWithText("Name").performTextInput("Examplin")

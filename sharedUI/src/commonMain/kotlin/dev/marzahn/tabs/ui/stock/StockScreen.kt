@@ -4,20 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -32,10 +25,12 @@ import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.common.ActionRow
 import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.CollectEffects
+import dev.marzahn.tabs.ui.common.ConfirmDialog
 import dev.marzahn.tabs.ui.common.FormScrollColumn
-import dev.marzahn.tabs.ui.common.MedicationConfirmation
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.ScreenTopBar
+import dev.marzahn.tabs.ui.common.TabsButton
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.WarningSurface
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.navigation.Stock
@@ -63,7 +58,6 @@ import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.theme.tabularFigures
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -107,7 +101,13 @@ internal fun StockScreen(route: Stock, viewModel: StockViewModel, navigation: St
             onClick = navigation.onChangeWarning,
           )
           StockRefills(current, viewModel::askToRemove)
-          StopButton(enabled = current.canChange, onClick = viewModel::askToStop)
+          TabsButton(
+            label = stringResource(Res.string.stock_stop),
+            onClick = viewModel::askToStop,
+            style = TabsButtonStyle.Text,
+            icon = Res.drawable.ic_stock_stop,
+            enabled = current.canChange,
+          )
         }
         StockQuestion(current, onCancel = viewModel::cancel, onConfirm = viewModel::confirm)
       }
@@ -130,7 +130,7 @@ private fun StockQuestion(content: StockUiState.Content, onCancel: () -> Unit, o
     )
     StockStep.Idle, StockStep.Changing -> return
   }
-  MedicationConfirmation(words.title, words.body, words.confirm, onCancel, onConfirm)
+  ConfirmDialog(words.title, words.body, words.confirm, onCancel, onConfirm)
 }
 
 private class StockQuestionWords(val title: String, val body: String, val confirm: String)
@@ -162,15 +162,12 @@ internal fun StockCard(content: StockUiState.Content, onEnterNewCount: () -> Uni
       .padding(TabsTheme.spacing.large),
   ) {
     StockCardText(content)
-    FilledTonalButton(
+    TabsButton(
+      label = stringResource(Res.string.stock_new_count),
       onClick = onEnterNewCount,
+      style = TabsButtonStyle.Tonal,
       enabled = content.canChange,
-      colors = with(MaterialTheme.colorScheme) {
-        ButtonDefaults.filledTonalButtonColors(primaryContainer, onPrimaryContainer)
-      },
-    ) {
-      Text(stringResource(Res.string.stock_new_count))
-    }
+    )
   }
 }
 
@@ -217,14 +214,5 @@ private fun RunningLowStrip(text: String) {
     modifier = Modifier.padding(vertical = TabsTheme.spacing.extraSmall),
   ) {
     Text(text, style = MaterialTheme.typography.bodyMedium.tabularFigures())
-  }
-}
-
-@Composable
-private fun StopButton(enabled: Boolean, onClick: () -> Unit) {
-  TextButton(onClick, enabled = enabled) {
-    Icon(painterResource(Res.drawable.ic_stock_stop), null, Modifier.size(TabsTheme.sizes.buttonIcon))
-    Spacer(Modifier.width(TabsTheme.spacing.small))
-    Text(stringResource(Res.string.stock_stop))
   }
 }

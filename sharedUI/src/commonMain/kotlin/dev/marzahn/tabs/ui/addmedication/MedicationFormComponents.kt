@@ -2,26 +2,19 @@ package dev.marzahn.tabs.ui.addmedication
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import dev.marzahn.tabs.ui.common.ButtonHelp
 import dev.marzahn.tabs.ui.common.ConnectedToggleGroup
 import dev.marzahn.tabs.ui.common.FormInfoCard
 import dev.marzahn.tabs.ui.common.FormSection
+import dev.marzahn.tabs.ui.common.HelpText
 import dev.marzahn.tabs.ui.common.ReadOnlyField
+import dev.marzahn.tabs.ui.common.TabsButton
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.fieldIcon
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_when_as_needed
@@ -40,11 +33,7 @@ import dev.marzahn.tabs.ui.resources.ic_addmed_lock
 import dev.marzahn.tabs.ui.resources.ic_medications_archive
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-
-private val ActionButtonHeight = 40.dp
-private val ActionIconSize = 18.dp
 
 @Composable
 internal fun LockedFormField(
@@ -91,11 +80,7 @@ internal fun WhenSection(
         enabled = true,
         onSelect = { kind -> onSelect(kind == ScheduleKind.AsNeeded) },
       )
-      Text(
-        text = stringResource(Res.string.add_medication_when_help),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+      HelpText(stringResource(Res.string.add_medication_when_help))
     }
     if (isAsNeeded) {
       FormInfoCard(heading = null, text = stringResource(Res.string.add_medication_when_as_needed_info))
@@ -111,7 +96,6 @@ internal fun ArchiveDeleteSection(
   onDelete: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val spacing = TabsTheme.spacing
   val headingRes = if (canDelete) {
     Res.string.edit_medication_section_archive_or_delete
   } else {
@@ -122,28 +106,16 @@ internal fun ArchiveDeleteSection(
     title = stringResource(headingRes),
     modifier = modifier,
   ) {
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
-      OutlinedButton(
+    Column {
+      TabsButton(
+        label = stringResource(Res.string.edit_medication_archive_button),
         onClick = onArchive,
+        style = TabsButtonStyle.Outlined,
+        modifier = Modifier.fillMaxWidth(),
+        icon = Res.drawable.ic_medications_archive,
         enabled = enabled,
-        shape = CircleShape,
-        modifier = Modifier
-          .fillMaxWidth()
-          .heightIn(min = ActionButtonHeight),
-      ) {
-        Icon(
-          painter = painterResource(Res.drawable.ic_medications_archive),
-          contentDescription = null,
-          modifier = Modifier.size(ActionIconSize),
-        )
-        Spacer(Modifier.width(spacing.small))
-        Text(text = stringResource(Res.string.edit_medication_archive_button))
-      }
-      Text(
-        text = stringResource(Res.string.edit_medication_archive_help),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
+      ButtonHelp(stringResource(Res.string.edit_medication_archive_help))
     }
     if (canDelete) {
       DeleteMedicationBlock(enabled = enabled, onDelete = onDelete)
@@ -162,24 +134,13 @@ private fun DeleteMedicationBlock(
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(spacing.extraSmall),
   ) {
-    TextButton(
+    TabsButton(
+      label = stringResource(Res.string.edit_medication_delete_button),
       onClick = onDelete,
+      style = TabsButtonStyle.Text,
+      icon = Res.drawable.ic_addmed_delete,
       enabled = enabled,
-      modifier = Modifier.heightIn(min = TabsTheme.sizes.minTouchTarget),
-    ) {
-      Icon(
-        painter = painterResource(Res.drawable.ic_addmed_delete),
-        contentDescription = null,
-        modifier = Modifier.size(ActionIconSize),
-      )
-      Spacer(Modifier.width(spacing.small))
-      Text(text = stringResource(Res.string.edit_medication_delete_button))
-    }
-    Text(
-      text = stringResource(Res.string.edit_medication_delete_help),
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      textAlign = TextAlign.Center,
     )
+    HelpText(stringResource(Res.string.edit_medication_delete_help), textAlign = TextAlign.Center)
   }
 }

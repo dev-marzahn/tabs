@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -21,14 +20,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,8 +47,12 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.ui.common.BadgeTone
 import dev.marzahn.tabs.ui.common.FirstLineIcon
+import dev.marzahn.tabs.ui.common.HelpText
 import dev.marzahn.tabs.ui.common.HeroBadge
 import dev.marzahn.tabs.ui.common.MedicationBadge
+import dev.marzahn.tabs.ui.common.TabsButtonSize
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
+import dev.marzahn.tabs.ui.common.WideTabsButton
 import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.first_run_alarms_body
@@ -139,11 +140,9 @@ internal fun FirstRunContent(
         FirstRunPageState.Welcome -> {
           WelcomePageBody()
           Spacer(modifier = Modifier.weight(1f))
-          Text(
-            text = stringResource(Res.string.first_run_welcome_disclaimer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = spacing.screenMargin),
+          HelpText(
+            stringResource(Res.string.first_run_welcome_disclaimer),
+            Modifier.padding(top = spacing.screenMargin),
           )
         }
         is FirstRunPageState.Notifications -> NotificationsPageBody(page = page)
@@ -333,11 +332,8 @@ private fun FirstRunActions(
   onSecondaryAction: () -> Unit,
 ) {
   val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
   Column(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(top = spacing.screenMargin, bottom = spacing.screenMargin),
+    Modifier.fillMaxWidth().padding(vertical = spacing.screenMargin),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     if (state.showPageDots) {
@@ -348,27 +344,12 @@ private fun FirstRunActions(
       Spacer(modifier = Modifier.height(spacing.extraLarge))
     }
 
-    Button(
-      onClick = onPrimaryAction,
-      shape = CircleShape,
-      modifier = Modifier
-        .fillMaxWidth()
-        .heightIn(min = sizes.mainButtonHeight),
-    ) {
-      Text(text = stringResource(labels.primary))
-    }
+    WideTabsButton(stringResource(labels.primary), onPrimaryAction, TabsButtonStyle.Filled)
 
     val secondaryLabel = labels.secondary
     if (secondaryLabel != null) {
       Spacer(modifier = Modifier.height(spacing.small))
-      TextButton(
-        onClick = onSecondaryAction,
-        modifier = Modifier
-          .fillMaxWidth()
-          .heightIn(min = sizes.minTouchTarget),
-      ) {
-        Text(text = stringResource(secondaryLabel))
-      }
+      WideTabsButton(stringResource(secondaryLabel), onSecondaryAction, TabsButtonStyle.Text, TabsButtonSize.Small)
     }
   }
 }

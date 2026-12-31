@@ -7,20 +7,15 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +32,6 @@ import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.ic_addmed_close
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,12 +46,13 @@ internal fun FormTopBar(
   TopAppBar(
     title = { ScreenTitle(title) },
     navigationIcon = {
-      IconButton(onClick = onNavigate, enabled = navigationEnabled) {
-        Icon(
-          painter = painterResource(navigationIcon),
-          contentDescription = navigationContentDescription,
-        )
-      }
+      TabsIconButton(
+        icon = navigationIcon,
+        label = navigationContentDescription,
+        onClick = onNavigate,
+        style = TabsIconButtonStyle.Tonal,
+        enabled = navigationEnabled,
+      )
     },
     colors = TopAppBarDefaults.topAppBarColors(
       containerColor = MaterialTheme.colorScheme.surface,
@@ -67,6 +62,7 @@ internal fun FormTopBar(
   )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun BottomActionBar(
   label: String,
@@ -75,46 +71,32 @@ internal fun BottomActionBar(
   onPress: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
-  Surface(
-    color = MaterialTheme.colorScheme.surface,
-    modifier = modifier.fillMaxWidth(),
-  ) {
-    Box(
-      modifier = Modifier
-        .fillMaxWidth()
-        .navigationBarsPadding()
-        .imePadding()
-        .padding(
-          horizontal = spacing.screenMargin,
-          vertical = spacing.medium,
-        ),
-      contentAlignment = Alignment.Center,
-    ) {
-      Button(
-        onClick = onPress,
-        enabled = enabled,
-        shape = CircleShape,
-        modifier = Modifier
-          .widthIn(max = sizes.maxContentWidth)
-          .fillMaxWidth()
-          .heightIn(min = sizes.mainButtonHeight),
-      ) {
-        if (isWorking) ButtonLoadingIndicator()
-        Text(text = label)
+  BottomBar(modifier) {
+    TabsButton(TabsButtonStyle.Filled, onPress, Modifier.fillMaxWidth(), TabsButtonSize.Medium, enabled) {
+      if (isWorking) {
+        LoadingIndicator(
+          Modifier.padding(end = TabsTheme.spacing.small).size(TabsTheme.sizes.buttonLoadingIndicator),
+          color = LocalContentColor.current,
+        )
       }
+      Text(label)
     }
   }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ButtonLoadingIndicator() {
-  LoadingIndicator(
-    color = LocalContentColor.current,
-    modifier = Modifier.padding(end = TabsTheme.spacing.small).size(TabsTheme.sizes.buttonLoadingIndicator),
-  )
+internal fun BottomBar(modifier: Modifier = Modifier, buttons: @Composable () -> Unit) {
+  Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
+    Box(
+      modifier = Modifier
+        .navigationBarsPadding()
+        .imePadding()
+        .padding(horizontal = TabsTheme.spacing.screenMargin, vertical = TabsTheme.spacing.medium),
+      contentAlignment = Alignment.Center,
+    ) {
+      Box(Modifier.widthIn(max = TabsTheme.sizes.maxContentWidth)) { buttons() }
+    }
+  }
 }
 
 @Composable

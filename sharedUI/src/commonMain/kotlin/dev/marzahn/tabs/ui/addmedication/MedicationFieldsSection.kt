@@ -40,8 +40,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun MedicationSection(
   state: AddMedicationUiState,
-  focusRegistry: AddMedicationFocusRegistry,
-  onEvent: (AddMedicationEvent) -> Unit,
+  context: MedicationFormContext,
   modifier: Modifier = Modifier,
 ) {
   FormSection(
@@ -49,15 +48,15 @@ internal fun MedicationSection(
     modifier = modifier,
     spacing = TabsTheme.spacing.extraLarge,
   ) {
-    MedicationNameField(state, focusRegistry, onEvent)
+    MedicationNameField(state, context)
     TypedField(
       value = state.strength,
-      onValueChange = { onEvent(AddMedicationEvent.StrengthChanged(it)) },
+      onValueChange = { context.onEvent(AddMedicationEvent.StrengthChanged(it)) },
       label = stringResource(Res.string.add_medication_strength_label),
       help = stringResource(Res.string.add_medication_strength_help),
     )
-    MedicationFormField(state, focusRegistry, onEvent)
-    MedicationUnitField(state, focusRegistry, onEvent)
+    MedicationFormField(state, context)
+    MedicationUnitField(state, context)
     val edit = state.mode as? MedicationFormMode.Edit
     if (state.isUnitChanged && edit?.stockLevel != null) {
       UnitStopsStockCard(savedUnit = edit.savedMedication.unit, typedUnit = state.unit)
@@ -68,17 +67,16 @@ internal fun MedicationSection(
 @Composable
 private fun MedicationNameField(
   state: AddMedicationUiState,
-  focusRegistry: AddMedicationFocusRegistry,
-  onEvent: (AddMedicationEvent) -> Unit,
+  context: MedicationFormContext,
 ) {
   TypedField(
     value = state.name,
-    onValueChange = { onEvent(AddMedicationEvent.NameChanged(it.replace('\n', ' '))) },
+    onValueChange = { context.onEvent(AddMedicationEvent.NameChanged(it.replace('\n', ' '))) },
     label = stringResource(Res.string.add_medication_name_label),
     error = if (state.nameError) stringResource(Res.string.add_medication_error_name) else null,
     maxLines = 3,
     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-    modifier = focusRegistry.focusFor(FormErrorTarget.Name).modifier
+    modifier = context.focusRegistry.focusFor(FormErrorTarget.Name).modifier
       .tabLeavesMultilineField(LocalFocusManager.current),
   )
 }
@@ -86,16 +84,15 @@ private fun MedicationNameField(
 @Composable
 private fun MedicationFormField(
   state: AddMedicationUiState,
-  focusRegistry: AddMedicationFocusRegistry,
-  onEvent: (AddMedicationEvent) -> Unit,
+  context: MedicationFormContext,
 ) {
-  val focus = focusRegistry.focusFor(FormErrorTarget.Form)
+  val focus = context.focusRegistry.focusFor(FormErrorTarget.Form)
   DropdownField(
     value = state.form?.let { stringResource(formLabelRes(it)) }.orEmpty(),
     label = stringResource(Res.string.add_medication_form_label),
     options = MedicationForm.entries,
     optionLabel = { stringResource(formLabelRes(it)) },
-    onSelect = { onEvent(AddMedicationEvent.FormSelected(it)) },
+    onSelect = { context.onEvent(AddMedicationEvent.FormSelected(it)) },
     isError = state.formError,
     supportingText = if (state.formError) stringResource(Res.string.add_medication_error_form) else null,
     modifier = focus.wholeFieldModifier,
@@ -106,8 +103,7 @@ private fun MedicationFormField(
 @Composable
 private fun MedicationUnitField(
   state: AddMedicationUiState,
-  focusRegistry: AddMedicationFocusRegistry,
-  onEvent: (AddMedicationEvent) -> Unit,
+  context: MedicationFormContext,
 ) {
   if (state.isUnitLocked) {
     LockedFormField(
@@ -119,11 +115,11 @@ private fun MedicationUnitField(
   }
   TypedField(
     value = state.unit,
-    onValueChange = { onEvent(AddMedicationEvent.UnitChanged(it)) },
+    onValueChange = { context.onEvent(AddMedicationEvent.UnitChanged(it)) },
     label = stringResource(Res.string.add_medication_unit_label),
     error = if (state.unitError) stringResource(Res.string.add_medication_error_unit) else null,
     help = stringResource(Res.string.add_medication_unit_help),
-    modifier = focusRegistry.focusFor(FormErrorTarget.Unit).modifier,
+    modifier = context.focusRegistry.focusFor(FormErrorTarget.Unit).modifier,
   )
 }
 

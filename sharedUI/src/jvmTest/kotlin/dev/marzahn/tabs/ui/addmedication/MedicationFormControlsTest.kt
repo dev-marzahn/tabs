@@ -57,7 +57,7 @@ class MedicationFormControlsTest {
   @Test
   fun pickingAFormFromTheMenuFillsTheFieldAndClosesTheMenu() = runComposeUiTest {
     setContent {
-      TabsTheme { MedicationSection(form, AddMedicationFocusRegistry(), onEvent = ::reduce) }
+      TabsTheme { MedicationSection(form, testFormContext(::reduce)) }
     }
 
     onNodeWithText("Form").performClick()
@@ -71,7 +71,7 @@ class MedicationFormControlsTest {
   @Test
   fun aDayIsSelectedAndUnselectedByTappingIt() = runComposeUiTest {
     setContent {
-      TabsTheme { DaysSection(form, AddMedicationFocusRegistry(), onEvent = ::reduce) }
+      TabsTheme { DaysSection(form, testFormContext(::reduce)) }
     }
     val monday = onNodeWithContentDescription("Monday")
 
