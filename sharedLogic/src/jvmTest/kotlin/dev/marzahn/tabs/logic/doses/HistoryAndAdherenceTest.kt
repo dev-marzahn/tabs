@@ -2,6 +2,7 @@ package dev.marzahn.tabs.logic.doses
 
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
+import dev.marzahn.tabs.logic.model.DoseRef
 import dev.marzahn.tabs.logic.model.DoseState
 import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.model.Medication
@@ -12,6 +13,7 @@ import dev.marzahn.tabs.logic.test.LogicFixture
 import dev.marzahn.tabs.logic.test.withLogicFixture
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
@@ -47,6 +49,38 @@ class HistoryAndAdherenceTest {
       UnscheduledIntakeEntry(Amount.parse("1"), Instant.parse("2026-05-10T09:00:00Z"), clock.current, utc),
     )
     assertEquals(LocalDate(2026, 5, 10), history.earliestDate(utc))
+  }
+
+  @Test
+  fun firstDayIsThatOfAnAnsweredDoseFromBeforeItsScheduleWasSavedButNeverADayToCome() = withLogicFixture(
+    now = Instant.parse("2026-05-10T10:00:00Z"),
+  ) {
+    val examplin = addDailyTablet("Examplin")
+    val scheduleId = schedules.getAll().single().id
+    suspend fun skipDoseOn(day: LocalDate) {
+      val dose = DoseRef(scheduleId, LocalDateTime(day, LocalTime(8, 0)))
+      intakes.record(Intake.Skipped(medicationId = examplin.id, dose = dose, skippedAt = clock.current))
+    }
+
+    skipDoseOn(LocalDate(2026, 5, 11))
+    assertNull(history.earliestDate(utc))
+
+    skipDoseOn(LocalDate(2026, 5, 10))
+    assertEquals(LocalDate(2026, 5, 10), history.earliestDate(utc))
+  }
+
+  @Test
+  fun firstDayIsThatOfTheFirstDoseWithoutAnyIntakeAlsoOnceItsMedicationIsArchived() = withLogicFixture(
+    now = Instant.parse("2026-05-03T06:00:00Z"),
+  ) {
+    val examplin = addDailyTablet("Examplin")
+    clock.current = Instant.parse("2026-05-06T09:00:00Z")
+    assertEquals(LocalDate(2026, 5, 3), history.earliestDate(utc))
+
+    medications.archive(examplin.id)
+    clock.current = Instant.parse("2026-05-20T09:00:00Z")
+    addDailyTablet("Sampline")
+    assertEquals(LocalDate(2026, 5, 3), history.earliestDate(utc))
   }
 
   @Test

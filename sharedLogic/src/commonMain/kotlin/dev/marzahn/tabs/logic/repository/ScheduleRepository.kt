@@ -127,6 +127,5 @@ class ScheduleRepository(
 
   suspend fun getAll(): List<Schedule> = scheduleDao.getAll().map { it.toDomain() }
 
-  fun observeAll(): Flow<List<Schedule>> =
-    scheduleDao.observeAll().map { list -> list.map { it.toDomain() } }
+  fun observeChanges(): Flow<Unit> = scheduleDao.observeAll().map { }
 }

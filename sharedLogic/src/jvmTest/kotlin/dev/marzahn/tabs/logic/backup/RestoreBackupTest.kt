@@ -17,6 +17,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -30,6 +31,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 class RestoreBackupTest {
   private val directory: File = Files.createTempDirectory("tabs-restore-test").toFile()
@@ -84,6 +86,20 @@ class RestoreBackupTest {
 
       assertFalse(shown.receive().any { it.name == ONLY_HERE })
       shown.cancel()
+    }
+  }
+
+  @Test
+  fun aScreenShowingIntakesIsToldOfARestoreOfTheSameNumberOfThem() = withBackupHarness {
+    val opened = open(save()).opened()
+    coroutineScope {
+      val changes = logic.intakes.observeChanges().produceIn(this)
+      changes.receive()
+
+      backups.restore(opened)
+
+      withTimeout(10.seconds) { changes.receive() }
+      changes.cancel()
     }
   }
 
