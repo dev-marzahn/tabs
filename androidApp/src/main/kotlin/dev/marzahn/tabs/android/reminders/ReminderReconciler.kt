@@ -6,10 +6,9 @@ import dev.marzahn.tabs.logic.model.ReminderGroup
 import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import dev.marzahn.tabs.logic.reminders.hasAnyStillDueAt
 import dev.marzahn.tabs.logic.reminders.reminderDosesDue
-import kotlinx.coroutines.flow.takeWhile
+import dev.marzahn.tabs.logic.reminders.remindersWithDosesDueOrAhead
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 internal class ReminderReconciler(
@@ -47,54 +46,16 @@ internal class ReminderReconciler(
     remindedUntil: ZonedInstant,
     now: Instant,
     zone: TimeZone,
-  ): List<ActiveReminder> = missedToday(remindedUntil, now, zone)
-    .map { it.fireAt.toLocalDateTime(zone) }
-    .distinct()
-    .filter { dueAt -> tracked.none { it.dueAt == dueAt } }
-    .sorted()
-    .map { dueAt -> ActiveReminder(dueAt, ReminderPhase.Repeating(nextRepeatAt = now)) }
+  ): List<ActiveReminder> = doses.value.remindersWithDosesDueOrAhead(now, until = now, zone)
+    .filter { due -> tracked.none { it.dueAt == due.dueAt } }
+    .filterNot { hasFiredBefore(remindedUntil, it) }
+    .map { ActiveReminder(it.dueAt, ReminderPhase.Repeating(nextRepeatAt = now)) }
 
-  private suspend fun missedToday(remindedUntil: ZonedInstant, now: Instant, zone: TimeZone): List<Dose> {
-    val today = now.toLocalDateTime(zone).date
-    val alreadyReminded = doses.value.forDate(today, remindedUntil.zone)
+  private suspend fun hasFiredBefore(remindedUntil: ZonedInstant, reminder: ReminderGroup): Boolean {
+    val alreadyReminded = doses.value.forDate(reminder.dueAt.date, remindedUntil.zone)
       .filter { it.dose.fireAt < remindedUntil.at }
-      .mapTo(mutableSetOf()) { it.dose.ref }
-    return doses.value.forDate(today, zone)
-      .filter { it.isStillDueAt(now) && it.dose.fireAt < now }
-      .map { it.dose }
-      .filter { it.ref !in alreadyReminded }
-  }
-
-  suspend fun fireNewlyDue(
-    trackedDueAts: Set<LocalDateTime>,
-    scheduledFireAt: Instant?,
-    now: Instant,
-    zone: TimeZone,
-  ): List<ActiveReminder> {
-    val seen = trackedDueAts.toMutableSet()
-    val minuteNow = truncateToMinute(now)
-    val start = if (scheduledFireAt != null && scheduledFireAt < minuteNow) {
-      scheduledFireAt
-    } else {
-      minuteNow
-    }
-    val fired = mutableListOf<ActiveReminder>()
-    doses.value.upcomingGroups(from = start, zone = zone)
-      .takeWhile { it.fireAt <= now }
-      .collect { group ->
-        val stillDue = group.doses.filter { it.isStillDueAt(now) }
-        if (stillDue.isNotEmpty() && seen.add(group.dueAt)) {
-          notifier.show(group.copy(doses = stillDue), snoozed = false, alert = true)
-          fired.add(
-            ActiveReminder(
-              dueAt = group.dueAt,
-              phase = ReminderPhase.Repeating(nextRepeatAt = nextRepeatAfter(now)),
-              shownDoseCount = stillDue.size,
-            ),
-          )
-        }
-      }
-    return fired
+      .map { it.dose.ref }
+    return reminder.doses.all { it.ref in alreadyReminded }
   }
 
   private suspend fun reconcileEach(

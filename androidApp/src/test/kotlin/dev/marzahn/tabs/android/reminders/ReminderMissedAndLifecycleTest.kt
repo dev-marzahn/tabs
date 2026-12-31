@@ -7,7 +7,6 @@ import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import kotlinx.coroutines.runBlocking
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
@@ -99,7 +98,7 @@ class ReminderMissedAndLifecycleTest {
     )
 
     harness.clock.current = Instant.parse("2026-12-15T13:00:00Z")
-    harness.coordinator.catchUpAfterGap()
+    harness.coordinator.reschedule()
 
     assertEquals(1, harness.notifier.shown.size)
     assertEquals(LocalDateTime(2026, 12, 15, 12, 0), harness.notifier.shown.single().group.dueAt)
@@ -181,7 +180,7 @@ class ReminderMissedAndLifecycleTest {
 
     val beforeMissed = snoozedUntil("2026-12-15T23:59:00Z")
     harness.stateStore.reminders = listOf(beforeMissed)
-    harness.coordinator.catchUpAfterGap()
+    harness.coordinator.reschedule()
     assertEquals(listOf(beforeMissed), harness.stateStore.reminders)
 
     harness.stateStore.reminders = listOf(snoozedUntil("2026-12-16T00:00:00Z"))
@@ -262,7 +261,7 @@ class ReminderMissedAndLifecycleTest {
     harness.fireAlarmAt("2026-12-16T23:30:00Z")
     val countBeforeClockJump = harness.notifier.shown.size
     harness.clock.current = Instant.parse("2026-12-17T00:05:00Z")
-    harness.coordinator.onAlarmFired(Instant.parse("2026-12-16T23:40:00Z"))
+    harness.coordinator.onAlarmFired()
 
     assertEquals(countBeforeClockJump, harness.notifier.shown.size)
     assertTrue(LocalDateTime(2026, 12, 16, 23, 30) in harness.notifier.cancelled)
@@ -296,7 +295,7 @@ class ReminderMissedAndLifecycleTest {
     )
 
     harness.clock.current = Instant.parse("2026-12-15T08:00:00Z")
-    harness.coordinator.onAlarmFired(Instant.parse("2026-12-15T08:00:00Z"))
+    harness.coordinator.onAlarmFired()
     assertTrue(harness.notifier.shown.isEmpty())
 
     harness.fireAlarmAt("2026-12-15T09:30:00Z")
@@ -427,7 +426,7 @@ class ReminderMissedAndLifecycleTest {
 
     val shownBeforeRepeat = harness.notifier.shown.size
     harness.clock.current = Instant.parse("2026-12-15T08:10:00Z")
-    harness.coordinator.onAlarmFired(Instant.parse("2026-12-15T08:10:00Z"))
+    harness.coordinator.onAlarmFired()
     assertEquals(shownBeforeRepeat, harness.notifier.shown.size)
     assertTrue(harness.stateStore.reminders.isEmpty())
     assertNull(harness.alarmGateway.scheduledAlarm)
@@ -470,34 +469,6 @@ class ReminderMissedAndLifecycleTest {
 
     harness.coordinator.reschedule()
     assertNull(harness.alarmGateway.scheduledAlarm)
-
-    harness.coordinator.catchUpAfterGap()
-    assertNull(harness.alarmGateway.scheduledAlarm)
     assertTrue(harness.notifier.shown.isEmpty())
-  }
-
-  private suspend fun ReminderCoordinatorTest.TestHarness.addScheduledMedication(
-    name: String,
-    times: List<Pair<LocalTime, String>>,
-    startDate: LocalDate = LocalDate(2026, 12, 15),
-  ): Long {
-    val medication = medicationRepository.add(
-      Medication(
-        name = name,
-        strength = "10 mg",
-        form = MedicationForm.Tablet,
-        unit = "tablet",
-      ),
-    )
-    scheduleRepository.add(
-      medicationId = medication.id,
-      times = times.map { (time, amount) ->
-        ScheduleTime(time = time, amount = Amount.parse(amount))
-      },
-      dayPattern = DayPattern.Daily,
-      startDate = startDate,
-      endDate = null,
-    )
-    return medication.id
   }
 }

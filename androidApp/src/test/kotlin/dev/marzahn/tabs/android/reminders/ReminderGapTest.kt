@@ -17,10 +17,11 @@ import kotlin.time.Instant
 class ReminderGapTest {
   private val eightAm = LocalDateTime(2026, 12, 15, 8, 0)
   private val noon = LocalDateTime(2026, 12, 15, 12, 0)
+  private val eightPm = LocalDateTime(2026, 12, 15, 20, 0)
   private val berlin = TimeZone.of("Europe/Berlin")
   private var zone: TimeZone = TimeZone.UTC
 
-  private val opened: suspend TestHarness.() -> Unit = { coordinator.catchUpAfterGap() }
+  private val opened: suspend TestHarness.() -> Unit = { coordinator.reschedule() }
   private val updated: suspend TestHarness.() -> Unit = {
     dispatchSystemReminderEvent(Intent.ACTION_MY_PACKAGE_REPLACED, coordinator)
   }
@@ -102,6 +103,73 @@ class ReminderGapTest {
   }
 
   @Test
+  fun yesterdayEveningsReminderMissedInAGapFiresAtOnceAndRepeatsUntilTheMorningDose() =
+    afterEachGap(::withDosesInTheMorningAndEvening) { endGap ->
+      endGapAt("2026-12-16T00:30:00Z", endGap)
+
+      assertEquals(listOf(eightPm to true), posts())
+      fireEveryTenMinutes(from = "2026-12-16T00:40:00Z", until = "2026-12-16T07:50:00Z")
+      fireAlarmAt("2026-12-16T08:00:00Z")
+      assertEquals(setOf(LocalDateTime(2026, 12, 16, 8, 0)), notifier.showing())
+    }
+
+  @Test
+  fun yesterdayEveningsReminderAnsweredOrSwipedAwayBeforeTheGapStaysAway() {
+    val putAway = listOf<suspend TestHarness.() -> Unit>(
+      { coordinator.onDismissed(eightPm) },
+      { coordinator.onSkipAll(eightPm) },
+    )
+    for (putAwayEveningReminder in putAway) {
+      afterEachGap(::withDosesInTheMorningAndEvening) { endGap ->
+        fireAlarmAt("2026-12-15T20:00:00Z")
+        putAwayEveningReminder()
+        loseTheShade()
+
+        endGapAt("2026-12-16T00:30:00Z", endGap)
+
+        assertEquals(emptyList(), posts())
+        assertEquals(Instant.parse("2026-12-16T08:00:00Z"), nextAlarm())
+      }
+    }
+  }
+
+  @Test
+  fun aLateAlarmFromJustBeforeMidnightShowsItsReminderOnceWhateverRunsBeforeIt() {
+    val nothing: suspend TestHarness.() -> Unit = {}
+    val aSwipe: suspend TestHarness.() -> Unit = { coordinator.onDismissed(eightAm) }
+    for (runFirst in listOf(nothing, aSwipe, opened)) {
+      withDosesAt(LocalTime(8, 0), LocalTime(23, 59)) {
+        fireAlarmAt("2026-12-15T08:00:00Z")
+        coordinator.onDismissed(eightAm)
+        notifier.shown.clear()
+
+        endGapAt("2026-12-16T00:00:05Z", runFirst)
+        coordinator.onAlarmFired()
+
+        assertEquals(listOf(LocalDateTime(2026, 12, 15, 23, 59) to true), posts())
+        assertEquals(Instant.parse("2026-12-16T00:10:00Z"), nextAlarm())
+      }
+    }
+  }
+
+  @Test
+  fun aLateAlarmDoesNotBringBackItsReminderSwipedAwayBeforeItArrives() =
+    withDosesAt(LocalTime(8, 0), LocalTime(23, 59)) {
+      fireAlarmAt("2026-12-15T08:00:00Z")
+      coordinator.onDismissed(eightAm)
+      notifier.shown.clear()
+      val lastMinute = LocalDateTime(2026, 12, 15, 23, 59)
+      endGapAt("2026-12-16T00:00:05Z", opened)
+      coordinator.onDismissed(lastMinute)
+
+      coordinator.onAlarmFired()
+
+      assertEquals(listOf(lastMinute to true), posts())
+      assertEquals(emptySet(), notifier.showing())
+      assertEquals(Instant.parse("2026-12-16T08:00:00Z"), nextAlarm())
+    }
+
+  @Test
   fun aReminderThatWasShowingComesBackSilentlyAndKeepsItsRepeatTimes() = afterEachGap { endGap ->
     fireAlarmAt("2026-12-15T08:00:00Z")
     loseTheShade()
@@ -169,11 +237,10 @@ class ReminderGapTest {
 
   @Test
   fun anAlarmThatStartsTabsShowsItsReminderOnceAndKeepsItsRepeats() = withDosesAtEightAndNoon {
-    val alarm = nextAlarm()
     clock.current = Instant.parse("2026-12-15T08:00:00.300Z")
 
     coordinator.rescheduleUnlessAlarmPassed()
-    coordinator.onAlarmFired(alarm)
+    coordinator.onAlarmFired()
 
     assertEquals(listOf(eightAm to true), posts())
     fireEveryTenMinutes(from = "2026-12-15T08:10:00Z", until = "2026-12-15T08:50:00Z")
@@ -181,11 +248,10 @@ class ReminderGapTest {
 
   @Test
   fun anEditBeforeALateAlarmArrivesShowsItsReminderOnceWithRepeats() = withDosesAtEightAndNoon {
-    val lateAlarm = nextAlarm()
     clock.current = Instant.parse("2026-12-15T08:05:00Z")
 
     coordinator.reschedule()
-    coordinator.onAlarmFired(lateAlarm)
+    coordinator.onAlarmFired()
 
     assertEquals(listOf(eightAm to true), posts())
     assertEquals(Instant.parse("2026-12-15T08:15:00Z"), nextAlarm())
@@ -279,22 +345,36 @@ class ReminderGapTest {
     assertEquals(Instant.parse("2026-12-15T12:17:00Z"), nextAlarm())
   }
 
-  private fun afterEachGap(block: suspend TestHarness.(endGap: suspend TestHarness.() -> Unit) -> Unit) {
+  private fun afterEachGap(
+    withDoses: (suspend TestHarness.() -> Unit) -> Unit = ::withDosesAtEightAndNoon,
+    block: suspend TestHarness.(endGap: suspend TestHarness.() -> Unit) -> Unit,
+  ) {
     for (endGap in listOf(opened, updated, phoneStarted, phoneStartedAndSetItsClockFirst)) {
-      withDosesAtEightAndNoon { block(endGap) }
+      withDoses { block(endGap) }
     }
   }
 
-  private fun withDosesAtEightAndNoon(block: suspend TestHarness.() -> Unit) = runBlocking {
+  private fun withDosesAtEightAndNoon(block: suspend TestHarness.() -> Unit) = withHarness {
+    val onlyToday = LocalDate(2026, 12, 15)
+    addDailyMedication("Examplin", "10 mg", LocalTime(8, 0), "1", endDate = onlyToday)
+    addDailyMedication("Sampline", "5 mg", LocalTime(12, 0), "1", endDate = onlyToday)
+    block()
+  }
+
+  private fun withDosesInTheMorningAndEvening(block: suspend TestHarness.() -> Unit) =
+    withDosesAt(LocalTime(8, 0), LocalTime(20, 0), block = block)
+
+  private fun withDosesAt(vararg times: LocalTime, block: suspend TestHarness.() -> Unit) = withHarness {
+    addScheduledMedication("Examplin", times.map { it to "1" })
+    block()
+  }
+
+  private fun withHarness(block: suspend TestHarness.() -> Unit) = runBlocking {
     zone = TimeZone.UTC
-    val harness = ReminderCoordinatorTest.createHarness(
+    ReminderCoordinatorTest.createHarness(
       initialNow = Instant.parse("2026-12-15T06:00:00Z"),
       zoneProvider = TimeZoneProvider { zone },
-    )
-    val onlyToday = LocalDate(2026, 12, 15)
-    harness.addDailyMedication("Examplin", "10 mg", LocalTime(8, 0), "1", endDate = onlyToday)
-    harness.addDailyMedication("Sampline", "5 mg", LocalTime(12, 0), "1", endDate = onlyToday)
-    harness.block()
+    ).block()
   }
 
   private suspend fun TestHarness.endGapAt(isoInstant: String, endGap: suspend TestHarness.() -> Unit) {

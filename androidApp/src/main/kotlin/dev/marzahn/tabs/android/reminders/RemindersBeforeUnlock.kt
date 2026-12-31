@@ -6,7 +6,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
-import kotlinx.datetime.toLocalDateTime
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -28,25 +27,23 @@ class RemindersBeforeUnlock(
 ) : ChangesBeforeUnlock, RemindersToAdjust<Boolean> {
   private val mutex = Mutex()
 
-  override suspend fun reschedule(): Boolean = showDueSincePassedAlarm()
+  override suspend fun reschedule(): Boolean = whileLocked { listed, now -> advance(listed, now) }
 
   override suspend fun rescheduleUnlessAlarmPassed(): Boolean = whileLocked { listed, now ->
-    if (listed.passedAlarm(now) == null) advance(listed, now)
+    val alarmPassed = listed.nextAlarm != null && listed.nextAlarm <= now
+    if (!alarmPassed) advance(listed, now)
   }
 
-  override suspend fun catchUpAfterGap(): Boolean = whileLocked { listed, now -> advance(listed, now) }
-
-  suspend fun swipeAway(dueAt: LocalDateTime): Boolean = showDueSincePassedAlarm { reminder ->
-    if (reminder.dueAt == dueAt) reminder.copy(status = ListedStatus.StaysAway) else reminder
+  suspend fun swipeAway(dueAt: LocalDateTime): Boolean = whileLocked { listed, now ->
+    advance(listed, now) { reminder ->
+      if (reminder.dueAt == dueAt) reminder.copy(status = ListedStatus.StaysAway) else reminder
+    }
   }
 
   override suspend fun changedReminders(): ChangedReminders? = mutex.withLock {
     val listed = reminderList.read()
     listed.changeBeforeUnlock?.let { ChangedReminders(changeId = it, listed.reminders) }
   }
-
-  private suspend fun showDueSincePassedAlarm(change: (ListedReminder) -> ListedReminder = { it }): Boolean =
-    whileLocked { listed, now -> advance(listed, now, listed.passedAlarm(now), change) }
 
   private suspend fun whileLocked(work: suspend (ListedReminders, now: Instant) -> Unit): Boolean = mutex.withLock {
     if (firstUnlock.hasHappened()) return@withLock false
@@ -57,12 +54,11 @@ class RemindersBeforeUnlock(
   private suspend fun advance(
     listed: ListedReminders,
     now: Instant,
-    passedAlarm: Instant? = null,
     change: (ListedReminder) -> ListedReminder = { it },
   ) {
     val zone = timeZoneProvider.current()
     val before = listed.reminders
-    val after = before.map(change).mapNotNull(ListCatchUp(notifier, now, zone, passedAlarm)::advance)
+    val after = before.map(change).mapNotNull(ListCatchUp(notifier, now, zone)::advance)
     (before.dueTimesShowing() - after.dueTimesShowing()).forEach(notifier::cancel)
     val nextAlarm = after.nextAlarm(zone)
     if (nextAlarm != null) alarmGateway.schedule(nextAlarm.toEpochMilliseconds()) else alarmGateway.cancel()
@@ -72,13 +68,10 @@ class RemindersBeforeUnlock(
   }
 }
 
-private fun ListedReminders.passedAlarm(now: Instant): Instant? = nextAlarm?.takeIf { it <= now }
-
 private class ListCatchUp(
   private val notifier: BeforeUnlockNotifier,
   private val now: Instant,
   private val zone: TimeZone,
-  private val passedAlarm: Instant?,
 ) {
   fun advance(reminder: ListedReminder): ListedReminder? {
     val stillDue = reminder.dosesMissedAt.filter { it.toInstant(zone) > now }
@@ -90,14 +83,11 @@ private class ListCatchUp(
   }
 
   private fun ListedReminder.nextStatus(): ListedStatus = when (status) {
-    ListedStatus.NotShownYet -> if (isFromTodayOrThePassedAlarm()) fire() else ListedStatus.StaysAway
+    ListedStatus.NotShownYet -> fire()
     is ListedStatus.Shown -> keepShowing(nextRepeatAt = minOf(status.nextRepeatAt, nextRepeatAfter(now)))
     is ListedStatus.Snoozed -> keepSnoozed(until = minOf(status.until, snoozeEndAfter(now)))
     ListedStatus.StaysAway -> ListedStatus.StaysAway
   }
-
-  private fun ListedReminder.isFromTodayOrThePassedAlarm(): Boolean =
-    dueAt.date == now.toLocalDateTime(zone).date || (passedAlarm != null && dueAt.toInstant(zone) >= passedAlarm)
 
   private fun ListedReminder.keepShowing(nextRepeatAt: Instant): ListedStatus {
     if (nextRepeatAt <= now) return fire()
