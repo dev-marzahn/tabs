@@ -19,7 +19,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -46,6 +45,7 @@ import dev.marzahn.tabs.ui.addmedication.SavedMedicationSnackbarEffect
 import dev.marzahn.tabs.ui.backup.BackupSave
 import dev.marzahn.tabs.ui.backup.BackupSaveSnackbarEffect
 import dev.marzahn.tabs.ui.backup.BackupSaver
+import dev.marzahn.tabs.ui.common.TabsSnackbarHost
 import dev.marzahn.tabs.ui.intake.IntakeNotice
 import dev.marzahn.tabs.ui.intake.IntakeNoticeHolder
 import dev.marzahn.tabs.ui.resources.Res
@@ -196,7 +196,7 @@ internal fun HomeScreenContent(
         TodayTopBar(uiState.today, scrollBehavior, topBarNavigation)
       }
     },
-    snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+    snackbarHost = { TabsSnackbarHost(snackbarHostState) },
     floatingActionButton = {
       if (uiState is HomeUiState.Content) {
         AddMedicationFab(expanded = isFabExpanded, onClick = onAddMedication)

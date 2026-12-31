@@ -12,7 +12,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -29,6 +28,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.ui.common.ScreenTopBar
+import dev.marzahn.tabs.ui.common.TabsSnackbarHost
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.history_back
 import dev.marzahn.tabs.ui.resources.history_error
@@ -101,7 +101,7 @@ internal fun HistoryScreenContent(
     modifier = modifier.fillMaxSize(),
     contentWindowInsets = WindowInsets.safeDrawing,
     containerColor = MaterialTheme.colorScheme.surface,
-    snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+    snackbarHost = { TabsSnackbarHost(snackbarHostState) },
     topBar = { HistoryTopAppBar(onBack = actions.onBack) },
   ) { innerPadding ->
     HistoryBody(

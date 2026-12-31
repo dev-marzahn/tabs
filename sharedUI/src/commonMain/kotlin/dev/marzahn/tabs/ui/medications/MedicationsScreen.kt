@@ -23,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -43,6 +42,7 @@ import dev.marzahn.tabs.ui.common.BadgedMessage
 import dev.marzahn.tabs.ui.common.ReminderSnackbarCallbacks
 import dev.marzahn.tabs.ui.common.MedicationBadge
 import dev.marzahn.tabs.ui.common.ScreenTopBar
+import dev.marzahn.tabs.ui.common.TabsSnackbarHost
 import dev.marzahn.tabs.ui.common.TopBarAction
 import dev.marzahn.tabs.ui.common.runReminderSnackbar
 import dev.marzahn.tabs.ui.common.segmentedItemShape
@@ -137,7 +137,7 @@ internal fun MedicationsScreenContent(
         TopBarAction(Res.drawable.ic_addmed_info, Res.string.about_title, onOpenAbout)
       }
     },
-    snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+    snackbarHost = { TabsSnackbarHost(snackbarHostState) },
   ) { innerPadding ->
     MedicationsScaffoldBody(
       uiState = uiState,
