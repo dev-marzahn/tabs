@@ -1,33 +1,15 @@
 package dev.marzahn.tabs.ui.addmedication
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.ui.common.DropdownField
 import dev.marzahn.tabs.ui.common.FormSection
+import dev.marzahn.tabs.ui.common.TypedField
 import dev.marzahn.tabs.ui.common.tabLeavesMultilineField
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_error_form
@@ -51,15 +33,10 @@ import dev.marzahn.tabs.ui.resources.add_medication_strength_label
 import dev.marzahn.tabs.ui.resources.add_medication_unit_help
 import dev.marzahn.tabs.ui.resources.add_medication_unit_label
 import dev.marzahn.tabs.ui.resources.edit_medication_unit_locked_help
-import dev.marzahn.tabs.ui.resources.ic_addmed_error
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val ErrorIconSize = 20.dp
-
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MedicationSection(
   state: AddMedicationUiState,
@@ -73,14 +50,11 @@ internal fun MedicationSection(
     spacing = TabsTheme.spacing.extraLarge,
   ) {
     MedicationNameField(state, focusRegistry, onEvent)
-    OutlinedTextField(
+    TypedField(
       value = state.strength,
       onValueChange = { onEvent(AddMedicationEvent.StrengthChanged(it)) },
-      label = { Text(stringResource(Res.string.add_medication_strength_label)) },
-      singleLine = true,
-      shape = MaterialTheme.shapes.extraSmall,
-      supportingText = { Text(stringResource(Res.string.add_medication_strength_help)) },
-      modifier = Modifier.fillMaxWidth(),
+      label = stringResource(Res.string.add_medication_strength_label),
+      help = stringResource(Res.string.add_medication_strength_help),
     )
     MedicationFormField(state, focusRegistry, onEvent)
     MedicationUnitField(state, focusRegistry, onEvent)
@@ -91,87 +65,44 @@ internal fun MedicationSection(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MedicationNameField(
   state: AddMedicationUiState,
   focusRegistry: AddMedicationFocusRegistry,
   onEvent: (AddMedicationEvent) -> Unit,
 ) {
-  OutlinedTextField(
+  TypedField(
     value = state.name,
     onValueChange = { onEvent(AddMedicationEvent.NameChanged(it.replace('\n', ' '))) },
-    label = { Text(stringResource(Res.string.add_medication_name_label)) },
+    label = stringResource(Res.string.add_medication_name_label),
+    error = if (state.nameError) stringResource(Res.string.add_medication_error_name) else null,
     maxLines = 3,
-    isError = state.nameError,
-    shape = MaterialTheme.shapes.extraSmall,
     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-    trailingIcon = if (state.nameError) ({ FieldErrorIcon() }) else null,
-    supportingText = if (state.nameError) {
-      { Text(stringResource(Res.string.add_medication_error_name)) }
-    } else {
-      null
-    },
-    modifier = Modifier
-      .fillMaxWidth()
-      .bringIntoViewRequester(focusRegistry.bringIntoViewRequesterFor(FormErrorTarget.Name))
-      .focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.Name))
+    modifier = focusRegistry.focusFor(FormErrorTarget.Name).modifier
       .tabLeavesMultilineField(LocalFocusManager.current),
   )
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun MedicationFormField(
   state: AddMedicationUiState,
   focusRegistry: AddMedicationFocusRegistry,
   onEvent: (AddMedicationEvent) -> Unit,
 ) {
-  var expanded by remember { mutableStateOf(false) }
-  ExposedDropdownMenuBox(
-    expanded = expanded,
-    onExpandedChange = { expanded = it },
-    modifier = Modifier
-      .fillMaxWidth()
-      .bringIntoViewRequester(focusRegistry.bringIntoViewRequesterFor(FormErrorTarget.Form)),
-  ) {
-    OutlinedTextField(
-      value = state.form?.let { stringResource(formLabelRes(it)) }.orEmpty(),
-      onValueChange = {},
-      readOnly = true,
-      singleLine = true,
-      isError = state.formError,
-      shape = MaterialTheme.shapes.extraSmall,
-      label = { Text(stringResource(Res.string.add_medication_form_label)) },
-      trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-      supportingText = if (state.formError) {
-        { Text(stringResource(Res.string.add_medication_error_form)) }
-      } else {
-        null
-      },
-      modifier = Modifier
-        .fillMaxWidth()
-        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-        .focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.Form)),
-    )
-    ExposedDropdownMenu(
-      expanded = expanded,
-      onDismissRequest = { expanded = false },
-    ) {
-      MedicationForm.entries.forEach { form ->
-        DropdownMenuItem(
-          text = { Text(stringResource(formLabelRes(form))) },
-          onClick = {
-            onEvent(AddMedicationEvent.FormSelected(form))
-            expanded = false
-          },
-        )
-      }
-    }
-  }
+  val focus = focusRegistry.focusFor(FormErrorTarget.Form)
+  DropdownField(
+    value = state.form?.let { stringResource(formLabelRes(it)) }.orEmpty(),
+    label = stringResource(Res.string.add_medication_form_label),
+    options = MedicationForm.entries,
+    optionLabel = { stringResource(formLabelRes(it)) },
+    onSelect = { onEvent(AddMedicationEvent.FormSelected(it)) },
+    isError = state.formError,
+    supportingText = if (state.formError) stringResource(Res.string.add_medication_error_form) else null,
+    modifier = focus.wholeFieldModifier,
+    fieldModifier = focus.cursorModifier,
+  )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MedicationUnitField(
   state: AddMedicationUiState,
@@ -186,36 +117,13 @@ private fun MedicationUnitField(
     )
     return
   }
-  OutlinedTextField(
+  TypedField(
     value = state.unit,
     onValueChange = { onEvent(AddMedicationEvent.UnitChanged(it)) },
-    label = { Text(stringResource(Res.string.add_medication_unit_label)) },
-    singleLine = true,
-    isError = state.unitError,
-    shape = MaterialTheme.shapes.extraSmall,
-    trailingIcon = if (state.unitError) ({ FieldErrorIcon() }) else null,
-    supportingText = {
-      val textRes = if (state.unitError) {
-        Res.string.add_medication_error_unit
-      } else {
-        Res.string.add_medication_unit_help
-      }
-      Text(stringResource(textRes))
-    },
-    modifier = Modifier
-      .fillMaxWidth()
-      .bringIntoViewRequester(focusRegistry.bringIntoViewRequesterFor(FormErrorTarget.Unit))
-      .focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.Unit)),
-  )
-}
-
-@Composable
-internal fun FieldErrorIcon() {
-  Icon(
-    painter = painterResource(Res.drawable.ic_addmed_error),
-    contentDescription = null,
-    tint = MaterialTheme.colorScheme.error,
-    modifier = Modifier.size(ErrorIconSize),
+    label = stringResource(Res.string.add_medication_unit_label),
+    error = if (state.unitError) stringResource(Res.string.add_medication_error_unit) else null,
+    help = stringResource(Res.string.add_medication_unit_help),
+    modifier = focusRegistry.focusFor(FormErrorTarget.Unit).modifier,
   )
 }
 

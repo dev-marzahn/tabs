@@ -82,6 +82,6 @@ class MedicationFormControlsTest {
   }
 
   private fun reduce(event: AddMedicationEvent) {
-    form = reduceMedicationFormEvent(form, event as MedicationFormEvent)
+    form = form.after(event)
   }
 }
