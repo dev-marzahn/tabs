@@ -75,6 +75,7 @@ data class DoseAnswerUiState(
   val dueAt: LocalDateTime,
   val content: DoseAnswerContentState = DoseAnswerContentState.Loading,
   val snooze: SnoozeStep = SnoozeStep.Idle,
+  val answerSaves: AnswerSaves = AnswerSaves.None,
 ) {
   val writeErrorId: Int?
     get() = (content as? DoseAnswerContentState.Active)?.writeErrorId
@@ -126,8 +127,8 @@ class DoseAnswerViewModel(
   private val session = DoseAnswerSession(dueAt, doses, snooze, timeZoneProvider, clock, viewModelScope)
 
   val uiState: StateFlow<DoseAnswerUiState> =
-    combine(session.state, snooze.step) { answers, step ->
-      DoseAnswerUiState(dueAt, answers.toContentState(), step)
+    combine(session.state, snooze.step, session.saves) { answers, step, saves ->
+      DoseAnswerUiState(dueAt, answers.toContentState(), step, saves)
     }.stateIn(
       scope = viewModelScope,
       started = SharingStarted.Eagerly,
@@ -216,6 +217,8 @@ class DoseAnswerViewModel(
     if (unanswered.isEmpty()) return@onAnswerTap null
     intakeRepository.recordAll(unanswered.map { state.takenIntakeFor(it, answeredAt = now, timeZone) })
   }
+
+  fun onAcknowledgeAllSaved() = session.acknowledgeAllSaved()
 
   fun onSnooze() = session.onSnoozeTap()
 }

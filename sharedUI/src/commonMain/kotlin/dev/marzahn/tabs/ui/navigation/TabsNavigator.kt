@@ -86,13 +86,15 @@ class TabsNavigator {
     backStack?.popToOrOpen(route)
   }
 
-  private fun endSaveWithTodayIfHeldBack(): HeldBackToday {
-    val isTodayHeldBack = saveInFront == SaveInFront.RunningBeforeToday
+  internal fun openTodayIfHeldBack(): HeldBackToday {
+    if (saveInFront != SaveInFront.RunningBeforeToday) return HeldBackToday.None
     saveInFront = SaveInFront.None
-    if (!isTodayHeldBack) return HeldBackToday.None
     showTopOfToday()
     return HeldBackToday.Opened
   }
+
+  private fun endSaveWithTodayIfHeldBack(): HeldBackToday =
+    openTodayIfHeldBack().also { saveInFront = SaveInFront.None }
 }
 
 enum class HeldBackToday { None, Opened }

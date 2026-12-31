@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -66,6 +67,7 @@ import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.time.Clock
 
 private const val SNOOZE_FAILED_TITLE = "Couldn't snooze"
@@ -162,6 +164,81 @@ class GoingToAndFromAnsweringAReminderTest {
   }
 
   @Test
+  fun todayAskedForDuringASaveOpensOnceTheAnswerIsSaved() = runComposeUiTest {
+    openReminder()
+    val storage = holdUpStorage()
+    onNodeWithText("Take all").performClick()
+    askForTodayInVain()
+
+    storage.complete()
+    advanceToTheEnd()
+
+    onNodeWithText("Today").assertIsDisplayed()
+    assertEquals(1, harness.intakes.getAll().size)
+  }
+
+  @Test
+  fun todayAskedForDuringASaveWaitsForTheAnswerTappedMeanwhileToo() = runComposeUiTest {
+    screens.addDaily("Demoxil", LocalTime(8, 0))
+    openReminder()
+    val storages = ArrayDeque(listOf(Job(), Job()))
+    val (first, second) = storages.toList()
+    harness.scheduleDao.onBeforeTransaction = { storages.removeFirst().join() }
+    repeat(2) { onAllNodesWithText("Take")[it].performClick() }
+    askForTodayInVain()
+
+    first.complete()
+    advanceToTheEnd()
+    assertEquals(1, harness.intakes.getAll().size)
+    assertEquals(eightOClock, screens.navigator.currentRoute)
+
+    second.complete()
+    advanceToTheEnd()
+    onNodeWithText("Today").assertIsDisplayed()
+    assertEquals(2, harness.intakes.getAll().size)
+  }
+
+  @Test
+  fun anAnswerThatCouldNotBeSavedIsSaidInPlaceOfOpeningToday() = runComposeUiTest {
+    openReminder()
+    val storage = holdUpStorage()
+    harness.intakeDao.writeFailure = IllegalStateException("disk full")
+    onNodeWithText("Take all").performClick()
+    askForTodayInVain()
+
+    storage.complete()
+    advanceToTheEnd()
+
+    onNodeWithText("Couldn't save that change. Try again.").assertIsDisplayed()
+    onNodeWithText("Take all").assertIsDisplayed()
+  }
+
+  @Test
+  fun todayOpensAtOnceWhenTheAnswerWasSavedBefore() = runComposeUiTest {
+    openReminder()
+    onNodeWithText("Take all").performClick()
+    advanceToTheEnd()
+    assertEquals(eightOClock, screens.navigator.currentRoute)
+
+    screens.navigator.showTopOfToday()
+
+    assertEquals(Home, screens.navigator.currentRoute)
+  }
+
+  @Test
+  fun todayAskedForDuringASnoozeOpensAtOnceAndSaysItsFailure() = runComposeUiTest {
+    openReminder()
+    val failing = startFailingSnooze(harness.snooze.reminderSnooze)
+
+    screens.navigator.showTopOfToday()
+    assertEquals(Home, screens.navigator.currentRoute)
+    failing.complete()
+    advanceToTheEnd()
+
+    onNodeWithText(SNOOZE_FAILED).assertIsDisplayed()
+  }
+
+  @Test
   fun snoozeIsCheckedAgainEachTimeTheAppComesToTheFront() = runComposeUiTest {
     openReminder(missedAt = LocalTime(9, 0))
     onNodeWithText("Snooze").assertExists()
@@ -192,6 +269,16 @@ class GoingToAndFromAnsweringAReminderTest {
     showToday()
     screens.navigator.navigate(eightOClock)
     advanceToTheEnd()
+  }
+
+  private fun holdUpStorage(): CompletableJob =
+    Job().also { storage -> harness.scheduleDao.onBeforeTransaction = { storage.join() } }
+
+  private fun ComposeUiTest.askForTodayInVain() {
+    advanceToTheEnd()
+    screens.navigator.showTopOfToday()
+    advanceToTheEnd()
+    assertEquals(eightOClock, screens.navigator.currentRoute)
   }
 
   private fun ComposeUiTest.showToday() {
