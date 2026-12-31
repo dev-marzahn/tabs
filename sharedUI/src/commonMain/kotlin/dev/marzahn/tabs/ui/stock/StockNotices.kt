@@ -4,38 +4,61 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.marzahn.tabs.logic.stock.StockLevel
+import dev.marzahn.tabs.ui.common.showPassingSnackbar
+import dev.marzahn.tabs.ui.navigation.EditMedication
+import dev.marzahn.tabs.ui.navigation.Medications
+import dev.marzahn.tabs.ui.navigation.Stock
+import dev.marzahn.tabs.ui.navigation.TabsRoute
 import dev.marzahn.tabs.ui.resources.Res
+import dev.marzahn.tabs.ui.resources.add_refill_saved
+import dev.marzahn.tabs.ui.resources.add_refill_stock_stopped
 import dev.marzahn.tabs.ui.resources.stock_count_saved
 import dev.marzahn.tabs.ui.resources.stock_medication_gone
+import dev.marzahn.tabs.ui.resources.stock_refill_removed
 import dev.marzahn.tabs.ui.resources.stock_stopped
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-internal enum class StockNoticePlace {
-  Stock,
-  EditMedication,
-  Medications,
+internal enum class StockChange(val message: StringResource, val levelWording: StockWording) {
+  CountSet(Res.string.stock_count_saved, StockWording.Spoken),
+  RefillAdded(Res.string.add_refill_saved, StockWording.Shown),
+  RefillRemoved(Res.string.stock_refill_removed, StockWording.Shown),
 }
 
 internal sealed interface StockNotice {
-  val place: StockNoticePlace
+  val screen: TabsRoute
 
-  data class CountSaved(val level: StockLevel, val unit: String) : StockNotice {
-    override val place = StockNoticePlace.Stock
+  data class Changed(
+    val medicationId: Long,
+    val change: StockChange,
+    val level: StockLevel,
+    val unit: String,
+  ) : StockNotice {
+    override val screen = Stock(medicationId)
   }
 
-  data class Stopped(val medicationName: String) : StockNotice {
-    override val place = StockNoticePlace.EditMedication
+  data class RefillNotAdded(val medicationId: Long) : StockNotice {
+    override val screen = EditMedication(medicationId)
+  }
+
+  data class Stopped(val medicationId: Long, val medicationName: String) : StockNotice {
+    override val screen = EditMedication(medicationId)
   }
 
   data object MedicationGone : StockNotice {
-    override val place = StockNoticePlace.Medications
+    override val screen = Medications
   }
 }
 
@@ -50,32 +73,47 @@ internal class StockNoticeHolder {
     _posted.value = PostedStockNotice(id = nextId++, notice = notice)
   }
 
-  fun consume(id: Long) {
-    _posted.update { current -> current?.takeUnless { it.id == id } }
+  fun consume(id: Long) = dropIf { it.id == id }
+
+  fun dropFor(screen: TabsRoute) = dropIf { it.notice.screen == screen }
+
+  private fun dropIf(isDone: (PostedStockNotice) -> Boolean) = _posted.update { it?.takeUnless(isDone) }
+}
+
+internal class ScreenStockNotices(
+  private val screen: TabsRoute,
+  private val holder: StockNoticeHolder,
+) : ViewModel() {
+  val posted: Flow<PostedStockNotice?> = holder.posted.map { current ->
+    current?.takeIf { it.notice.screen == screen }
   }
+
+  fun consume(id: Long) = holder.consume(id)
+
+  override fun onCleared() = holder.dropFor(screen)
 }
 
 @Composable
-internal fun StockNoticeSnackbarEffect(place: StockNoticePlace, host: SnackbarHostState) {
-  val holder = koinInject<StockNoticeHolder>()
-  val current by holder.posted.collectAsStateWithLifecycle()
-  val posted = current?.takeIf { it.notice.place == place } ?: return
+internal fun StockNoticeSnackbarEffect(
+  screen: TabsRoute,
+  host: SnackbarHostState,
+  holder: StockNoticeHolder = koinInject(),
+  notices: ScreenStockNotices = viewModel { ScreenStockNotices(screen, holder) },
+) {
+  val current by notices.posted.collectAsStateWithLifecycle(initialValue = null)
+  val posted = current ?: return
   val message = stockNoticeMessage(posted.notice)
-  LaunchedEffect(posted.id) {
-    try {
-      host.showSnackbar(message)
-    } finally {
-      holder.consume(posted.id)
-    }
+  val lifecycle = LocalLifecycleOwner.current.lifecycle
+  LaunchedEffect(lifecycle, posted.id) {
+    host.showPassingSnackbar(message, lifecycle) { notices.consume(posted.id) }
   }
 }
 
 @Composable
-private fun stockNoticeMessage(notice: StockNotice): String = when (notice) {
-  is StockNotice.CountSaved -> stringResource(
-    Res.string.stock_count_saved,
-    formatStockLeft(notice.level, notice.unit, StockWording.Spoken),
-  )
+internal fun stockNoticeMessage(notice: StockNotice): String = when (notice) {
+  is StockNotice.Changed ->
+    stringResource(notice.change.message, formatStockLeft(notice.level, notice.unit, notice.change.levelWording))
+  is StockNotice.RefillNotAdded -> stringResource(Res.string.add_refill_stock_stopped)
   is StockNotice.Stopped -> stringResource(Res.string.stock_stopped, notice.medicationName)
   StockNotice.MedicationGone -> stringResource(Res.string.stock_medication_gone)
 }

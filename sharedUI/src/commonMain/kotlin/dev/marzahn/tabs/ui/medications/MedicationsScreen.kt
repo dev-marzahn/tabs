@@ -50,6 +50,7 @@ import dev.marzahn.tabs.ui.common.TopBarAction
 import dev.marzahn.tabs.ui.common.runReminderSnackbar
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.common.showReminderSnackbar
+import dev.marzahn.tabs.ui.navigation.Medications
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.common_retry
 import dev.marzahn.tabs.ui.resources.ic_addmed_info
@@ -62,7 +63,6 @@ import dev.marzahn.tabs.ui.resources.medications_empty_body
 import dev.marzahn.tabs.ui.resources.medications_empty_title
 import dev.marzahn.tabs.ui.resources.medications_error_message
 import dev.marzahn.tabs.ui.resources.medications_title
-import dev.marzahn.tabs.ui.stock.StockNoticePlace
 import dev.marzahn.tabs.ui.stock.StockNoticeSnackbarEffect
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
@@ -121,7 +121,7 @@ internal fun MedicationsScreenContent(
   val snackbarHostState = remember { SnackbarHostState() }
 
   EditMedicationSnackbarEffect(koinInject<EditMedicationNoticeHolder>(), snackbarHostState, is24Hour)
-  StockNoticeSnackbarEffect(StockNoticePlace.Medications, snackbarHostState)
+  StockNoticeSnackbarEffect(Medications, snackbarHostState)
   RestoreNoticeSnackbarEffect(
     notice = restoreNotice,
     is24Hour = is24Hour,

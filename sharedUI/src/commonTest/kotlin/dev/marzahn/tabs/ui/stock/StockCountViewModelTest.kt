@@ -7,10 +7,8 @@ import dev.marzahn.tabs.ui.addmedication.AmountFraction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -54,7 +52,7 @@ class StockCountViewModelTest {
     assertEquals(quantity("12.5"), savedCount(medicationId))
     assertEquals(listOf<StockFormEffect>(StockFormExit.Saved), effects)
     assertEquals(
-      StockNotice.CountSaved(StockLevel.Left(quantity("12.5")), "tablet"),
+      StockNotice.Changed(medicationId, StockChange.CountSet, StockLevel.Left(quantity("12.5")), "tablet"),
       harness.notices.posted.value?.notice,
     )
   }
@@ -69,7 +67,10 @@ class StockCountViewModelTest {
     advanceUntilIdle()
 
     assertEquals(StockQuantity.ZERO, savedCount(medicationId))
-    assertEquals(StockNotice.CountSaved(StockLevel.NoneLeft, "tablet"), harness.notices.posted.value?.notice)
+    assertEquals(
+      StockNotice.Changed(medicationId, StockChange.CountSet, StockLevel.NoneLeft, "tablet"),
+      harness.notices.posted.value?.notice,
+    )
   }
 
   @Test
@@ -222,16 +223,6 @@ class StockCountViewModelTest {
   private fun TestScope.open(medicationId: Long): StockCountViewModel =
     StockCountViewModel(medicationId, harness.stocks, savedState, harness.reader, harness.notices)
       .also { advanceUntilIdle() }
-
-  private fun TestScope.collectEffects(viewModel: StockCountViewModel): List<StockFormEffect> {
-    val effects = mutableListOf<StockFormEffect>()
-    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.collect { effects += it } }
-    return effects
-  }
-
-  private fun StockCountViewModel.type(text: String) = onTypedChange { it.copy(text = text) }
-
-  private fun StockCountViewModel.toggle(fraction: AmountFraction) = onTypedChange { it.toggling(fraction) }
 
   private fun StockCountViewModel.form() = assertIs<StockFormUiState.Form<StockCountContent>>(uiState.value)
 }

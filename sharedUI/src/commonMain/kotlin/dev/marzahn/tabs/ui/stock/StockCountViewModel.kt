@@ -5,7 +5,7 @@ import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.logic.stock.StockQuantity
 import dev.marzahn.tabs.logic.stock.StockRepository
 
-internal data class StockCountContent(val currentLevel: StockLevel?)
+internal data class StockCountContent(val currentLevel: StockLevel?) : StockFormContent
 
 internal class StockCountViewModel(
   private val medicationId: Long,
@@ -18,13 +18,13 @@ internal class StockCountViewModel(
     follow(failed = StockFormUiState.Error)
   }
 
-  override fun contentOf(read: MedicationStock.Kept) = StockCountContent(read.stock?.level)
+  override suspend fun contentOf(read: MedicationStock.Kept, shown: StockCountContent?) =
+    StockCountContent(read.stock?.level)
 
   override fun submissionOf(form: StockFormUiState.Form<StockCountContent>): StockSubmission? {
     val count = parseStockCount(form.typed.text, form.typed.fraction, form.amountInputMode) ?: return null
     val level = if (count == StockQuantity.ZERO) StockLevel.NoneLeft else StockLevel.Left(count)
-    return StockSubmission(StockNotice.CountSaved(level, form.medication.unit)) {
-      stockRepository.setCount(medicationId, count)
-    }
+    val set = StockNotice.Changed(medicationId, StockChange.CountSet, level, form.medication.unit)
+    return StockSubmission(set) { stockRepository.setCount(medicationId, count) }
   }
 }

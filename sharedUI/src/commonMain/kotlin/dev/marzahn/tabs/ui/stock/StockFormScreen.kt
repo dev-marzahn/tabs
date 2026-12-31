@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -26,15 +27,15 @@ import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_close
 import dev.marzahn.tabs.ui.resources.add_medication_discard_body
 import dev.marzahn.tabs.ui.resources.add_medication_save
-import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun <Content> StockFormScreen(
+internal fun <Content : StockFormContent> StockFormScreen(
   texts: StockFormTexts,
   viewModel: StockFormViewModel<Content>,
+  sectionSpacing: Dp,
   onExit: (StockFormExit) -> Unit,
   fields: @Composable ColumnScope.(StockFormUiState.Form<Content>, FocusRequester) -> Unit,
 ) {
@@ -75,7 +76,7 @@ internal fun <Content> StockFormScreen(
       StockFormUiState.Loading -> Unit
       StockFormUiState.Error -> StockReadError(innerPadding)
       is StockFormUiState.Form ->
-        FormScrollColumn(innerPadding, sectionSpacing = TabsTheme.spacing.large) { fields(current, errorFocus) }
+        FormScrollColumn(innerPadding, sectionSpacing = sectionSpacing) { fields(current, errorFocus) }
     }
   }
 
@@ -90,7 +91,7 @@ internal fun <Content> StockFormScreen(
 }
 
 @Composable
-internal fun StockFormMedication(medication: Medication, detail: String?) {
+internal fun StockFormMedication(medication: Medication, detail: String? = null) {
   Column {
     Text(medication.displayLabel(), style = MaterialTheme.typography.bodyLarge)
     detail?.let { StockDetail(it) }
