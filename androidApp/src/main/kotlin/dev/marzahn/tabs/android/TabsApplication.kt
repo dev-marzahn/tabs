@@ -27,7 +27,7 @@ class TabsApplication : Application() {
       koin.get<ReminderNotifier>().ensureChannel()
       scope.launch { koin.get<ReminderCoordinator>().rescheduleUnlessAlarmPassed() }
       onFirstActivity {
-        scope.launch { koin.get<ReminderCoordinator>().catchUpAfterGap() }
+        scope.launch { koin.get<ReminderCoordinator>().reschedule() }
       }
     }
   }

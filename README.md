@@ -37,7 +37,7 @@ If a dose's time passes while Tabs is stopped, your phone is off or an update of
 - **Your phone was off:** when it has started, even [before you unlock it](#reminders-before-you-unlock-a-restarted-phone).
 - **Tabs was updating:** when the update is installed.
 
-You get this reminder only if the dose is from today and still due. It repeats like any other. A reminder you swiped away stays away.
+You get this reminder only if you haven't answered the dose and it isn't [missed](GLOSSARY.md#intakes) yet. If you take a medication several times a day, yesterday evening's dose can still be due after midnight. The reminder repeats like any other. A reminder you swiped away stays away.
 
 ## Reminders before you unlock a restarted phone
 
