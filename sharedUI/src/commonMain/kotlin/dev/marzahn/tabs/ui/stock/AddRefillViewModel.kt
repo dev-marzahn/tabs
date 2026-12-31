@@ -5,8 +5,9 @@ import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.stock.Stock
 import dev.marzahn.tabs.logic.stock.StockLevel
-import dev.marzahn.tabs.logic.stock.StockRepository
-import dev.marzahn.tabs.ui.common.parseAmount
+import dev.marzahn.tabs.ui.navigation.AddRefill
+import dev.marzahn.tabs.ui.navigation.EditMedication
+import dev.marzahn.tabs.ui.navigation.Home
 
 private const val CHOICE_KEY = "refill-choice"
 private const val ANOTHER_QUANTITY = "another"
@@ -22,7 +23,7 @@ internal data class AddRefillContent(
   val packSizes: List<Amount>,
   val picked: RefillChoice?,
 ) : StockFormContent {
-  override val isBlank: Boolean get() = picked == null
+  override val isChanged: Boolean get() = picked != null
   val choice: RefillChoice? get() = if (packSizes.isEmpty()) RefillChoice.AnotherQuantity else picked
 }
 
@@ -32,31 +33,32 @@ internal val StockFormUiState.Form<AddRefillContent>.afterRefill: RefillPreview?
   get() {
     val quantity = when (val choice = content.choice) {
       is RefillChoice.Pack -> choice.size
-      RefillChoice.AnotherQuantity -> parseAmount(typed.text, typed.fraction, amountInputMode)
+      RefillChoice.AnotherQuantity -> typedAmount
       null -> null
     }
     return quantity?.let { RefillPreview(it, content.stock.levelAfterRefill(it)) }
   }
 
 internal class AddRefillViewModel(
-  private val medicationId: Long,
+  private val route: AddRefill,
   savedState: SavedStateHandle,
   private val packSizeFinder: PackSizeFinder,
-  private val stockRepository: StockRepository,
-  medicationStockReader: MedicationStockReader,
-  noticeHolder: StockNoticeHolder,
-) : StockFormViewModel<AddRefillContent>(medicationId, savedState, medicationStockReader, noticeHolder) {
+  private val store: StockFormStore,
+) : KeptStockFormViewModel<AddRefillContent>(route.medicationId, savedState, store) {
   private var savedChoice: String?
     get() = savedState[CHOICE_KEY]
     set(value) {
       savedState[CHOICE_KEY] = value
     }
 
+  override val stockStoppedNotice =
+    StockNotice.RefillNotAdded(if (route.openedFromToday) Home else EditMedication(route.medicationId))
+
   init {
-    follow(failed = StockFormUiState.Error)
+    follow()
   }
 
-  fun onChoose(choice: RefillChoice) = edit {
+  fun onChoose(choice: RefillChoice) = edit(StockFormField.Quantity) {
     savedChoice = when (choice) {
       is RefillChoice.Pack -> choice.size.toDecimalString()
       RefillChoice.AnotherQuantity -> ANOTHER_QUANTITY
@@ -64,20 +66,23 @@ internal class AddRefillViewModel(
     it.copy(content = it.content.copy(picked = choice))
   }
 
-  override suspend fun contentOf(read: MedicationStock.Kept, shown: AddRefillContent?): AddRefillContent? {
-    val stock = read.stock ?: return null
-    return shown?.copy(stock = stock) ?: firstContent(read.medication, stock)
+  override fun AddRefillContent.following(stock: Stock) = copy(stock = stock)
+
+  override fun submissionOf(form: StockFormUiState.Form<AddRefillContent>): StockSubmission {
+    val after = form.afterRefill ?: return QuantityRefused
+    return StockSubmission.Write(refillAdded(form.medication, after.level)) {
+      store.stocks.addRefill(route.medicationId, after.quantity)
+    }
   }
 
-  override fun submissionOf(form: StockFormUiState.Form<AddRefillContent>): StockSubmission? {
-    val after = form.afterRefill ?: return null
-    val added = StockNotice.Changed(medicationId, StockChange.RefillAdded, after.level, form.medication.unit)
-    return StockSubmission(added) { stockRepository.addRefill(medicationId, after.quantity) }
-  }
+  private fun refillAdded(medication: Medication, level: StockLevel): StockNotice =
+    if (route.openedFromToday) {
+      StockNotice.RefillAddedFromToday(medication, level)
+    } else {
+      StockNotice.Changed(medication.id, StockChange.RefillAdded, level, medication.unit)
+    }
 
-  override fun leaveWithoutStock() = leave(StockNotice.RefillNotAdded(medicationId), StockFormExit.StockStopped)
-
-  private suspend fun firstContent(medication: Medication, stock: Stock): AddRefillContent {
+  override suspend fun firstContent(medication: Medication, stock: Stock): AddRefillContent {
     val packSizes = packSizeFinder.find(medication)
     val picked = when (val saved = savedChoice) {
       ANOTHER_QUANTITY -> RefillChoice.AnotherQuantity.takeUnless { packSizes.isEmpty() }

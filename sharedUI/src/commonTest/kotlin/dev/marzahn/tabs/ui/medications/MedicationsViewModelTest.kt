@@ -22,12 +22,14 @@ import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
 import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
 import dev.marzahn.tabs.ui.test.InMemoryStockDao
 import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
+import dev.marzahn.tabs.ui.test.lowStocksWithoutTicks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -45,6 +47,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -127,6 +130,60 @@ class MedicationsViewModelTest {
     val ten = StockQuantity.of(Amount.parse("10"))
     harness.stockRepository.setCount(samplex.id, ten)
     assertEquals(StockLevel.Left(ten), awaitContent(viewModel).active.single().stockLevel)
+  }
+
+  @Test
+  fun stockIsLowOnlyOnActiveMedicationsUntilARefill() = runTest(testDispatcher) {
+    val harness = MedicationsTestHarness()
+    val samplex = harness.addAsNeeded("Samplex", null, MedicationForm.Tablet, "tablet")
+    val placebrin = harness.addAsNeeded("Placebrin", null, MedicationForm.Tablet, "tablet")
+    listOf(samplex, placebrin).forEach { harness.stockRepository.setCount(it.id, StockQuantity.ZERO) }
+    harness.medicationRepository.archive(placebrin.id)
+    val viewModel = harness.createViewModel()
+
+    val before = awaitContent(viewModel)
+    assertTrue(before.active.single().isStockLow)
+    assertFalse(before.archived.single().isStockLow)
+
+    harness.stockRepository.addRefill(samplex.id, Amount.parse("1"))
+    assertFalse(awaitContent(viewModel).active.single().isStockLow)
+  }
+
+  @Test
+  fun aFailedLowStockReadKeepsTheListAndIsTriedAgain() = runTest(testDispatcher) {
+    val harness = MedicationsTestHarness()
+    val samplex = harness.addAsNeeded("Samplex", null, MedicationForm.Tablet, "tablet")
+    harness.stockRepository.setCount(samplex.id, StockQuantity.ZERO)
+    harness.intakeDao.readFailure = IllegalStateException("database read failed")
+    val viewModel = harness.createViewModel()
+    assertFalse(awaitContent(viewModel).active.single().isStockLow)
+
+    harness.intakeDao.readFailure = null
+    advanceTimeBy(1.minutes)
+
+    assertTrue(awaitContent(viewModel).active.single().isStockLow)
+  }
+
+  @Test
+  fun aMedicationKnownToBeLowStaysMarkedUntilAReadWorksAgain() = runTest(testDispatcher) {
+    val harness = MedicationsTestHarness()
+    val samplex = harness.addAsNeeded("Samplex", null, MedicationForm.Tablet, "tablet")
+    harness.stockRepository.setCount(samplex.id, StockQuantity.ZERO)
+    val viewModel = harness.createViewModel()
+    assertTrue(awaitContent(viewModel).active.single().isStockLow)
+
+    harness.intakeDao.readFailure = IllegalStateException("database read failed")
+    harness.addAsNeeded("Placebrin", null, MedicationForm.Tablet, "tablet")
+
+    assertEquals(
+      mapOf("Placebrin" to false, "Samplex" to true),
+      awaitContent(viewModel).active.associate { it.medication.name to it.isStockLow },
+    )
+
+    harness.intakeDao.readFailure = null
+    harness.stockRepository.addRefill(samplex.id, Amount.parse("1"))
+    advanceTimeBy(1.minutes)
+    assertTrue(awaitContent(viewModel).active.none { it.isStockLow })
   }
 
   @Test
@@ -356,6 +413,7 @@ class MedicationsViewModelTest {
 
     assertEquals(listOf("Placebrin"), awaitContent(viewModel).active.map { it.medication.name })
     assertEquals(RestoreOutcome.NextDoseUnavailable, viewModel.restoreNotice.value?.outcome)
+    harness.intakeDao.readFailure = null
   }
 
   @Test
@@ -478,6 +536,7 @@ private class MedicationsTestHarness(
   fun createViewModel(): MedicationsViewModel = MedicationsViewModel(
     medicationRepository = medicationRepository,
     stockRepository = stockRepository,
+    lowStocks = lowStocksWithoutTicks(doses, stockRepository, transactionRunner, timeZoneProvider),
     doses = doses,
     reminderScheduler = reminderScheduler,
     clock = clock,

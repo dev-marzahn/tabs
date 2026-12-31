@@ -164,6 +164,8 @@ private fun medicationTakenEvery(days: Int) = ActiveMedicationItem(
       effectiveFrom = savedAt,
     ),
   ),
+  stockLevel = null,
+  isStockLow = false,
 )
 
 private fun backupOf(medicationCount: Int) =

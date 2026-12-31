@@ -61,7 +61,7 @@ class SecondTapTest {
     var tapsOnToday = 0
     backStack[0] = DoseAnswer(LocalDateTime(2026, 12, 15, 8, 0))
     setContent {
-      Box(Modifier.fillMaxSize().keepSecondTapFromScreenBehind(backStack)) {
+      Box(Modifier.fillMaxSize().keepSecondTapFromScreenBeneath(backStack)) {
         Box(Modifier.fillMaxSize().clickable { if (backStack[0] == Home) tapsOnToday++ else backStack[0] = Home })
       }
     }
@@ -71,6 +71,17 @@ class SecondTapTest {
 
     tap(Offset(x = 10f, y = 10f), millisSinceLastTap = 400)
     assertEquals(1, tapsOnToday)
+  }
+
+  @Test
+  fun quickTapsOutOfARefillFromTodayStayOnToday() = runComposeUiTest {
+    backStack.clear()
+    backStack += listOf(Home, AddRefill(edit.medicationId, openedFromToday = true))
+    showScreensWithoutAnimations()
+
+    repeat(2) { tap(centerOf("Back"), millisSinceLastTap = 100) }
+
+    assertEquals(listOf<NavKey>(Home), backStack.toList())
   }
 
   @Test
@@ -113,7 +124,7 @@ class SecondTapTest {
     setContent {
       ProvideScreenTitleFocus {
         TabsTheme {
-          Box(Modifier.keepSecondTapFromScreenBehind(backStack)) {
+          Box(Modifier.keepSecondTapFromScreenBeneath(backStack)) {
             when (backStack.last()) {
               edit -> MedicationFormHost(
                 title = "Edit medication",

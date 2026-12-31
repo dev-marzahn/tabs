@@ -27,6 +27,11 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import dev.marzahn.tabs.logic.model.Medication
+import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.logic.stock.LowStock
+import dev.marzahn.tabs.logic.stock.LowStockReason
+import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.common.ItemUnderScreenReader
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.datetime.LocalDate
@@ -65,6 +70,17 @@ class TodayNoticesTest {
   }
 
   @Test
+  fun theLowStockWarningIsBelowTheNoticesAndIsTheNextItemAfterClose() = runComposeUiTest {
+    showToday(MorningGroup.copy(lowStocks = listOf(ExamplinUsedUp)))
+    assertTrue(topOf(LOW_STOCK_TITLE) > topOf("Close"), "The warning is above the notice")
+    assertTrue(topOf(LOW_STOCK_TITLE) < topOf("08:00"), "The warning is below the first group")
+
+    tapCloseAndHoldTheClock()
+    assertCanTakeFocusBeforeItHasIt(nextItem = LOW_STOCK_TITLE)
+    assertNoticeWaitsForTheScreenReader(nextItem = LOW_STOCK_TITLE)
+  }
+
+  @Test
   fun aFirstGroupBelowTheScreenIsBroughtUpForTheScreenReaderWhileCloseStays() = runComposeUiTest {
     showToday(MorningGroup, LargeTextOnAShortScreen)
     onNodeWithText("08:00").assertDoesNotExist()
@@ -76,11 +92,11 @@ class TodayNoticesTest {
   fun theRestoreNoticeStillGoesWhenTheUserScrollsWhileTheNextItemIsBroughtUp() = runComposeUiTest {
     showToday(MorningGroup, LargeTextOnAShortScreen)
     tapCloseAndHoldTheClock()
-    val closeBeforeTheScroll = topOfClose()
-    mainClock.advanceTimeUntil { topOfClose() < closeBeforeTheScroll }
-    val closeWhenTheUserScrolls = topOfClose()
+    val closeBeforeTheScroll = topOf("Close")
+    mainClock.advanceTimeUntil { topOf("Close") < closeBeforeTheScroll }
+    val closeWhenTheUserScrolls = topOf("Close")
     onRoot().performTouchInput { swipeDown(endY = height / 3f) }
-    assertTrue(topOfClose() > closeWhenTheUserScrolls, "The user's scroll didn't take over")
+    assertTrue(topOf("Close") > closeWhenTheUserScrolls, "The user's scroll didn't take over")
     hasScreenReaderLeftClose = true
     mainClock.autoAdvance = true
     waitForIdle()
@@ -104,12 +120,6 @@ class TodayNoticesTest {
     mainClock.autoAdvance = false
     onNodeWithText("Close").performClick()
     mainClock.advanceTimeByFrame()
-  }
-
-  private fun ComposeUiTest.topOfClose() = onNodeWithText("Close").fetchSemanticsNode().positionInRoot.y
-
-  private fun ComposeUiTest.assertCanTakeFocusBeforeItHasIt(nextItem: String) {
-    onNode(hasText(nextItem, substring = true) and isFocusable() and isNotFocused()).assertExists()
   }
 
   private fun ComposeUiTest.assertNoticeWaitsForTheScreenReader(nextItem: String) {
@@ -140,9 +150,8 @@ class TodayNoticesTest {
             state = HomeUiState.Content(today = Today, notices = shown, body = body),
             listState = rememberLazyListState(),
             is24Hour = true,
-            intakeNavigation = IntakeNavigation(onLogIntake = {}, onEditIntake = {}),
-            onTurnOnNotifications = {},
-            onAllowExactAlarms = {},
+            listNavigation = TodayListNavigation(onLogIntake = {}, onEditIntake = {}, onAddRefill = {}),
+            noticeActions = NoticeActions({}, {}, {}),
             onDoseClick = {},
             modifier = Modifier.size(screen.size),
           )
@@ -155,6 +164,11 @@ class TodayNoticesTest {
 
   private companion object {
     const val TIME_FOR_FOCUS_TO_MOVE_MS = 1_000L
+    const val LOW_STOCK_TITLE = "1 medication is running low"
+    val ExamplinUsedUp = LowStock(
+      medication = Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"),
+      reason = LowStockReason.UsedUp(StockLevel.NoneLeft),
+    )
     val LargeTextOnAShortScreen = Screen(DpSize(400.dp, 300.dp), fontScale = 2f)
     val Today = LocalDate(2026, 12, 23)
     val MorningGroup = HomeBody.Schedule(
@@ -170,6 +184,15 @@ class TodayNoticesTest {
       asNeededMedications = emptyList(),
       nextMedications = emptyList(),
       showNoDosesToday = false,
+      lowStocks = emptyList(),
     )
   }
+}
+
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.topOf(text: String) = onNodeWithText(text).fetchSemanticsNode().positionInRoot.y
+
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.assertCanTakeFocusBeforeItHasIt(nextItem: String) {
+  onNode(hasText(nextItem, substring = true) and isFocusable() and isNotFocused()).assertExists()
 }

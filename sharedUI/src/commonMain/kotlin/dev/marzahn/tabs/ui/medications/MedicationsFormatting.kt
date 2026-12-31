@@ -20,6 +20,7 @@ import dev.marzahn.tabs.ui.resources.medications_schedule_every_n_days
 import dev.marzahn.tabs.ui.resources.medications_schedule_list_separator
 import dev.marzahn.tabs.ui.resources.medications_schedule_pair
 import dev.marzahn.tabs.ui.resources.medications_schedule_summary
+import dev.marzahn.tabs.ui.resources.stock_level_running_low_spoken
 import dev.marzahn.tabs.ui.stock.StockWording
 import dev.marzahn.tabs.ui.stock.formatStockLevel
 import kotlinx.datetime.DayOfWeek
@@ -124,8 +125,9 @@ internal fun formatScheduleSummary(
 @Composable
 internal fun formatSpokenRow(item: MedicationItem, subtitle: String): String {
   val label = item.medication.displayLabel()
-  val stock = item.stockLevel?.let { formatStockLevel(it, StockWording.Spoken, item.medication.unit) }
+  val level = item.stockLevel?.let { formatStockLevel(it, StockWording.Spoken, item.medication.unit) }
     ?: return stringResource(Res.string.medications_row_spoken, label, subtitle)
+  val stock = if (item.isStockLow) stringResource(Res.string.stock_level_running_low_spoken, level) else level
   return stringResource(Res.string.medications_row_with_stock_spoken, label, subtitle, stock)
 }
 

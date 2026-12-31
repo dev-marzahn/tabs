@@ -11,6 +11,10 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import org.koin.dsl.navigation3.navigation
 
+internal fun TabsNavigator.closeDoses(doses: DoseAnswer) {
+  if (currentRoute == doses) replaceAll(Home)
+}
+
 @OptIn(KoinExperimentalAPI::class)
 val doseAnswerUiModule = module {
   factoryOf(::DoseAnswerSnooze)
@@ -28,7 +32,7 @@ val doseAnswerUiModule = module {
     val navigator = koinInject<TabsNavigator>()
     DoseAnswerScreen(
       dueAt = route.dueAt,
-      onNavigateToToday = { if (navigator.currentRoute == route) navigator.replaceAll(Home) },
+      onNavigateToToday = { navigator.closeDoses(route) },
       interceptsSystemBack = !navigator.isTodayNextBehind,
     )
   }

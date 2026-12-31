@@ -7,6 +7,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
+import dev.marzahn.tabs.ui.dose.closeDoses
 import dev.marzahn.tabs.ui.navigation.AddMedication
 import dev.marzahn.tabs.ui.navigation.DoseAnswer
 import dev.marzahn.tabs.ui.navigation.Home
@@ -57,7 +58,9 @@ class ReminderOpenedDuringAddMedicationTest {
     storage.complete(Unit)
     advanceToTheEnd()
 
+    assertEquals(listOf(Home, AddMedication, doses), backStack.toList())
     assertDosesInFrontOfTheSavedMedication()
+    assertClosingTheDosesEndsOnToday()
   }
 
   @Test
@@ -68,7 +71,9 @@ class ReminderOpenedDuringAddMedicationTest {
     storage.complete(Unit)
     advanceToTheEnd()
 
+    assertEquals(listOf(Home, doses), backStack.toList())
     assertDosesInFrontOfTheSavedMedication()
+    assertClosingTheDosesEndsOnToday()
   }
 
   private fun ComposeUiTest.startSaving() {
@@ -81,10 +86,17 @@ class ReminderOpenedDuringAddMedicationTest {
   }
 
   private fun ComposeUiTest.assertDosesInFrontOfTheSavedMedication() {
-    assertEquals(listOf(Home, AddMedication, doses), backStack.toList())
     assertShownAlone("$doses")
     val stored = runBlocking { harness.medicationRepository.getAll() }
     assertEquals(listOf("Examplin"), stored.map { it.name })
+  }
+
+  private fun ComposeUiTest.assertClosingTheDosesEndsOnToday() {
+    navigator.closeDoses(doses)
+    advanceToTheEnd()
+
+    assertEquals(listOf<NavKey>(Home), backStack.toList())
+    assertShownAlone("$Home")
   }
 
   private fun ComposeUiTest.showScreens() {

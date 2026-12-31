@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,7 +54,8 @@ internal fun ColumnScope.AddRefillFields(
 ) {
   val choice = form.content.choice
   val hasPackSizes = form.content.packSizes.isNotEmpty()
-  val choiceError = stringResource(Res.string.add_refill_choice_error).takeIf { form.hasError && choice == null }
+  val choiceError = stringResource(Res.string.add_refill_choice_error)
+    .takeIf { choice == null && StockFormField.Quantity in form.errors }
   StockFormMedication(form.medication)
   FormSection(stringResource(Res.string.add_refill_question), spacing = TabsTheme.spacing.small) {
     if (hasPackSizes) RefillChoices(form.content, form.medication.unit, choiceError, errorFocus, onChoose)
@@ -61,6 +63,7 @@ internal fun ColumnScope.AddRefillFields(
       FieldSupportingText(it, isError = true, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
     if (choice == RefillChoice.AnotherQuantity) {
+      SideEffect(errorFocus) { errorFocus.requestFocus() }
       QuantityInput(quantityTexts(hasPackSizes), form, errorFocus, onTypedChange)
     }
   }

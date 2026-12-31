@@ -10,26 +10,37 @@ import dev.marzahn.tabs.logic.reminders.tryReschedule
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.MedicationWithActiveSchedule
 import dev.marzahn.tabs.logic.repository.RestoreMedicationResult
+import dev.marzahn.tabs.logic.stock.LowStocks
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.logic.stock.StockRepository
+import dev.marzahn.tabs.ui.common.MedicationNameComparator
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 
+@Suppress("LongParameterList")
 class MedicationsViewModel(
   private val medicationRepository: MedicationRepository,
   stockRepository: StockRepository,
+  lowStocks: LowStocks,
   private val doses: Doses,
   private val reminderScheduler: ReminderScheduler,
   private val clock: Clock,
@@ -41,6 +52,7 @@ class MedicationsViewModel(
   val uiState: StateFlow<MedicationsUiState> = combine(
     medicationRepository.medicationsWithActiveSchedules,
     stockRepository.observeLevelsByMedication(),
+    lowStocks.observeLastKnownIds(),
     restoringIds,
     ::buildContentState,
   )
@@ -136,6 +148,7 @@ class MedicationsViewModel(
   private fun buildContentState(
     medications: List<MedicationWithActiveSchedule>,
     stockLevels: Map<Long, StockLevel>,
+    lowStockIds: Set<Long>,
     restoring: Set<Long>,
   ): MedicationsUiState {
     val timeZone = timeZoneProvider.current()
@@ -151,7 +164,7 @@ class MedicationsViewModel(
         } else {
           ActiveMedicationSchedule.Scheduled(checkNotNull(activeSchedule))
         }
-        active += ActiveMedicationItem(medication, schedule, stockLevels[medication.id])
+        active += ActiveMedicationItem(medication, schedule, stockLevels[medication.id], medication.id in lowStockIds)
       } else {
         archived += ArchivedMedicationItem(
           medication = medication,
@@ -167,12 +180,20 @@ class MedicationsViewModel(
       restoringIds = restoring,
     )
   }
+}
 
-  private companion object {
-    val MedicationNameComparator = compareBy<Medication>(
-      { it.name.lowercase() },
-      { it.name },
-      { it.id },
-    )
-  }
+private val LowStockRetryDelay = 1.minutes
+
+private fun LowStocks.observeLastKnownIds(): Flow<Set<Long>> = flow {
+  var lastKnown = emptySet<Long>()
+  emitAll(
+    observe()
+      .map { all -> all.mapTo(mutableSetOf()) { it.medication.id } }
+      .onEach { lastKnown = it }
+      .retryWhen { _, _ ->
+        emit(lastKnown)
+        delay(LowStockRetryDelay)
+        true
+      },
+  )
 }

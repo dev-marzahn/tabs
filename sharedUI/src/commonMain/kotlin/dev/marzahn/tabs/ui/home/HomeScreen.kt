@@ -47,6 +47,7 @@ import dev.marzahn.tabs.ui.common.SnackbarLayers
 import dev.marzahn.tabs.ui.common.TabsSnackbarHost
 import dev.marzahn.tabs.ui.intake.IntakeNotice
 import dev.marzahn.tabs.ui.intake.IntakeNoticeHolder
+import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_add_medication
 import dev.marzahn.tabs.ui.resources.home_error
@@ -55,6 +56,7 @@ import dev.marzahn.tabs.ui.resources.ic_home_add
 import dev.marzahn.tabs.ui.snooze.SnoozeNotice
 import dev.marzahn.tabs.ui.snooze.SnoozeNoticeEffect
 import dev.marzahn.tabs.ui.snooze.SnoozeNotices
+import dev.marzahn.tabs.ui.stock.StockNoticeSnackbarEffect
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
 import org.jetbrains.compose.resources.painterResource
@@ -66,7 +68,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun HomeScreen(
   onAddMedication: () -> Unit,
   topBarNavigation: TodayTopBarNavigation,
-  intakeNavigation: IntakeNavigation,
+  listNavigation: TodayListNavigation,
   modifier: Modifier = Modifier,
   viewModel: HomeViewModel = koinViewModel(),
   savedNoticeHolder: SavedMedicationNoticeHolder = koinInject(),
@@ -99,7 +101,7 @@ fun HomeScreen(
     is24Hour = is24Hour,
     onAddMedication = onAddMedication,
     topBarNavigation = topBarNavigation,
-    intakeNavigation = intakeNavigation,
+    listNavigation = listNavigation,
     noticeActions = NoticeActions(
       onCloseRestored = viewModel::onCloseRestoreNotice,
       onTurnOnNotifications = viewModel::onTurnOnNotifications,
@@ -129,9 +131,10 @@ data class TodayTopBarNavigation(
   val onOpenSettings: () -> Unit,
 )
 
-data class IntakeNavigation(
+data class TodayListNavigation(
   val onLogIntake: (medicationId: Long?) -> Unit,
   val onEditIntake: (intakeId: Long) -> Unit,
+  val onAddRefill: (medicationId: Long) -> Unit,
 )
 
 internal data class NoticeActions(
@@ -162,7 +165,7 @@ internal fun HomeScreenContent(
   is24Hour: Boolean,
   onAddMedication: () -> Unit,
   topBarNavigation: TodayTopBarNavigation,
-  intakeNavigation: IntakeNavigation,
+  listNavigation: TodayListNavigation,
   noticeActions: NoticeActions,
   doseSheet: DoseSheetController,
   notices: HomeSnackbarNotices,
@@ -216,7 +219,7 @@ internal fun HomeScreenContent(
       requestTop = requestTop,
       listState = listState,
       is24Hour = is24Hour,
-      intakeNavigation = intakeNavigation,
+      listNavigation = listNavigation,
       noticeActions = noticeActions,
       doseSheet = doseSheet,
       modifier = Modifier
@@ -257,6 +260,8 @@ private fun HomeSnackbarEffects(
     snackbarHostState = snackbars.front,
     onConsume = notices.onIntakeConsume,
   )
+
+  StockNoticeSnackbarEffect(Home, snackbars.front)
 
   BackupSaveSnackbarEffect(notices.backup, snackbars.front, onAcknowledge = notices.onBackupAcknowledge)
 
@@ -306,7 +311,7 @@ private fun HomeScaffoldBody(
   requestTop: () -> Unit,
   listState: LazyListState,
   is24Hour: Boolean,
-  intakeNavigation: IntakeNavigation,
+  listNavigation: TodayListNavigation,
   noticeActions: NoticeActions,
   doseSheet: DoseSheetController,
   modifier: Modifier = Modifier,
@@ -330,13 +335,12 @@ private fun HomeScaffoldBody(
         }
         HomeLoadedContent(
           notices = notices,
+          noticeActions = noticeActions,
           state = uiState,
+          onDoseClick = doseSheet::open,
           listState = listState,
           is24Hour = is24Hour,
-          intakeNavigation = intakeNavigation,
-          onTurnOnNotifications = noticeActions.onTurnOnNotifications,
-          onAllowExactAlarms = noticeActions.onAllowExactAlarms,
-          onDoseClick = doseSheet::open,
+          listNavigation = listNavigation,
           modifier = Modifier
             .fillMaxSize()
             .widthIn(max = maxWidth),
@@ -388,21 +392,20 @@ private fun HomeErrorState(modifier: Modifier = Modifier) {
 @Composable
 internal fun HomeLoadedContent(
   notices: TodayNotices,
+  noticeActions: NoticeActions,
   state: HomeUiState.Content,
+  onDoseClick: (HomeDoseItem) -> Unit,
   listState: LazyListState,
   is24Hour: Boolean,
-  intakeNavigation: IntakeNavigation,
-  onTurnOnNotifications: () -> Unit,
-  onAllowExactAlarms: () -> Unit,
-  onDoseClick: (HomeDoseItem) -> Unit,
+  listNavigation: TodayListNavigation,
   modifier: Modifier = Modifier,
 ) {
   when (val body = state.body) {
     HomeBody.Empty, HomeBody.AllArchived -> EmptyLayout(
       notices = notices,
       allArchived = body == HomeBody.AllArchived,
-      onTurnOnNotifications = onTurnOnNotifications,
-      onAllowExactAlarms = onAllowExactAlarms,
+      onTurnOnNotifications = noticeActions.onTurnOnNotifications,
+      onAllowExactAlarms = noticeActions.onAllowExactAlarms,
       modifier = modifier,
     )
     is HomeBody.Schedule -> ScheduleLayout(
@@ -411,9 +414,9 @@ internal fun HomeLoadedContent(
       body = body,
       listState = listState,
       is24Hour = is24Hour,
-      intakeNavigation = intakeNavigation,
-      onTurnOnNotifications = onTurnOnNotifications,
-      onAllowExactAlarms = onAllowExactAlarms,
+      listNavigation = listNavigation,
+      onTurnOnNotifications = noticeActions.onTurnOnNotifications,
+      onAllowExactAlarms = noticeActions.onAllowExactAlarms,
       onDoseClick = onDoseClick,
       modifier = modifier,
     )

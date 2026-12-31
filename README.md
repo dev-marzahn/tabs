@@ -34,8 +34,17 @@ Stock is how much of a medication you have left. You count what you have once, a
 - **To set stock:** On **Today**, tap the pill icon (**Medications**), then the medication, then **Set stock**. Enter how much you have, opened packs included, and tap **Save**. You can enter 0.
 - **To add a refill:** Tap the medication's stock in the same place, then **Add a refill**. Choose a pack size, or **Another quantity** to type one. If Tabs has no pack sizes for the medication, you type the quantity. Tabs shows your stock before and after the refill. Tap **Save**.
 - **To remove a wrong refill:** Tap the medication's stock, then the bin icon next to the refill, then **Remove**. Your stock is then what it would be without that refill, and your history stays.
+- **To change when Tabs warns:** Tap the medication's stock, then **Low stock warning**. For a medication with a schedule, enter the days to warn under, from 1 to 90. For any medication, you can enter a count to warn under, such as 10 tablets. Tap **Save**. To remove the count, empty its field.
 
 If you take more than your stock had, Tabs shows how much more, and it comes off your next refill. If the count was wrong, tap **Enter a new count**. The new count replaces the old one and the refills added to it.
+
+**Today** shows a warning while a medication is running low, with a button to add a refill. A medication is running low when any of these is true:
+
+- Its stock lasts fewer than 7 days, or the number you set. Tabs counts the days from the medication's schedule, with today as the first day.
+- Its stock is under the count you set.
+- None is left.
+
+A medication you take as needed has no schedule to count days from, so Tabs warns only under a count you set or when none is left. Tabs doesn't warn for an archived medication, or for one whose schedule has no doses left.
 
 ## Reminders while Tabs can't run
 
