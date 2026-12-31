@@ -2,10 +2,12 @@ package dev.marzahn.tabs.ui.stock
 
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Medication
+import dev.marzahn.tabs.logic.stock.LowStockReason
 import dev.marzahn.tabs.logic.stock.Refill
 import dev.marzahn.tabs.logic.stock.Stock
 import dev.marzahn.tabs.logic.stock.StockChangeResult
 import dev.marzahn.tabs.logic.stock.StockRepository
+import dev.marzahn.tabs.logic.stock.WatchedStock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDateTime
@@ -33,6 +35,7 @@ internal sealed interface StockUiState {
     val stock: Stock,
     val countedAt: LocalDateTime,
     val refillsNewestFirst: List<AddedRefill>,
+    val lowReason: LowStockReason?,
     val step: StockStep = StockStep.Idle,
   ) : StockUiState {
     val canChange: Boolean get() = step != StockStep.Changing
@@ -52,14 +55,15 @@ internal class StockViewModel(
   private val timeZoneProvider: TimeZoneProvider,
   medicationStockReader: MedicationStockReader,
   noticeHolder: StockNoticeHolder,
-) : MedicationStockViewModel<StockUiState, StockEffect>(
-  medicationStockReader.observe(medicationId),
+) : MedicationStockViewModel<WatchedStock, StockUiState, StockEffect>(
+  medicationStockReader.observeWatched(medicationId),
   noticeHolder,
   loading = StockUiState.Loading,
+  failed = StockUiState.Error,
   medicationGone = StockEffect.MedicationGone,
 ) {
   init {
-    follow(failed = StockUiState.Error)
+    follow()
   }
 
   fun askToStop() = ask(StockStep.ConfirmingStop)
@@ -77,16 +81,17 @@ internal class StockViewModel(
     }
   }
 
-  override suspend fun onRead(read: MedicationStock.Kept) {
-    if (read.stock == null) return leaveWithoutStock()
+  override suspend fun onRead(read: MedicationStock.Kept<WatchedStock>) {
+    val (stock, lowReason) = read.stock ?: return leaveWithoutStock()
     val timeZone = timeZoneProvider.current()
-    val refills = read.stock.refillsNewestFirst.map { AddedRefill(it, it.addedAt.toLocalDateTime(timeZone)) }
+    val refills = stock.refillsNewestFirst.map { AddedRefill(it, it.addedAt.toLocalDateTime(timeZone)) }
     currentState.update { current ->
       StockUiState.Content(
         medication = read.medication,
-        stock = read.stock,
-        countedAt = read.stock.countedAt.toLocalDateTime(timeZone),
+        stock = stock,
+        countedAt = stock.countedAt.toLocalDateTime(timeZone),
         refillsNewestFirst = refills,
+        lowReason = lowReason,
         step = (current as? StockUiState.Content)?.step ?: StockStep.Idle,
       )
     }

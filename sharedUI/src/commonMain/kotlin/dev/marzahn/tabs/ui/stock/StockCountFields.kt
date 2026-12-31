@@ -2,6 +2,7 @@ package dev.marzahn.tabs.ui.stock
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.focus.FocusRequester
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.common.FormInfoCard
@@ -30,6 +31,7 @@ internal fun ColumnScope.StockCountFields(
   onTypedChange: (TypedQuantityChange) -> Unit,
 ) {
   val level = form.content.currentLevel
+  SideEffect(errorFocus) { errorFocus.requestFocus() }
   StockFormMedication(form.medication, detail = level?.let { formatLevelInTabs(it, form.medication.unit) })
   QuantityInput(CountTexts, form, errorFocus, onTypedChange)
   FormInfoCard(

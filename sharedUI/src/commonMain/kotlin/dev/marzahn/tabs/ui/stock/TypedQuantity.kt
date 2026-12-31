@@ -17,12 +17,11 @@ internal data class TypedQuantity(
   fun toggling(toggled: AmountFraction): TypedQuantity = copy(fraction = toggled.takeUnless { it == fraction })
 }
 
-internal var SavedStateHandle.typedQuantity: TypedQuantity
-  get() = TypedQuantity(
-    text = get<String>(TEXT_KEY).orEmpty(),
-    fraction = get<String>(FRACTION_KEY)?.let(AmountFraction::valueOf),
-  )
+internal var SavedStateHandle.typedQuantity: TypedQuantity?
+  get() = get<String>(TEXT_KEY)?.let { text ->
+    TypedQuantity(text, fraction = get<String>(FRACTION_KEY)?.let(AmountFraction::valueOf))
+  }
   set(typed) {
-    set(TEXT_KEY, typed.text)
-    set(FRACTION_KEY, typed.fraction?.name)
+    set(TEXT_KEY, typed?.text)
+    set(FRACTION_KEY, typed?.fraction?.name)
   }

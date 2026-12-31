@@ -110,4 +110,4 @@ private fun stock(level: StockLevel) =
   Stock(level, quantity("10"), addedAt, refillsNewestFirst = emptyList(), LowStockSettings())
 
 private fun contentWithTheRefill(level: StockLevel) =
-  StockUiState.Content(examplin, stock(level), shownAddedAt, listOf(added))
+  StockUiState.Content(examplin, stock(level), shownAddedAt, listOf(added), lowReason = null)

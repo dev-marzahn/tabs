@@ -56,6 +56,8 @@ import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
+import dev.marzahn.tabs.logic.stock.LowStocks
+import dev.marzahn.tabs.logic.stock.StockRepository
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationNoticeHolder
 import dev.marzahn.tabs.ui.common.AmountFraction
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissionState
@@ -63,7 +65,7 @@ import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
 import dev.marzahn.tabs.ui.home.HomeScheduleLoader
 import dev.marzahn.tabs.ui.home.HomeScreen
 import dev.marzahn.tabs.ui.home.HomeViewModel
-import dev.marzahn.tabs.ui.home.IntakeNavigation
+import dev.marzahn.tabs.ui.home.TodayListNavigation
 import dev.marzahn.tabs.ui.home.TodayTopBarNavigation
 import dev.marzahn.tabs.ui.intake.IntakeFormScreen
 import dev.marzahn.tabs.ui.intake.IntakeFormViewModel
@@ -84,6 +86,7 @@ import dev.marzahn.tabs.ui.intake.IntakeUiState
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Rule
 import kotlin.time.Clock
@@ -285,7 +288,7 @@ class MissedDoseAndIntakeInstrumentedTest {
       HomeScreen(
         onAddMedication = {},
         topBarNavigation = TodayTopBarNavigation({}, {}, {}),
-        intakeNavigation = IntakeNavigation(onLogIntake = {}, onEditIntake = {}),
+        listNavigation = TodayListNavigation(onLogIntake = {}, onEditIntake = {}, onAddRefill = {}),
         viewModel = viewModel,
         savedNoticeHolder = SavedMedicationNoticeHolder(),
         intakeNoticeHolder = IntakeNoticeHolder(),
@@ -475,6 +478,13 @@ class MissedDoseAndIntakeInstrumentedTest {
         intakeRepository = intakes,
         unscheduledIntakeRepository = unscheduled,
         doses = doses,
+        lowStocks = LowStocks(
+          doses,
+          StockRepository(db.medicationDao(), db.stockDao(), tx, clock),
+          tx,
+          { flowOf(Unit) },
+          timeZoneProvider,
+        ),
       ),
       intakeRepository = intakes,
       clock = clock,
