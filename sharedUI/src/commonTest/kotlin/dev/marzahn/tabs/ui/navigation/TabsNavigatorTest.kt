@@ -183,6 +183,60 @@ class TabsNavigatorTest {
   }
 
   @Test
+  fun aRefillFromTodayThatEndsBehindAReminderEndsOnToday() =
+    assertEndsBehindAReminder(
+      behind = listOf(Home),
+      form = AddRefill(42L, openedFromToday = true),
+      destination = Home,
+      endsOn = listOf(Home),
+    )
+
+  @Test
+  fun aRefillFromStockThatEndsBehindAReminderEndsOnStock() =
+    assertEndsBehindAReminder(
+      behind = listOf(Home, Stock(42L)),
+      form = AddRefill(42L),
+      destination = Stock(42L),
+      endsOn = listOf(Home, Stock(42L)),
+    )
+
+  @Test
+  fun aLowStockWarningThatEndsBehindAReminderEndsOnStock() =
+    assertEndsBehindAReminder(
+      behind = listOf(Home, Stock(42L)),
+      form = LowStockWarning(42L),
+      destination = Stock(42L),
+      endsOn = listOf(Home, Stock(42L)),
+    )
+
+  @Test
+  fun aFirstCountThatEndsBehindAReminderOpensStockBehindIt() =
+    assertEndsBehindAReminder(
+      behind = listOf(Home, EditMedication(42L)),
+      form = StockCount(42L, replacesCount = false),
+      destination = Stock(42L),
+      endsOn = listOf(Home, EditMedication(42L), Stock(42L)),
+    )
+
+  private fun assertEndsBehindAReminder(
+    behind: List<TabsRoute>,
+    form: TabsRoute,
+    destination: TabsRoute,
+    endsOn: List<TabsRoute>,
+  ) {
+    val doses = DoseAnswer(LocalDateTime(2026, 12, 15, 9, 0))
+    val backStack = (behind + form).toMutableList<NavKey>()
+    val navigator = TabsNavigator().apply { attach(backStack) }
+
+    navigator.showAtOnce(doses)
+    navigator.exitForm(form, StockFormExit.To(destination))
+    assertEquals<List<NavKey>>(endsOn + doses, backStack)
+
+    navigator.leave(doses)
+    assertEquals<List<NavKey>>(endsOn, backStack)
+  }
+
+  @Test
   fun aDoubleTapOnAButtonOpensItsScreenOnce() {
     val backStack = mutableListOf<NavKey>(Home, Stock(42L))
     val navigator = TabsNavigator().apply { attach(backStack) }

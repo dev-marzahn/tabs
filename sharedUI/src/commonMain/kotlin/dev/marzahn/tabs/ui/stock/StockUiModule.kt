@@ -48,8 +48,8 @@ val stockUiModule = module {
         onEnterNewCount = { navigator.navigate(StockCount(route.medicationId, replacesCount = true)) },
         onAddRefill = { navigator.navigate(AddRefill(route.medicationId)) },
         onChangeWarning = { navigator.navigate(LowStockWarning(route.medicationId)) },
-        onShowMedication = { navigator.popToOrOpen(EditMedication(route.medicationId)) },
-        onShowMedications = { navigator.popToOrOpen(Medications) },
+        onShowMedication = { navigator.leaveFor(route, EditMedication(route.medicationId)) },
+        onShowMedications = { navigator.leaveFor(route, Medications) },
       ),
     )
   }

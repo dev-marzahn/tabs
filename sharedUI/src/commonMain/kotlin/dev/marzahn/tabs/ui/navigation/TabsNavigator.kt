@@ -57,16 +57,22 @@ class TabsNavigator {
   }
 
   fun leaveFor(route: TabsRoute, destination: TabsRoute) {
-    leave(route)
-    popToOrOpen(destination)
+    val stack = backStack ?: return
+    if (route !in stack) return
+    val upToRoute = stack.subList(0, stack.lastIndexOf(route) + 1)
+    upToRoute.popTopRoute()
+    upToRoute.popToOrOpen(destination)
   }
 
   fun popToOrOpen(route: TabsRoute) {
-    val stack = backStack ?: return
-    if (route !in stack) {
-      stack.add(route)
-      return
-    }
-    while (stack.last() != route) stack.popTopRoute()
+    backStack?.popToOrOpen(route)
   }
+}
+
+private fun MutableList<NavKey>.popToOrOpen(route: TabsRoute) {
+  if (route !in this) {
+    add(route)
+    return
+  }
+  while (last() != route) popTopRoute()
 }
