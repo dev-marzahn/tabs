@@ -125,6 +125,8 @@ class DoseAnswerViewModel(
 
   private val session = DoseAnswerSession(dueAt, doses, snooze, timeZoneProvider, clock, viewModelScope)
 
+  internal val answerSaves: AnswerSaves = session.saves
+
   val uiState: StateFlow<DoseAnswerUiState> =
     combine(session.state, snooze.step) { answers, step ->
       DoseAnswerUiState(dueAt, answers.toContentState(), step)

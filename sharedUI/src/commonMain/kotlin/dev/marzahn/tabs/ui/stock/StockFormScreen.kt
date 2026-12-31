@@ -19,6 +19,7 @@ import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.FormTopBar
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.displayLabel
+import dev.marzahn.tabs.ui.navigation.HoldTodayBackWhile
 import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_close
@@ -42,6 +43,7 @@ internal fun <Content : StockFormContent> StockFormScreen(
   val saveFailed = stringResource(texts.saveFailed)
 
   SystemBackHandler(isEnabled = form?.interceptsBack == true, onBack = viewModel::close)
+  HoldTodayBackWhile(form?.isSaving == true)
   CollectEffects(viewModel.effects) { effect ->
     when (effect) {
       is StockFormExit -> onExit(effect)

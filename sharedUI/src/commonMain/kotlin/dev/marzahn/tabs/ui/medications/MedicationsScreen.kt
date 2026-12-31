@@ -58,9 +58,7 @@ import dev.marzahn.tabs.ui.stock.StockNoticeSnackbarEffect
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import dev.marzahn.tabs.ui.addmedication.EditMedicationNoticeHolder
 import dev.marzahn.tabs.ui.addmedication.EditMedicationSnackbarEffect
 
 @Composable
@@ -110,7 +108,7 @@ internal fun MedicationsScreenContent(
   val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
   val snackbarHostState = remember { SnackbarHostState() }
 
-  EditMedicationSnackbarEffect(koinInject<EditMedicationNoticeHolder>(), snackbarHostState, is24Hour)
+  EditMedicationSnackbarEffect(Medications, snackbarHostState, is24Hour)
   StockNoticeSnackbarEffect(Medications, snackbarHostState)
   RestoreNoticeSnackbarEffect(
     notice = restoreNotice,

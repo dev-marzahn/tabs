@@ -134,6 +134,8 @@ fun DoseAnswerScreen(
     if (state.goesToToday) onNavigateToToday()
   }
 
+  HoldTodayBackUntilSaved(viewModel.answerSaves)
+
   SystemBackHandler(isEnabled = interceptsSystemBack, onBack = onNavigateToToday)
 
   DoseAnswerContent(

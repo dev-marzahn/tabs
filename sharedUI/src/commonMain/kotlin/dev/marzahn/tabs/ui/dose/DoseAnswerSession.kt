@@ -36,15 +36,21 @@ internal class DoseAnswerSession(
   private val actionMutex = Mutex()
   private val _state = MutableStateFlow<DoseAnswerInternalState>(DoseAnswerInternalState.Loading)
   val state: StateFlow<DoseAnswerInternalState> = _state.asStateFlow()
+  val saves = AnswerSaves()
 
   fun refresh() {
     scope.launch { actionMutex.withLock { load() } }
   }
 
-  fun onTap(change: (DoseAnswerInternalState.Loaded) -> DoseAnswerInternalState.Loaded) =
-    launchTap { updateLoaded(change) }
+  fun onTap(change: (DoseAnswerInternalState.Loaded) -> DoseAnswerInternalState.Loaded) {
+    if (snooze.leavesButtonsActive) scope.launch { actionMutex.withLock { updateLoaded(change) } }
+  }
 
-  fun onAnswerTap(write: WriteAnswers) = launchTap { recordAnswers(write) }
+  fun onAnswerTap(write: WriteAnswers) {
+    if (!snooze.leavesButtonsActive) return
+    saves.start()
+    scope.launch { saves.end(isSaved = actionMutex.withLock { recordAnswers(write) }) }
+  }
 
   fun onSnoozeTap() {
     if (!snooze.leavesButtonsActive) return
@@ -66,10 +72,6 @@ internal class DoseAnswerSession(
     }
   }
 
-  private fun launchTap(action: suspend () -> Unit) {
-    if (snooze.leavesButtonsActive) scope.launch { actionMutex.withLock { action() } }
-  }
-
   private fun loadedStatuses(): List<DoseStatus> =
     (_state.value as? DoseAnswerInternalState.Loaded)?.statuses.orEmpty()
 
@@ -86,11 +88,11 @@ internal class DoseAnswerSession(
       .onFailure { _state.compareAndSet(DoseAnswerInternalState.Loading, DoseAnswerInternalState.LoadError) }
   }
 
-  private suspend fun recordAnswers(write: WriteAnswers) {
-    val current = _state.value as? DoseAnswerInternalState.Loaded ?: return
+  private suspend fun recordAnswers(write: WriteAnswers): Boolean {
+    val current = _state.value as? DoseAnswerInternalState.Loaded ?: return true
     val timeZone = timeZoneProvider.current()
     val now = clock.now()
-    runCatchingNonCancellation { write(current, now, timeZone) }
+    return runCatchingNonCancellation { write(current, now, timeZone) }
       .onSuccess { recorded -> if (recorded != null) showRecorded(recorded, now, timeZone) }
       .onFailure {
         updateLoaded { latest ->
@@ -98,6 +100,7 @@ internal class DoseAnswerSession(
           latest.copy(nextWriteErrorId = nextId, writeErrorId = nextId)
         }
       }
+      .isSuccess
   }
 
   private suspend fun showRecorded(intakes: List<Intake>, now: Instant, timeZone: TimeZone) {

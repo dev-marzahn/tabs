@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.android.reminders
 
 import dev.marzahn.tabs.logic.backup.ReminderReset
+import dev.marzahn.tabs.logic.backup.RestoreGate
 import dev.marzahn.tabs.logic.di.answersFromReminders
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.reminders.ActiveReminders
@@ -50,5 +51,6 @@ val remindersModule = module {
   single<ReminderScheduler> { get<ReminderCoordinator>() }
   single<ReminderReset> { get<ReminderCoordinator>() }
   single<ReminderSnooze> { get<ReminderCoordinator>() }
+  single<RestoreGate> { get<ReminderCoordinator>().restoreGate }
   single<ShownReminders> { get<ReminderCoordinator>().shownReminders }
 }

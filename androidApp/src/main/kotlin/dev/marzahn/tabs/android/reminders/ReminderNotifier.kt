@@ -2,6 +2,8 @@ package dev.marzahn.tabs.android.reminders
 
 import android.app.Notification
 import android.content.Context
+import dev.marzahn.tabs.android.notifications.AndroidNotificationShade
+import dev.marzahn.tabs.android.notifications.NotificationShade
 import dev.marzahn.tabs.logic.model.ReminderGroup
 import dev.marzahn.tabs.ui.time.readSystem24HourFormat
 import kotlinx.datetime.LocalDateTime
@@ -20,7 +22,7 @@ class AndroidReminderNotifier internal constructor(
   private val restoreId: () -> Int,
   private val areNamesShown: () -> Boolean,
   private val is24HourFormat: () -> Boolean = { readSystem24HourFormat(context) },
-  shade: ReminderShade = AndroidReminderShade(context),
+  shade: NotificationShade = AndroidNotificationShade(context),
 ) : ReminderNotifier {
   private val poster = ReminderPoster(context, shade)
 

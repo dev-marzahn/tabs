@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.ui.common.CollectEffects
 import dev.marzahn.tabs.ui.navigation.EditMedication
+import dev.marzahn.tabs.ui.navigation.HoldTodayBackWhile
 import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_save_error
@@ -51,6 +52,7 @@ fun EditMedicationScreen(
   SystemBackHandler(isEnabled = readyForm?.interceptsSystemBack == true) {
     viewModel.onEvent(AddMedicationEvent.RequestClose)
   }
+  HoldTodayBackWhile(readyForm?.isSaving == true)
 
   LifecycleResumeEffect(viewModel) {
     viewModel.onResume()

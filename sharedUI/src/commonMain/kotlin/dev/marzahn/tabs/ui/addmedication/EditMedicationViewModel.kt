@@ -198,7 +198,6 @@ class EditMedicationViewModel(
   private fun finishWith(notice: EditMedicationNoticeKind) {
     hasFinished = true
     editNoticeHolder.post(notice)
-    _uiState.updateReady { it.copy(isSaving = false) }
     _effects.trySend(EditMedicationEffect.Finished)
   }
 

@@ -2,6 +2,7 @@ package dev.marzahn.tabs.android.reminders
 
 import dev.marzahn.tabs.logic.backup.PassedDoses
 import dev.marzahn.tabs.logic.backup.ReminderReset
+import dev.marzahn.tabs.logic.backup.RestoreGate
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.doses.truncateToMinute
@@ -52,6 +53,13 @@ class ReminderCoordinator(
     handle { now, zone ->
       val hasUnfinishedReset = stateStore.readMark().resetStep != null
       if (hasUnfinishedReset) alarms.reschedule(now, zone) else reconciler.refreshShown(stateStore.readAll(), now, zone)
+    }
+  }
+
+  val restoreGate = RestoreGate { work ->
+    answering.withLock {
+      val restoreIdOnceReset = handle { _, _ -> stateStore.readMark().restoreId }
+      work(restoreIdOnceReset)
     }
   }
 

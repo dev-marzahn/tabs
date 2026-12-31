@@ -21,6 +21,7 @@ import dev.marzahn.tabs.ui.common.CollectEffects
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.TabsDatePickerDialog
 import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
+import dev.marzahn.tabs.ui.navigation.HoldTodayBackWhile
 import dev.marzahn.tabs.ui.navigation.MovingScreens
 import dev.marzahn.tabs.ui.navigation.ScreenChange
 import dev.marzahn.tabs.ui.navigation.SystemBackHandler
@@ -53,6 +54,7 @@ fun AddMedicationScreen(
   val query = rememberTextFieldState()
   val back = { viewModel.onEvent(AddMedicationEvent.RequestClose) }
   SystemBackHandler(isEnabled = !details && state.interceptsSystemBack, onBack = back)
+  HoldTodayBackWhile(state.isSaving)
 
   key(details) {
     CollectEffects(viewModel.effects) { effect ->

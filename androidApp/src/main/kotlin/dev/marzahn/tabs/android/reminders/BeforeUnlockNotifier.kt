@@ -2,6 +2,8 @@ package dev.marzahn.tabs.android.reminders
 
 import android.app.Notification
 import android.content.Context
+import dev.marzahn.tabs.android.notifications.AndroidNotificationShade
+import dev.marzahn.tabs.android.notifications.NotificationShade
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.time.readSystem24HourFormat
 import kotlinx.datetime.LocalDateTime
@@ -14,7 +16,7 @@ interface BeforeUnlockNotifier {
 class AndroidBeforeUnlockNotifier internal constructor(
   private val context: Context,
   private val strings: ReminderStrings,
-  shade: ReminderShade = AndroidReminderShade(context),
+  shade: NotificationShade = AndroidNotificationShade(context),
 ) : BeforeUnlockNotifier {
   private val poster = ReminderPoster(context, shade)
 

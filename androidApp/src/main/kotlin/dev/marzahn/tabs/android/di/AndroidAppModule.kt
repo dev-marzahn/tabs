@@ -4,6 +4,7 @@ import dev.marzahn.tabs.android.backup.backupFilesModule
 import dev.marzahn.tabs.android.devicebackup.deviceBackupModule
 import dev.marzahn.tabs.android.firstrun.firstRunModule
 import dev.marzahn.tabs.android.lock.appLockModule
+import dev.marzahn.tabs.android.lowstock.lowStockModule
 import dev.marzahn.tabs.android.permissions.permissionsModule
 import dev.marzahn.tabs.android.reminders.remindersModule
 import dev.marzahn.tabs.logic.backup.createBackupStaging
@@ -24,6 +25,7 @@ val androidAppModule = module {
     permissionsModule,
     firstRunModule,
     remindersModule,
+    lowStockModule,
     appLockModule,
   )
 }

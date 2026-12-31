@@ -10,6 +10,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.stock.StockLevel
+import dev.marzahn.tabs.ui.addmedication.EditMedicationNoticeHolder
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationSnackbarCallbacks
 import dev.marzahn.tabs.ui.backup.BackupSave
 import dev.marzahn.tabs.ui.dose.SNOOZE_FAILED
@@ -48,6 +49,10 @@ class SnackbarsOnTodayTest {
   private val now = LocalDateTime(2026, 12, 15, 8, 12).toInstant(TimeZone.UTC)
   private val harness = homeTestHarness(TestScope(), now, TimeZone.UTC)
   private val stockNotices = StockNoticeHolder()
+  private val notices = module {
+    single { stockNotices }
+    single { EditMedicationNoticeHolder() }
+  }
 
   @BeforeTest
   fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -116,7 +121,7 @@ class SnackbarsOnTodayTest {
     setContent {
       val uiState by viewModel.uiState.collectAsState()
       val unread by harness.snooze.notices.unread.collectAsState()
-      ProvideScreenTitleFocus(module { single { stockNotices } }) {
+      ProvideScreenTitleFocus(notices) {
         TabsTheme {
           HomeScreenContent(
             uiState = uiState,
@@ -126,6 +131,7 @@ class SnackbarsOnTodayTest {
             listNavigation = TodayListNavigation({}, {}, {}),
             noticeActions = NoticeActions({}, {}, {}),
             doseSheet = viewModel.doseSheet,
+            onShowTop = null,
             notices = onlySnoozes(unread),
           )
         }

@@ -34,6 +34,7 @@ import dev.marzahn.tabs.ui.common.TabsButton
 import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.common.formatClockTime
+import dev.marzahn.tabs.ui.navigation.HoldTodayBackWhile
 import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.ic_addmed_delete
@@ -71,6 +72,7 @@ fun IntakeFormScreen(
     isEnabled = (state as? IntakeUiState.Form)?.interceptsSystemBack == true,
     onBack = viewModel::onRequestClose,
   )
+  HoldTodayBackWhile((state as? IntakeUiState.Form)?.isSaving == true)
 
   val snackbarHostState = remember { SnackbarHostState() }
   HandleIntakeEffects(viewModel.effects, snackbarHostState, onClose)

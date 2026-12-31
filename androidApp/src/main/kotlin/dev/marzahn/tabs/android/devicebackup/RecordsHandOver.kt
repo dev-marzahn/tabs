@@ -1,7 +1,6 @@
 package dev.marzahn.tabs.android.devicebackup
 
 import android.content.Context
-import dev.marzahn.tabs.android.reminders.ReminderCoordinator
 import java.io.File
 
 internal fun Context.deviceBackupRecords() = File(filesDir, "device-backup/records.tabsbackup")
@@ -9,7 +8,7 @@ internal fun Context.deviceBackupRecords() = File(filesDir, "device-backup/recor
 internal class RecordsHandOver(
   private val records: File,
   private val writeRecords: suspend (File) -> Unit,
-  private val reminders: ReminderCoordinator,
+  private val catchUpOnAlarmsHeldBack: suspend () -> Unit,
   private val onCatchUpFailed: (Throwable) -> Unit,
 ) {
   suspend fun run(mayLeaveThePhone: Boolean, send: () -> Unit) {
@@ -22,14 +21,14 @@ internal class RecordsHandOver(
       }
     } finally {
       records.delete()
-      catchUpOnReminders()
+      catchUp()
     }
   }
 
   @Suppress("TooGenericExceptionCaught")
-  private suspend fun catchUpOnReminders() {
+  private suspend fun catchUp() {
     try {
-      reminders.onAlarmsHeldBack()
+      catchUpOnAlarmsHeldBack()
     } catch (failure: Throwable) {
       onCatchUpFailed(failure)
     }

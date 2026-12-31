@@ -56,6 +56,93 @@ class TabsNavigatorTest {
   }
 
   @Test
+  fun todayOpensAtItsTopOverAnyScreen() {
+    val backStack = mutableListOf<NavKey>(Home, Medications, EditMedication(42L))
+    val navigator = TabsNavigator().apply { attach(backStack) }
+
+    navigator.showTopOfToday()
+
+    assertEquals(listOf<NavKey>(Home), backStack)
+    assertEquals(1, navigator.timesShownAtOnce)
+    assertTrue(navigator.isTopOfTodayDue)
+  }
+
+  @Test
+  fun todayGoesToItsTopWithoutASwitchWhenItIsAlreadyOpen() {
+    val backStack = mutableListOf<NavKey>(Home)
+    val navigator = TabsNavigator().apply { attach(backStack) }
+
+    navigator.showTopOfToday()
+
+    assertEquals(listOf<NavKey>(Home), backStack)
+    assertEquals(0, navigator.timesShownAtOnce)
+    assertTrue(navigator.isTopOfTodayDue)
+  }
+
+  @Test
+  fun todayAskedForBeforeTheScreensAreThereOpensOnceTheyAre() {
+    val backStack = mutableListOf<NavKey>(Home, Medications)
+    val navigator = TabsNavigator()
+
+    navigator.showTopOfToday()
+    navigator.attach(backStack)
+
+    assertEquals(listOf<NavKey>(Home), backStack)
+    assertTrue(navigator.isTopOfTodayDue)
+  }
+
+  @Test
+  fun askingForTodayLeavesTheFirstRunOpen() {
+    val backStack = mutableListOf<NavKey>(FirstRun)
+    val navigator = TabsNavigator().apply { attach(backStack) }
+
+    navigator.showTopOfToday()
+
+    assertEquals(listOf<NavKey>(FirstRun), backStack)
+    assertFalse(navigator.isTopOfTodayDue)
+  }
+
+  @Test
+  fun todayWaitsForTheSaveInFrontHoweverItsFormLeaves() {
+    val form = EditMedication(42L)
+    val exits = listOf<TabsNavigator.() -> Unit>(
+      { leave(form) },
+      { leaveFor(form, Medications) },
+    )
+
+    exits.forEach { exit ->
+      val backStack = mutableListOf<NavKey>(Home, Medications, form)
+      val navigator = TabsNavigator().apply { attach(backStack) }
+      navigator.saveInFront = SaveInFront.Running
+
+      navigator.showTopOfToday()
+      assertEquals(form, navigator.currentRoute)
+      navigator.exit()
+
+      assertEquals(listOf<NavKey>(Home), backStack)
+      assertTrue(navigator.isTopOfTodayDue)
+    }
+  }
+
+  @Test
+  fun aFormWhoseSaveFailedStaysAndNoLongerHoldsTodayBack() {
+    val form = EditMedication(42L)
+    val backStack = mutableListOf<NavKey>(Home, Medications, form)
+    val navigator = TabsNavigator().apply { attach(backStack) }
+    navigator.saveInFront = SaveInFront.Running
+    navigator.showTopOfToday()
+
+    navigator.saveInFront = SaveInFront.None
+    assertEquals(form, navigator.currentRoute)
+
+    navigator.leave(form)
+    assertEquals(listOf<NavKey>(Home, Medications), backStack)
+
+    navigator.showTopOfToday()
+    assertEquals(listOf<NavKey>(Home), backStack)
+  }
+
+  @Test
   fun todayIsNextBehindOnlyDirectlyOverIt() {
     val backStack = mutableListOf<NavKey>(Home)
     val navigator = TabsNavigator().apply { attach(backStack) }
