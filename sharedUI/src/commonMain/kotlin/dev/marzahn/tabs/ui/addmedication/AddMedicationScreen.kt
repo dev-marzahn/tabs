@@ -108,13 +108,12 @@ internal fun AddMedicationFormBody(
   context: MedicationFormContext,
   innerPadding: PaddingValues,
 ) {
-  val focusRegistry = context.focusRegistry
   val onEvent = context.onEvent
   FormScrollColumn(innerPadding = innerPadding) {
     (state.mode as? MedicationFormMode.Edit)?.let { edit ->
       StockSection(edit, state.isUnitChanged, onOpen = { onEvent(AddMedicationEvent.OpenStock) })
     }
-    MedicationSection(state, focusRegistry, onEvent)
+    MedicationSection(state, context)
     if (!state.isEditMode) {
       WhenSection(
         isAsNeeded = state.isAsNeeded,
@@ -123,10 +122,10 @@ internal fun AddMedicationFormBody(
     }
     if (!state.isAsNeeded) {
       ScheduleSection(state, context, onPickTime = { context.onOpenPicker(ActivePicker.Time(it)) })
-      DaysSection(state, focusRegistry, onEvent)
+      DaysSection(state, context)
       DatesSection(
         state = state,
-        focusRegistry = focusRegistry,
+        focusRegistry = context.focusRegistry,
         onPickStartDate = { context.onOpenPicker(ActivePicker.StartDate) },
         onPickEndDate = { context.onOpenPicker(ActivePicker.EndDate) },
         onClearEndDate = { onEvent(AddMedicationEvent.ClearEndDate) },

@@ -26,6 +26,7 @@ import dev.marzahn.tabs.logic.model.DoseRef
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.ui.common.DoseDisplayState
+import dev.marzahn.tabs.ui.common.ItemUnderScreenReader
 import dev.marzahn.tabs.ui.common.ScreenReader
 import dev.marzahn.tabs.ui.snooze.SnoozeOffer
 import dev.marzahn.tabs.ui.snooze.SnoozeRequest

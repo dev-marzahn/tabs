@@ -15,6 +15,7 @@ internal fun doseSheetSnooze(
   permissions: ReminderPermissions,
   clock: Clock,
   timeZoneProvider: TimeZoneProvider,
+  notices: SnoozeNotices = SnoozeNotices(),
 ) = DoseSheetSnooze(
   availability = SnoozeAvailability(doses, permissions, clock),
   timeZoneProvider = timeZoneProvider,
@@ -23,6 +24,7 @@ internal fun doseSheetSnooze(
     reminderSnooze = { snoozeEndAfter(clock.now()) },
     clock = clock,
     timeZoneProvider = timeZoneProvider,
+    notices = notices,
   ),
-  notices = SnoozeNotices(),
+  notices = notices,
 )

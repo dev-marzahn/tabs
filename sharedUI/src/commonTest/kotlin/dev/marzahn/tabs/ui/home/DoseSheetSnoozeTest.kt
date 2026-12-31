@@ -59,7 +59,7 @@ class DoseSheetSnoozeTest {
     assertEquals(listOf(LocalDateTime(today, eight)), snooze.reminderSnooze.snoozedTimes)
     assertEquals(
       SnoozeResult.Snoozed(LocalTime(8, 42), 2, missedBefore = emptyList(), alreadyMissed = emptyList()),
-      snooze.notices.unread.value?.result,
+      snooze.unreadResult,
     )
     assertEquals(emptyList(), intakes.getForScheduledRange(today))
     assertEquals(listOf(DoseDisplayState.Due, DoseDisplayState.Due), rows(viewModel).map { it.state })
@@ -88,19 +88,19 @@ class DoseSheetSnoozeTest {
     val viewModel = createViewModel()
     snooze.reminderSnooze.failure = IllegalStateException()
     tapSnooze(viewModel, "Examplin")
-    assertEquals(SnoozeResult.Failed(alreadyMissed = emptyList()), snooze.notices.unread.value?.result)
+    assertEquals(SnoozeResult.Failed(alreadyMissed = emptyList()), snooze.unreadResult)
 
     val holdUp = Job()
     snooze.reminderSnooze.failure = null
     snooze.reminderSnooze.heldUpBy = holdUp
     tapSnooze(viewModel, "Examplin")
-    assertNull(snooze.notices.unread.value)
+    assertNull(snooze.unreadResult)
 
     holdUp.complete()
     testScope.runCurrent()
     assertEquals(
       SnoozeResult.Snoozed(LocalTime(8, 42), 1, missedBefore = emptyList(), alreadyMissed = emptyList()),
-      snooze.notices.unread.value?.result,
+      snooze.unreadResult,
     )
   }
 
@@ -171,7 +171,7 @@ class DoseSheetSnoozeTest {
     tapSnoozeOnOpenSheet(viewModel)
     assertEquals(
       SnoozeResult.TooLate(listOf(DoseMissedSoon("Examplin 10 mg", LocalTime(9, 0))), alreadyMissed = emptyList()),
-      snooze.notices.unread.value?.result,
+      snooze.unreadResult,
     )
   }
 
@@ -204,7 +204,7 @@ class DoseSheetSnoozeTest {
     tapSnoozeOnOpenSheet(viewModel)
     assertEquals(
       SnoozeResult.Snoozed(LocalTime(9, 10), 1, missedBefore = emptyList(), listOf("Demoxil 10 mg")),
-      snooze.notices.unread.value?.result,
+      snooze.unreadResult,
     )
   }
 
@@ -218,7 +218,7 @@ class DoseSheetSnoozeTest {
 
     assertEquals(
       SnoozeResult.Snoozed(LocalTime(9, 11), 1, missedBefore = emptyList(), alreadyMissed = emptyList()),
-      snooze.notices.unread.value?.result,
+      snooze.unreadResult,
     )
   }
 

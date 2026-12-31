@@ -1,4 +1,4 @@
-package dev.marzahn.tabs.ui.home
+package dev.marzahn.tabs.ui.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.withFrameNanos
@@ -16,8 +16,15 @@ internal expect fun rememberFindItemUnderScreenReader(): () -> ItemUnderScreenRe
 
 internal suspend fun ItemUnderScreenReader.awaitScreenReaderLeaves() = awaitScreenReader { !isStillUnderIt() }
 
-internal suspend fun awaitScreenReaderLands(findItemUnderScreenReader: () -> ItemUnderScreenReader?) =
-  awaitScreenReader { findItemUnderScreenReader() != null }
+internal suspend fun ScreenReader.moveOnceLanded(
+  findItemUnderIt: () -> ItemUnderScreenReader?,
+  requestFocus: suspend () -> Unit,
+) {
+  if (!isExploringByTouch) return
+  awaitScreenReader { findItemUnderIt() != null }
+  requestFocus()
+  moveToFocusedItem()
+}
 
 internal suspend fun awaitLayoutIsReported() = repeat(FRAMES_UNTIL_LAYOUT_IS_REPORTED) { withFrameNanos {} }
 

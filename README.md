@@ -15,7 +15,7 @@ Download a [signed APK](CONTRIBUTING.md#published-apks) and open it on your phon
    - If you see **Allow “Alarms & reminders”**, tap **Open settings**, allow alarms and reminders for Tabs, then return to Tabs.
 2. On **Today**, tap **Add medication**. Enter the name and select a result or use the name as typed.
 3. Check the form and unit. Choose **On a schedule**, set the time and amount, choose the days and tap **Save**.
-4. On the reminder notification, tap **Take** to log a dose you took, **Snooze** to postpone the reminder, or **Skip** to record that you skipped it. For several doses due together, the options are **Take all**, **Snooze** and **Skip all**. **Snooze** brings the reminder back after 30 minutes if a dose is still due then. You can also snooze in Tabs: tap a due dose on **Today**. It offers **Snooze** if notifications are on and the dose is still due 30 minutes later. The reminder repeats every 10 minutes, at night too, until you answer it, swipe it away or its doses are [missed](GLOSSARY.md#intakes).
+4. On the reminder notification, tap **Take** to log a dose you took, **Snooze** to postpone the reminder, or **Skip** to record that you skipped it. For several doses due together, the options are **Take all**, **Snooze** and **Skip all**. **Snooze** brings the reminder back after 30 minutes if a dose is still due then. You can also snooze in Tabs: tap the reminder, or tap a due dose on **Today**. Both offer **Snooze** if notifications are on and at least one of the doses due at that time is still due 30 minutes later. The reminder repeats every 10 minutes, at night too, until you answer it, swipe it away or its doses are [missed](GLOSSARY.md#intakes).
 
 ### Checking a release
 

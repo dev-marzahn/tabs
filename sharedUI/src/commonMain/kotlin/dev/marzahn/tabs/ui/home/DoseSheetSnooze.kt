@@ -25,7 +25,6 @@ class DoseSheetSnooze(
   }
 
   suspend fun snooze(request: SnoozeRequest) = withContext(NonCancellable) {
-    notices.clear()
-    notices.post(inAppSnooze.snooze(request))
+    notices.post(request.dueAt, inAppSnooze.snooze(request))
   }
 }

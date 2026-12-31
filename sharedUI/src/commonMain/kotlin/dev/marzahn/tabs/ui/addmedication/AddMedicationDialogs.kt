@@ -1,8 +1,8 @@
 package dev.marzahn.tabs.ui.addmedication
 
 import androidx.compose.runtime.Composable
+import dev.marzahn.tabs.ui.common.ConfirmDialog
 import dev.marzahn.tabs.ui.common.DiscardConfirmation
-import dev.marzahn.tabs.ui.common.MedicationConfirmation
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_discard_body
 import dev.marzahn.tabs.ui.resources.add_medication_discard_title
@@ -40,7 +40,7 @@ internal fun DiscardMedicationDialog(
 
 @Composable
 internal fun ArchiveMedicationDialog(medicationName: String, onCancel: () -> Unit, onConfirm: () -> Unit) {
-  MedicationConfirmation(
+  ConfirmDialog(
     title = stringResource(Res.string.edit_medication_archive_dialog_title, medicationName),
     body = stringResource(Res.string.edit_medication_archive_dialog_body),
     confirm = stringResource(Res.string.edit_medication_archive_dialog_confirm),
@@ -56,7 +56,7 @@ internal fun DeleteMedicationDialog(
   onCancel: () -> Unit,
   onConfirm: () -> Unit,
 ) {
-  MedicationConfirmation(
+  ConfirmDialog(
     title = stringResource(Res.string.edit_medication_delete_dialog_title, medicationName),
     body = stringResource(body),
     confirm = stringResource(Res.string.edit_medication_delete_dialog_confirm),
