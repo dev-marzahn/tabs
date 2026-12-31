@@ -1,6 +1,5 @@
 package dev.marzahn.tabs.ui.addmedication
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -17,7 +15,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
@@ -28,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -40,7 +36,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.ui.common.FormSection
+import dev.marzahn.tabs.ui.common.ReadOnlyField
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
+import dev.marzahn.tabs.ui.common.TypedField
 import dev.marzahn.tabs.ui.common.formatShortDate
 import dev.marzahn.tabs.ui.common.fullWeekdayRes
 import dev.marzahn.tabs.ui.resources.Res
@@ -78,7 +76,6 @@ import org.jetbrains.compose.resources.stringResource
 private val DayToggleCheckedShape = RoundedCornerShape(14.dp)
 private val DayToggleHeight = 44.dp
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DaysSection(
   state: AddMedicationUiState,
@@ -111,32 +108,19 @@ internal fun DaysSection(
     }
 
     if (state.dayPatternMode == DayPatternMode.EveryFewDays) {
-      OutlinedTextField(
+      TypedField(
         value = state.intervalDaysText,
         onValueChange = { onEvent(AddMedicationEvent.IntervalDaysChanged(it)) },
-        label = { Text(stringResource(Res.string.add_medication_interval_label)) },
-        singleLine = true,
-        isError = state.intervalDaysError,
-        shape = MaterialTheme.shapes.extraSmall,
+        label = stringResource(Res.string.add_medication_interval_label),
+        error = if (state.intervalDaysError) stringResource(Res.string.add_medication_error_interval) else null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        trailingIcon = if (state.intervalDaysError) ({ FieldErrorIcon() }) else null,
-        supportingText = if (state.intervalDaysError) {
-          { Text(stringResource(Res.string.add_medication_error_interval)) }
-        } else {
-          null
-        },
-        modifier = Modifier
-          .fillMaxWidth()
-          .bringIntoViewRequester(
-            focusRegistry.bringIntoViewRequesterFor(FormErrorTarget.IntervalDays),
-          )
-          .focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.IntervalDays)),
+        modifier = focusRegistry.focusFor(FormErrorTarget.IntervalDays).modifier,
       )
     }
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun WeekdayToggleRow(
   selectedWeekdays: Set<DayOfWeek>,
@@ -151,12 +135,7 @@ private fun WeekdayToggleRow(
 
   Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
     Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .bringIntoViewRequester(
-          focusRegistry.bringIntoViewRequesterFor(FormErrorTarget.Weekdays),
-        )
-        .focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.Weekdays)),
+      modifier = Modifier.fillMaxWidth().then(focusRegistry.focusFor(FormErrorTarget.Weekdays).modifier),
       horizontalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
       WeekdaysMondayFirst.forEach { day ->
@@ -245,7 +224,6 @@ internal fun DatesSection(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DatesFieldsRow(
   state: AddMedicationUiState,
@@ -254,9 +232,8 @@ private fun DatesFieldsRow(
   onPickEndDate: () -> Unit,
   onClearEndDate: () -> Unit,
 ) {
-  val containerModifier = Modifier
-    .fillMaxWidth()
-    .bringIntoViewRequester(focusRegistry.bringIntoViewRequesterFor(FormErrorTarget.EndDate))
+  val endDateFocus = focusRegistry.focusFor(FormErrorTarget.EndDate)
+  val containerModifier = Modifier.fillMaxWidth().then(endDateFocus.wholeFieldModifier)
   val spacing = Arrangement.spacedBy(TabsTheme.spacing.medium)
   val startField: @Composable (Modifier) -> Unit = { fieldModifier ->
     StartDateField(state, onPickStartDate, fieldModifier)
@@ -266,7 +243,7 @@ private fun DatesFieldsRow(
       state = state,
       onPick = onPickEndDate,
       onClear = onClearEndDate,
-      modifier = fieldModifier.focusRequester(focusRegistry.focusRequesterFor(FormErrorTarget.EndDate)),
+      modifier = fieldModifier.then(endDateFocus.cursorModifier),
     )
   }
   if (LocalDensity.current.fontScale >= STACKED_FONT_SCALE_THRESHOLD) {
@@ -340,15 +317,9 @@ private fun DatePickerField(
       }
     }
   }
-  OutlinedTextField(
+  ReadOnlyField(
     value = value,
-    onValueChange = {},
-    readOnly = true,
-    singleLine = true,
-    isError = isError,
-    shape = MaterialTheme.shapes.extraSmall,
-    label = { Text(label) },
-    interactionSource = interactionSource,
+    label = label,
     trailingIcon = if (onClear != null) {
       {
         IconButton(onClick = onClear) {
@@ -361,15 +332,15 @@ private fun DatePickerField(
     } else {
       null
     },
-    modifier = modifier
-      .fillMaxWidth()
-      .semantics {
-        role = Role.Button
-        onClick {
-          currentOnClick()
-          true
-        }
-      },
+    isError = isError,
+    interactionSource = interactionSource,
+    modifier = modifier.semantics {
+      role = Role.Button
+      onClick {
+        currentOnClick()
+        true
+      }
+    },
   )
 }
 
