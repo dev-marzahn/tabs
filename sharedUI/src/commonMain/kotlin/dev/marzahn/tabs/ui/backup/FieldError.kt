@@ -1,8 +1,8 @@
 package dev.marzahn.tabs.ui.backup
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import dev.marzahn.tabs.ui.common.FieldFocus
+import dev.marzahn.tabs.ui.common.RetainedLaunchedEffect
 import dev.marzahn.tabs.ui.common.ScreenReader
 import dev.marzahn.tabs.ui.common.rememberScreenReader
 
@@ -14,8 +14,8 @@ internal fun FieldErrorsEffect(
   errorsInFieldOrder: List<FieldError>,
   screenReader: ScreenReader = rememberScreenReader(),
 ) {
-  LaunchedEffect(refusals) {
-    val firstField = errorsInFieldOrder.firstOrNull()?.field ?: return@LaunchedEffect
+  RetainedLaunchedEffect(refusals) {
+    val firstField = errorsInFieldOrder.firstOrNull()?.field ?: return@RetainedLaunchedEffect
     firstField.takeCursor()
     if (screenReader.isExploringByTouch) {
       firstField.bringIntoView()
