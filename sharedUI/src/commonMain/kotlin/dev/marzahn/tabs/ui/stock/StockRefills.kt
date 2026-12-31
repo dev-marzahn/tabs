@@ -1,6 +1,5 @@
 package dev.marzahn.tabs.ui.stock
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -12,6 +11,7 @@ import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.SegmentedRows
 import dev.marzahn.tabs.ui.common.SingleRowCard
+import dev.marzahn.tabs.ui.common.TabsIconButtonStyle
 import dev.marzahn.tabs.ui.common.TooltipIconButton
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatLongDate
@@ -72,9 +72,9 @@ private fun RefillRow(added: AddedRefill, unit: String, shape: Shape, canRemove:
       icon = Res.drawable.ic_addmed_delete,
       tooltip = stringResource(Res.string.stock_refill_remove),
       onClick = onRemove,
+      style = TabsIconButtonStyle.Plain,
       spokenLabel = stringResource(Res.string.stock_refill_remove_spoken, quantity),
       enabled = canRemove,
-      contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
   }
 }

@@ -374,9 +374,11 @@ private fun HomeScaffoldBody(
             is24Hour = is24Hour,
             onSelectTakenDate = doseSheet::selectTakenDate,
             onSelectTakenTime = doseSheet::selectTakenTime,
-            onTake = doseSheet::confirmTake,
-            onSkip = doseSheet::confirmSkip,
-            onClearAnswer = doseSheet::clearAnswer,
+            answerActions = DoseAnswerActions(
+              onTake = doseSheet::confirmTake,
+              onSkip = doseSheet::confirmSkip,
+              onClearAnswer = doseSheet::clearAnswer,
+            ),
             onDismiss = doseSheet::dismiss,
             onSnooze = doseSheet::confirmSnooze,
           )

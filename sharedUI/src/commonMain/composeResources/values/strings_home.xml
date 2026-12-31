@@ -48,8 +48,6 @@
     <string name="home_sheet_taken_at_now">%1$s (now)</string>
     <string name="home_sheet_taken_at_help">You can set an earlier time.</string>
     <string name="home_sheet_taken_at_later_error">This can't be later than now.</string>
-    <string name="home_sheet_skip">Skip</string>
-    <string name="home_sheet_take">Take</string>
     <string name="home_sheet_snooze_for_all">Snoozes the reminder for the %1$d unanswered doses due at %2$s.</string>
     <string name="home_sheet_snooze_for_all_cd">Snooze, snoozes the reminder for the %1$d unanswered doses due at %2$s</string>
     <string name="home_sheet_status_taken">Taken at %1$s</string>
