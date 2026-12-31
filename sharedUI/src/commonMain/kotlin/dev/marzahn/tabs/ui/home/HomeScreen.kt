@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.marzahn.tabs.ui.addmedication.EditMedicationSnackbarEffect
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationNotice
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationNoticeHolder
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationSnackbarCallbacks
@@ -49,6 +50,7 @@ import dev.marzahn.tabs.ui.common.TabsSnackbarHost
 import dev.marzahn.tabs.ui.intake.IntakeNotice
 import dev.marzahn.tabs.ui.intake.IntakeNoticeHolder
 import dev.marzahn.tabs.ui.navigation.Home
+import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_add_medication
 import dev.marzahn.tabs.ui.resources.home_error
@@ -77,6 +79,7 @@ fun HomeScreen(
   backupSaver: BackupSaver = koinInject(),
   restoredReminders: RestoredReminders = koinInject(),
   snoozeNotices: SnoozeNotices = koinInject(),
+  navigator: TabsNavigator = koinInject(),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val savedNotice by savedNoticeHolder.notice.collectAsStateWithLifecycle()
@@ -122,6 +125,10 @@ fun HomeScreen(
       snooze = snoozeNotice,
       onAcknowledgeSnooze = snoozeNotices::acknowledge,
     ),
+    onShowTop = {
+      viewModel.doseSheet.dismiss()
+      navigator.isTopOfTodayDue = false
+    }.takeIf { navigator.isTopOfTodayDue },
     modifier = modifier,
   )
 }
@@ -169,6 +176,7 @@ internal fun HomeScreenContent(
   listNavigation: TodayListNavigation,
   noticeActions: NoticeActions,
   doseSheet: DoseSheetController,
+  onShowTop: (() -> Unit)?,
   notices: HomeSnackbarNotices,
   modifier: Modifier = Modifier,
 ) {
@@ -218,6 +226,7 @@ internal fun HomeScreenContent(
     HomeScaffoldBody(
       uiState = uiState,
       requestTop = requestTop,
+      onShowTop = onShowTop,
       listState = listState,
       is24Hour = is24Hour,
       listNavigation = listNavigation,
@@ -264,6 +273,8 @@ private fun HomeSnackbarEffects(
     snackbarHostState = snackbarHostState,
     onConsume = notices.onIntakeConsume,
   )
+
+  EditMedicationSnackbarEffect(Home, snackbarHostState, is24Hour)
 
   StockNoticeSnackbarEffect(Home, snackbarHostState)
 
@@ -313,6 +324,7 @@ private fun AddMedicationFab(
 private fun HomeScaffoldBody(
   uiState: HomeUiState,
   requestTop: () -> Unit,
+  onShowTop: (() -> Unit)?,
   listState: LazyListState,
   is24Hour: Boolean,
   listNavigation: TodayListNavigation,
@@ -336,6 +348,12 @@ private fun HomeScaffoldBody(
         val notices = todayNotices(uiState.notices, is24Hour, noticeActions.onCloseRestored)
         if (notices.isRestoredClosed) {
           ShowTopBeforeNextLayout(requestTop)
+        }
+        if (onShowTop != null) {
+          ShowTopBeforeNextLayout {
+            requestTop()
+            onShowTop()
+          }
         }
         HomeLoadedContent(
           notices = notices,

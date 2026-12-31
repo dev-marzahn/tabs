@@ -2,9 +2,10 @@ package dev.marzahn.tabs.android.reminders
 
 import android.app.Notification
 import android.app.NotificationChannel
+import dev.marzahn.tabs.android.notifications.NotificationShade
 import kotlinx.datetime.LocalDateTime
 
-internal class TestShade : ReminderShade {
+internal class TestShade : NotificationShade {
   private val posted = mutableMapOf<Int, Notification>()
 
   override fun canPost(): Boolean = true

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import dev.marzahn.tabs.ui.navigation.AddRefill
 import dev.marzahn.tabs.ui.navigation.EditMedication
+import dev.marzahn.tabs.ui.navigation.HeldBackToday
 import dev.marzahn.tabs.ui.navigation.LowStockWarning
 import dev.marzahn.tabs.ui.navigation.Medications
 import dev.marzahn.tabs.ui.navigation.Stock
@@ -26,6 +27,10 @@ import org.koin.dsl.navigation3.navigation
 internal fun TabsNavigator.exitForm(route: TabsRoute, exit: StockFormExit) = when (exit) {
   StockFormExit.Closed -> leave(route)
   is StockFormExit.To -> leaveFor(route, exit.screen)
+}
+
+internal fun TabsNavigator.exitFormWithNotice(route: TabsRoute, exit: StockFormExit, notices: StockNoticeHolder) {
+  if (exitForm(route, exit) == HeldBackToday.Opened) notices.moveToToday()
 }
 
 internal fun TabsNavigator.stockNavigation(route: Stock) = StockNavigation(
@@ -97,8 +102,14 @@ private inline fun <Content : StockFormContent, reified Model : StockFormViewMod
   crossinline fields: @Composable ColumnScope.(Model, StockFormUiState.Form<Content>, StockFormFocus) -> Unit,
 ) {
   val navigator = koinInject<TabsNavigator>()
+  val notices = koinInject<StockNoticeHolder>()
   val viewModel = koinViewModel<Model>(key = "$route") { parameters }
-  StockFormScreen(texts, viewModel, sectionSpacing, onExit = { navigator.exitForm(route, it) }) { form, errorFocus ->
+  StockFormScreen(
+    texts,
+    viewModel,
+    sectionSpacing,
+    onExit = { navigator.exitFormWithNotice(route, it, notices) },
+  ) { form, errorFocus ->
     fields(viewModel, form, errorFocus)
   }
 }

@@ -10,10 +10,13 @@ import androidx.navigation3.runtime.NavKey
 class TabsNavigator {
   private val attached = mutableStateOf<MutableList<NavKey>?>(null, referentialEqualityPolicy())
   private val backStack by attached
-  private var showOnceAttached: TabsRoute? = null
+  private var onceAttached: (() -> Unit)? = null
+  internal var saveInFront = SaveInFront.None
 
   internal var timesShownAtOnce by mutableIntStateOf(0)
     private set
+
+  internal var isTopOfTodayDue by mutableStateOf(false)
 
   val currentRoute: TabsRoute?
     get() = backStack?.lastOrNull() as? TabsRoute
@@ -23,8 +26,8 @@ class TabsNavigator {
 
   fun attach(backStack: MutableList<NavKey>) {
     attached.value = backStack
-    showOnceAttached?.let(::showAtOnce)
-    showOnceAttached = null
+    onceAttached?.invoke()
+    onceAttached = null
   }
 
   fun detach(backStack: MutableList<NavKey>) {
@@ -34,12 +37,25 @@ class TabsNavigator {
   fun navigate(route: TabsRoute) {
     if (currentRoute == route) return
     val stack = backStack
-    if (stack == null) showOnceAttached = route else stack.add(route)
+    if (stack == null) onceAttached = { showAtOnce(route) } else stack.add(route)
   }
 
   fun showAtOnce(route: TabsRoute) {
     if (backStack != null && currentRoute != route) timesShownAtOnce++
     navigate(route)
+  }
+
+  fun showTopOfToday() {
+    val stack = backStack
+    when {
+      stack == null -> onceAttached = ::showTopOfToday
+      saveInFront != SaveInFront.None -> saveInFront = SaveInFront.RunningBeforeToday
+      Home in stack -> {
+        if (currentRoute != Home) timesShownAtOnce++
+        stack.popToOrOpen(Home)
+        isTopOfTodayDue = true
+      }
+    }
   }
 
   fun replaceAll(route: TabsRoute) {
@@ -52,22 +68,34 @@ class TabsNavigator {
     backStack?.popTopRoute()
   }
 
-  fun leave(route: TabsRoute) {
-    if (currentRoute == route) pop()
+  fun leave(route: TabsRoute): HeldBackToday {
+    if (currentRoute != route) return HeldBackToday.None
+    pop()
+    return endSaveWithTodayIfHeldBack()
   }
 
-  fun leaveFor(route: TabsRoute, destination: TabsRoute) {
-    val stack = backStack ?: return
-    if (route !in stack) return
+  fun leaveFor(route: TabsRoute, destination: TabsRoute): HeldBackToday {
+    val stack = backStack?.takeIf { route in it } ?: return HeldBackToday.None
     val upToRoute = stack.subList(0, stack.lastIndexOf(route) + 1)
     upToRoute.popTopRoute()
     upToRoute.popToOrOpen(destination)
+    return endSaveWithTodayIfHeldBack()
   }
 
   fun popToOrOpen(route: TabsRoute) {
     backStack?.popToOrOpen(route)
   }
+
+  private fun endSaveWithTodayIfHeldBack(): HeldBackToday {
+    val isTodayHeldBack = saveInFront == SaveInFront.RunningBeforeToday
+    saveInFront = SaveInFront.None
+    if (!isTodayHeldBack) return HeldBackToday.None
+    showTopOfToday()
+    return HeldBackToday.Opened
+  }
 }
+
+enum class HeldBackToday { None, Opened }
 
 private fun MutableList<NavKey>.popToOrOpen(route: TabsRoute) {
   if (route !in this) {

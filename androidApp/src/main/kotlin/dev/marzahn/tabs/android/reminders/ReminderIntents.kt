@@ -3,7 +3,7 @@ package dev.marzahn.tabs.android.reminders
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import dev.marzahn.tabs.android.MainActivity
+import dev.marzahn.tabs.android.openTabsIntent
 import kotlinx.datetime.LocalDateTime
 
 data class ShownReminder(val dueAt: LocalDateTime, val restoreId: Int)
@@ -113,10 +113,3 @@ private fun actionIntent(context: Context, action: String, dueAt: LocalDateTime)
   Intent(context, ReminderActionReceiver::class.java)
     .setAction(action)
     .putExtra(ReminderIntents.EXTRA_DUE_AT_ISO, dueAt.toString())
-
-internal fun openTabsIntent(context: Context) =
-  Intent(context, MainActivity::class.java).setFlags(
-    Intent.FLAG_ACTIVITY_NEW_TASK or
-      Intent.FLAG_ACTIVITY_CLEAR_TOP or
-      Intent.FLAG_ACTIVITY_SINGLE_TOP,
-  )

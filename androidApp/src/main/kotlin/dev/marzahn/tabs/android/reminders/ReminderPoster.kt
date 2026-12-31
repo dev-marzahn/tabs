@@ -1,44 +1,15 @@
 package dev.marzahn.tabs.android.reminders
 
-import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
 import dev.marzahn.tabs.android.R
+import dev.marzahn.tabs.android.notifications.NotificationShade
+import dev.marzahn.tabs.android.notifications.publicNotificationBuilder
 import kotlinx.datetime.LocalDateTime
 
-internal interface ReminderShade {
-  fun canPost(): Boolean
-  fun ensureChannel(channel: NotificationChannel)
-  fun active(id: Int): Notification?
-  fun post(id: Int, notification: Notification)
-  fun cancel(id: Int)
-  fun cancelAll()
-}
-
-internal class AndroidReminderShade(private val context: Context) : ReminderShade {
-  private val manager = requireNotNull(context.getSystemService(NotificationManager::class.java))
-
-  override fun ensureChannel(channel: NotificationChannel) = manager.createNotificationChannel(channel)
-
-  override fun active(id: Int): Notification? =
-    manager.activeNotifications.firstOrNull { it.id == id }?.notification
-
-  override fun canPost(): Boolean =
-    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-      context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-
-  override fun post(id: Int, notification: Notification) = manager.notify(id, notification)
-
-  override fun cancel(id: Int) = manager.cancel(id)
-
-  override fun cancelAll() = manager.cancelAll()
-}
-
-internal class ReminderPoster(private val context: Context, private val shade: ReminderShade) {
+internal class ReminderPoster(private val context: Context, private val shade: NotificationShade) {
   fun ensureChannel() {
     val channel = NotificationChannel(
       CHANNEL_ID,
@@ -59,20 +30,14 @@ internal class ReminderPoster(private val context: Context, private val shade: R
   fun cancelAll() = shade.cancelAll()
 
   fun namelessBuilder(dueAt: LocalDateTime, title: String, text: String, alert: Boolean): Notification.Builder {
-    val builder = Notification.Builder(context, CHANNEL_ID)
+    val builder = publicNotificationBuilder(context, CHANNEL_ID, title, text)
     if (!alert) {
       builder
         .setGroup("silent-${ReminderIntents.notificationId(dueAt)}")
         .setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
     }
     return builder
-      .setSmallIcon(R.drawable.ic_notification_tabs)
-      .setColor(REMINDER_ACCENT_COLOR)
       .setCategory(Notification.CATEGORY_REMINDER)
-      .setAutoCancel(false)
-      .setContentTitle(title)
-      .setContentText(text)
-      .setVisibility(Notification.VISIBILITY_PUBLIC)
       .setOnlyAlertOnce(!alert)
   }
 
@@ -86,7 +51,6 @@ internal class ReminderPoster(private val context: Context, private val shade: R
 
   private companion object {
     const val CHANNEL_ID = "reminders"
-    const val REMINDER_ACCENT_COLOR = 0xFF4E57A9.toInt()
   }
 }
 

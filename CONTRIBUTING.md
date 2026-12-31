@@ -14,7 +14,7 @@ Test on the [oldest supported Android version](README.md) as well as a recent on
 
 ## Modules and boundaries
 
-- **`sharedLogic`** (`dev.marzahn.tabs.logic`): Keep domain types, Schedule and Dose rules, Room entities and repositories in this Kotlin Multiplatform library. Define platform interfaces such as `ReminderScheduler` here. Keep Compose and Android UI out. Keep DAOs inside `sharedLogic`'s repositories: `sharedUI` and `androidApp` reach data only through repositories.
+- **`sharedLogic`** (`dev.marzahn.tabs.logic`): Keep domain types, Schedule and Dose rules, Room entities and repositories in this Kotlin Multiplatform library. Define platform interfaces such as `ReminderScheduler` here. Keep Compose and Android UI out. Keep DAOs inside `sharedLogic`: `sharedUI` and `androidApp` reach data only through its repositories and the classes built on them, such as `Doses`.
 - **`sharedUI`** (`dev.marzahn.tabs.ui`): Build screens with Compose Multiplatform and Material 3. Keep each screen's composables and Koin module together, as in `ui/home/`. Define Navigation 3 routes in `ui/navigation/TabsRoute.kt` and the theme in `ui/theme/`. Depend on `sharedLogic`, never on `androidApp`.
 - **`androidApp`** (`dev.marzahn.tabs.android`): Put Android entry points (`MainActivity`, `TabsApplication`), the manifest and platform implementations here, including alarms, broadcast receivers and notifications.
 - **`smoke-test`** (`dev.marzahn.tabs.walk`): Keep the walk through the [shrunk app](#the-walk-through-the-shrunk-app) here. It drives Tabs from outside with UI Automator and uses no code from the other modules.
@@ -48,7 +48,7 @@ Look for `Cannot fetch dm+d:` in the Gradle log. The message never contains the 
 | `reading TRUD's answer` | The answer is not JSON, or the field named in the message is missing or unusable. |
 | `downloading the archive` | `HTTP 404`: TRUD answers this for every download error, so it doesn't tell you the cause. `the archive does not match its archiveFileSha256`: the checksum failed. |
 
-The first and last steps can also fail with another HTTP status, `timeout`, `network fault (<exception>)` or `cannot write the file (<exception>)`.
+The first and last steps can also fail with another HTTP status, `timeout`, `network fault (<exception>)`, `cannot write the file (<exception>)` or the name of another exception.
 
 ## Storage
 
@@ -72,7 +72,7 @@ Android's [device backup](GLOSSARY.md#backups) holds only what the rules in `and
 - `files/device-backup/`, where `TabsBackupAgent` writes every record as a backup file without a password. It deletes the file when the backup ends. `TabsApplication` deletes one left by a backup that was stopped.
 - The `tabs_app_lock` preferences, if that file exists.
 
-Everything else stays on the phone: the live database file, first run's preferences, the Reminder state, the record of the last device restore, the [Reminder list](#reminders-before-the-first-unlock), and all of `noBackupFilesDir`, which holds the [choice to show names in Reminders](#privacy-and-logging), temporary backup copies and the records of an unfinished save and a failed restore.
+Everything else stays on the phone: the live database file, first run's preferences, the Reminder state, the record of the last device restore, the [Reminder list](#reminders-before-the-first-unlock), and all of `noBackupFilesDir`, which holds the [choice to show names in Reminders](#privacy-and-logging), what the [low stock notification](#low-stock-notification) has told the user, temporary backup copies and the records of an unfinished save and a failed restore.
 
 When you add something to store:
 
@@ -84,16 +84,16 @@ When you add something to store:
 
 ## Strings
 
-Put screen text in Compose resources under `sharedUI/src/commonMain/composeResources/values/`, split by screen (for example, `strings_home.xml`). Access it through `dev.marzahn.tabs.ui.resources.Res`. Use format placeholders so translators can change word order. Keep the launcher label and Android Reminder text in `androidApp/src/main/res/values/`.
+Put screen text in Compose resources under `sharedUI/src/commonMain/composeResources/values/`, split by screen (for example, `strings_home.xml`). Access it through `dev.marzahn.tabs.ui.resources.Res`. Use format placeholders so translators can change word order. Keep the launcher label and the text of notifications in `androidApp/src/main/res/values/`.
 
 Don't use `plurals`. It picks the text by the phone's language, but the app's text is English only. On a phone set to Japanese, which has no singular form, it would show “1 medications”. It also takes only whole numbers, and an Amount can be a fraction.
 
 If the wording depends on a count of whole things, such as medications, write two strings: `_one` for exactly 1 and `_more` for any other count.
 
 - **On a screen:** Write the count as `%1$d`, as in `dose_answer_remaining_one` and `dose_answer_remaining_more`. Show the text with `countStringResource` from `ui/common/CountFormatting.kt`.
-- **In a Reminder:** Choose the string with `englishTextForCount`, from the same file, as `AndroidReminderStrings` does for `reminder_medications_due_one` and `reminder_medications_due_more`.
+- **In a notification:** Choose the string with `englishTextForCount`, from the same file, as `AndroidReminderStrings` does for `reminder_medications_due_one` and `reminder_medications_due_more`.
 
-Pass every count in a Reminder as text, even if its wording never changes, as in `reminder_more_doses`: write `%1$s` in the string and give `getString` the `count.toString()`. With `%1$d`, Android would write the number in the digits of the phone's language.
+Pass every count in a notification as text, even if its wording never changes, as in `reminder_more_doses`: write `%1$s` in the string and give `getString` the `count.toString()`. With `%1$d`, Android would write the number in the digits of the phone's language.
 
 `AmountFormatting.kt` in `sharedLogic` writes every quantity with its unit, for the screens and for Reminders. Its `unitWord` is the one rule for a unit's word. It knows the singular and plural of the units in `KNOWN_UNITS_BY_WORD`, and leaves any other unit as the user typed it, such as “2 scoop”. To add a unit with a plural, add it to that list. Don't put a unit's word in a string or add an “s” to it yourself. Call one of these and pass the result to the string's placeholder:
 
@@ -128,7 +128,7 @@ Before the [first unlock](GLOSSARY.md#locks), [`RemindersBeforeUnlock`](#reminde
 
 Every Reminder that fires [repeats](README.md#getting-started). `ReminderPhase.Repeating` holds the time of the next repeat, and `REPEAT_INTERVAL` in `ReminderCoordinator` sets the interval. `SNOOZE_LENGTH` in `ReminderSnooze.kt` in `sharedLogic` sets how long a snooze lasts. To snooze from a screen, inject `InAppSnooze` and post the `SnoozeResult` it returns to `SnoozeNotices`, so that Today shows it. `InAppSnooze` is the only caller of `ReminderSnooze` in `sharedUI`. `SnoozeAvailability` checks whether a screen can offer Snooze.
 
-`reschedule` always posts the Reminders that were showing again, without sound. `rescheduleUnlessAlarmPassed` does so unless the stored time has passed. Every call in the table sets the next alarm, except `rescheduleUnlessAlarmPassed` when the stored time has passed.
+`reschedule` brings back the Reminders that were showing and corrects them, without sound unless a repeat is due. `rescheduleUnlessAlarmPassed` does so unless the stored time has passed. Every call in the table sets the next alarm, except `rescheduleUnlessAlarmPassed` when the stored time has passed.
 
 A swiped Reminder leaves the stored state, so the state alone can't tell it from one that never fired. `missedToFireNow` in `ReminderReconciler` compares the Doses that are still due, today's and yesterday's, with the stored time:
 
@@ -148,7 +148,7 @@ After a restart, most phones with a [screen lock](GLOSSARY.md#locks) keep the st
 
 - **While storage is open,** `ReminderAlarms.saveAndSchedule` sets the next alarm and then has `ReminderListKeeper` write the list.
 - **Before the first unlock,** `RemindersBeforeUnlock` reads the list, posts or removes Reminders, sets the next alarm and writes the list back. The same Reminders fire or stay away as [after a gap](#reminders-after-a-gap), but it tells a missed Reminder from a swiped one by its status in the list: `NotShownYet` or `StaysAway`.
-- **After the first unlock,** `UnlockTakeover` copies what changed in the list into the Reminder state before `ReminderCoordinator` does any other work, so that a Reminder shown or swiped away before the unlock doesn't fire a second time at the unlock.
+- **After the first unlock,** `UnlockTakeover` copies what changed in the list into the Reminder state before any work that goes through `handle` in `ReminderCoordinator`, so that a Reminder shown or swiped away before the unlock doesn't fire a second time at the unlock.
 
 Only the parts with `directBootAware` in the manifest run before the first unlock: the three Reminder receivers and `OpenOnceUnlockedActivity`. When one of them starts Tabs, `TabsApplication` runs too. In code that can run then:
 
@@ -184,13 +184,51 @@ When you change the Reminder code:
 - Run each new entry point of `ReminderCoordinator` through `handle`. Before your work runs, it waits while a restore replaces the data, takes over what changed [before the first unlock](#reminders-before-the-first-unlock) and finishes a cut-off reset. Keep the `rescheduleUnlessAlarmPassed()` call in `TabsApplication`, which finishes the reset at every start, once storage is open.
 - Send each new notification action through `handleTapOn` with the `ShownReminder` it belongs to. Every action carries the number of the last restore when its Reminder was shown. If that number differs from the mark's, the action must record nothing, because the Doses it answers may be from replaced data. The one exception is a swipe of a Reminder posted before the first unlock. That Reminder has no restore number, because the mark can't be read then, so the swipe goes through `onDismissedWithoutRestoreId`. It only puts the Reminder away and records nothing.
 - To record an Intake from a Reminder, hold `answering` until the Intake is saved, as `answerAll` does. A restore waits for that lock, so the answer can't end up in the restored data. Save after `handleTapOn` returns: saving reschedules, which needs the lock that `handle` holds.
-- When you look for missed Reminders, start no earlier than the mark's `remindersFrom`. `remindedUntil` in `ReminderAlarms` returns the stored time of the next alarm, or `remindersFrom` if that is later. Use it instead of `readNextAlarm`.
-- In code that runs while storage is open, set alarms only in `ReminderAlarms.saveAndSchedule`, which also [stores the next one](#reminders-after-a-gap). Before the first unlock, set them only in `RemindersBeforeUnlock.advance`, because `saveAndSchedule` needs the database and the Reminder state. Android drops an alarm that comes due while it backs Tabs up. `onAlarmsHeldBack` uses the stored time to show those Reminders when the backup ends.
+- When you look for missed Reminders, start no earlier than the mark's `remindersFrom`. In `ReminderAlarms`, use `remindedUntil` instead of `readNextAlarm`: it returns the stored time of the next alarm, or `remindersFrom` if that is later.
+- In code that runs while storage is open, set the Reminders' alarm only in `ReminderAlarms.saveAndSchedule`, which also [stores the next one](#reminders-after-a-gap). Before the first unlock, set it only in `RemindersBeforeUnlock.advance`, because `saveAndSchedule` needs the database and the Reminder state. Android drops an alarm that comes due while it backs Tabs up. `onAlarmsHeldBack` uses the stored time to show those Reminders when the backup ends.
 - End the reset only in `saveAndSchedule`, after the next alarm is set. Let a failure to set it leave `handle`, so that the step stays for the next try and `RemindersAfterRestore` reports that the Reminders aren't set.
 - Save the mark with `saveDurably` before the data is replaced and after old Reminders are cleared. It returns once the mark and the Reminder state are on disk. `writeMark`, `writeAll` and `writeNextAlarm` don't wait for the disk, so a stop can lose what they wrote unless you call `flush` after them.
 - If a restore fails, put the earlier mark back and keep the Reminder state, so that snoozed Reminders and held alarms and actions still work.
 
 `ReminderRestoreTest` covers held alarms and actions, and failed and cut-off restores. `RestoreInstrumentedTest` checks the notifications, the next alarm and a real **Take** action on a device.
+
+## Low stock notification
+
+`LowStockNotification` in `sharedLogic` decides when the [low stock notification](README.md#low-stock-notification) shows and with which number. `androidApp`'s `lowstock` package sets its alarm, posts it and stores its state.
+
+`LowStockNotification.update()` sets the alarm for the next 10:00 on the phone's clock. If today's check is due, it runs it. Otherwise it only corrects the number of a notification that is still in the shade. Once storage is open, you can call it at any time and as often as you like. These call it:
+
+- Every start of Tabs.
+- The alarm, through `LowStockReceiver`.
+- `runReminderWork`, after a Reminder's alarm, action or swipe and after each system event that `ReminderSystemReceiver` gets.
+- `TabsBackupAgent`, when a device backup ends, because Android drops an alarm that comes due during it.
+- `keepUpToDate`, on every change of Low Stock while the notification shows and Tabs runs.
+
+A notification that should show but isn't in the shade was swiped away or removed by Android. A swipe can start Tabs, and `update()` then runs before `LowStockReceiver` gets the swipe, so `update()` never posts a missing notification again. `updateAndShowIfMissing()` does the same as `update()` and also posts it again. Call it only where Android may have removed the notification or kept it from showing:
+
+- After a reboot or an app update, through `LowStockReceiver`.
+- When the user turns notifications on or off in the phone's settings, for Tabs or for one of its channels, also through `LowStockReceiver`. Android 8 doesn't report this.
+- When the user allows notifications in Android's permission dialog, through `MainActivity`, because Android 13 doesn't report that to the receiver.
+- At the first activity since Tabs started, because Tabs can have been force-stopped before.
+
+`LowStockNotice` is the state: when the last check ran, the ids of the Medications it found low, the number of the restore it belongs to and, while the notification shows, its number and when it last notified another Medication. `FileLowStockNoticeStore` keeps it in `noBackupFilesDir`.
+
+The notification stays apart from the Reminders:
+
+- **Its alarm:** `AndroidLowStockAlarm` uses `setWindow` with an intent of its own, so it never replaces the Reminders' alarm or shows as the phone's next alarm. Android can run it up to 10 minutes late, or later in Doze. Don't use `setAlarmClock` or an exact alarm for it.
+- **Its notification:** It has its own channel, without sound or vibration, and its own group, so that Android doesn't bundle it with Reminders.
+- **Before the first unlock:** Don't make `LowStockReceiver` `directBootAware`. The check needs the database.
+
+When you change this code:
+
+- Change the state only with `LowStockNotices.change`. It waits for a running restore and first clears the notifications that a [cut-off restore](#reminders-and-restoring-a-backup) left. State from before the last restore counts as empty, except for the time of the last check. After a failed restore, the earlier state counts again.
+- Post or cancel the notification in `onceStored`, so that a stop in between can't notify twice.
+- Give the notification the `notifiedAt` it was posted for. A swipe carries it back, so that the swipe of an earlier notification doesn't end a newer one.
+- Never put anything but the number of Medications in the notification. It is the same on the lock screen.
+
+A tap calls `TabsNavigator.showTopOfToday`, which closes every screen over Today and Today's dose sheet, without asking about unsaved changes. Only a form that is saving holds it back: Today opens once the save has ended, or not at all if it failed. Call `HoldTodayBackWhile` in each form that saves in its ViewModel, and keep `isSaving` true after a successful save until the form has closed. The screen that would show the form's message is skipped then, so `moveToToday` in `EditMedicationNoticeHolder` gives its message to Today. The one in `StockNoticeHolder` does so only if nothing was saved, and drops the message that a save worked.
+
+`LowStockNotificationTest` covers the checks and the number, `LowStockNotificationSwipeTest` the swipes, `ReminderRestoreTest` the wait for a restore, and `TodayOpenedDuringASaveTest` a tap during a save.
 
 ## Privacy and logging
 
@@ -198,7 +236,7 @@ When you change the Reminder code:
 - Never put a Medication name, strength or Amount in a Reminder unless the user turned on **Names in reminders** in Settings (`ReminderNames.areShown`). Keep it off by default.
 - Give a Reminder with names `VISIBILITY_PRIVATE` and a public version without them, as `AndroidReminderNotifier` does. A phone set to hide sensitive notifications then shows the public version on its lock screen, even if Tabs has stopped.
 - Keep the names choice, which `FileReminderNames` stores, out of backup files and Android's [device backup](#device-backup), so that names start off on a new phone.
-- Keep networking libraries and the `INTERNET` permission out of the app. Apart from what a Reminder shows, let records leave the phone only in backup files the user saves and in Android's [device backup](#device-backup).
+- Keep networking libraries and the `INTERNET` permission out of the app. Apart from what a notification shows, let records leave the phone only in backup files the user saves and in Android's [device backup](#device-backup).
 
 ### App lock
 
@@ -215,7 +253,7 @@ While the [app lock](GLOSSARY.md#locks) has locked Tabs, its screen may show not
   - For the cover, the minute while something else is in front, and the prompt that opens by itself, from Android 12 on: `FrontWatch.bindTo`, the `coverContentsWhile` call, and an `onTopResumedActivityChanged` that passes its value to `FrontWatch.topResumedChanged`.
   - A theme with `@color/surface` as its `windowBackground`, as `Theme.Tabs` has. It shows on a covered screen until the `PlainWindow` is drawn, and again when that has gone but the contents are still invisible, as while Tabs locks.
   - `BehindAppLock` around its content.
-- Set `FLAG_ACTIVITY_SINGLE_TOP` on an intent that opens Tabs, as `openTabsIntent` in `ReminderIntents.kt` does. Without it, the intent starts a new `MainActivity` even when Tabs is in front, and the cover can show for a moment.
+- Set `FLAG_ACTIVITY_SINGLE_TOP` on an intent that opens Tabs, as `openTabsIntent` does. Without it, the intent starts a new `MainActivity` even when Tabs is in front, and the cover can show for a moment.
 - A dialog, sheet or menu has its own window, which takes the flag from the activity when it opens. Don't override that with another `SecureFlagPolicy`. One that is already open when the app lock turns on or off keeps what it had until it closes.
 - Let Reminders fire and their actions work while Tabs is locked. A tap that opens Tabs goes through the lock.
 - Accept the phone's screen lock wherever Tabs asks, except when the user turns the app lock on. That way a broken sensor can't shut anyone out.

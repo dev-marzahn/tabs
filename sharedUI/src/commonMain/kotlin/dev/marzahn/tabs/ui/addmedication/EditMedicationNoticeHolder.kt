@@ -1,5 +1,8 @@
 package dev.marzahn.tabs.ui.addmedication
 
+import dev.marzahn.tabs.ui.navigation.Home
+import dev.marzahn.tabs.ui.navigation.Medications
+import dev.marzahn.tabs.ui.navigation.TabsRoute
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,6 +25,7 @@ sealed interface EditMedicationNoticeKind {
 data class EditMedicationNotice(
   val id: Long,
   val kind: EditMedicationNoticeKind,
+  val screen: TabsRoute = Medications,
 )
 
 class EditMedicationNoticeHolder {
@@ -32,6 +36,10 @@ class EditMedicationNoticeHolder {
   fun post(kind: EditMedicationNoticeKind) {
     val notice = EditMedicationNotice(id = nextId++, kind = kind)
     _notices.update { it + notice }
+  }
+
+  fun moveToToday() {
+    _notices.update { queued -> queued.map { it.copy(screen = Home) } }
   }
 
   fun markRemindersUpdated(id: Long) {

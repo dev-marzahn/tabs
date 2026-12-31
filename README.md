@@ -1,6 +1,6 @@
 # Tabs
 
-Tabs reminds you to take your medication and keeps a log of what you took. It has no ads, no account and no network access. Your data can leave your phone when [Android backs it up or copies it to a new phone](#moving-to-a-new-phone), in the [backup files](#backup-files) you save and in what [a paired watch and other apps](#names-in-reminders) get from your reminders.
+Tabs reminds you to take your medication and keeps a log of what you took. It has no ads, no account and no network access. Your data can leave your phone when [Android backs it up or copies it to a new phone](#moving-to-a-new-phone), in the [backup files](#backup-files) you save and in what [a paired watch and other apps](#names-in-reminders) get from your notifications.
 
 Tabs is for Android 8 and later.
 
@@ -15,7 +15,7 @@ Download a [signed APK](CONTRIBUTING.md#published-apks) and open it on your phon
    - If you see **Allow “Alarms & reminders”**, tap **Open settings**, allow alarms and reminders for Tabs, then return to Tabs.
 2. On **Today**, tap **Add medication**. Enter the name and select a result or use the name as typed.
 3. Check the form and unit. Choose **On a schedule**, set the time and amount, choose the days and tap **Save**.
-4. On the reminder notification, tap **Take** to log a dose you took, **Snooze** to postpone the reminder, or **Skip** to record that you skipped it. For several doses due together, the options are **Take all**, **Snooze** and **Skip all**. **Snooze** brings the reminder back after 30 minutes if a dose is still due then. Tabs has it too: tap a due dose on **Today**. The reminder repeats every 10 minutes, at night too, until you answer it, swipe it away or its doses are [missed](GLOSSARY.md#intakes).
+4. On the reminder notification, tap **Take** to log a dose you took, **Snooze** to postpone the reminder, or **Skip** to record that you skipped it. For several doses due together, the options are **Take all**, **Snooze** and **Skip all**. **Snooze** brings the reminder back after 30 minutes if a dose is still due then. You can also snooze in Tabs: tap a due dose on **Today**. It offers **Snooze** if notifications are on and the dose is still due 30 minutes later. The reminder repeats every 10 minutes, at night too, until you answer it, swipe it away or its doses are [missed](GLOSSARY.md#intakes).
 
 ### Checking a release
 
@@ -38,7 +38,7 @@ Stock is how much of a medication you have left. You count what you have once, a
 
 If you take more than your stock had, Tabs shows how much more, and it comes off your next refill. If the count was wrong, tap **Enter a new count**. The new count replaces the old one and the refills added to it.
 
-**Today** shows a warning while a medication is running low, with a button to add a refill. A medication is running low when any of these is true:
+**Today** shows a warning while a medication is running low, with a button to add a refill. If more than four are running low, tap **Show all** to see the rest. A medication is running low when any of these is true:
 
 - Its stock lasts fewer than 7 days, or the number you set. Tabs counts the days from the medication's schedule, with today as the first day.
 - Its stock is under the count you set.
@@ -46,9 +46,17 @@ If you take more than your stock had, Tabs shows how much more, and it comes off
 
 A medication you take as needed has no schedule to count days from, so Tabs warns only under a count you set or when none is left. Tabs doesn't warn for an archived medication, or for one whose schedule has no doses left.
 
+### Low stock notification
+
+Tabs checks your stock every day at 10:00 and notifies you if a medication is running low that wasn't at the last check. The notification can come a little later than 10:00. If your phone is off at 10:00 and you start it later that day, Tabs checks once you have unlocked it. If you start it before 10:00 on another day, the check comes at 10:00.
+
+The notification has no sound or vibration. It says how many medications are running low and never names them, even with [names in reminders](#names-in-reminders) on. Tap it to see them on **Today**.
+
+You are notified once for each medication, not every day. If you swipe the notification away, it comes back only when a check finds another medication running low. The number goes down as soon as one of the medications isn't running low anymore, for example after a refill, and the notification goes away when none is left. If a medication runs low again after a check found it stocked up, you are notified again. After you restore a [backup file](#backup-files), the next check notifies you of every medication that is running low.
+
 ## Reminders while Tabs can't run
 
-If you tap **Force stop** for Tabs in your phone's settings, you get no reminders until you open Tabs. On some phones, the battery manager can stop Tabs in the same way.
+If you tap **Force stop** for Tabs in your phone's settings, you get no reminders and no [low stock notification](#low-stock-notification) until you open Tabs. On some phones, the battery manager can stop Tabs in the same way.
 
 If a dose's time passes while Tabs is stopped, your phone is off or an update of Tabs is being installed, you get its reminder as soon as Tabs runs again:
 
@@ -56,7 +64,7 @@ If a dose's time passes while Tabs is stopped, your phone is off or an update of
 - **Your phone was off:** when it has started, even [before you unlock it](#reminders-before-you-unlock-a-restarted-phone).
 - **Tabs was updating:** when the update is installed.
 
-You get this reminder only if you haven't answered the dose and it isn't [missed](GLOSSARY.md#intakes) yet. If you take a medication several times a day, yesterday evening's dose can still be due after midnight. The reminder repeats like any other. A reminder you swiped away stays away unless you [snooze it in Tabs](#getting-started).
+You get this reminder only if you haven't answered the dose and it isn't [missed](GLOSSARY.md#intakes) yet. If you take a medication several times a day, yesterday evening's dose can still be due after midnight. The reminder repeats like any other. A reminder you swiped away stays away unless you [snooze it in Tabs](#getting-started) or restore a [backup file](#backup-files).
 
 ## Reminders before you unlock a restarted phone
 
@@ -84,7 +92,7 @@ Tabs can't extend the list until you unlock the phone. If the phone stays off or
 
 ## Names in reminders
 
-A reminder says how many medications are due and when. It doesn't name them until you turn names on: tap the gear on **Today**, then **Names in reminders** under **Privacy**. Reminders then give each medication's name, strength and amount. If they don't all fit, the reminder says how many more there are.
+A reminder says how many medications are due and when. It doesn't name them until you turn names on: tap the gear on **Today**, then **Names in reminders** under **Privacy**. Reminders then give each medication's name, strength and amount. Long names are cut off. If the medications don't all fit, the reminder says how many more there are.
 
 With names on, these can read them:
 
@@ -92,7 +100,7 @@ With names on, these can read them:
 - Anyone who can see a paired watch that shows your phone's notifications.
 - Apps with notification access.
 
-With names off, the watch and those apps still get the number due and the time. After a restart, reminders usually have no names [until you unlock the phone](#reminders-before-you-unlock-a-restarted-phone).
+With names off, the watch and those apps still get the number due and the time. They always get the number of medications in the [low stock notification](#low-stock-notification). After a restart, reminders usually have no names [until you unlock the phone](#reminders-before-you-unlock-a-restarted-phone).
 
 ## App lock
 
@@ -110,7 +118,7 @@ If your fingerprint or face doesn't work, or you removed it from the phone, use 
 
 If you remove the PIN, pattern or password from your phone, Tabs has nothing left to ask for. The next time it would ask, it opens, turns the app lock off and tells you so.
 
-Reminders still arrive while Tabs is locked, and you can answer them from the notification without unlocking Tabs, except [before you unlock a restarted phone](#reminders-before-you-unlock-a-restarted-phone). If you tap the reminder itself, Tabs asks before it opens. The app lock doesn't hide [names in reminders](#names-in-reminders).
+Reminders still arrive while Tabs is locked, and you can answer them from the notification without unlocking Tabs, except [before you unlock a restarted phone](#reminders-before-you-unlock-a-restarted-phone). If you tap the reminder itself or the [low stock notification](#low-stock-notification), Tabs asks before it opens. The app lock doesn't hide [names in reminders](#names-in-reminders).
 
 While the app lock is on, screenshots don't show Tabs, and its card in recent apps shows nothing you entered. On Android 12 and later, Tabs hides what you entered while something else is in front of it. On those versions, your screen can show for a moment as recent apps opens, and an open keyboard is closed when you come back.
 
@@ -131,7 +139,7 @@ Restoring replaces everything in Tabs: the medications already there go, with th
 
 Android can bring your medications, their schedules and stock, and your history to a new Android phone. The old phone needs Android 9 or later. There are two ways:
 
-- **From your Google account:** On the old phone, turn on backup in Android's settings and set a screen lock (PIN, pattern or password). Tabs lets Android send your data only if Android encrypts it end to end. Android decides when to back up, and sends nothing new while Tabs holds more than 25 MB. Tabs can't see whether a backup worked. The new phone needs the same Android version as the old one or a later one. When you set it up, sign in to the same Google account and choose the old phone's backup. Android may ask for the old phone's PIN, pattern or password. If you don't have it, your data can't be restored from this backup. If Android doesn't install Tabs during setup, install it yourself, and Android restores the data before you can open it.
+- **From your Google account:** On the old phone, turn on backup in Android's settings and set a screen lock (PIN, pattern or password). Tabs lets Android send your data only if Android encrypts it end to end. Android decides when to back up, and sends nothing new while your data is larger than 25 MB. Tabs can't see whether a backup worked. The new phone needs the same Android version as the old one or a later one. When you set it up, sign in to the same Google account and choose the old phone's backup. Android may ask for the old phone's PIN, pattern or password. If you don't have it, your data can't be restored from this backup. If Android doesn't install Tabs during setup, install it yourself, and Android restores the data before you can open it.
 - **Straight from the old phone:** Copy the old phone to the new one while you set up the new one. This doesn't need a screen lock.
 
 Then open Tabs on the new phone. It shows the welcome screen again, even if your data came along. Tap **Get started**, then allow notifications and “Alarms & reminders” if it asks, so that your reminders can arrive on time.

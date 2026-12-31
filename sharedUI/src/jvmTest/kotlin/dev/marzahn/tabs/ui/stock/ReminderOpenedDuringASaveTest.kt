@@ -148,7 +148,7 @@ class ReminderOpenedDuringASaveTest {
     backStack += form
     mainClock.autoAdvance = false
     setContent {
-      ProvideScreenTitleFocus {
+      ProvideScreenTitleFocus(navigator = navigator) {
         TabsTheme {
           val entries = rememberDecoratedNavEntries(backStack) { key ->
             NavEntry(key) { route ->

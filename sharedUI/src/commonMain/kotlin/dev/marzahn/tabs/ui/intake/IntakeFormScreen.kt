@@ -39,6 +39,7 @@ import dev.marzahn.tabs.ui.common.FormTopBar
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
 import dev.marzahn.tabs.ui.common.formatClockTime
+import dev.marzahn.tabs.ui.navigation.HoldTodayBackWhile
 import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.common_cancel
@@ -82,6 +83,7 @@ fun IntakeFormScreen(
     isEnabled = (state as? IntakeUiState.Form)?.interceptsSystemBack == true,
     onBack = viewModel::onRequestClose,
   )
+  HoldTodayBackWhile((state as? IntakeUiState.Form)?.isSaving == true)
 
   LaunchedEffect(viewModel) {
     viewModel.effects.collectLatest { effect ->

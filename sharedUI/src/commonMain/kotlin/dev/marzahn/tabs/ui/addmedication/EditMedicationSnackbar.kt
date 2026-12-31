@@ -13,6 +13,7 @@ import dev.marzahn.tabs.ui.common.ReminderSnackbarCallbacks
 import dev.marzahn.tabs.ui.common.formatNextDoseMessage
 import dev.marzahn.tabs.ui.common.runReminderSnackbar
 import dev.marzahn.tabs.ui.common.showReminderSnackbar
+import dev.marzahn.tabs.ui.navigation.TabsRoute
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.common_retry
 import dev.marzahn.tabs.ui.resources.edit_medication_archived
@@ -40,12 +41,13 @@ private val EditedNextDoseResources = NextDoseMessageResources(
 
 @Composable
 internal fun EditMedicationSnackbarEffect(
-  holder: EditMedicationNoticeHolder,
+  screen: TabsRoute,
   host: SnackbarHostState,
   is24Hour: Boolean,
+  holder: EditMedicationNoticeHolder = koinInject(),
 ) {
   val queued by holder.notices.collectAsStateWithLifecycle()
-  val notice = queued.firstOrNull() ?: return
+  val notice = queued.firstOrNull { it.screen == screen } ?: return
   when (val kind = notice.kind) {
     EditMedicationNoticeKind.Gone -> {
       val message = stringResource(Res.string.edit_medication_gone)

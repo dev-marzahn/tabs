@@ -2,6 +2,7 @@ package dev.marzahn.tabs.android.reminders
 
 import android.app.Activity
 import android.os.Bundle
+import dev.marzahn.tabs.android.openTabsIntent
 import org.koin.android.ext.android.get
 
 class OpenOnceUnlockedActivity : Activity() {

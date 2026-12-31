@@ -11,16 +11,19 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.RequiresApi
 import dev.marzahn.tabs.android.backup.SystemFilePicker
+import dev.marzahn.tabs.android.di.ApplicationScope
 import dev.marzahn.tabs.android.lock.FrontWatch
 import dev.marzahn.tabs.android.lock.ScreenWatch
 import dev.marzahn.tabs.android.lock.SystemOwnerPrompt
 import dev.marzahn.tabs.android.lock.coverContentsWhile
 import dev.marzahn.tabs.android.lock.hideFromRecentAppsAndScreenshotsWhile
+import dev.marzahn.tabs.android.lowstock.LowStockIntents
 import dev.marzahn.tabs.android.permissions.NotificationPermissionRelay
 import dev.marzahn.tabs.android.permissions.NotificationQuestion
 import dev.marzahn.tabs.android.reminders.ReminderIntents
 import dev.marzahn.tabs.android.reminders.ReminderRoutes
 import dev.marzahn.tabs.logic.lock.AppLock
+import dev.marzahn.tabs.logic.stock.LowStockNotification
 import dev.marzahn.tabs.ui.App
 import dev.marzahn.tabs.ui.backup.BackupSaver
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
@@ -37,6 +40,8 @@ class MainActivity : ComponentActivity() {
   private val screenWatch: ScreenWatch by inject()
   private val frontWatch: FrontWatch by inject()
   private val ownerPrompt: SystemOwnerPrompt by inject()
+  private val applicationScope: ApplicationScope by inject()
+  private val lowStockNotification: LowStockNotification by inject()
 
   private val notificationQuestion: NotificationQuestion by viewModels()
 
@@ -44,6 +49,7 @@ class MainActivity : ComponentActivity() {
     ActivityResultContracts.RequestPermission(),
   ) { granted ->
     notificationQuestion.answer(granted)
+    if (granted) applicationScope.launch { lowStockNotification.updateAndShowIfMissing() }
   }
 
   private val launchNotificationPermission: () -> Unit = {
@@ -86,7 +92,10 @@ class MainActivity : ComponentActivity() {
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
-    val doseAnswer = ReminderRoutes.parseDoseAnswerRoute(intent) ?: return
-    navigator.showAtOnce(doseAnswer)
+    if (intent.action == LowStockIntents.ACTION_SHOW_TODAY) {
+      navigator.showTopOfToday()
+    } else {
+      ReminderRoutes.parseDoseAnswerRoute(intent)?.let(navigator::showAtOnce)
+    }
   }
 }

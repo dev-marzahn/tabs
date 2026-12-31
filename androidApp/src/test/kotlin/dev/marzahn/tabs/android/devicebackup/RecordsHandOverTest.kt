@@ -97,7 +97,7 @@ class RecordsHandOverTest {
   private fun TestHarness.handOver(
     writeRecords: suspend (File) -> Unit = { it.writeText("records") },
     onCatchUpFailed: (Throwable) -> Unit = { throw it },
-  ) = RecordsHandOver(records, writeRecords, coordinator, onCatchUpFailed)
+  ) = RecordsHandOver(records, writeRecords, coordinator::onAlarmsHeldBack, onCatchUpFailed)
 
   private fun withDoseAtEight(block: suspend TestHarness.() -> Unit) = runBlocking {
     val harness = ReminderCoordinatorTest.createHarness(Instant.parse("2026-12-15T07:50:00Z"))

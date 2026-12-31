@@ -45,6 +45,8 @@ internal enum class StockChange(val message: StringResource, val levelWording: S
 internal sealed interface StockNotice {
   val screen: TabsRoute
 
+  sealed interface NothingSaved : StockNotice
+
   data class Changed(
     val medicationId: Long,
     val change: StockChange,
@@ -58,13 +60,13 @@ internal sealed interface StockNotice {
     override val screen = Home
   }
 
-  data class RefillNotAdded(override val screen: TabsRoute) : StockNotice
+  data class RefillNotAdded(override val screen: TabsRoute) : NothingSaved
 
   data class LowStockWarningSaved(val medicationId: Long) : StockNotice {
     override val screen = Stock(medicationId)
   }
 
-  data class LowStockWarningNotChanged(val medicationId: Long) : StockNotice {
+  data class LowStockWarningNotChanged(val medicationId: Long) : NothingSaved {
     override val screen = EditMedication(medicationId)
   }
 
@@ -72,12 +74,12 @@ internal sealed interface StockNotice {
     override val screen = EditMedication(medicationId)
   }
 
-  data object MedicationGone : StockNotice {
+  data object MedicationGone : NothingSaved {
     override val screen = Medications
   }
 }
 
-internal data class PostedStockNotice(val id: Long, val notice: StockNotice)
+internal data class PostedStockNotice(val id: Long, val notice: StockNotice, val screen: TabsRoute = notice.screen)
 
 internal class StockNoticeHolder {
   private var nextId = 1L
@@ -90,7 +92,11 @@ internal class StockNoticeHolder {
 
   fun consume(id: Long) = dropIf { it.id == id }
 
-  fun dropFor(screen: TabsRoute) = dropIf { it.notice.screen == screen }
+  fun dropFor(screen: TabsRoute) = dropIf { it.screen == screen }
+
+  fun moveToToday() = _posted.update { current ->
+    current?.takeIf { it.screen == Home || it.notice is StockNotice.NothingSaved }?.copy(screen = Home)
+  }
 
   private fun dropIf(isDone: (PostedStockNotice) -> Boolean) = _posted.update { it?.takeUnless(isDone) }
 }
@@ -100,7 +106,7 @@ internal class ScreenStockNotices(
   private val holder: StockNoticeHolder,
 ) : ViewModel() {
   val posted: Flow<PostedStockNotice?> = holder.posted.map { current ->
-    current?.takeIf { it.notice.screen == screen }
+    current?.takeIf { it.screen == screen }
   }
 
   fun consume(id: Long) = holder.consume(id)

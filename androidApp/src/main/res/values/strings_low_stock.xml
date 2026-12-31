@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="low_stock_channel_name">Low stock</string>
+    <string name="low_stock_channel_description">When a medication is running low</string>
+    <string name="low_stock_title_one">%1$s medication is running low</string>
+    <string name="low_stock_title_more">%1$s medications are running low</string>
+    <string name="low_stock_text">Open Tabs to see which.</string>
+</resources>

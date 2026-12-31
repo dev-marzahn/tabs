@@ -11,8 +11,10 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import dev.marzahn.tabs.android.di.androidAppModule
 import dev.marzahn.tabs.android.lock.APP_LOCK_PREFERENCES
+import dev.marzahn.tabs.android.reminders.ReminderCoordinator
 import dev.marzahn.tabs.logic.backup.DeviceBackup
 import dev.marzahn.tabs.logic.backup.RestoreResult
+import dev.marzahn.tabs.logic.stock.LowStockNotification
 import kotlinx.coroutines.runBlocking
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.Koin
@@ -26,9 +28,16 @@ class TabsBackupAgent : BackupAgent() {
   override fun onFullBackup(data: FullBackupDataOutput) {
     try {
       val koin = koinAlsoWithoutTabsApplication()
-      val handOver = RecordsHandOver(deviceBackupRecords(), koin.get<DeviceBackup>()::writeTo, koin.get()) {
-        logFailure("Reminders due during the device backup may be missing", it)
-      }
+      val handOver = RecordsHandOver(
+        records = deviceBackupRecords(),
+        writeRecords = koin.get<DeviceBackup>()::writeTo,
+        catchUpOnAlarmsHeldBack = {
+          koin.get<LowStockNotification>().updateAlsoIfRemindersFail {
+            koin.get<ReminderCoordinator>().onAlarmsHeldBack()
+          }
+        },
+        onCatchUpFailed = { logFailure("Notifications due during the device backup may be missing", it) },
+      )
       whileAndroidWaits { handOver.run(data.mayLeaveThePhone()) { super.onFullBackup(data) } }
     } catch (failure: Throwable) {
       logFailure("Giving up the device backup", failure)

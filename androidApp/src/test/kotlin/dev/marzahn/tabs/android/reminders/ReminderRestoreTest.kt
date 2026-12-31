@@ -147,6 +147,31 @@ class ReminderRestoreTest {
   }
 
   @Test
+  fun workHeldBackByARestoreSeesItsIdUnlessItFails() {
+    for (fails in listOf(true, false)) {
+      withDoseAtEight {
+        val idBefore = coordinator.lastRestoreId
+        var idSeen: Int? = null
+
+        duringARestore(arriving = { coordinator.restoreGate.whileNoneRuns { idSeen = it } }, thenFails = fails)
+
+        assertEquals(coordinator.lastRestoreId, idSeen)
+        assertEquals(fails, idSeen == idBefore)
+      }
+    }
+  }
+
+  @Test
+  fun aRestoreCutOffClearsTheOldNotificationsBeforeWorkThatNeedsNoneRunning() = withDoseAtEight {
+    fireAlarmAt("2026-12-15T08:00:00Z")
+    coordinator.onDismissed(eightAm)
+    notifier.show(notifier.shown.first().group.copy(dueAt = nineAm), snoozed = false, alert = true)
+    stopDuringARestore()
+
+    coordinator.restoreGate.whileNoneRuns { assertFalse(notifier.isShowing(nineAm)) }
+  }
+
+  @Test
   fun anAlarmDuringARestoreShowsItsReminderOnceWhetherOrNotTheRestoreFails() {
     for (fails in listOf(true, false)) {
       withDoseAtEight {

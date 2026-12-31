@@ -133,7 +133,6 @@ class AddMedicationViewModel(
       reminderScheduled = true,
       isAsNeeded = true,
     )
-    _uiState.update { it.copy(isSaving = false) }
     _effects.trySend(AddMedicationEffect.Saved)
   }
 
@@ -155,7 +154,6 @@ class AddMedicationViewModel(
       reminderScheduled = saved.reminderScheduled,
       isAsNeeded = false,
     )
-    _uiState.update { it.copy(isSaving = false) }
     _effects.trySend(AddMedicationEffect.Saved)
   }
 
