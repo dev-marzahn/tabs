@@ -18,6 +18,7 @@ import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
+import dev.marzahn.tabs.ui.firstrun.FakeReminderPermissions
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissionState
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
 import dev.marzahn.tabs.ui.test.FakeClock
@@ -187,37 +188,5 @@ internal class FakeDeviceRestoreNotice(
   override suspend fun close() {
     backedUpAt.value = null
     closeFailure?.let { throw it }
-  }
-}
-
-internal class FakeReminderPermissions(
-  var state: ReminderPermissionState,
-  var nextNotificationResult: Boolean = false,
-) : ReminderPermissions {
-  var requestNotificationsCalls: Int = 0
-  var openNotificationSettingsCalls: Int = 0
-  var openExactAlarmSettingsCalls: Int = 0
-  var notificationListener: ((Boolean) -> Unit)? = null
-
-  override fun currentState(): ReminderPermissionState = state
-
-  override fun requestNotifications() {
-    requestNotificationsCalls++
-    if (nextNotificationResult) {
-      state = state.copy(notificationsGranted = true)
-    }
-    notificationListener?.invoke(nextNotificationResult)
-  }
-
-  override fun setNotificationResultListener(listener: ((Boolean) -> Unit)?) {
-    notificationListener = listener
-  }
-
-  override fun openNotificationSettings() {
-    openNotificationSettingsCalls++
-  }
-
-  override fun openExactAlarmSettings() {
-    openExactAlarmSettingsCalls++
   }
 }

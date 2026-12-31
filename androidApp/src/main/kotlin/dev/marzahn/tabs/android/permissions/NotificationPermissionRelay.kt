@@ -1,42 +1,32 @@
 package dev.marzahn.tabs.android.permissions
 
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
 import dev.marzahn.tabs.android.LatestStarted
+import kotlinx.coroutines.CompletableDeferred
 
 class NotificationPermissionRelay {
-  private val launchers = LatestStarted<() -> Unit>()
-  private var listener: ((Boolean) -> Unit)? = null
-  private var pendingResult: Boolean? = null
+  private val screens = LatestStarted<suspend () -> Boolean>()
 
-  fun bindTo(lifecycle: Lifecycle, launcher: () -> Unit) {
-    pendingResult = null
-    launchers.follow(lifecycle, launcher)
-  }
+  fun bindTo(lifecycle: Lifecycle, askOnScreen: suspend () -> Boolean) = screens.follow(lifecycle, askOnScreen)
 
-  fun setResultListener(listener: ((Boolean) -> Unit)?) {
-    this.listener = listener
-    if (listener != null) {
-      val pending = pendingResult
-      if (pending != null) {
-        pendingResult = null
-        listener(pending)
-      }
+  suspend fun ask(): Boolean? = screens.current.value?.invoke()
+}
+
+internal class NotificationQuestion : ViewModel() {
+  private var latestAnswer = CompletableDeferred(false)
+
+  suspend fun ask(showPrompt: () -> Unit): Boolean {
+    if (latestAnswer.isCompleted) {
+      latestAnswer = CompletableDeferred()
+      showPrompt()
     }
+    return latestAnswer.await()
   }
 
-  fun request(): Boolean {
-    pendingResult = null
-    val activeLauncher = launchers.current.value ?: return false
-    activeLauncher()
-    return true
+  fun answer(granted: Boolean) {
+    latestAnswer.complete(granted)
   }
 
-  fun deliverResult(granted: Boolean) {
-    val activeListener = listener
-    if (activeListener != null) {
-      activeListener(granted)
-    } else {
-      pendingResult = granted
-    }
-  }
+  override fun onCleared() = latestAnswer.cancel()
 }
