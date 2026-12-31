@@ -7,12 +7,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -30,7 +34,17 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private val SmallPhone = 360.dp
+private val GapAndSpareWidth = 32.dp
+private val RoundingTolerance = 1.dp
+private val Density450Dpi = Density(450f / 160f)
 private const val LARGEST_FONT_SCALE = 2f
+private const val FRAMES_UNTIL_THE_PRESS_SETTLES = 60
+
+@Composable
+private fun PairLabelled(first: String, last: String) = TabsButtonPair(
+  first = PairedButton(first, TabsButtonStyle.Outlined, onClick = {}),
+  last = PairedButton(last, TabsButtonStyle.Filled, onClick = {}),
+)
 
 @OptIn(ExperimentalTestApi::class)
 class TabsButtonTest {
@@ -48,16 +62,27 @@ class TabsButtonTest {
 
   @Test
   fun aPressedButtonGrowsWithoutBreakingItsNeighboursLabel() = runComposeUiTest {
-    val longest = "Choose another"
-    showPair(longest, "Restore", fontScale = 1f)
-    val restingWidth = onNodeWithText("Restore").getBoundsInRoot().width
-    assertEquals(1, textLayout(longest).lineCount)
+    var pairWidth by mutableStateOf<Dp?>(null)
+    show(Density450Dpi) {
+      when (val width = pairWidth) {
+        null -> TabsButton("Not now", onClick = {}, TabsButtonStyle.Outlined, size = TabsButtonSize.Medium)
+        else -> Box(Modifier.width(width)) { PairLabelled("Not now", "Take") }
+      }
+    }
+    val widthNeeded = onNodeWithText("Not now").getBoundsInRoot().width
+    pairWidth = widthNeeded * 2 + GapAndSpareWidth
+    val restingWidth = onNodeWithText("Take").getBoundsInRoot().width
+    assertLabelIsWholeOnOneLine("Not now")
 
-    onNodeWithText("Restore").performTouchInput { down(center) }
+    mainClock.autoAdvance = false
+    onNodeWithText("Take").performTouchInput { down(center) }
 
-    assertTrue(onNodeWithText("Restore").getBoundsInRoot().width > restingWidth)
-    assertEquals(1, textLayout(longest).lineCount)
-    assertLabelIsWhole(longest)
+    repeat(FRAMES_UNTIL_THE_PRESS_SETTLES) {
+      mainClock.advanceTimeByFrame()
+      assertLabelIsWholeOnOneLine("Not now")
+    }
+    assertTrue(onNodeWithText("Take").getBoundsInRoot().width > restingWidth)
+    assertTrue(onNodeWithText("Not now").getBoundsInRoot().width > widthNeeded - RoundingTolerance)
   }
 
   @Test
@@ -116,15 +141,14 @@ class TabsButtonTest {
     assertEquals(labelStart("Material's label"), labelStart("The label of Tabs"))
   }
 
-  private fun ComposeUiTest.showPair(first: String, last: String, fontScale: Float) = show(fontScale) {
-    TabsButtonPair(
-      first = PairedButton(first, TabsButtonStyle.Outlined, onClick = {}),
-      last = PairedButton(last, TabsButtonStyle.Filled, onClick = {}),
-    )
-  }
+  private fun ComposeUiTest.showPair(first: String, last: String, fontScale: Float) =
+    show(fontScale) { PairLabelled(first, last) }
 
-  private fun ComposeUiTest.show(fontScale: Float, content: @Composable () -> Unit) = setContent {
-    CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale)) {
+  private fun ComposeUiTest.show(fontScale: Float, content: @Composable () -> Unit) =
+    show(Density(density = 1f, fontScale), content)
+
+  private fun ComposeUiTest.show(density: Density, content: @Composable () -> Unit) = setContent {
+    CompositionLocalProvider(LocalDensity provides density) {
       TabsTheme { Box(Modifier.width(SmallPhone)) { content() } }
     }
   }
@@ -136,13 +160,22 @@ class TabsButtonTest {
     assertTrue(lines.all { layout.multiParagraph.getLineWidth(it) <= layout.size.width }, "$label is cut off")
     assertFalse(lines.any(layout::isLineEllipsized), "$label ends in an ellipsis")
   }
+}
 
-  private fun ComposeUiTest.textLayout(label: String): TextLayoutResult {
-    val layouts = mutableListOf<TextLayoutResult>()
-    onNodeWithText(label, useUnmergedTree = true)
-      .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }
-    return layouts.single()
-  }
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.assertLabelIsWholeOnOneLine(label: String) {
+  assertEquals(1, textLayout(label).lineCount, "$label wraps")
+  val button = onNodeWithText(label).getUnclippedBoundsInRoot()
+  val text = onNodeWithText(label, useUnmergedTree = true).getUnclippedBoundsInRoot()
+  assertTrue(text.left >= button.left && text.right <= button.right, "$label runs past its button")
+}
+
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.textLayout(label: String): TextLayoutResult {
+  val layouts = mutableListOf<TextLayoutResult>()
+  onNodeWithText(label, useUnmergedTree = true)
+    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }
+  return layouts.single()
 }
 
 @OptIn(ExperimentalTestApi::class)

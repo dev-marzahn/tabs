@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -29,8 +31,8 @@ internal fun TabsButtonPair(first: PairedButton, last: PairedButton) {
       SideBySide(first, last, spareWidth)
     } else {
       Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(TabsTheme.spacing.medium)) {
-        PairedTabsButton(last, Modifier.fillMaxWidth())
-        PairedTabsButton(first, Modifier.fillMaxWidth())
+        FullWidthButton(last)
+        FullWidthButton(first)
       }
     }
   }
@@ -48,7 +50,7 @@ private fun SideBySide(first: PairedButton, last: PairedButton, spareWidth: Dp) 
         menuContent = {},
         buttonGroupContent = {
           val presses = remember { MutableInteractionSource() }
-          PairedTabsButton(button, Modifier.weight(1f).animateWidth(presses, spareWidth), presses)
+          OneLineButton(button, presses, Modifier.weight(1f).animateWidth(presses, spareWidth))
         },
       )
     }
@@ -56,20 +58,23 @@ private fun SideBySide(first: PairedButton, last: PairedButton, spareWidth: Dp) 
 }
 
 @Composable
-private fun PairedTabsButton(
-  button: PairedButton,
-  modifier: Modifier = Modifier,
-  interactionSource: MutableInteractionSource? = null,
-) {
+private fun OneLineButton(button: PairedButton, presses: MutableInteractionSource, modifier: Modifier = Modifier) {
+  TabsButton(button.style, button.onClick, modifier, TabsButtonSize.Medium, button.enabled, presses) {
+    if (button.icon != null) TabsButtonIcon(button.icon, TabsButtonSize.Medium)
+    Text(button.label, Modifier.wrapContentWidth(unbounded = true))
+  }
+}
+
+@Composable
+private fun FullWidthButton(button: PairedButton) {
   TabsButton(
     label = button.label,
     onClick = button.onClick,
     style = button.style,
-    modifier = modifier,
+    modifier = Modifier.fillMaxWidth(),
     size = TabsButtonSize.Medium,
     icon = button.icon,
     enabled = button.enabled,
-    interactionSource = interactionSource,
   )
 }
 
