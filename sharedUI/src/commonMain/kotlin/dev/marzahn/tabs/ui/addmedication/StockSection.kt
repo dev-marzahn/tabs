@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.semantics
 import dev.marzahn.tabs.logic.model.formatUnitWithoutNumber
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.common.ActionRow
+import dev.marzahn.tabs.ui.common.FormInfoCard
 import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.TypingPause
 import dev.marzahn.tabs.ui.resources.Res

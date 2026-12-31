@@ -1,9 +1,9 @@
 package dev.marzahn.tabs.ui.stock
 
 import dev.marzahn.tabs.logic.stock.StockQuantity
-import dev.marzahn.tabs.ui.addmedication.AmountFraction
-import dev.marzahn.tabs.ui.addmedication.AmountInputMode
-import dev.marzahn.tabs.ui.addmedication.parseAmount
+import dev.marzahn.tabs.ui.common.AmountFraction
+import dev.marzahn.tabs.ui.common.AmountInputMode
+import dev.marzahn.tabs.ui.common.parseAmount
 
 private val WholeZero = Regex("0+")
 private val DecimalZero = Regex("""0+(?:\.0{1,2})?|\.0{1,2}""")

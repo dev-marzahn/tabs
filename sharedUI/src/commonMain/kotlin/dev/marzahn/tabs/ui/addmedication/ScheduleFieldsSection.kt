@@ -10,21 +10,15 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,13 +32,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.formatUnitWithoutNumber
+import dev.marzahn.tabs.ui.common.AmountField
+import dev.marzahn.tabs.ui.common.AmountInputMode
+import dev.marzahn.tabs.ui.common.FormInfoCard
 import dev.marzahn.tabs.ui.common.FormSection
+import dev.marzahn.tabs.ui.common.FractionChips
 import dev.marzahn.tabs.ui.common.ReadOnlyField
 import dev.marzahn.tabs.ui.common.fieldIcon
 import dev.marzahn.tabs.ui.common.formatClockTime
@@ -54,19 +49,12 @@ import dev.marzahn.tabs.ui.resources.add_medication_amount_label
 import dev.marzahn.tabs.ui.resources.add_medication_error_amount
 import dev.marzahn.tabs.ui.resources.add_medication_error_time_duplicate
 import dev.marzahn.tabs.ui.resources.add_medication_error_time_missing
-import dev.marzahn.tabs.ui.resources.add_medication_fraction_half
-import dev.marzahn.tabs.ui.resources.add_medication_fraction_half_spoken
-import dev.marzahn.tabs.ui.resources.add_medication_fraction_quarter
-import dev.marzahn.tabs.ui.resources.add_medication_fraction_quarter_spoken
-import dev.marzahn.tabs.ui.resources.add_medication_fraction_three_quarters
-import dev.marzahn.tabs.ui.resources.add_medication_fraction_three_quarters_spoken
 import dev.marzahn.tabs.ui.resources.add_medication_remove_time
 import dev.marzahn.tabs.ui.resources.add_medication_section_schedule
 import dev.marzahn.tabs.ui.resources.edit_medication_schedule_info
 import dev.marzahn.tabs.ui.resources.edit_medication_unit_changed_info
 import dev.marzahn.tabs.ui.resources.edit_medication_unit_changed_info_no_unit
 import dev.marzahn.tabs.ui.resources.ic_addmed_add
-import dev.marzahn.tabs.ui.resources.ic_addmed_check
 import dev.marzahn.tabs.ui.resources.ic_addmed_delete
 import dev.marzahn.tabs.ui.resources.ic_home_clock
 import dev.marzahn.tabs.ui.resources.schedule_time_heading
@@ -74,12 +62,8 @@ import dev.marzahn.tabs.ui.resources.schedule_time_label
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalTime
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-
-private val AmountFieldWidth = 104.dp
-private val ChipIconSize = 16.dp
 
 @Composable
 internal fun ScheduleSection(
@@ -309,149 +293,4 @@ private fun TimeField(
       textStyle = MaterialTheme.typography.titleLarge.tabularFigures(),
     )
   }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun AmountInputRow(
-  text: String,
-  selectedFraction: AmountFraction?,
-  isError: Boolean,
-  unit: String,
-  amountInputMode: AmountInputMode,
-  onAmountChange: (String) -> Unit,
-  onFractionToggle: (AmountFraction) -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  val spacing = TabsTheme.spacing
-  FlowRow(
-    modifier = modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(spacing.small),
-    verticalArrangement = Arrangement.spacedBy(spacing.small, Alignment.CenterVertically),
-  ) {
-    AmountField(
-      text = text,
-      onAmountChange = onAmountChange,
-      amountInputMode = amountInputMode,
-      isError = isError,
-      modifier = Modifier.width(AmountFieldWidth * LocalDensity.current.fontScale.coerceAtLeast(1f)),
-    )
-
-    if (amountInputMode == AmountInputMode.Fractional) {
-      FractionChips(selectedFraction, onFractionToggle, Modifier.align(Alignment.CenterVertically))
-    }
-
-    if (unit.isNotBlank()) {
-      Text(
-        text = unit.trim(),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-          .align(Alignment.CenterVertically)
-          .padding(start = spacing.extraSmall),
-      )
-    }
-  }
-}
-
-@Composable
-internal fun AmountField(
-  text: String,
-  onAmountChange: (String) -> Unit,
-  amountInputMode: AmountInputMode,
-  isError: Boolean,
-  modifier: Modifier = Modifier,
-  label: String = stringResource(Res.string.add_medication_amount_label),
-  spokenLabel: String = label,
-  unit: String = "",
-  unitMaxWidth: Dp = Dp.Unspecified,
-  supportingText: (@Composable () -> Unit)? = null,
-) {
-  OutlinedTextField(
-    value = text,
-    onValueChange = onAmountChange,
-    label = { Text(label, modifier = Modifier.clearAndSetSemantics { contentDescription = spokenLabel }) },
-    trailingIcon = if (unit.isEmpty()) null else {
-      {
-        Text(
-          text = unit,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-          modifier = Modifier.widthIn(max = unitMaxWidth).padding(end = TabsTheme.spacing.large),
-        )
-      }
-    },
-    singleLine = true,
-    isError = isError,
-    supportingText = supportingText,
-    shape = MaterialTheme.shapes.extraSmall,
-    keyboardOptions = KeyboardOptions(
-      keyboardType = if (amountInputMode == AmountInputMode.Decimal) KeyboardType.Decimal else KeyboardType.Number,
-    ),
-    modifier = modifier,
-  )
-}
-
-@Composable
-internal fun FractionChips(
-  selectedFraction: AmountFraction?,
-  onFractionToggle: (AmountFraction) -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  AmountFraction.entries.forEach { fraction ->
-    FractionChip(
-      fraction = fraction,
-      selected = selectedFraction == fraction,
-      onClick = { onFractionToggle(fraction) },
-      modifier = modifier,
-    )
-  }
-}
-
-@Composable
-private fun FractionChip(
-  fraction: AmountFraction,
-  selected: Boolean,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  FilterChip(
-    selected = selected,
-    onClick = onClick,
-    label = {
-      val words = fractionWords(fraction)
-      val spoken = stringResource(words.spoken)
-      Text(stringResource(words.symbol), Modifier.clearAndSetSemantics { contentDescription = spoken })
-    },
-    leadingIcon = if (selected) {
-      {
-        Icon(
-          painter = painterResource(Res.drawable.ic_addmed_check),
-          contentDescription = null,
-          modifier = Modifier.size(ChipIconSize),
-        )
-      }
-    } else {
-      null
-    },
-    colors = FilterChipDefaults.filterChipColors(
-      selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-      selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-      selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ),
-    modifier = modifier.heightIn(min = TabsTheme.sizes.minTouchTarget),
-  )
-}
-
-private data class FractionWords(val symbol: StringResource, val spoken: StringResource)
-
-private fun fractionWords(fraction: AmountFraction): FractionWords = when (fraction) {
-  AmountFraction.Quarter ->
-    FractionWords(Res.string.add_medication_fraction_quarter, Res.string.add_medication_fraction_quarter_spoken)
-  AmountFraction.Half ->
-    FractionWords(Res.string.add_medication_fraction_half, Res.string.add_medication_fraction_half_spoken)
-  AmountFraction.ThreeQuarters -> FractionWords(
-    symbol = Res.string.add_medication_fraction_three_quarters,
-    spoken = Res.string.add_medication_fraction_three_quarters_spoken,
-  )
 }

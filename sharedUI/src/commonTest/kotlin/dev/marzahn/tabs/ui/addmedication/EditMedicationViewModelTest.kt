@@ -16,6 +16,7 @@ import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.logic.stock.StockQuantity
 import dev.marzahn.tabs.logic.stock.StockRepository
+import dev.marzahn.tabs.ui.common.AmountFraction
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.edit_medication_delete_dialog_body
 import dev.marzahn.tabs.ui.resources.edit_medication_delete_dialog_body_as_needed_stock

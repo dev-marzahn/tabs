@@ -35,6 +35,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.marzahn.tabs.ui.common.BadgeTone
 import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.HeroBadge
 import dev.marzahn.tabs.ui.resources.Res
@@ -101,14 +102,7 @@ private fun LockExplanation(message: LockMessage, modifier: Modifier = Modifier)
       .padding(start = margin, top = spacing.pageTop * 2, end = margin, bottom = margin),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    with(MaterialTheme.colorScheme) {
-      HeroBadge(
-        Res.drawable.ic_addmed_lock,
-        MaterialShapes.Cookie4Sided.toShape(),
-        primaryContainer,
-        onPrimaryContainer,
-      )
-    }
+    HeroBadge(Res.drawable.ic_addmed_lock, MaterialShapes.Cookie4Sided.toShape(), BadgeTone.Primary)
     Spacer(modifier = Modifier.height(margin))
     Text(
       stringResource(message.title),

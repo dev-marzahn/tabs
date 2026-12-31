@@ -16,9 +16,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.formatUnitWithoutNumber
-import dev.marzahn.tabs.ui.addmedication.AmountField
-import dev.marzahn.tabs.ui.addmedication.AmountInputMode
-import dev.marzahn.tabs.ui.addmedication.FractionChips
+import dev.marzahn.tabs.ui.common.AmountField
+import dev.marzahn.tabs.ui.common.AmountInputMode
+import dev.marzahn.tabs.ui.common.FractionChips
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource

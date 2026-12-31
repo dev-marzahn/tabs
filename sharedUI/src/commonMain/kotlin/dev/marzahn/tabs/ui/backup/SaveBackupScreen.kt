@@ -17,10 +17,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
-import dev.marzahn.tabs.ui.addmedication.ConnectedToggleGroup
-import dev.marzahn.tabs.ui.addmedication.FormInfoCard
 import dev.marzahn.tabs.ui.common.BottomActionBar
+import dev.marzahn.tabs.ui.common.ConnectedToggleGroup
 import dev.marzahn.tabs.ui.common.FieldFocus
+import dev.marzahn.tabs.ui.common.FormInfoCard
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.rememberScreenReader
 import dev.marzahn.tabs.ui.resources.Res

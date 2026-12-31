@@ -35,7 +35,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
 import dev.marzahn.tabs.logic.model.takesPluralVerb
-import dev.marzahn.tabs.ui.addmedication.AmountFraction
+import dev.marzahn.tabs.ui.common.AmountFraction
 import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.FormTopBar

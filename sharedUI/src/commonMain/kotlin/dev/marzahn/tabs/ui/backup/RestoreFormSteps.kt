@@ -9,7 +9,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -17,11 +16,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
-import dev.marzahn.tabs.ui.addmedication.FormInfoCard
-import dev.marzahn.tabs.ui.addmedication.FormNoteCard
 import dev.marzahn.tabs.ui.common.FactRow
 import dev.marzahn.tabs.ui.common.FieldFocus
+import dev.marzahn.tabs.ui.common.FormInfoCard
+import dev.marzahn.tabs.ui.common.FormNoteCard
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.SegmentedRows
 import dev.marzahn.tabs.ui.common.countStringResource
@@ -54,34 +52,27 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun RestoreStepIntro(
-  title: StringResource,
-  body: StringResource,
-  horizontalAlignment: Alignment.Horizontal = Alignment.Start,
-  textAlign: TextAlign = TextAlign.Start,
-) {
+private fun RestoreStepIntro(title: StringResource, body: StringResource) {
   Column(
-    horizontalAlignment = horizontalAlignment,
     verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.small),
   ) {
-    RestoreStepTitle(title, textAlign)
-    SecondaryText(body, MaterialTheme.typography.bodyLarge, textAlign)
+    RestoreStepTitle(title)
+    SecondaryText(body, MaterialTheme.typography.bodyLarge)
   }
 }
 
 @Composable
-private fun SecondaryText(text: StringResource, style: TextStyle, textAlign: TextAlign = TextAlign.Start) {
-  Text(stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant, style = style, textAlign = textAlign)
+private fun SecondaryText(text: StringResource, style: TextStyle) {
+  Text(stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant, style = style)
 }
 
 @Composable
-private fun RestoreStepTitle(title: StringResource, textAlign: TextAlign = TextAlign.Start) {
-  val style = MaterialTheme.typography.headlineSmall
-  Text(stringResource(title), Modifier.focusedHeading(), textAlign = textAlign, style = style)
+private fun RestoreStepTitle(title: StringResource) {
+  Text(stringResource(title), Modifier.focusedHeading(), style = MaterialTheme.typography.headlineSmall)
 }
 
 @Composable
-private fun Modifier.focusedHeading(): Modifier {
+internal fun Modifier.focusedHeading(): Modifier {
   val focus = remember { FocusRequester() }
   SideEffect(focus) { focus.requestFocus() }
   return focusRequester(focus).focusable().semantics { heading() }

@@ -1,6 +1,5 @@
 package dev.marzahn.tabs.ui.medications
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,9 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -30,7 +27,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,13 +34,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.logic.model.Medication
+import dev.marzahn.tabs.ui.common.BadgeTone
+import dev.marzahn.tabs.ui.common.BadgedMessage
 import dev.marzahn.tabs.ui.common.ReminderSnackbarCallbacks
-import dev.marzahn.tabs.ui.common.CenteredMessage
+import dev.marzahn.tabs.ui.common.MedicationBadge
 import dev.marzahn.tabs.ui.common.ScreenTopBar
 import dev.marzahn.tabs.ui.common.TopBarAction
 import dev.marzahn.tabs.ui.common.runReminderSnackbar
@@ -55,7 +52,6 @@ import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.common_retry
 import dev.marzahn.tabs.ui.resources.ic_addmed_info
 import dev.marzahn.tabs.ui.resources.ic_home_add
-import dev.marzahn.tabs.ui.resources.ic_medication
 import dev.marzahn.tabs.ui.resources.medications_archived_header
 import dev.marzahn.tabs.ui.resources.about_title
 import dev.marzahn.tabs.ui.resources.medications_empty_add_button
@@ -317,7 +313,6 @@ private fun MedicationsList(
   }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EmptyMedicationsState(
   onAddMedication: () -> Unit,
@@ -330,25 +325,12 @@ private fun EmptyMedicationsState(
     contentAlignment = Alignment.Center,
   ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-      Box(
-        modifier = Modifier
-          .size(sizes.heroBadge)
-          .clip(MaterialShapes.Pill.toShape())
-          .background(MaterialTheme.colorScheme.primaryContainer),
-        contentAlignment = Alignment.Center,
-      ) {
-        Icon(
-          painter = painterResource(Res.drawable.ic_medication),
-          contentDescription = null,
-          tint = MaterialTheme.colorScheme.onPrimaryContainer,
-          modifier = Modifier.size(sizes.heroIcon),
-        )
-      }
-      Spacer(modifier = Modifier.height(spacing.extraExtraLarge))
-      CenteredMessage(
+      BadgedMessage(
         title = stringResource(Res.string.medications_empty_title),
         body = stringResource(Res.string.medications_empty_body),
-      )
+      ) {
+        MedicationBadge(BadgeTone.Primary)
+      }
       Spacer(modifier = Modifier.height(spacing.extraExtraLarge))
       Button(
         onClick = onAddMedication,

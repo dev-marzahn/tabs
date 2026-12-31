@@ -2,11 +2,11 @@ package dev.marzahn.tabs.ui.intake
 
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.Medication
-import dev.marzahn.tabs.ui.addmedication.amountInputModeFor
-import dev.marzahn.tabs.ui.addmedication.amountToInputFields
-import dev.marzahn.tabs.ui.addmedication.AmountFraction
-import dev.marzahn.tabs.ui.addmedication.AmountInputMode
-import dev.marzahn.tabs.ui.addmedication.parseAmount
+import dev.marzahn.tabs.ui.common.AmountFraction
+import dev.marzahn.tabs.ui.common.AmountInputMode
+import dev.marzahn.tabs.ui.common.amountInputModeFor
+import dev.marzahn.tabs.ui.common.amountToInputFields
+import dev.marzahn.tabs.ui.common.parseAmount
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toInstant

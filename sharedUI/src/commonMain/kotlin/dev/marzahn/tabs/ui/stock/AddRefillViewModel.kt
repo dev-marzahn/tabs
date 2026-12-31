@@ -6,7 +6,7 @@ import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.stock.Stock
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.logic.stock.StockRepository
-import dev.marzahn.tabs.ui.addmedication.parseAmount
+import dev.marzahn.tabs.ui.common.parseAmount
 
 private const val CHOICE_KEY = "refill-choice"
 private const val ANOTHER_QUANTITY = "another"

@@ -40,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -52,8 +51,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.marzahn.tabs.ui.common.BadgeTone
 import dev.marzahn.tabs.ui.common.FirstLineIcon
 import dev.marzahn.tabs.ui.common.HeroBadge
+import dev.marzahn.tabs.ui.common.MedicationBadge
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.first_run_alarms_body
 import dev.marzahn.tabs.ui.resources.first_run_alarms_title
@@ -65,7 +66,6 @@ import dev.marzahn.tabs.ui.resources.first_run_welcome_disclaimer
 import dev.marzahn.tabs.ui.resources.first_run_welcome_tagline
 import dev.marzahn.tabs.ui.resources.first_run_welcome_title
 import dev.marzahn.tabs.ui.resources.ic_alarm
-import dev.marzahn.tabs.ui.resources.ic_medication
 import dev.marzahn.tabs.ui.resources.ic_notifications_active
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.DrawableResource
@@ -187,12 +187,7 @@ private fun WelcomePageBody() {
   val spacing = TabsTheme.spacing
   Column {
     if (hasRoomForWelcomeIcon()) {
-      HeroBadge(
-        shape = MaterialShapes.Pill.toShape(),
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        icon = Res.drawable.ic_medication,
-      )
+      MedicationBadge(BadgeTone.Primary)
       Spacer(modifier = Modifier.height(spacing.section))
     }
     Text(
@@ -228,8 +223,7 @@ private fun NotificationsPageBody(page: FirstRunPageState.Notifications) {
   PermissionPageBody(
     spec = PermissionPageSpec(
       shape = MaterialShapes.Cookie4Sided.toShape(),
-      containerColor = MaterialTheme.colorScheme.secondaryContainer,
-      contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+      tone = BadgeTone.Secondary,
       icon = Res.drawable.ic_notifications_active,
       title = Res.string.first_run_notifications_title,
       body = Res.string.first_run_notifications_body,
@@ -244,8 +238,7 @@ private fun ExactAlarmsPageBody(page: FirstRunPageState.ExactAlarms) {
   PermissionPageBody(
     spec = PermissionPageSpec(
       shape = MaterialShapes.Slanted.toShape(),
-      containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-      contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+      tone = BadgeTone.Tertiary,
       icon = Res.drawable.ic_alarm,
       title = Res.string.first_run_alarms_title,
       body = Res.string.first_run_alarms_body,
@@ -262,12 +255,7 @@ private fun PermissionPageBody(
 ) {
   val spacing = TabsTheme.spacing
   Column(modifier = Modifier.fillMaxWidth()) {
-    HeroBadge(
-      shape = spec.shape,
-      containerColor = spec.containerColor,
-      contentColor = spec.contentColor,
-      icon = spec.icon,
-    )
+    HeroBadge(spec.icon, spec.shape, spec.tone)
     Spacer(modifier = Modifier.height(spacing.section))
     Text(
       text = stringResource(spec.title),
@@ -304,8 +292,7 @@ private fun PermissionPageBody(
 
 private data class PermissionPageSpec(
   val shape: Shape,
-  val containerColor: Color,
-  val contentColor: Color,
+  val tone: BadgeTone,
   val icon: DrawableResource,
   val title: StringResource,
   val body: StringResource,

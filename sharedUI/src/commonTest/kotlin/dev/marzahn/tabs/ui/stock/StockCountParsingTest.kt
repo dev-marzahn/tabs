@@ -1,8 +1,8 @@
 package dev.marzahn.tabs.ui.stock
 
 import dev.marzahn.tabs.logic.stock.StockQuantity
-import dev.marzahn.tabs.ui.addmedication.AmountFraction
-import dev.marzahn.tabs.ui.addmedication.AmountInputMode
+import dev.marzahn.tabs.ui.common.AmountFraction
+import dev.marzahn.tabs.ui.common.AmountInputMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
