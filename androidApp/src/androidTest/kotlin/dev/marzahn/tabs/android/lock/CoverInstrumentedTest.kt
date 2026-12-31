@@ -20,6 +20,8 @@ import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.awaitNode
 import dev.marzahn.tabs.android.awaitWindowFocus
 import dev.marzahn.tabs.android.click
+import dev.marzahn.tabs.android.medications.openFormForExamplin
+import dev.marzahn.tabs.android.medications.openTimePicker
 import dev.marzahn.tabs.android.runShellCommand
 import dev.marzahn.tabs.android.text
 import dev.marzahn.tabs.android.withOnScreenKeyboard
@@ -122,18 +124,18 @@ class CoverInstrumentedTest {
       compose.openFormForExamplin(activity)
       lock.turnOnAs(owner)
       compose.click(hasSetTextAction() and hasText("Examplin"))
-      awaitKeyboard(isShown = true)
+      awaitSystemReportsKeyboard(isShown = true)
 
       activity.onActivity { it.moveTaskToBack(true) }
       compose.awaitWindowFocus(activity, hasFocus = false)
-      awaitKeyboard(isShown = false)
+      awaitSystemReportsKeyboard(isShown = false)
       openTabsFromTheLauncher()
       compose.awaitWindowFocus(activity, hasFocus = true)
       UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).waitForIdle()
 
-      assertFalse(isKeyboardShown())
+      assertFalse(systemReportsKeyboard())
       compose.click(hasSetTextAction() and hasText("Examplin"))
-      awaitKeyboard(isShown = true)
+      awaitSystemReportsKeyboard(isShown = true)
     }
   }
 
@@ -225,10 +227,10 @@ class CoverInstrumentedTest {
     return WindowInspector.getGlobalWindowViews().last()
   }
 
-  private fun awaitKeyboard(isShown: Boolean) =
-    compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) { isKeyboardShown() == isShown }
+  private fun awaitSystemReportsKeyboard(isShown: Boolean) =
+    compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) { systemReportsKeyboard() == isShown }
 
-  private fun isKeyboardShown() = "mInputShown=true" in runShellCommand("dumpsys input_method")
+  private fun systemReportsKeyboard() = "mInputShown=true" in runShellCommand("dumpsys input_method")
 
   private fun openTabsFromTheLauncher() {
     val tabs = ComponentName(InstrumentationRegistry.getInstrumentation().targetContext, MainActivity::class.java)
