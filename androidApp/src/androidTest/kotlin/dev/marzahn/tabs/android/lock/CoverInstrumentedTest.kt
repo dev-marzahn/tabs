@@ -2,6 +2,7 @@ package dev.marzahn.tabs.android.lock
 
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.Rect
 import android.os.Build
 import android.view.View
 import android.view.inspector.WindowInspector
@@ -32,13 +33,9 @@ import dev.marzahn.tabs.logic.lock.PromptAnswer
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.lock_title
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.android.awaitFrame
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -95,25 +92,22 @@ class CoverInstrumentedTest {
 
   @Test
   @SdkSuppress(minSdkVersion = Build.VERSION_CODES.S)
-  fun theCursorsHandleIsCoveredWithItsScreenBeforeItsWindowCloses() {
+  fun theCursorsHandleClosesBehindAPlainWindowThatGoesWithTheShade() {
     ActivityScenario.launch(MainActivity::class.java).use { activity ->
       compose.openFormForExamplin(activity)
       compose.click(hasSetTextAction() and hasText("Examplin"))
       Espresso.closeSoftKeyboard()
       val handle = awaitWindowOverTheForm()
-      var isDrawnCovered = false
-      activity.onActivity {
-        handle.viewTreeObserver.addOnDrawListener { isDrawnCovered = handle.isCovered() }
-      }
       lock.turnOnAs(owner)
 
-      compose.mainClock.autoAdvance = false
       runShellCommand("cmd statusbar expand-notifications")
-      compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) {
-        passOneFrame()
-        !handle.isAttachedToWindow
-      }
-      assertTrue(isDrawnCovered)
+      compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) { !handle.isAttachedToWindow }
+      compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) { plainWindow()?.isLaidOut == true }
+      activity.onActivity { assertEquals(it.window.decorView.boundsOnScreen(), plainWindow()?.boundsOnScreen()) }
+
+      runShellCommand("cmd statusbar collapse")
+      compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) { plainWindow() == null }
+      assertFalse(lock.isLocked.value)
     }
   }
 
@@ -217,9 +211,18 @@ class CoverInstrumentedTest {
 
   private fun awaitWindowsOfFormAndDialog(covered: Boolean) {
     compose.waitUntil(APP_UPDATE_TIMEOUT_MILLIS) {
-      WindowInspector.getGlobalWindowViews().all { it.findViewById<View>(android.R.id.content).isCovered() == covered }
+      windowsWithContents().all { it.findViewById<View>(android.R.id.content).isCovered() == covered }
     }
-    assertEquals(2, WindowInspector.getGlobalWindowViews().size)
+    assertEquals(2, windowsWithContents().size)
+  }
+
+  private fun windowsWithContents() = WindowInspector.getGlobalWindowViews().filter { it !is PlainWindow }
+
+  private fun plainWindow() = WindowInspector.getGlobalWindowViews().lastOrNull() as? PlainWindow
+
+  private fun View.boundsOnScreen(): Rect {
+    val (left, top) = IntArray(2).also(::getLocationOnScreen)
+    return Rect(left, top, left + width, top + height)
   }
 
   private fun awaitWindowOverTheForm(): View {
@@ -238,11 +241,6 @@ class CoverInstrumentedTest {
       "am start -a ${Intent.ACTION_MAIN} -c ${Intent.CATEGORY_LAUNCHER} " +
         "--activity-reset-task-if-needed -n ${tabs.flattenToString()}",
     )
-  }
-
-  private fun passOneFrame() {
-    compose.mainClock.advanceTimeByFrame()
-    runBlocking(Dispatchers.Main) { awaitFrame() }
   }
 
   private fun View.isCovered() = layerType == View.LAYER_TYPE_HARDWARE
