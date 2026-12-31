@@ -8,6 +8,8 @@ internal val TypingPause = 1.seconds
 internal interface ScreenReader {
   val isExploringByTouch: Boolean
 
+  fun moveToFocusedItem()
+
   fun announce(text: String)
 }
 

@@ -78,12 +78,21 @@ interface IntakeDao {
     toEpochMillisExclusive: Long,
   ): List<IntakeEntity>
 
-  @Query("SELECT * FROM intakes WHERE medication_id = :medicationId ORDER BY recorded_at_epoch_millis DESC")
-  suspend fun getForMedication(medicationId: Long): List<IntakeEntity>
-
   @Query("SELECT * FROM intakes ORDER BY recorded_at_epoch_millis DESC")
   suspend fun getAll(): List<IntakeEntity>
 
-  @Query("SELECT * FROM intakes ORDER BY recorded_at_epoch_millis DESC")
-  fun observeAll(): Flow<List<IntakeEntity>>
+  @Query("SELECT MIN(scheduled_at) FROM intakes")
+  suspend fun getEarliestScheduledAt(): String?
+
+  @Query(
+    """
+    SELECT MIN(recorded_at_epoch_millis) FROM intakes
+    WHERE schedule_id IS NULL
+      AND scheduled_at IS NULL
+    """,
+  )
+  suspend fun getEarliestUnscheduledEpochMillis(): Long?
+
+  @Query("SELECT EXISTS (SELECT 1 FROM intakes)")
+  fun observeWhetherAny(): Flow<Boolean>
 }

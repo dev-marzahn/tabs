@@ -13,6 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class RemindersBeforeUnlockTest {
@@ -35,6 +36,7 @@ class RemindersBeforeUnlockTest {
   )
   private val firstDay = LocalDate(2026, 12, 15)
   private val eightAm = LocalDateTime(firstDay, LocalTime(8, 0))
+  private val eightPm = LocalDateTime(firstDay, LocalTime(20, 0))
   private val tenToMidnight = LocalDateTime(firstDay, LocalTime(23, 50))
   private val minuteToMidnight = LocalDateTime(firstDay, LocalTime(23, 59))
 
@@ -76,7 +78,7 @@ class RemindersBeforeUnlockTest {
 
     val coordinator = unlockAt("2026-12-15T08:10:00Z")
     assertFalse(beforeUnlock.reschedule())
-    coordinator.onAlarmFired(Instant.parse("2026-12-15T08:10:00Z"))
+    coordinator.onAlarmFired()
 
     assertEquals(listOf(eightAm to true), shownSinceTheUnlock())
     assertNextAlarm("2026-12-15T08:20:00Z")
@@ -99,10 +101,50 @@ class RemindersBeforeUnlockTest {
   }
 
   @Test
-  fun onlyTodaysReminderMissedWhileThePhoneWasOffFires() = runBlocking {
+  fun yesterdayEveningsReminderMissedWhileThePhoneWasOffFiresAndRepeatsUntilTheMorningDose() = runBlocking {
+    addDosesInTheMorningAndEvening()
+
+    restartAt("2026-12-16T00:30:00Z")
+    generateSequence(Instant.parse("2026-12-16T00:40:00Z")) { it + 10.minutes }
+      .takeWhile { it < Instant.parse("2026-12-16T08:00:00Z") }
+      .forEach { ringAt("$it") }
+
+    assertEquals(setOf(ShownBeforeUnlock(eightPm, doseCount = 1, alert = true)), shade.shown.toSet())
+    assertEquals(setOf(eightPm), shade.showing)
+    ringAt("2026-12-16T08:00:00Z")
+    assertEquals(setOf(LocalDateTime(2026, 12, 16, 8, 0)), shade.showing)
+  }
+
+  @Test
+  fun yesterdayEveningsReminderFiredBeforeTheUnlockDoesNotFireAgainAtTheUnlock() = runBlocking {
+    addDosesInTheMorningAndEvening()
+    restartAt("2026-12-16T00:30:00Z")
+
+    unlockAt("2026-12-16T00:35:00Z")
+
+    assertEquals(listOf(ShownBeforeUnlock(eightPm, doseCount = 1, alert = true)), shade.shown)
+    assertEquals(listOf(eightPm to false), shownSinceTheUnlock())
+    assertNextAlarm("2026-12-16T00:40:00Z")
+  }
+
+  @Test
+  fun yesterdayEveningsReminderSwipedAwayBeforeTheRestartStaysAway() = runBlocking {
+    addDosesInTheMorningAndEvening()
+    harness.fireAlarmAt("2026-12-15T20:00:00Z")
+    harness.coordinator.onDismissed(eightPm)
+
+    restartAt("2026-12-16T00:30:00Z")
+    unlockAt("2026-12-16T00:35:00Z")
+
+    assertEquals(emptyList(), shade.shown)
+    assertEquals(emptyList(), shownSinceTheUnlock())
+    assertNextAlarm("2026-12-16T08:00:00Z")
+  }
+
+  @Test
+  fun aReminderMissedWhileThePhoneWasOffDoesNotFireOnceItsDosesAreMissed() = runBlocking {
     addDaily("Examplin", LocalTime(8, 0), endDate = firstDay)
     addDaily("Examplin", LocalTime(9, 0), startDate = LocalDate(2026, 12, 16))
-    list.write(list.read().withMissedTimesOn(LocalDate(2026, 12, 17)))
 
     restartAt("2026-12-16T11:03:00Z")
 
@@ -255,6 +297,9 @@ class RemindersBeforeUnlockTest {
     endDate: LocalDate? = null,
   ) = harness.addDailyMedication(name, "10 mg", time, "1", startDate, endDate)
 
+  private suspend fun addDosesInTheMorningAndEvening() =
+    harness.addScheduledMedication("Examplin", listOf(eightAm.time to "1", eightPm.time to "1"))
+
   private suspend fun waitForTheAlarmAtAMinuteToMidnight() {
     addDaily("Examplin", minuteToMidnight.time)
     addDaily("Sampline", tenToMidnight.time)
@@ -286,7 +331,7 @@ class RemindersBeforeUnlockTest {
     harness.notifier.shown.clear()
     return harness.coordinatorAfterRestart(beforeUnlock).also {
       it.rescheduleUnlessAlarmPassed()
-      it.catchUpAfterGap()
+      it.reschedule()
     }
   }
 

@@ -96,6 +96,9 @@ class UnscheduledIntakeRepository(
     return intakeDao.getUnscheduledInRange(startMillis, endMillis)
       .mapNotNull { it.toDomain() as? Intake.Taken }
   }
+
+  suspend fun earliestTakenAt(): Instant? =
+    intakeDao.getEarliestUnscheduledEpochMillis()?.let(Instant::fromEpochMilliseconds)
 }
 
 private fun validateUnscheduledTime(

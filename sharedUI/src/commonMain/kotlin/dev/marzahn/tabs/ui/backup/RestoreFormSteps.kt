@@ -21,13 +21,13 @@ import androidx.compose.ui.text.style.TextAlign
 import dev.marzahn.tabs.ui.addmedication.FormInfoCard
 import dev.marzahn.tabs.ui.addmedication.FormNoteCard
 import dev.marzahn.tabs.ui.common.FactRow
+import dev.marzahn.tabs.ui.common.FieldFocus
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.SegmentedRows
 import dev.marzahn.tabs.ui.common.countStringResource
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatLongDate
 import dev.marzahn.tabs.ui.common.fullWeekdayRes
-import dev.marzahn.tabs.ui.common.rememberScreenReader
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_restore_confirm_title
@@ -99,8 +99,7 @@ internal fun RestorePasswordStep(
   onChangePassword: (String) -> Unit,
   onOpen: () -> Unit,
 ) {
-  val focus = remember { FocusRequester() }
-  val screenReader = rememberScreenReader()
+  val focus = remember { FieldFocus() }
   val errorText = when (step.error) {
     RestorePasswordError.Missing -> stringResource(Res.string.backup_restore_password_missing)
     RestorePasswordError.Wrong -> stringResource(Res.string.backup_restore_password_wrong)
@@ -116,16 +115,11 @@ internal fun RestorePasswordStep(
       imeAction = ImeAction.Done,
       onImeAction = onOpen,
       errorText = errorText,
-      modifier = Modifier.focusRequester(focus),
+      modifier = focus.modifier,
     )
     FormInfoCard(heading = null, text = stringResource(Res.string.backup_restore_password_info))
   }
-  SideEffect(step.refusals) {
-    if (errorText != null) {
-      focus.requestFocus()
-      screenReader.announce(errorText)
-    }
-  }
+  FieldErrorsEffect(step.refusals, listOfNotNull(errorText?.let { FieldError(focus, it) }))
 }
 
 @Composable

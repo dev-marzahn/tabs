@@ -211,7 +211,7 @@ class ReminderCoordinatorTest {
     )
 
     harness.clock.current = Instant.parse("2026-12-15T09:15:00Z")
-    harness.coordinator.catchUpAfterGap()
+    harness.coordinator.reschedule()
 
     assertEquals(1, harness.notifier.shown.size)
     assertEquals(LocalDateTime(2026, 12, 15, 8, 0), harness.notifier.shown.single().group.dueAt)
@@ -397,7 +397,7 @@ class ReminderCoordinatorTest {
 
     harness.clock.current = Instant.parse("2026-12-15T08:35:00Z")
     harness.notifier.clearShade()
-    harness.coordinator.catchUpAfterGap()
+    harness.coordinator.reschedule()
     assertEquals(5, harness.notifier.shown.size)
     assertFalse(harness.notifier.shown.last().alert)
     assertEquals(setOf(dueAt), harness.stateStore.showingDueTimes())
@@ -549,6 +549,16 @@ class ReminderCoordinatorTest {
       startDate: LocalDate = LocalDate(2026, 12, 15),
       endDate: LocalDate? = null,
     ) {
+      addScheduledMedication(name, listOf(time to amount), strength, startDate, endDate)
+    }
+
+    suspend fun addScheduledMedication(
+      name: String,
+      times: List<Pair<LocalTime, String>>,
+      strength: String = "10 mg",
+      startDate: LocalDate = LocalDate(2026, 12, 15),
+      endDate: LocalDate? = null,
+    ): Long {
       val medication = medicationRepository.add(
         Medication(
           name = name,
@@ -559,17 +569,18 @@ class ReminderCoordinatorTest {
       )
       scheduleRepository.add(
         medicationId = medication.id,
-        times = listOf(ScheduleTime(time = time, amount = Amount.parse(amount))),
+        times = times.map { (time, amount) -> ScheduleTime(time = time, amount = Amount.parse(amount)) },
         dayPattern = DayPattern.Daily,
         startDate = startDate,
         endDate = endDate,
       )
+      return medication.id
     }
 
     suspend fun fireAlarmAt(isoInstant: String) {
-      val scheduled = assertNotNull(alarmGateway.scheduledAlarm)
+      assertNotNull(alarmGateway.scheduledAlarm)
       clock.current = Instant.parse(isoInstant)
-      coordinator.onAlarmFired(Instant.fromEpochMilliseconds(scheduled.triggerAtMillis))
+      coordinator.onAlarmFired()
     }
 
     suspend fun fireEveryTenMinutes(from: String, until: String) {

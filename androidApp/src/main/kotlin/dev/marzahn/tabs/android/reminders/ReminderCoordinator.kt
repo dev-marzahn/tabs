@@ -74,8 +74,7 @@ class ReminderCoordinator(
 
   override suspend fun reschedule() = handle(alarms::reschedule)
 
-  suspend fun onAlarmFired(scheduledFireAt: Instant?) =
-    handle { now, zone -> alarms.showDueSince(scheduledFireAt, now, zone) }
+  suspend fun onAlarmFired() = handle(alarms::showDue)
 
   suspend fun onAlarmsHeldBack() = handle { now, zone ->
     alarms.reschedule(now, zone)
@@ -96,8 +95,6 @@ class ReminderCoordinator(
     handle { now, zone -> alarms.putAway(dueAt, now, zone) }
 
   override suspend fun rescheduleUnlessAlarmPassed() = handle(alarms::rescheduleUnlessAlarmPassed)
-
-  override suspend fun catchUpAfterGap() = handle(alarms::catchUp)
 
   private suspend fun handle(work: suspend (now: Instant, zone: TimeZone) -> Unit) = withContext(NonCancellable) {
     mutex.withLock {

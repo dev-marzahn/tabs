@@ -20,7 +20,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.editableText
 import androidx.compose.ui.semantics.error
-import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
@@ -83,7 +82,6 @@ internal fun PasswordField(
     modifier = modifier
       .fillMaxWidth()
       .semantics {
-        password()
         if (!isShown) editableText = AnnotatedString(HIDDEN_CHARACTER.repeat(typed.state.text.length))
         if (errorText != null) error(errorText)
       },

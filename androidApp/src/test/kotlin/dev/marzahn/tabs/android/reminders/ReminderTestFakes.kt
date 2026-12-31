@@ -313,14 +313,12 @@ internal class FakeScheduleDao : ScheduleDao {
 internal class FakeIntakeDao : IntakeDao {
   private var nextId = 1L
   private val items = mutableListOf<IntakeEntity>()
-  private val state = MutableStateFlow<List<IntakeEntity>>(emptyList())
   var insertGate: CompletableDeferred<Unit>? = null
 
   override suspend fun insert(entity: IntakeEntity): Long {
     insertGate?.await()
     val id = nextId++
     items.add(entity.copy(id = id))
-    state.value = items.toList()
     return id
   }
 
@@ -328,18 +326,15 @@ internal class FakeIntakeDao : IntakeDao {
     val index = items.indexOfFirst { it.id == entity.id }
     if (index >= 0) {
       items[index] = entity
-      state.value = items.toList()
     }
   }
 
   override suspend fun deleteById(id: Long) {
     items.removeAll { it.id == id }
-    state.value = items.toList()
   }
 
   override suspend fun deleteForDose(scheduleId: Long, scheduledAt: String) {
     items.removeAll { it.dose?.scheduleId == scheduleId && it.dose?.scheduledAt == scheduledAt }
-    state.value = items.toList()
   }
 
   override suspend fun getById(id: Long): IntakeEntity? = items.firstOrNull { it.id == id }
@@ -371,12 +366,13 @@ internal class FakeIntakeDao : IntakeDao {
         it.recordedAtEpochMillis < toEpochMillisExclusive
     }
 
-  override suspend fun getForMedication(medicationId: Long): List<IntakeEntity> =
-    items.filter { it.medicationId == medicationId }
-
   override suspend fun getAll(): List<IntakeEntity> = items.toList()
 
-  override fun observeAll(): Flow<List<IntakeEntity>> = state
+  override suspend fun getEarliestScheduledAt(): Nothing = error("Not used by reminders")
+
+  override suspend fun getEarliestUnscheduledEpochMillis(): Nothing = error("Not used by reminders")
+
+  override fun observeWhetherAny(): Nothing = error("Not used by reminders")
 
   override suspend fun getStock(medicationId: Long): StockEntity? = null
 }

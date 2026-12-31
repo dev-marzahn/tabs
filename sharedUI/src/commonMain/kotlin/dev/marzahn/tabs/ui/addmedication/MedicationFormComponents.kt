@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -28,6 +29,10 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -97,26 +102,32 @@ internal fun <T> ConnectedToggleGroup(
   Row(
     modifier = modifier
       .fillMaxWidth()
-      .height(IntrinsicSize.Min),
+      .height(IntrinsicSize.Min)
+      .selectableGroup(),
     horizontalArrangement = Arrangement.spacedBy(spacing.hairline),
   ) {
     options.forEachIndexed { index, option ->
+      val isSelected = selected == option
       val shapes = when (toggleSegmentPosition(index, options.size)) {
         ToggleSegmentPosition.Leading -> ButtonGroupDefaults.connectedLeadingButtonShapes()
         ToggleSegmentPosition.Middle -> ButtonGroupDefaults.connectedMiddleButtonShapes()
         ToggleSegmentPosition.Trailing -> ButtonGroupDefaults.connectedTrailingButtonShapes()
       }
       ToggleButton(
-        checked = selected == option,
+        checked = isSelected,
         onCheckedChange = { onSelect(option) },
         enabled = enabled,
         shapes = shapes,
-        colors = if (selected == option) selectedOptionColors else colors,
+        colors = if (isSelected) selectedOptionColors else colors,
         contentPadding = padding,
         modifier = Modifier
           .weight(1f)
           .fillMaxHeight()
-          .heightIn(min = ConnectedButtonHeight),
+          .heightIn(min = ConnectedButtonHeight)
+          .semantics {
+            role = Role.RadioButton
+            this.selected = isSelected
+          },
       ) {
         Text(
           text = label(option),

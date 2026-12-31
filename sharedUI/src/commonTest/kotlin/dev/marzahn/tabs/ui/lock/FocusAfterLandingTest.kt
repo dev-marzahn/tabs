@@ -128,6 +128,8 @@ private class RecordingScreenReader : ScreenReader {
   val said = mutableListOf<String>()
   override val isExploringByTouch = true
 
+  override fun moveToFocusedItem() = Unit
+
   override fun announce(text: String) {
     said += text
   }

@@ -10,8 +10,6 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -50,12 +48,12 @@ class ClearedFocusInstrumentedTest {
         activity.onActivity { koin.get<TabsNavigator>().navigate(AddMedication) }
         compose.click(hasSetTextAction())
         compose.onNode(hasSetTextAction()).performTextReplacement("Examplin")
-        awaitKeyboard(activity, isOpen = true)
+        compose.awaitKeyboard(activity, isOpen = true)
 
         compose.awaitNode(hasText(text(Res.string.find_as_typed, "Examplin"))).performScrollTo().performClick()
 
         compose.awaitNode(hasText(text(Res.string.add_medication_save)))
-        awaitKeyboard(activity, isOpen = false)
+        compose.awaitKeyboard(activity, isOpen = false)
         compose.waitForIdle()
         compose.onNode(hasSetTextAction() and isFocused()).assertDoesNotExist()
       }
@@ -82,10 +80,4 @@ class ClearedFocusInstrumentedTest {
     instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
     compose.awaitNode(hasClickAction() and isFocused())
   }
-
-  private fun awaitKeyboard(activity: ActivityScenario<MainActivity>, isOpen: Boolean) =
-    compose.awaitActivity(activity) {
-      val insets = ViewCompat.getRootWindowInsets(it.window.decorView)
-      insets?.isVisible(WindowInsetsCompat.Type.ime()) == isOpen
-    }
 }

@@ -10,8 +10,8 @@ import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
 import dev.marzahn.tabs.ui.common.DoseDisplayState
+import dev.marzahn.tabs.ui.common.medicationsOnEveryChange
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -26,11 +26,8 @@ class HomeScheduleLoader(
   private val doses: Doses,
 ) {
 
-  fun observeMedications(): Flow<List<Medication>> = combine(
-    medicationRepository.observeAll(),
-    scheduleRepository.observeAll(),
-    intakeRepository.observeAll(),
-  ) { medications, _, _ -> medications }
+  fun observeMedications(): Flow<List<Medication>> =
+    medicationsOnEveryChange(medicationRepository, scheduleRepository, intakeRepository)
 
   suspend fun loadBody(
     medications: List<Medication>,
