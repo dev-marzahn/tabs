@@ -261,6 +261,21 @@ class IntakeFormViewModelTest {
   }
 
   @Test
+  fun systemBackIsInterceptedOnlyWithChangesOrWhileSaving() = withHarness {
+    val examplin = addMedication("Examplin", MedicationForm.Tablet, "tablet")
+    val viewModel = createViewModel(IntakeTarget.Log(examplin.id))
+    assertFalse(awaitForm(viewModel).interceptsSystemBack)
+
+    viewModel.onAmountChange("1")
+    assertTrue(awaitForm(viewModel).interceptsSystemBack)
+
+    viewModel.onSave()
+    val saving = assertIs<IntakeUiState.Form>(viewModel.uiState.value)
+    assertTrue(saving.isSaving)
+    assertTrue(saving.interceptsSystemBack)
+  }
+
+  @Test
   fun unitChangeBeforeSaveRequiresReentryEvenWhenTheDropdownHasNotRefreshed() = withHarness {
     val initial = addMedication("Samplex", MedicationForm.Tablet, "tablet", isAsNeeded = true)
     val vm = createViewModel(IntakeTarget.Log(initial.id))

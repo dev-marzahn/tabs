@@ -16,12 +16,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
@@ -44,11 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import dev.marzahn.tabs.logic.catalogue.Catalogue
 import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
-import dev.marzahn.tabs.ui.common.FormTopBar
 import dev.marzahn.tabs.ui.resources.Res
-import dev.marzahn.tabs.ui.resources.add_medication_close
-import dev.marzahn.tabs.ui.resources.add_medication_title
-import dev.marzahn.tabs.ui.resources.ic_addmed_close
 import dev.marzahn.tabs.ui.resources.find_clear
 import dev.marzahn.tabs.ui.resources.find_placeholder
 import dev.marzahn.tabs.ui.resources.find_search
@@ -62,36 +55,26 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.getKoin
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FindMedication(
   query: TextFieldState,
   search: suspend (String) -> List<CatalogueEntry>,
-  onClose: () -> Unit,
   onChoose: (MedicationChoice) -> Unit,
-  modifier: Modifier = Modifier,
 ) {
-  val scroll = TopAppBarDefaults.pinnedScrollBehavior()
-  Scaffold(
-    modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
-    topBar = {
-      FormTopBar(
-        title = stringResource(Res.string.add_medication_title),
-        scrollBehavior = scroll,
-        navigationIcon = Res.drawable.ic_addmed_close,
-        navigationContentDescription = stringResource(Res.string.add_medication_close),
-        onNavigate = onClose,
-      )
-    },
-  ) { padding ->
-    Column(
-      modifier = Modifier.fillMaxSize().padding(padding).imePadding(),
-      horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-      val content = Modifier.widthIn(max = TabsTheme.sizes.maxContentWidth).fillMaxWidth()
-        .padding(horizontal = TabsTheme.spacing.screenMargin)
-      FindBar(query, modifier = content.padding(top = TabsTheme.spacing.small))
-      CatalogueResults(query.text.toString(), search, onChoose, modifier = content)
+  val focus = LocalFocusManager.current
+  Column(
+    modifier = Modifier.fillMaxSize().imePadding(),
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    val content = Modifier.widthIn(max = TabsTheme.sizes.maxContentWidth).fillMaxWidth()
+      .padding(horizontal = TabsTheme.spacing.screenMargin)
+    FindBar(query, modifier = content.padding(top = TabsTheme.spacing.small))
+    val typed = query.text.toString()
+    SearchCatalogue(typed, search) { results ->
+      FindResults(typed.trim(), results, modifier = content, onChoose = {
+        focus.clearFocus()
+        onChoose(it)
+      })
     }
   }
 }
@@ -106,13 +89,11 @@ internal fun rememberCatalogueSearch(): suspend (String) -> List<CatalogueEntry>
 
 @Composable
 @Suppress("TooGenericExceptionCaught")
-private fun CatalogueResults(
+private fun SearchCatalogue(
   query: String,
   search: suspend (String) -> List<CatalogueEntry>,
-  onChoose: (MedicationChoice) -> Unit,
-  modifier: Modifier = Modifier,
+  showResults: @Composable (Result<List<CatalogueEntry>>?) -> Unit,
 ) {
-  val focus = LocalFocusManager.current
   key(query) {
     val results by produceState<Result<List<CatalogueEntry>>?>(null, search) {
       if (query.isBlank()) return@produceState
@@ -124,10 +105,7 @@ private fun CatalogueResults(
         Result.failure(e)
       }
     }
-    FindResults(query.trim(), results, modifier = modifier, onChoose = {
-      focus.clearFocus()
-      onChoose(it)
-    })
+    showResults(results)
   }
 }
 
