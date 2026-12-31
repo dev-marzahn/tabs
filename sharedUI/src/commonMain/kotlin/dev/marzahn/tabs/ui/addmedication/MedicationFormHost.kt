@@ -3,6 +3,8 @@ package dev.marzahn.tabs.ui.addmedication
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +23,7 @@ import dev.marzahn.tabs.ui.resources.add_medication_close
 import dev.marzahn.tabs.ui.resources.add_medication_save
 import dev.marzahn.tabs.ui.resources.ic_addmed_close
 import dev.marzahn.tabs.ui.resources.ic_dose_back
+import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -28,19 +31,24 @@ import org.jetbrains.compose.resources.stringResource
 internal fun MedicationFormHost(
   title: String,
   form: AddMedicationUiState?,
-  is24Hour: Boolean,
   snackbarHostState: SnackbarHostState,
   onEvent: (AddMedicationEvent) -> Unit,
   modifier: Modifier = Modifier,
-  body: @Composable (
-    innerPadding: PaddingValues,
-    focusRegistry: AddMedicationFocusRegistry,
-    onOpenPicker: (ActivePicker) -> Unit,
-  ) -> Unit,
+  scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
+  body: @Composable (innerPadding: PaddingValues, context: MedicationFormContext) -> Unit,
 ) {
-  val focusRegistry = remember { AddMedicationFocusRegistry() }
+  val is24Hour = rememberIs24HourFormat()
   val currentOnEvent by rememberUpdatedState(onEvent)
   var activePicker by retain { mutableStateOf<ActivePicker?>(null) }
+  val focusRegistry = remember { AddMedicationFocusRegistry() }
+  val context = remember(is24Hour) {
+    MedicationFormContext(
+      is24Hour = is24Hour,
+      focusRegistry = focusRegistry,
+      onOpenPicker = { activePicker = it },
+      onEvent = { currentOnEvent(it) },
+    )
+  }
 
   LaunchedEffect(form?.focusRequest) {
     val request = form?.focusRequest ?: return@LaunchedEffect
@@ -51,11 +59,12 @@ internal fun MedicationFormHost(
   PinnedBarScaffold(
     snackbarHostState = snackbarHostState,
     modifier = modifier,
-    topBar = { scrollBehavior ->
+    scrollBehavior = scrollBehavior,
+    topBar = {
       val showBack = form?.mode == MedicationFormMode.Add
       FormTopBar(
         title = title,
-        scrollBehavior = scrollBehavior,
+        scrollBehavior = it,
         navigationIcon = if (showBack) Res.drawable.ic_dose_back else Res.drawable.ic_addmed_close,
         navigationContentDescription = stringResource(
           if (showBack) Res.string.add_medication_back else Res.string.add_medication_close,
@@ -75,7 +84,7 @@ internal fun MedicationFormHost(
       }
     },
   ) { innerPadding ->
-    body(innerPadding, focusRegistry) { activePicker = it }
+    body(innerPadding, context)
   }
 
   if (form != null) {

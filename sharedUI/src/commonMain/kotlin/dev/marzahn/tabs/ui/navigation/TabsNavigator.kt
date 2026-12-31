@@ -1,30 +1,45 @@
 package dev.marzahn.tabs.ui.navigation
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
+import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavKey
 
 class TabsNavigator {
-  private var backStack: MutableList<NavKey>? = null
-  private var openOnceAttached: TabsRoute? = null
+  private val attached = mutableStateOf<MutableList<NavKey>?>(null, referentialEqualityPolicy())
+  private val backStack by attached
+  private var showOnceAttached: TabsRoute? = null
+
+  internal var timesShownAtOnce by mutableIntStateOf(0)
+    private set
 
   val currentRoute: TabsRoute?
     get() = backStack?.lastOrNull() as? TabsRoute
 
+  internal val isTodayNextBehind: Boolean
+    get() = backStack?.dropLast(1) == listOf(Home)
+
   fun attach(backStack: MutableList<NavKey>) {
-    this.backStack = backStack
-    openOnceAttached?.let(backStack::add)
-    openOnceAttached = null
+    attached.value = backStack
+    showOnceAttached?.let(::showAtOnce)
+    showOnceAttached = null
   }
 
   fun detach(backStack: MutableList<NavKey>) {
-    if (this.backStack === backStack) {
-      this.backStack = null
-    }
+    if (attached.value === backStack) attached.value = null
   }
 
   fun navigate(route: TabsRoute) {
     if (currentRoute == route) return
-    if (backStack == null) openOnceAttached = route
-    backStack?.add(route)
+    val stack = backStack
+    if (stack == null) showOnceAttached = route else stack.add(route)
+  }
+
+  fun showAtOnce(route: TabsRoute) {
+    if (backStack != null && currentRoute != route) timesShownAtOnce++
+    navigate(route)
   }
 
   fun replaceAll(route: TabsRoute) {

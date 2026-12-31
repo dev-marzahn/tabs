@@ -36,7 +36,7 @@ class MedicationFormControlsTest {
     val query = TextFieldState()
     setContent {
       ProvideScreenTitleFocus {
-        TabsTheme { FindMedication(query, search = { listOf(samplex) }, onClose = {}, onChoose = {}) }
+        TabsTheme { FindMedication(query, search = { listOf(samplex) }, onChoose = {}) }
       }
     }
     val searchField = onNode(hasSetTextAction())

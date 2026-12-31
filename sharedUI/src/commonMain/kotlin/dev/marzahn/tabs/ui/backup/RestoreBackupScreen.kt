@@ -1,9 +1,5 @@
 package dev.marzahn.tabs.ui.backup
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -14,6 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.rememberScreenReader
+import dev.marzahn.tabs.ui.navigation.MovingSteps
+import dev.marzahn.tabs.ui.navigation.PageMovement
+import dev.marzahn.tabs.ui.navigation.untouchableWhile
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_close
 import dev.marzahn.tabs.ui.resources.backup_restore_cancel
@@ -74,6 +73,7 @@ internal fun RestoreBackupScreen(
   val exit = (progress as? RestoreProgress.Ended)?.exit
   val snackbarHostState = remember { SnackbarHostState() }
   val actions = remember(viewModel) { viewModel.actions() }
+  val movement = remember { PageMovement() }
 
   RestoreFileEffect(fileChooser, snackbarHostState)
   SideEffect(exit) {
@@ -88,30 +88,34 @@ internal fun RestoreBackupScreen(
   BackupScaffold(
     title = Res.string.backup_restore_title,
     isLocked = step == RestoreStep.Restoring,
+    interceptsSystemBack = step?.interceptsSystemBack == true,
     snackbarHostState = snackbarHostState,
     onClose = actions.onClose,
-    modifier = modifier,
-    bottomBar = { StepCrossfade(step) { RestoreStepBar(it, actions) } },
+    modifier = modifier.untouchableWhile(movement.isUnderway),
+    bottomBar = { if (step != null) RestoreStepBar(step, actions) },
   ) { innerPadding ->
-    StepCrossfade(step) { RestoreStepContent(it, innerPadding, actions) }
+    if (step != null) {
+      MovingSteps(step, positionOf = RestoreStep::position, movement = movement) {
+        RestoreStepContent(it, innerPadding, actions)
+      }
+    }
   }
 }
+
+private val RestoreStep.position: Int
+  get() = when (this) {
+    RestoreStep.Opening -> 0
+    is RestoreStep.EnteringPassword -> 1
+    is RestoreStep.Confirming -> 2
+    RestoreStep.Restoring -> 3
+    is RestoreStep.FileRefused, RestoreStep.MedicationsUnreadable, is RestoreStep.NothingRestored -> 4
+  }
 
 @Composable
 private fun AnnounceEffect(workingText: StringResource?) {
   val screenReader = rememberScreenReader()
   val text = workingText?.let { stringResource(it) }
   SideEffect(text) { if (text != null) screenReader.announce(text) }
-}
-
-@Composable
-private fun StepCrossfade(step: RestoreStep?, content: @Composable (RestoreStep) -> Unit) {
-  if (step == null) return
-  AnimatedContent(
-    targetState = step,
-    transitionSpec = { fadeIn() togetherWith fadeOut() },
-    contentKey = { it::class },
-  ) { content(it) }
 }
 
 @Composable

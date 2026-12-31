@@ -21,9 +21,9 @@ internal fun PinnedBarScaffold(
   modifier: Modifier = Modifier,
   bottomBar: @Composable () -> Unit = {},
   contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
+  scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
   content: @Composable (PaddingValues) -> Unit,
 ) {
-  val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
   Scaffold(
     modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     topBar = { topBar(scrollBehavior) },
