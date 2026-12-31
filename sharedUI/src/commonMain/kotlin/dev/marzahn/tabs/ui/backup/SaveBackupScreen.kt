@@ -21,6 +21,7 @@ import dev.marzahn.tabs.ui.common.ConnectedToggleGroup
 import dev.marzahn.tabs.ui.common.FieldFocus
 import dev.marzahn.tabs.ui.common.FormInfoCard
 import dev.marzahn.tabs.ui.common.FormScrollColumn
+import dev.marzahn.tabs.ui.common.asOnlyLayer
 import dev.marzahn.tabs.ui.common.rememberScreenReader
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_choose_place
@@ -72,7 +73,7 @@ internal fun SaveBackupScreen(viewModel: SaveBackupViewModel, modifier: Modifier
 
   SaveEffect(save, onSucceed = viewModel::close)
   saveBeforeStop?.let {
-    BackupSaveSnackbarEffect(it, snackbarHostState, onAcknowledge = viewModel::acknowledgeResult)
+    BackupSaveSnackbarEffect(it, snackbarHostState.asOnlyLayer(), onAcknowledge = viewModel::acknowledgeResult)
   }
   PickerMissingEffect(form.isPickerMissing, snackbarHostState, onAcknowledge = viewModel::pickerMissingShown)
 

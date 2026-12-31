@@ -38,6 +38,7 @@ import dev.marzahn.tabs.ui.common.TabsButtonSize
 import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.TabsSnackbarHost
 import dev.marzahn.tabs.ui.common.TopBarAction
+import dev.marzahn.tabs.ui.common.asOnlyLayer
 import dev.marzahn.tabs.ui.common.runReminderSnackbar
 import dev.marzahn.tabs.ui.common.screenContentPadding
 import dev.marzahn.tabs.ui.common.segmentedItemShape
@@ -108,7 +109,7 @@ internal fun MedicationsScreenContent(
   val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
   val snackbarHostState = remember { SnackbarHostState() }
 
-  EditMedicationSnackbarEffect(Medications, snackbarHostState, is24Hour)
+  EditMedicationSnackbarEffect(Medications, snackbarHostState.asOnlyLayer(), is24Hour)
   StockNoticeSnackbarEffect(Medications, snackbarHostState)
   RestoreNoticeSnackbarEffect(
     notice = restoreNotice,
@@ -194,7 +195,7 @@ private suspend fun SnackbarHostState.showRestoreSnackbar(
     currentSuccessMessage = { message.takeIf { spec == RestoreSnackbarSpec.Success } },
     failedMessage = message,
     retryLabel = retryLabel,
-    show = this::showReminderSnackbar,
+    show = asOnlyLayer()::showReminderSnackbar,
     callbacks = callbacks,
   )
 }

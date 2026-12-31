@@ -1,6 +1,5 @@
 package dev.marzahn.tabs.ui.home
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,6 +9,7 @@ import dev.marzahn.tabs.logic.backup.DataInTabs
 import dev.marzahn.tabs.ui.common.InFrontEffect
 import dev.marzahn.tabs.ui.common.PassingSnackbarEffect
 import dev.marzahn.tabs.ui.common.ReminderSnackbarPrompt
+import dev.marzahn.tabs.ui.common.SnackbarLayers
 import dev.marzahn.tabs.ui.common.countStringResource
 import dev.marzahn.tabs.ui.common.showReminderSnackbar
 import dev.marzahn.tabs.ui.common.showUntilClosed
@@ -26,7 +26,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun RestoredRemindersSnackbarEffect(
   notice: RestoredRemindersNotice?,
-  snackbarHostState: SnackbarHostState,
+  snackbars: SnackbarLayers,
   onRetry: suspend () -> Boolean,
   onDismiss: (RestoredRemindersNotice) -> Unit,
 ) {
@@ -35,30 +35,26 @@ internal fun RestoredRemindersSnackbarEffect(
     is RestoredRemindersNotice.NothingRestored -> {
       val message = stringResource(Res.string.home_nothing_restored)
       InFrontEffect(message) {
-        snackbarHostState.showUntilClosed(message)
+        snackbars.behind.showUntilClosed(message)
         onDismiss(notice)
       }
     }
     is RestoredRemindersNotice.NotSet -> RemindersNotSetEffect(
       message = notSetMessage(notice.data),
-      snackbarHostState = snackbarHostState,
+      snackbars = snackbars,
       onRetry = onRetry,
       onClose = { onDismiss(notice) },
     )
-    RestoredRemindersNotice.SetByRetry -> PassingSnackbarEffect(
-      message = stringResource(Res.string.home_reminders_set),
-      snackbarHostState = snackbarHostState,
-      onAcknowledge = { onDismiss(notice) },
-    )
-    is RestoredRemindersNotice.BackupRestored -> PassingSnackbarEffect(
-      message = countStringResource(
+    RestoredRemindersNotice.SetByRetry ->
+      PassingSnackbarEffect(stringResource(Res.string.home_reminders_set), snackbars.front) { onDismiss(notice) }
+    is RestoredRemindersNotice.BackupRestored -> {
+      val message = countStringResource(
         notice.medicationCount,
         one = Res.string.home_backup_restored_one,
         more = Res.string.home_backup_restored_more,
-      ),
-      snackbarHostState = snackbarHostState,
-      onAcknowledge = { onDismiss(notice) },
-    )
+      )
+      PassingSnackbarEffect(message, snackbars.front) { onDismiss(notice) }
+    }
   }
 }
 
@@ -73,7 +69,7 @@ private fun notSetMessage(data: DataInTabs): String = stringResource(
 @Composable
 private fun RemindersNotSetEffect(
   message: String,
-  snackbarHostState: SnackbarHostState,
+  snackbars: SnackbarLayers,
   onRetry: suspend () -> Boolean,
   onClose: () -> Unit,
 ) {
@@ -84,7 +80,7 @@ private fun RemindersNotSetEffect(
     retryLabel = stringResource(Res.string.common_retry),
   )
   LaunchedEffect(prompt) {
-    while (snackbarHostState.showReminderSnackbar(prompt) == SnackbarResult.ActionPerformed) {
+    while (snackbars.showReminderSnackbar(prompt) == SnackbarResult.ActionPerformed) {
       if (currentOnRetry()) return@LaunchedEffect
     }
     currentOnClose()

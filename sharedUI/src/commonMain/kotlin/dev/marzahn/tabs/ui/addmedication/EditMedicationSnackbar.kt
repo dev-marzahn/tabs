@@ -1,6 +1,5 @@
 package dev.marzahn.tabs.ui.addmedication
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,6 +9,7 @@ import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import dev.marzahn.tabs.logic.reminders.tryReschedule
 import dev.marzahn.tabs.ui.common.NextDoseMessageResources
 import dev.marzahn.tabs.ui.common.ReminderSnackbarCallbacks
+import dev.marzahn.tabs.ui.common.SnackbarLayers
 import dev.marzahn.tabs.ui.common.formatNextDoseMessage
 import dev.marzahn.tabs.ui.common.runReminderSnackbar
 import dev.marzahn.tabs.ui.common.showReminderSnackbar
@@ -42,7 +42,7 @@ private val EditedNextDoseResources = NextDoseMessageResources(
 @Composable
 internal fun EditMedicationSnackbarEffect(
   screen: TabsRoute,
-  host: SnackbarHostState,
+  snackbars: SnackbarLayers,
   is24Hour: Boolean,
   holder: EditMedicationNoticeHolder = koinInject(),
 ) {
@@ -52,11 +52,12 @@ internal fun EditMedicationSnackbarEffect(
     EditMedicationNoticeKind.Gone -> {
       val message = stringResource(Res.string.edit_medication_gone)
       LaunchedEffect(notice.id, message) {
-        host.showSnackbar(message)
+        snackbars.front.showSnackbar(message)
         holder.consume(notice.id)
       }
     }
-    is EditMedicationNoticeKind.ChangedReminders -> ChangedRemindersSnackbar(notice.id, kind, holder, host, is24Hour)
+    is EditMedicationNoticeKind.ChangedReminders ->
+      ChangedRemindersSnackbar(notice.id, kind, holder, snackbars, is24Hour)
   }
 }
 
@@ -65,7 +66,7 @@ private fun ChangedRemindersSnackbar(
   noticeId: Long,
   kind: EditMedicationNoticeKind.ChangedReminders,
   holder: EditMedicationNoticeHolder,
-  host: SnackbarHostState,
+  snackbars: SnackbarLayers,
   is24Hour: Boolean,
 ) {
   val scheduler = koinInject<ReminderScheduler>()
@@ -78,7 +79,7 @@ private fun ChangedRemindersSnackbar(
       currentSuccessMessage = { message },
       failedMessage = failed,
       retryLabel = retry,
-      show = host::showReminderSnackbar,
+      show = snackbars::showReminderSnackbar,
       callbacks = ReminderSnackbarCallbacks(
         onRetryReminder = { scheduler.tryReschedule() },
         onRetrySucceeded = { holder.markRemindersUpdated(noticeId) },

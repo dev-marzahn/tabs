@@ -100,7 +100,7 @@ private fun EveryCount(count: Int) {
   val snackbars = remember { SnackbarHostState() }
   RestoredRemindersSnackbarEffect(
     notice = RestoredRemindersNotice.BackupRestored(count),
-    snackbarHostState = snackbars,
+    snackbars = snackbars.asOnlyLayer(),
     onRetry = { true },
     onDismiss = {},
   )

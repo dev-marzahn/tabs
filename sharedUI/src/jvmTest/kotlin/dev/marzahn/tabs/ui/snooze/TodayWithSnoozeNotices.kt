@@ -15,8 +15,6 @@ import kotlinx.datetime.LocalTime
 
 internal const val SNOOZED = "Reminder snoozed. It comes back at 08:42."
 internal const val FAILED = "Tabs couldn't snooze this reminder, so it may not come back. Try again."
-internal const val TIME_TO_APPEAR_MS = 1_000L
-internal const val LONGER_THAN_ANY_PASSING_SNACKBAR_MS = 30_000L
 
 internal val eightOClock = LocalDateTime(2026, 12, 15, 8, 0)
 internal val snoozed = SnoozeResult.Snoozed(LocalTime(8, 42), 1, emptyList(), emptyList())
