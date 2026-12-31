@@ -3,6 +3,7 @@ package dev.marzahn.tabs.ui.navigation
 import androidx.navigation3.runtime.NavKey
 import dev.marzahn.tabs.ui.stock.StockFormExit
 import dev.marzahn.tabs.ui.stock.exitForm
+import dev.marzahn.tabs.ui.stock.stockNavigation
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -201,6 +202,28 @@ class TabsNavigatorTest {
     )
 
   @Test
+  fun stockThatStopsBehindAReminderEndsOnEditMedication() {
+    val stock = Stock(42L)
+
+    assertEndsBehindAReminder(
+      behind = listOf(Home, Medications, EditMedication(42L)),
+      screen = stock,
+      endsOn = listOf(Home, Medications, EditMedication(42L)),
+    ) { stockNavigation(stock).onShowMedication() }
+  }
+
+  @Test
+  fun stockOfAMedicationGoneBehindAReminderEndsOnMedications() {
+    val stock = Stock(42L)
+
+    assertEndsBehindAReminder(
+      behind = listOf(Home, Medications, EditMedication(42L)),
+      screen = stock,
+      endsOn = listOf(Home, Medications),
+    ) { stockNavigation(stock).onShowMedications() }
+  }
+
+  @Test
   fun aLowStockWarningThatEndsBehindAReminderEndsOnStock() =
     assertEndsBehindAReminder(
       behind = listOf(Home, Stock(42L)),
@@ -223,13 +246,20 @@ class TabsNavigatorTest {
     form: TabsRoute,
     destination: TabsRoute,
     endsOn: List<TabsRoute>,
+  ) = assertEndsBehindAReminder(behind, form, endsOn) { exitForm(form, StockFormExit.To(destination)) }
+
+  private fun assertEndsBehindAReminder(
+    behind: List<TabsRoute>,
+    screen: TabsRoute,
+    endsOn: List<TabsRoute>,
+    exit: TabsNavigator.() -> Unit,
   ) {
     val doses = DoseAnswer(LocalDateTime(2026, 12, 15, 9, 0))
-    val backStack = (behind + form).toMutableList<NavKey>()
+    val backStack = (behind + screen).toMutableList<NavKey>()
     val navigator = TabsNavigator().apply { attach(backStack) }
 
     navigator.showAtOnce(doses)
-    navigator.exitForm(form, StockFormExit.To(destination))
+    navigator.exit()
     assertEquals<List<NavKey>>(endsOn + doses, backStack)
 
     navigator.leave(doses)

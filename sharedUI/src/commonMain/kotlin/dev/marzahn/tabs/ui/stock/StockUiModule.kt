@@ -28,6 +28,15 @@ internal fun TabsNavigator.exitForm(route: TabsRoute, exit: StockFormExit) = whe
   is StockFormExit.To -> leaveFor(route, exit.screen)
 }
 
+internal fun TabsNavigator.stockNavigation(route: Stock) = StockNavigation(
+  onBack = { leave(route) },
+  onEnterNewCount = { navigate(StockCount(route.medicationId, replacesCount = true)) },
+  onAddRefill = { navigate(AddRefill(route.medicationId)) },
+  onChangeWarning = { navigate(LowStockWarning(route.medicationId)) },
+  onShowMedication = { leaveFor(route, EditMedication(route.medicationId)) },
+  onShowMedications = { leaveFor(route, Medications) },
+)
+
 @OptIn(KoinExperimentalAPI::class)
 val stockUiModule = module {
   singleOf(::StockNoticeHolder)
@@ -43,14 +52,7 @@ val stockUiModule = module {
     StockScreen(
       route = route,
       viewModel = koinViewModel(key = "stock:${route.medicationId}") { parametersOf(route.medicationId) },
-      navigation = StockNavigation(
-        onBack = { navigator.leave(route) },
-        onEnterNewCount = { navigator.navigate(StockCount(route.medicationId, replacesCount = true)) },
-        onAddRefill = { navigator.navigate(AddRefill(route.medicationId)) },
-        onChangeWarning = { navigator.navigate(LowStockWarning(route.medicationId)) },
-        onShowMedication = { navigator.leaveFor(route, EditMedication(route.medicationId)) },
-        onShowMedications = { navigator.leaveFor(route, Medications) },
-      ),
+      navigation = navigator.stockNavigation(route),
     )
   }
   navigation<StockCount> { route ->
