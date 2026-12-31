@@ -25,6 +25,15 @@
     <string name="home_notice_alarms_title">“Alarms &amp; reminders” is off</string>
     <string name="home_notice_alarms_body">Reminders may come a few minutes late.</string>
     <string name="home_notice_alarms_action">Allow</string>
+    <string name="home_low_stock_title_one">%1$d medication is running low</string>
+    <string name="home_low_stock_title_more">%1$d medications are running low</string>
+    <string name="home_low_stock_row_spoken">%1$s, %2$s</string>
+    <string name="home_low_stock_refill">Add a refill</string>
+    <string name="home_low_stock_refill_spoken">Add a refill of %1$s</string>
+    <string name="home_low_stock_folded">%1$d more</string>
+    <string name="home_low_stock_folded_spoken">%1$d more, %2$s</string>
+    <string name="home_low_stock_name_separator">, </string>
+    <string name="home_low_stock_show_all">Show all</string>
     <string name="home_group_yesterday">Yesterday %1$s</string>
     <string name="home_group_due_pill">Due</string>
     <string name="home_section_next">Next</string>

@@ -60,8 +60,8 @@ class AmountsOnEveryScreenTest {
       "2½ sprays",
       "2½ sprays at 08:00 · every day",
       "2½ sprays left",
-      "Saving the new unit stops this medication's stock, because it was counted in sprays. " +
-        "You can enter a new count after saving.",
+      "Saving the new unit stops this medication's stock, because it was counted in sprays, " +
+        "and deletes its low stock warning. You can enter a new count after saving.",
       "The unit changed, so each amount was cleared. Enter them again in tablets.",
     ).forEach { onNodeWithText(it, useUnmergedTree = true).assertExists() }
   }
@@ -97,6 +97,8 @@ private val scheduledSprays = ActiveMedicationItem(
       effectiveFrom = dueInstant,
     ),
   ),
+  stockLevel = null,
+  isStockLow = false,
 )
 
 @Composable

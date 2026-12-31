@@ -29,9 +29,12 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dev.marzahn.tabs.logic.model.Amount
+import dev.marzahn.tabs.logic.model.Medication
+import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.common.ScreenTitleFocus
 import dev.marzahn.tabs.ui.navigation.AddRefill
+import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.navigation.Medications
 import dev.marzahn.tabs.ui.navigation.Stock
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
@@ -135,7 +138,12 @@ class StockNoticesTest {
       changed(StockChange.RefillAdded, beyond) to "Refill added. None left.",
       changed(StockChange.RefillRemoved, left) to "Refill removed. 5 tablets left.",
       changed(StockChange.RefillRemoved, StockLevel.NoneLeft) to "Refill removed. None left.",
-      StockNotice.RefillNotAdded(medicationId = 1) to "Stock was stopped, so the refill wasn't added.",
+      addedFromToday(left) to "Refill added to Examplin. 5 tablets left.",
+      addedFromToday(beyond) to "Refill added to Examplin. None left.",
+      StockNotice.RefillNotAdded(Home) to "Stock was stopped, so the refill wasn't added.",
+      StockNotice.LowStockWarningSaved(medicationId = 1) to "Low stock warning saved.",
+      StockNotice.LowStockWarningNotChanged(medicationId = 1) to
+        "Stock was stopped, so the warning wasn't changed.",
     )
 
     setContent {
@@ -147,6 +155,11 @@ class StockNoticesTest {
 
   private fun changed(change: StockChange, level: StockLevel) =
     StockNotice.Changed(medicationId = 1, change, level, unit = "tablet")
+
+  private fun addedFromToday(level: StockLevel): StockNotice {
+    val examplin = Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet")
+    return StockNotice.RefillAddedFromToday(examplin, level)
+  }
 
   private suspend fun ComposeUiTest.addARefillWithoutSeeingTheNotice(): Stock {
     val medicationId = harness.addExamplinWithStock("5").id
@@ -180,6 +193,7 @@ private class StockScreens(harness: StockTestHarness) {
         single { ScreenTitleFocus() }
         single { harness.medications }
         single { harness.stocks }
+        single { harness.lowStocks }
         single { harness.timeZoneProvider }
         factory { PackSizeFinder(lazyOf(catalogueWithPacksOf()), Dispatchers.Main) }
         navigation<Medications> { Text("Medications") }

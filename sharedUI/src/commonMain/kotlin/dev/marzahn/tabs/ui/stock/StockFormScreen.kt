@@ -9,7 +9,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.logic.model.Medication
@@ -23,7 +22,6 @@ import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_close
-import dev.marzahn.tabs.ui.resources.add_medication_discard_body
 import dev.marzahn.tabs.ui.resources.add_medication_save
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -35,9 +33,9 @@ internal fun <Content : StockFormContent> StockFormScreen(
   viewModel: StockFormViewModel<Content>,
   sectionSpacing: Dp,
   onExit: (StockFormExit) -> Unit,
-  fields: @Composable ColumnScope.(StockFormUiState.Form<Content>, FocusRequester) -> Unit,
+  fields: @Composable ColumnScope.(StockFormUiState.Form<Content>, StockFormFocus) -> Unit,
 ) {
-  val errorFocus = remember { FocusRequester() }
+  val errorFocus = remember { StockFormFocus() }
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val form = state as? StockFormUiState.Form<Content>
   val snackbar = remember { SnackbarHostState() }
@@ -48,7 +46,7 @@ internal fun <Content : StockFormContent> StockFormScreen(
     when (effect) {
       is StockFormExit -> onExit(effect)
       StockFormEffect.SaveFailed -> launch { snackbar.showSnackbar(saveFailed) }
-      StockFormEffect.FocusError -> errorFocus.requestFocus()
+      is StockFormEffect.FocusError -> errorFocus[effect.field].requestFocus()
     }
   }
 
@@ -77,7 +75,7 @@ internal fun <Content : StockFormContent> StockFormScreen(
   if (form?.isAskingToDiscard == true) {
     DiscardConfirmation(
       title = stringResource(texts.discardTitle),
-      body = stringResource(Res.string.add_medication_discard_body),
+      body = stringResource(texts.discardBody),
       onKeepEditing = viewModel::keepEditing,
       onDiscard = viewModel::discard,
     )

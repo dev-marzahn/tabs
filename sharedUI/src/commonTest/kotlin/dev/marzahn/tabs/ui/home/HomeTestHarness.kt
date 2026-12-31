@@ -18,6 +18,8 @@ import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
+import dev.marzahn.tabs.logic.stock.LowStocks
+import dev.marzahn.tabs.logic.stock.StockRepository
 import dev.marzahn.tabs.ui.firstrun.FakeReminderPermissions
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
 import dev.marzahn.tabs.ui.firstrun.allGranted
@@ -26,8 +28,9 @@ import dev.marzahn.tabs.ui.test.FakeReminderScheduler
 import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
 import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
 import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
+import dev.marzahn.tabs.ui.test.InMemoryStockDao
 import dev.marzahn.tabs.ui.test.InMemoryTransactionRunner
-import dev.marzahn.tabs.ui.test.NoStockDao
+import dev.marzahn.tabs.ui.test.lowStocksWithoutTicks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestDispatcher
@@ -64,8 +67,11 @@ internal fun runHomeTest(
   val scheduler = FakeReminderScheduler()
   val versioning = ScheduleVersioning(scheduleDao)
   val schedules = ScheduleRepository(scheduleDao, versioning, medicationDao, tx, scheduler, clock, timeZoneProvider)
-  val medications = MedicationRepository(medicationDao, NoStockDao, versioning, intakeDao, tx, scheduler, clock)
+  val stockDao = InMemoryStockDao()
+  val medications = MedicationRepository(medicationDao, stockDao, versioning, intakeDao, tx, scheduler, clock)
   val intakes = IntakeRepository(tx, intakeDao, scheduleDao, scheduler, clock, timeZoneProvider)
+  val stocks = StockRepository(medicationDao, stockDao, tx, clock)
+  val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
   val viewModelStore = ViewModelStore()
   try {
     HomeTestHarness(
@@ -79,7 +85,9 @@ internal fun runHomeTest(
       schedules = schedules,
       intakes = intakes,
       unscheduled = UnscheduledIntakeRepository(intakeDao, medicationDao, tx, clock, timeZoneProvider),
-      doses = Doses(medications, schedules, intakes, clock, timeZoneProvider),
+      doses = doses,
+      stocks = stocks,
+      lowStocks = lowStocksWithoutTicks(doses, stocks, tx, timeZoneProvider),
       repositoryReminders = scheduler,
     ).block()
   } finally {
@@ -99,6 +107,8 @@ internal class HomeTestHarness(
   val intakes: IntakeRepository,
   val unscheduled: UnscheduledIntakeRepository,
   val doses: Doses,
+  val stocks: StockRepository,
+  private val lowStocks: LowStocks,
   val repositoryReminders: FakeReminderScheduler,
 ) {
   private val timeZoneProvider = TimeZoneProvider { timeZone }
@@ -118,6 +128,7 @@ internal class HomeTestHarness(
             intakeRepository = intakes,
             unscheduledIntakeRepository = unscheduled,
             doses = doses,
+            lowStocks = lowStocks,
           ),
           intakeRepository = intakes,
           clock = clock,

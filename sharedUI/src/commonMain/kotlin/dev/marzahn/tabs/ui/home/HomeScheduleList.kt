@@ -36,7 +36,7 @@ internal fun ScheduleLayout(
   body: HomeBody.Schedule,
   listState: LazyListState,
   is24Hour: Boolean,
-  intakeNavigation: IntakeNavigation,
+  listNavigation: TodayListNavigation,
   onTurnOnNotifications: () -> Unit,
   onAllowExactAlarms: () -> Unit,
   onDoseClick: (HomeDoseItem) -> Unit,
@@ -44,6 +44,9 @@ internal fun ScheduleLayout(
 ) {
   val spacing = TabsTheme.spacing
   val sizes = TabsTheme.sizes
+  val lowStockRows = lowStockRows(body.lowStocks)
+  val isAnyLow = body.lowStocks.isNotEmpty()
+  val firstItemBelowCardsModifier = if (isAnyLow) Modifier else notices.firstItemBelowModifier
   LazyColumn(
     state = listState,
     modifier = modifier,
@@ -63,26 +66,27 @@ internal fun ScheduleLayout(
         )
       }
     }
+    if (isAnyLow) lowStockItem(lowStockRows, notices, listNavigation.onAddRefill)
     if (body.showNoDosesToday) {
       item(key = "no-doses-today") {
         Text(
           text = stringResource(Res.string.home_no_doses_today),
           style = MaterialTheme.typography.bodyLarge,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = notices.firstItemBelowModifier.padding(top = spacing.extraLarge),
+          modifier = firstItemBelowCardsModifier.padding(top = spacing.extraLarge),
         )
       }
     }
     doseGroupItems(
       groups = body.groups,
-      firstHeaderModifier = if (body.showNoDosesToday) Modifier else notices.firstItemBelowModifier,
+      firstHeaderModifier = if (body.showNoDosesToday) Modifier else firstItemBelowCardsModifier,
       is24Hour = is24Hour,
       onDoseClick = onDoseClick,
-      onIntakeClick = intakeNavigation.onEditIntake,
+      onIntakeClick = listNavigation.onEditIntake,
     )
     logIntakeItems(
       asNeededMedications = body.asNeededMedications,
-      onLogIntake = intakeNavigation.onLogIntake,
+      onLogIntake = listNavigation.onLogIntake,
     )
     if (body.nextMedications.isNotEmpty()) {
       nextMedicationItems(
@@ -92,6 +96,15 @@ internal fun ScheduleLayout(
       )
     }
   }
+}
+
+private fun LazyListScope.lowStockItem(
+  rows: LowStockRows,
+  noticesAbove: TodayNotices,
+  onAddRefill: (medicationId: Long) -> Unit,
+) = item(key = "low-stock") {
+  Spacer(Modifier.height(with(TabsTheme.spacing) { if (noticesAbove.anyVisible) medium else large }))
+  LowStockCard(rows, onAddRefill, titleModifier = noticesAbove.firstItemBelowModifier)
 }
 
 private fun LazyListScope.doseGroupItems(
