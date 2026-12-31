@@ -1,4 +1,4 @@
-package dev.marzahn.tabs.ui.home
+package dev.marzahn.tabs.ui.common
 
 import android.view.View
 import android.view.accessibility.AccessibilityManager

@@ -19,7 +19,7 @@ import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.navigation.ScreensOf
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.navigation.TabsRoute
-import dev.marzahn.tabs.ui.navigation.keepSecondTapFromStockAndEditMedication
+import dev.marzahn.tabs.ui.navigation.keepSecondTapFromScreenBehind
 import dev.marzahn.tabs.ui.navigation.rememberBackStackOpenedOn
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.koin.compose.koinInject
@@ -60,7 +60,7 @@ private fun ScreensOfOneRestore(restoreId: Int, initialRoute: TabsRoute, modifie
         entryProvider = koinEntryProvider(),
       )
       BehindAppLock(backStack) {
-        ScreensOf(navigator, entries, Modifier.keepSecondTapFromStockAndEditMedication(backStack))
+        ScreensOf(navigator, entries, Modifier.keepSecondTapFromScreenBehind(backStack))
       }
     }
   }

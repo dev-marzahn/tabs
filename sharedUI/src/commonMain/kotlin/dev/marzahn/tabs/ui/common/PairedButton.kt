@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.ui.common
 
+import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.DrawableResource
 
 internal class PairedButton(
@@ -8,4 +9,5 @@ internal class PairedButton(
   val onClick: () -> Unit,
   val icon: DrawableResource? = null,
   val enabled: Boolean = true,
+  val modifier: Modifier = Modifier,
 )

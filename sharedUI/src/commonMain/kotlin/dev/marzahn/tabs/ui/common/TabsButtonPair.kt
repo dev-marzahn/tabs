@@ -30,11 +30,15 @@ internal fun TabsButtonPair(first: PairedButton, last: PairedButton) {
     if (spareWidth > 0.dp) {
       SideBySide(first, last, spareWidth)
     } else {
-      Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(TabsTheme.spacing.medium)) {
-        FullWidthButton(last)
-        FullWidthButton(first)
-      }
+      StackedTabsButtons(listOf(last, first), gap = TabsTheme.spacing.medium)
     }
+  }
+}
+
+@Composable
+internal fun StackedTabsButtons(topDown: List<PairedButton>, gap: Dp) {
+  Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap)) {
+    topDown.forEach { FullWidthButton(it) }
   }
 }
 
@@ -59,7 +63,14 @@ private fun SideBySide(first: PairedButton, last: PairedButton, spareWidth: Dp) 
 
 @Composable
 private fun OneLineButton(button: PairedButton, presses: MutableInteractionSource, modifier: Modifier = Modifier) {
-  TabsButton(button.style, button.onClick, modifier, TabsButtonSize.Medium, button.enabled, presses) {
+  TabsButton(
+    style = button.style,
+    onClick = button.onClick,
+    modifier = modifier.then(button.modifier),
+    size = TabsButtonSize.Medium,
+    enabled = button.enabled,
+    interactionSource = presses,
+  ) {
     if (button.icon != null) TabsButtonIcon(button.icon, TabsButtonSize.Medium)
     Text(button.label, Modifier.wrapContentWidth(unbounded = true))
   }
@@ -71,7 +82,7 @@ private fun FullWidthButton(button: PairedButton) {
     label = button.label,
     onClick = button.onClick,
     style = button.style,
-    modifier = Modifier.fillMaxWidth(),
+    modifier = Modifier.fillMaxWidth().then(button.modifier),
     size = TabsButtonSize.Medium,
     icon = button.icon,
     enabled = button.enabled,

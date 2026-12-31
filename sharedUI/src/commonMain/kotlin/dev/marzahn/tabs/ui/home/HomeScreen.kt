@@ -19,18 +19,15 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -45,6 +42,8 @@ import dev.marzahn.tabs.ui.addmedication.SavedMedicationSnackbarEffect
 import dev.marzahn.tabs.ui.backup.BackupSave
 import dev.marzahn.tabs.ui.backup.BackupSaveSnackbarEffect
 import dev.marzahn.tabs.ui.backup.BackupSaver
+import dev.marzahn.tabs.ui.common.SaveErrorSnackbarEffect
+import dev.marzahn.tabs.ui.common.SnackbarLayers
 import dev.marzahn.tabs.ui.common.TabsSnackbarHost
 import dev.marzahn.tabs.ui.intake.IntakeNotice
 import dev.marzahn.tabs.ui.intake.IntakeNoticeHolder
@@ -81,7 +80,7 @@ fun HomeScreen(
   val intakeNotice by intakeNoticeHolder.notice.collectAsStateWithLifecycle()
   val backupSave by backupSaver.save.collectAsStateWithLifecycle()
   val restoredRemindersNotice by restoredReminders.notice.collectAsStateWithLifecycle()
-  val snoozeNotice by snoozeNotices.unread.collectAsStateWithLifecycle()
+  val unreadSnoozeNotices by snoozeNotices.unread.collectAsStateWithLifecycle()
   val savedNoticeCallbacks = remember(savedNoticeHolder, viewModel) {
     SavedMedicationSnackbarCallbacks(
       onRetryReminder = viewModel::retryReminderScheduling,
@@ -117,7 +116,7 @@ fun HomeScreen(
       restoredReminders = restoredRemindersNotice,
       onRetryRestoredReminders = restoredReminders::tryAgain,
       onDismissRestoredReminders = restoredReminders::dismiss,
-      snooze = snoozeNotice,
+      unreadSnoozes = unreadSnoozeNotices,
       onAcknowledgeSnooze = snoozeNotices::acknowledge,
     ),
     modifier = modifier,
@@ -151,7 +150,7 @@ internal data class HomeSnackbarNotices(
   val restoredReminders: RestoredRemindersNotice?,
   val onRetryRestoredReminders: suspend () -> Boolean,
   val onDismissRestoredReminders: (RestoredRemindersNotice) -> Unit,
-  val snooze: SnoozeNotice?,
+  val unreadSnoozes: List<SnoozeNotice>,
   val onAcknowledgeSnooze: (SnoozeNotice) -> Unit,
 )
 
@@ -179,7 +178,7 @@ internal fun HomeScreenContent(
       topBarState.contentOffset = 0f
     }
   }
-  val snackbarHostState = remember { SnackbarHostState() }
+  val snackbars = remember { SnackbarLayers() }
   val isFabExpanded by remember(listState) {
     derivedStateOf {
       listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
@@ -191,7 +190,7 @@ internal fun HomeScreenContent(
     is24Hour = is24Hour,
     doseSheet = doseSheet,
     notices = notices,
-    snackbarHostState = snackbarHostState,
+    snackbars = snackbars,
   )
 
   Scaffold(
@@ -205,7 +204,7 @@ internal fun HomeScreenContent(
         TodayTopBar(uiState.today, scrollBehavior, topBarNavigation)
       }
     },
-    snackbarHost = { TabsSnackbarHost(snackbarHostState) },
+    snackbarHost = { TabsSnackbarHost(snackbars) },
     floatingActionButton = {
       if (uiState is HomeUiState.Content) {
         AddMedicationFab(expanded = isFabExpanded, onClick = onAddMedication)
@@ -233,48 +232,45 @@ private fun HomeSnackbarEffects(
   is24Hour: Boolean,
   doseSheet: DoseSheetController,
   notices: HomeSnackbarNotices,
-  snackbarHostState: SnackbarHostState,
+  snackbars: SnackbarLayers,
 ) {
-  val saveErrorText = stringResource(Res.string.home_save_error)
-  val currentDoseSheet by rememberUpdatedState(doseSheet)
   val content = uiState as? HomeUiState.Content
-  val writeErrorId = content?.writeErrorId
 
-  LaunchedEffect(writeErrorId) {
-    if (writeErrorId != null) {
-      snackbarHostState.showSnackbar(saveErrorText)
-      currentDoseSheet.dismissWriteError(writeErrorId)
-    }
-  }
+  SaveErrorSnackbarEffect(
+    errorId = content?.writeErrorId,
+    message = stringResource(Res.string.home_save_error),
+    snackbarHostState = snackbars.front,
+    onDismiss = doseSheet::dismissWriteError,
+  )
 
   SavedMedicationSnackbarEffect(
     notice = notices.saved,
     today = content?.today,
     is24Hour = is24Hour,
-    snackbarHostState = snackbarHostState,
+    snackbarHostState = snackbars.front,
     callbacks = notices.savedCallbacks,
   )
 
   IntakeNoticeSnackbarEffect(
     notice = notices.intake,
     is24Hour = is24Hour,
-    snackbarHostState = snackbarHostState,
+    snackbarHostState = snackbars.front,
     onConsume = notices.onIntakeConsume,
   )
 
-  BackupSaveSnackbarEffect(notices.backup, snackbarHostState, onAcknowledge = notices.onBackupAcknowledge)
+  BackupSaveSnackbarEffect(notices.backup, snackbars.front, onAcknowledge = notices.onBackupAcknowledge)
 
   RestoredRemindersSnackbarEffect(
     notice = notices.restoredReminders,
-    snackbarHostState = snackbarHostState,
+    snackbarHostState = snackbars.front,
     onRetry = notices.onRetryRestoredReminders,
     onDismiss = notices.onDismissRestoredReminders,
   )
 
   SnoozeNoticeEffect(
-    notice = notices.snooze,
+    unread = notices.unreadSnoozes,
     is24Hour = is24Hour,
-    snackbarHostState = snackbarHostState,
+    snackbars = snackbars,
     returnFocus = rememberTodayTitleFocus()::moveOnceReaderIsBackOnToday,
     onAcknowledge = notices.onAcknowledgeSnooze,
   )

@@ -16,7 +16,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -27,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.marzahn.tabs.ui.common.SaveErrorSnackbarEffect
 import dev.marzahn.tabs.ui.common.ScreenTopBar
 import dev.marzahn.tabs.ui.common.TabsSnackbarHost
 import dev.marzahn.tabs.ui.resources.Res
@@ -87,15 +87,13 @@ internal fun HistoryScreenContent(
   modifier: Modifier = Modifier,
 ) {
   val snackbarHostState = remember { SnackbarHostState() }
-  val saveErrorMessage = stringResource(Res.string.history_save_error)
-  val writeErrorId = (uiState as? HistoryUiState.Content)?.writeErrorId
 
-  LaunchedEffect(writeErrorId) {
-    if (writeErrorId != null) {
-      snackbarHostState.showSnackbar(saveErrorMessage)
-      actions.onClearWriteError()
-    }
-  }
+  SaveErrorSnackbarEffect(
+    errorId = (uiState as? HistoryUiState.Content)?.writeErrorId,
+    message = stringResource(Res.string.history_save_error),
+    snackbarHostState = snackbarHostState,
+    onDismiss = { actions.onClearWriteError() },
+  )
 
   Scaffold(
     modifier = modifier.fillMaxSize(),
