@@ -146,6 +146,7 @@ private fun CardButton(action: CardAction, modifier: Modifier = Modifier) {
     shapes = ButtonDefaults.shapes(),
     modifier = modifier.semantics { contentDescription = action.spoken },
     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
+    contentPadding = ButtonDefaults.TextButtonContentPadding,
   ) {
     Text(action.text)
   }

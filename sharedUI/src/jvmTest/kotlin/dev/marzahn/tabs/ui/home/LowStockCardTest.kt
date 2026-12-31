@@ -3,18 +3,25 @@ package dev.marzahn.tabs.ui.home
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.stock.LowStock
@@ -83,16 +90,28 @@ class LowStockCardTest {
     }
   }
 
-  private fun showCard(vararg names: String, test: ComposeUiTest.() -> Unit) =
+  @Test
+  fun inLargeTextTheButtonsStartAtTheEdgeOfTheTextAbove() = showCard(*FiveNames, fontScale = 2f) {
+    assertEquals(leftOfText("Alphin 10 mg"), onAllNodesWithText("Add a refill", useUnmergedTree = true)[0].left)
+    assertEquals(leftOfText("2 more"), leftOfText("Show all"))
+  }
+
+  private fun ComposeUiTest.leftOfText(text: String): Dp = onNodeWithText(text, useUnmergedTree = true).left
+
+  private val SemanticsNodeInteraction.left: Dp get() = getUnclippedBoundsInRoot().left
+
+  private fun showCard(vararg names: String, fontScale: Float = 1f, test: ComposeUiTest.() -> Unit) =
     runComposeUiTestOnAPhoneSetTo(Locale.UK) {
       val lowStocks = names.mapIndexed { index, name -> sixDaysOf(name, medicationId = index + 1L) }
       setContent {
-        TabsTheme {
-          Column(Modifier.verticalScroll(rememberScrollState())) {
-            LowStockCard(
-              rows = lowStockRows(lowStocks, findItemUnderScreenReader = ::showAllUnderScreenReader),
-              onAddRefill = { refillsAskedFor += it },
-            )
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+          TabsTheme {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+              LowStockCard(
+                rows = lowStockRows(lowStocks, findItemUnderScreenReader = ::showAllUnderScreenReader),
+                onAddRefill = { refillsAskedFor += it },
+              )
+            }
           }
         }
       }
