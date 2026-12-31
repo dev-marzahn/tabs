@@ -43,9 +43,7 @@ internal fun DoseBottomSheet(
   is24Hour: Boolean,
   onSelectTakenDate: (LocalDate) -> Unit,
   onSelectTakenTime: (LocalTime) -> Unit,
-  onTake: () -> Unit,
-  onSkip: () -> Unit,
-  onClearAnswer: () -> Unit,
+  answerActions: DoseAnswerActions,
   onDismiss: () -> Unit,
   onSnooze: (SnoozeRequest) -> Unit,
   modifier: Modifier = Modifier,
@@ -64,9 +62,7 @@ internal fun DoseBottomSheet(
         is24Hour = is24Hour,
         onSelectTakenDate = onSelectTakenDate,
         onOpenTimePicker = { showTimePicker = true },
-        onTake = onTake,
-        onSkip = onSkip,
-        onClearAnswer = onClearAnswer,
+        answerActions = answerActions,
       )
       sheet.snooze?.let { snooze ->
         SnoozeDueDoses(
@@ -96,16 +92,13 @@ internal fun DoseBottomSheet(
   }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun DoseSheetContent(
   sheet: DoseSheetState,
   is24Hour: Boolean,
   onSelectTakenDate: (LocalDate) -> Unit,
   onOpenTimePicker: () -> Unit,
-  onTake: () -> Unit,
-  onSkip: () -> Unit,
-  onClearAnswer: () -> Unit,
+  answerActions: DoseAnswerActions,
 ) {
   val spacing = TabsTheme.spacing
   Column(
@@ -122,27 +115,27 @@ private fun DoseSheetContent(
         is24Hour = is24Hour,
         onSelectTakenDate = onSelectTakenDate,
         onOpenTimePicker = onOpenTimePicker,
-        onSkip = onSkip,
-        onTake = onTake,
+        onSkip = answerActions.onSkip,
+        onTake = answerActions.onTake,
       )
       DoseDisplayState.Missed -> MissedSheetBody(
         sheet = sheet,
         is24Hour = is24Hour,
         onOpenTimePicker = onOpenTimePicker,
-        onTake = onTake,
+        onTake = answerActions.onTake,
       )
       is DoseDisplayState.Taken -> if (state.recordedAfterMissed) {
         RecordedAfterMissedSheetBody(
           takenAt = state.takenAt.time,
           is24Hour = is24Hour,
-          onClearAnswer = onClearAnswer,
+          onClearAnswer = answerActions.onClearAnswer,
         )
       } else {
         TakenSheetBody(
           takenAt = state.takenAt.time,
           is24Hour = is24Hour,
-          onSkip = onSkip,
-          onClearAnswer = onClearAnswer,
+          onSkip = answerActions.onSkip,
+          onClearAnswer = answerActions.onClearAnswer,
         )
       }
       DoseDisplayState.Skipped -> SkippedSheetBody(
@@ -150,8 +143,8 @@ private fun DoseSheetContent(
         is24Hour = is24Hour,
         onSelectTakenDate = onSelectTakenDate,
         onOpenTimePicker = onOpenTimePicker,
-        onTake = onTake,
-        onClearAnswer = onClearAnswer,
+        onTake = answerActions.onTake,
+        onClearAnswer = answerActions.onClearAnswer,
       )
     }
   }

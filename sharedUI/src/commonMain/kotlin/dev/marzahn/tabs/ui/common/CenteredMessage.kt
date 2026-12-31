@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -25,20 +26,18 @@ internal fun CenteredMessage(
   bodyMaxWidth: Dp? = TabsTheme.sizes.emptyBodyMaxWidth,
 ) {
   Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
-    Text(
-      text = title,
-      style = titleStyle,
-      color = MaterialTheme.colorScheme.onSurface,
-      textAlign = TextAlign.Center,
-      modifier = titleModifier,
-    )
+    CenteredText(title, titleStyle, MaterialTheme.colorScheme.onSurface, titleModifier)
     Spacer(modifier = Modifier.height(TabsTheme.spacing.small))
-    Text(
+    CenteredText(
       text = body,
       style = bodyStyle,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
-      textAlign = TextAlign.Center,
       modifier = if (bodyMaxWidth != null) Modifier.widthIn(max = bodyMaxWidth) else Modifier,
     )
   }
+}
+
+@Composable
+private fun CenteredText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+  Text(text, modifier, color, textAlign = TextAlign.Center, style = style)
 }

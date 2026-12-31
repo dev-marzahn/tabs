@@ -64,6 +64,12 @@ data class DoseSheetState(
   val snooze: SnoozeOffer?,
 )
 
+internal data class DoseAnswerActions(
+  val onTake: () -> Unit,
+  val onSkip: () -> Unit,
+  val onClearAnswer: () -> Unit,
+)
+
 sealed interface HomeBody {
   data object Empty : HomeBody
   data object AllArchived : HomeBody

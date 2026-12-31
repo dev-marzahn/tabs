@@ -5,12 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -18,12 +14,13 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.common.FilledStatusCircle
 import dev.marzahn.tabs.ui.common.FirstLineIcon
 import dev.marzahn.tabs.ui.common.MedicationRowCard
+import dev.marzahn.tabs.ui.common.TabsButton
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.ic_backup_warning
@@ -134,22 +131,11 @@ private fun RestoreButton(
     Res.string.medications_restore_content_description,
     medicationName,
   )
-  FilledTonalButton(
+  TabsButton(
+    label = stringResource(Res.string.medications_restore_button),
     onClick = onRestore,
+    style = TabsButtonStyle.Tonal,
+    modifier = Modifier.semantics { contentDescription = restoreDescription },
     enabled = !isRestoring,
-    colors = ButtonDefaults.filledTonalButtonColors(
-      containerColor = MaterialTheme.colorScheme.primaryContainer,
-      contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    ),
-    modifier = Modifier
-      .heightIn(min = TabsTheme.sizes.inlineButtonHeight)
-      .semantics { contentDescription = restoreDescription },
-  ) {
-    Text(
-      text = stringResource(Res.string.medications_restore_button),
-      maxLines = 1,
-      softWrap = false,
-      overflow = TextOverflow.Ellipsis,
-    )
-  }
+  )
 }
