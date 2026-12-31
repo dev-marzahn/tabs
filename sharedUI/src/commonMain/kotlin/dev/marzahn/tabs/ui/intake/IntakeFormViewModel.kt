@@ -3,12 +3,12 @@ package dev.marzahn.tabs.ui.intake
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
+import dev.marzahn.tabs.logic.doses.minuteTickerFlow
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
 import dev.marzahn.tabs.ui.addmedication.AmountFraction
-import dev.marzahn.tabs.ui.common.minuteTickerFlow
 import dev.marzahn.tabs.ui.common.runCatchingNonCancellation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel

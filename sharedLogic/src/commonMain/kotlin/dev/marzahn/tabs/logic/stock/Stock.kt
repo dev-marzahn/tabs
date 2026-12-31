@@ -22,7 +22,11 @@ data class Stock(
   val count: StockQuantity,
   val countedAt: Instant,
   val refillsNewestFirst: List<Refill>,
+  val lowStockSettings: LowStockSettings,
 ) {
+  internal val isUnderWarningCount: Boolean
+    get() = lowStockSettings.warningCount?.let { (level.toBalance() - StockQuantity.of(it)).isNegative } ?: false
+
   fun levelAfterRefill(quantity: Amount): StockLevel =
     (level.toBalance() + StockQuantity.of(quantity)).toLevel()
 
@@ -39,7 +43,7 @@ internal fun stockLevelAfter(
   return taken.map(StockQuantity::of).fold(filled, StockBalance::minus).toLevel()
 }
 
-private fun StockLevel.toBalance(): StockBalance =
+internal fun StockLevel.toBalance(): StockBalance =
   when (this) {
     is StockLevel.Left -> StockBalance.ZERO + quantity
     StockLevel.NoneLeft -> StockBalance.ZERO

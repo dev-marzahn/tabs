@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.ui.test
 
+import dev.marzahn.tabs.logic.database.LowStockColumns
 import dev.marzahn.tabs.logic.database.RefillEntity
 import dev.marzahn.tabs.logic.database.StockDao
 import dev.marzahn.tabs.logic.database.StockEntity
@@ -7,6 +8,7 @@ import dev.marzahn.tabs.logic.database.StockWithChanges
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlin.time.Duration
@@ -43,8 +45,20 @@ internal class InMemoryStockDao : StockDao {
     all
   }
 
-  override suspend fun getIdForMedication(medicationId: Long): Long? =
-    rows.value.firstOrNull { it.stock.medicationId == medicationId }?.stock?.id
+  override suspend fun getAll(): List<StockWithChanges> = observeAll().first()
+
+  override fun observeWhetherAny(): Flow<Boolean> = observeAll().map { it.isNotEmpty() }
+
+  override suspend fun getForMedication(medicationId: Long): StockEntity? =
+    rows.value.firstOrNull { it.stock.medicationId == medicationId }?.stock
+
+  override suspend fun updateLowStock(medicationId: Long, warningPeriodDays: Int, warningCount: String?): Int {
+    writeFailure?.let { throw it }
+    change(medicationId) {
+      it.copy(stock = it.stock.copy(lowStock = LowStockColumns(warningPeriodDays, warningCount)))
+    }
+    return rows.value.count { it.stock.medicationId == medicationId }
+  }
 
   override suspend fun insertRefill(entity: RefillEntity): Long {
     writeFailure?.let { throw it }

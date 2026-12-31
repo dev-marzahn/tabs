@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.logic.stock.LowStockSettings
 import dev.marzahn.tabs.logic.stock.Refill
 import dev.marzahn.tabs.logic.stock.Stock
 import dev.marzahn.tabs.logic.stock.StockLevel
@@ -105,7 +106,8 @@ private fun left(quantity: String) = StockLevel.Left(quantity(quantity))
 
 private fun beyond(quantity: String) = StockLevel.TakenBeyondCount(quantity(quantity))
 
-private fun stock(level: StockLevel) = Stock(level, quantity("10"), addedAt, refillsNewestFirst = emptyList())
+private fun stock(level: StockLevel) =
+  Stock(level, quantity("10"), addedAt, refillsNewestFirst = emptyList(), LowStockSettings())
 
 private fun contentWithTheRefill(level: StockLevel) =
   StockUiState.Content(examplin, stock(level), shownAddedAt, listOf(added))

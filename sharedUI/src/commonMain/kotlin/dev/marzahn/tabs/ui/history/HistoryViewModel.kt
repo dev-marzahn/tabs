@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.marzahn.tabs.logic.doses.History
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
+import dev.marzahn.tabs.logic.doses.minuteTickerFlow
 import dev.marzahn.tabs.logic.model.DayLog
 import dev.marzahn.tabs.logic.model.DoseRef
 import dev.marzahn.tabs.logic.model.DoseState
@@ -12,7 +13,6 @@ import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.ui.common.DoseDisplayState
 import dev.marzahn.tabs.ui.common.medicationsOnEveryChange
-import dev.marzahn.tabs.ui.common.minuteTickerFlow
 import dev.marzahn.tabs.ui.common.resolveTakenDateTime
 import dev.marzahn.tabs.ui.common.stableKey
 import kotlinx.coroutines.CancellationException

@@ -38,6 +38,9 @@ internal class StockBalance private constructor(
   private val whole: Long,
   private val fraction: Long,
 ) {
+  val isNegative: Boolean
+    get() = whole < 0
+
   operator fun plus(quantity: StockQuantity): StockBalance =
     normalized(whole + quantity.whole, fraction + quantity.fraction)
 
@@ -46,7 +49,7 @@ internal class StockBalance private constructor(
 
   fun toLevel(): StockLevel =
     when {
-      whole < 0 -> StockLevel.TakenBeyondCount(normalized(-whole, -fraction).toQuantity())
+      isNegative -> StockLevel.TakenBeyondCount(normalized(-whole, -fraction).toQuantity())
       whole == 0L && fraction == 0L -> StockLevel.NoneLeft
       else -> StockLevel.Left(toQuantity())
     }

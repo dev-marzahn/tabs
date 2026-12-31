@@ -13,7 +13,10 @@ import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
+import dev.marzahn.tabs.logic.stock.LowStocks
 import dev.marzahn.tabs.logic.stock.StockRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
@@ -24,7 +27,8 @@ internal class LogicFixture(db: TabsDatabase, now: Instant) {
   var shownRemindersRefreshes = 0
     private set
   val scheduleDao = db.scheduleDao()
-  private val timeZoneProvider = TimeZoneProvider { TimeZone.UTC }
+  var timeZone: TimeZone = TimeZone.UTC
+  private val timeZoneProvider = TimeZoneProvider { timeZone }
   var onCommitted: () -> Unit = {}
   private val room = RoomTransactionRunner(db)
   private val reportingCommits = object : TransactionRunner {
@@ -62,7 +66,13 @@ internal class LogicFixture(db: TabsDatabase, now: Instant) {
     UnscheduledIntakeRepository(db.intakeDao(), db.medicationDao(), transactions, clock, timeZoneProvider)
   val stocks = StockRepository(db.medicationDao(), db.stockDao(), transactions, clock)
   val doses = Doses(medications, schedules, intakes, clock, timeZoneProvider)
+  private val minutesTicked = MutableStateFlow(0)
+  val lowStocks = LowStocks(doses, stocks, room, { minutesTicked.map { } }, timeZoneProvider)
   val history = History(doses, medications, intakes, unscheduled, clock, timeZoneProvider)
+
+  fun tickMinute() {
+    minutesTicked.value += 1
+  }
 }
 
 internal fun withLogicFixture(now: Instant, block: suspend LogicFixture.() -> Unit) = runBlocking {
