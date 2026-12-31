@@ -57,7 +57,8 @@ class TabsNavigator {
   }
 
   fun leaveFor(route: TabsRoute, destination: TabsRoute) {
-    leave(route)
+    if (currentRoute != route) return
+    pop()
     popToOrOpen(destination)
   }
 

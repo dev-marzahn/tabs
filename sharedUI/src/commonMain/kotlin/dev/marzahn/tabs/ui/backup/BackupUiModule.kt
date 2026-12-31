@@ -25,7 +25,7 @@ val backupUiModule = module {
       viewModel = koinViewModel(),
       fileChooser = koinInject(),
       onLeave = { navigator.leave(RestoreBackup) },
-      onShowToday = { if (navigator.currentRoute == RestoreBackup) navigator.replaceAll(Home) },
+      onShowToday = { navigator.leaveFor(RestoreBackup, Home) },
     )
   }
 }
