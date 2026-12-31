@@ -109,7 +109,7 @@ class ReminderMissedAndLifecycleTest {
   }
 
   @Test
-  fun snoozeWithLessThanFifteenMinutesBeforeMissedRemovesReminderAndSchedulesNoSnooze() = runBlocking {
+  fun snoozeWithThirtyMinutesOrLessBeforeMissedRemovesReminderAndSchedulesNoSnooze() = runBlocking {
     val harness = ReminderCoordinatorTest.createHarness(Instant.parse("2026-12-15T19:50:00Z"))
     harness.addScheduledMedication(
       name = "Examplin",
@@ -129,7 +129,7 @@ class ReminderMissedAndLifecycleTest {
       harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
     )
 
-    harness.clock.current = Instant.parse("2026-12-16T07:45:00Z")
+    harness.clock.current = Instant.parse("2026-12-16T07:30:00Z")
     harness.coordinator.onSnooze(eightPm)
     assertTrue(harness.stateStore.reminders.isEmpty())
     assertEquals(
@@ -149,7 +149,7 @@ class ReminderMissedAndLifecycleTest {
     val eightPm = LocalDateTime(2026, 12, 15, 20, 0)
     harness.fireAlarmAt("2026-12-15T20:00:00Z")
 
-    harness.clock.current = Instant.parse("2026-12-16T07:44:00Z")
+    harness.clock.current = Instant.parse("2026-12-16T07:29:00Z")
     harness.coordinator.onSnooze(eightPm)
     assertEquals(
       Instant.parse("2026-12-16T07:59:00Z").toEpochMilliseconds(),
@@ -213,11 +213,11 @@ class ReminderMissedAndLifecycleTest {
     harness.fireAlarmAt("2026-12-15T12:00:00Z")
     harness.coordinator.onDismissed(LocalDateTime(2026, 12, 15, 12, 0))
     assertEquals(
-      Instant.parse("2026-12-15T12:05:00Z").toEpochMilliseconds(),
+      Instant.parse("2026-12-15T12:20:00Z").toEpochMilliseconds(),
       harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
     )
 
-    harness.fireAlarmAt("2026-12-15T12:05:00Z")
+    harness.fireAlarmAt("2026-12-15T12:20:00Z")
     val snoozedPost = harness.notifier.shown.last()
     assertEquals(eightAm, snoozedPost.group.dueAt)
     assertTrue(snoozedPost.snoozed)

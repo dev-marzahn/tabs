@@ -35,6 +35,7 @@ class HomeViewModel(
   private val reminderPermissions: ReminderPermissions,
   private val reminderScheduler: ReminderScheduler,
   private val deviceRestoreNotice: DeviceRestoreNotice,
+  doseSheetSnooze: DoseSheetSnooze,
 ) : ViewModel() {
 
   private val refreshSignal = MutableStateFlow(0)
@@ -42,6 +43,7 @@ class HomeViewModel(
 
   val doseSheet: DoseSheetController = DoseSheetController(
     intakeRepository = intakeRepository,
+    snooze = doseSheetSnooze,
     clock = clock,
     timeZoneProvider = timeZoneProvider,
     scope = viewModelScope,
@@ -55,7 +57,7 @@ class HomeViewModel(
       scheduleLoader.observeMedications(),
       deviceRestoreNotice.backedUpAt,
       combine(minuteTickerFlow(clock), refreshSignal) { _, _ -> },
-      doseSheet.openSheet,
+      doseSheet.sheetCheckedOnEach(refreshSignal),
       doseSheet.writeErrorId,
     ) { medications, backedUpAt, _, sheet, writeErrorId ->
       buildContentState(medications, backedUpAt, sheet, writeErrorId)
@@ -96,7 +98,7 @@ class HomeViewModel(
   private suspend fun buildContentState(
     medications: List<Medication>,
     backedUpAt: Instant?,
-    sheet: OpenDoseSheet?,
+    sheet: CheckedDoseSheet?,
     writeErrorId: Int?,
   ): HomeUiState.Content {
     val now = clock.now()
@@ -107,7 +109,7 @@ class HomeViewModel(
     val body = scheduleLoader.loadBody(medications, now, timeZone)
     val groups = (body as? HomeBody.Schedule)?.groups.orEmpty()
     val resolvedSheet = if (body is HomeBody.Schedule && sheet != null) {
-      doseSheet.resolveState(sheet, groups, nowLocal, timeZone)
+      sheet.resolveState(groups, nowLocal, timeZone)
     } else {
       null
     }

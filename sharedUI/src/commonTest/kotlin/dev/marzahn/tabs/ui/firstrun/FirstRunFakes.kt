@@ -25,6 +25,13 @@ internal fun bothRequiredAndDenied() = ReminderPermissionState(
   exactAlarmsGranted = false,
 )
 
+internal fun allGranted() = ReminderPermissionState(
+  notificationsRequired = false,
+  notificationsGranted = true,
+  exactAlarmsRequired = false,
+  exactAlarmsGranted = true,
+)
+
 internal class FakeReminderPermissions(
   var state: ReminderPermissionState,
   var nextNotificationResult: Boolean? = null,

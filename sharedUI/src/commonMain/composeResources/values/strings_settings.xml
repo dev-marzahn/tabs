@@ -14,7 +14,6 @@
     <string name="settings_lock_on_no_screen_lock_body">This phone has no screen lock any more, so anyone holding it can open Tabs. Set one up in the phone's settings, or the app lock turns itself off the next time Tabs locks. Reminders still show, and can be answered without unlocking Tabs. Screenshots of Tabs don't work.</string>
     <string name="settings_lock_turn_on_title">Turn on the app lock</string>
     <string name="settings_lock_turn_on_text">Use a fingerprint or face set up on this phone</string>
-    <string name="settings_lock_turn_on_cancel">Cancel</string>
     <string name="settings_lock_turn_off_title">Turn off the app lock</string>
     <string name="settings_lock_still_off">Tabs couldn't check that it's you, so the app lock is still off. Try again.</string>
     <string name="settings_lock_still_on">Tabs couldn't check that it's you, so the app lock is still on. Try again.</string>

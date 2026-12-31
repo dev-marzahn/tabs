@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_discard_confirm
 import dev.marzahn.tabs.ui.resources.add_medication_discard_keep
-import dev.marzahn.tabs.ui.resources.add_medication_picker_cancel
+import dev.marzahn.tabs.ui.resources.common_cancel
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -30,7 +30,7 @@ internal fun MedicationConfirmation(
   confirm: String,
   onCancel: () -> Unit,
   onConfirm: () -> Unit,
-  cancel: String = stringResource(Res.string.add_medication_picker_cancel),
+  cancel: String = stringResource(Res.string.common_cancel),
 ) {
   AlertDialog(
     onDismissRequest = onCancel,

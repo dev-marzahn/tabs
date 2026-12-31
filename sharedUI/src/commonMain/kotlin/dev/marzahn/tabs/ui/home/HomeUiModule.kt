@@ -11,6 +11,7 @@ import dev.marzahn.tabs.ui.navigation.Settings
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import org.koin.compose.koinInject
 import org.koin.core.annotation.KoinExperimentalAPI
+import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
@@ -37,8 +38,10 @@ val homeUiModule = module {
       reminderPermissions = get(),
       reminderScheduler = get(),
       deviceRestoreNotice = get(),
+      doseSheetSnooze = get(),
     )
   }
+  factoryOf(::DoseSheetSnooze)
   singleOf(::RestoredReminders) bind RestoredBackupNotices::class
   navigation<Home> {
     val navigator = koinInject<TabsNavigator>()

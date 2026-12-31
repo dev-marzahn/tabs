@@ -48,8 +48,6 @@ import dev.marzahn.tabs.ui.resources.history_empty_day_title
 import dev.marzahn.tabs.ui.resources.history_group_due_pill
 import dev.marzahn.tabs.ui.resources.history_next_day
 import dev.marzahn.tabs.ui.resources.history_pick_date
-import dev.marzahn.tabs.ui.resources.history_picker_cancel
-import dev.marzahn.tabs.ui.resources.history_picker_ok
 import dev.marzahn.tabs.ui.resources.history_previous_day
 import dev.marzahn.tabs.ui.resources.ic_history_calendar_today
 import dev.marzahn.tabs.ui.resources.ic_history_chevron_left
@@ -106,8 +104,6 @@ internal fun HistoryDayTab(
   if (isPickingDate) {
     TabsDatePickerDialog(
       initialDate = state.selectedDate,
-      confirmLabel = stringResource(Res.string.history_picker_ok),
-      cancelLabel = stringResource(Res.string.history_picker_cancel),
       minDate = state.minDate,
       maxDate = state.today,
       onDismiss = { isPickingDate = false },

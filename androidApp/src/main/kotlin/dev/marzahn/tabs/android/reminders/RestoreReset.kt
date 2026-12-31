@@ -51,7 +51,7 @@ internal class RestoreReset(
   }
 
   @Suppress("TooGenericExceptionCaught")
-  suspend fun reportingUnsetReminders(work: suspend () -> Unit) {
+  suspend fun <T> reportingUnsetReminders(work: suspend () -> T): T =
     try {
       work()
     } catch (failure: Throwable) {
@@ -59,5 +59,4 @@ internal class RestoreReset(
       if (mark.resetStep != null) _restoreWithUnsetReminders.value = mark.restoreId
       throw failure
     }
-  }
 }

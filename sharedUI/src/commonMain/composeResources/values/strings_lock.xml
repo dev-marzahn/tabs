@@ -12,5 +12,4 @@
     <string name="lock_turned_off_title">The app lock is off</string>
     <string name="lock_turned_off_reason">This phone has no screen lock any more, so Tabs can't check who opens it. Anyone holding the phone can open Tabs.</string>
     <string name="lock_turned_off_what_to_do">To lock Tabs again, set up a screen lock and a fingerprint or face in the phone's settings. Then turn on the app lock in Tabs, under Settings.</string>
-    <string name="lock_turned_off_ok">OK</string>
 </resources>

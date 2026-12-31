@@ -1,12 +1,14 @@
 package dev.marzahn.tabs.android.reminders
 
 import dev.marzahn.tabs.logic.doses.Doses
+import dev.marzahn.tabs.logic.doses.truncateToMinute
 import dev.marzahn.tabs.logic.model.Dose
 import dev.marzahn.tabs.logic.model.ReminderGroup
 import dev.marzahn.tabs.logic.reminders.ReminderPhase
 import dev.marzahn.tabs.logic.reminders.hasAnyStillDueAt
 import dev.marzahn.tabs.logic.reminders.reminderDosesDue
 import dev.marzahn.tabs.logic.reminders.remindersWithDosesDueOrAhead
+import dev.marzahn.tabs.logic.reminders.snoozeEndAfter
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
@@ -89,8 +91,6 @@ private fun ActiveReminder.withinItsInterval(now: Instant): ActiveReminder = cop
 )
 
 internal fun nextRepeatAfter(now: Instant): Instant = truncateToMinute(now) + ReminderCoordinator.REPEAT_INTERVAL
-
-internal fun snoozeEndAfter(now: Instant): Instant = truncateToMinute(now) + ReminderCoordinator.SNOOZE_INTERVAL
 
 internal fun ReminderNotifier.showGroup(
   dueAt: LocalDateTime,

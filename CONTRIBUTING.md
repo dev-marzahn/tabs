@@ -122,11 +122,11 @@ An alarm can fail to reach Tabs while the phone is off, Tabs is force-stopped or
 | The first activity since Tabs started, `LOCKED_BOOT_COMPLETED`, `BOOT_COMPLETED` or `MY_PACKAGE_REPLACED` | `reschedule` | Fires each missed Reminder that still has Doses due. A repeat or a snoozed Reminder whose time has passed fires too. |
 | The late alarm | `onAlarmFired` | Fires the same Reminders as the first activity. |
 | An edit, a saved answer to a Reminder (**Take**, **Skip**, **Take all** or **Skip all**), a grant of exact-alarm access or the end of a device backup | `reschedule` or `onAlarmsHeldBack`. `onAction` saves the answer, and the save calls `reschedule`. | Does the same as the first activity, so it shows the late alarm's Reminder in its place. |
-| **Snooze** or a swipe | `onAction`, or `onDismissedWithoutRestoreId` for a swipe of a Reminder posted before the first unlock | Puts that Reminder away, then fires the same Reminders as an edit. |
+| **Snooze** or a swipe | `onAction`, `snooze` for a snooze from a screen, or `onDismissedWithoutRestoreId` for a swipe of a Reminder posted before the first unlock | Puts that Reminder away, then fires the same Reminders as an edit. |
 
 Before the [first unlock](GLOSSARY.md#locks), [`RemindersBeforeUnlock`](#reminders-before-the-first-unlock) handles alarms, system events and swipes instead.
 
-Every Reminder that fires [repeats](README.md#getting-started). `ReminderPhase.Repeating` holds the time of the next repeat, and `REPEAT_INTERVAL` in `ReminderCoordinator` sets the interval.
+Every Reminder that fires [repeats](README.md#getting-started). `ReminderPhase.Repeating` holds the time of the next repeat, and `REPEAT_INTERVAL` in `ReminderCoordinator` sets the interval. `SNOOZE_LENGTH` in `ReminderSnooze.kt` in `sharedLogic` sets how long a snooze lasts. To snooze from a screen, inject `InAppSnooze` and post the `SnoozeResult` it returns to `SnoozeNotices`, so that Today shows it. `InAppSnooze` is the only caller of `ReminderSnooze` in `sharedUI`. `SnoozeAvailability` checks whether a screen can offer Snooze.
 
 `reschedule` always posts the Reminders that were showing again, without sound. `rescheduleUnlessAlarmPassed` does so unless the stored time has passed. Every call in the table sets the next alarm, except `rescheduleUnlessAlarmPassed` when the stored time has passed.
 

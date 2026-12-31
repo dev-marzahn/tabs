@@ -46,8 +46,6 @@
     <string name="history_missed_sheet_taken_other_day">Taken %1$s %2$s, recorded after it was missed.</string>
     <string name="history_missed_sheet_clear_answer">Clear answer</string>
     <string name="history_missed_sheet_clear_help">Clearing it makes it missed again.</string>
-    <string name="history_picker_ok">OK</string>
-    <string name="history_picker_cancel">Cancel</string>
     <string name="history_time_picker_title">Taken at</string>
     <string name="history_dose_cd_taken">%1$s, %2$s, taken at %3$s</string>
     <string name="history_dose_cd_skipped">%1$s, %2$s, skipped</string>

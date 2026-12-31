@@ -18,6 +18,7 @@ import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
+import dev.marzahn.tabs.logic.reminders.ReminderSnooze
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
@@ -34,8 +35,10 @@ import dev.marzahn.tabs.ui.home.HomeBody
 import dev.marzahn.tabs.ui.home.HomeUiState
 import dev.marzahn.tabs.ui.home.HomeViewModel
 import dev.marzahn.tabs.ui.home.homeUiModule
+import dev.marzahn.tabs.ui.snooze.snoozeUiModule
 import dev.marzahn.tabs.ui.test.FakeClock
 import dev.marzahn.tabs.ui.test.FakeReminderScheduler
+import dev.marzahn.tabs.ui.test.FakeReminderSnooze
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.StateFlow
@@ -65,7 +68,9 @@ private const val AS_NEEDED_MEDICATION = 2L
 class IntakesOnOpenScreensTest {
   private val now = Instant.parse("2026-12-15T13:05:00Z")
   private val clock = FakeClock(Instant.parse("2026-10-01T06:00:00Z"))
-  private val koinApp = koinApplication { modules(logicModule, homeUiModule, historyUiModule, phoneModule()) }
+  private val koinApp = koinApplication {
+    modules(logicModule, homeUiModule, snoozeUiModule, historyUiModule, phoneModule())
+  }
   private val koin = koinApp.koin
   private val database = koin.get<TabsDatabase>()
   private val unscheduled = koin.get<UnscheduledIntakeRepository>()
@@ -174,6 +179,7 @@ class IntakesOnOpenScreensTest {
     single<RoomDatabase.Builder<TabsDatabase>> { Room.inMemoryDatabaseBuilder<TabsDatabase>() }
     single<TransactionRunner> { get<RoomTransactionRunner>() }
     single<ReminderScheduler> { FakeReminderScheduler() }
+    single<ReminderSnooze> { FakeReminderSnooze(get(), get(), get()) }
     single<Clock> { clock }
     single { TimeZoneProvider { TimeZone.UTC } }
     single<DeviceRestoreNotice> { FakeDeviceRestoreNotice() }

@@ -27,7 +27,6 @@ import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_choose_place
 import dev.marzahn.tabs.ui.resources.backup_no_password
 import dev.marzahn.tabs.ui.resources.backup_no_password_info
-import dev.marzahn.tabs.ui.resources.backup_not_saved_cancel
 import dev.marzahn.tabs.ui.resources.backup_not_saved_choose_another
 import dev.marzahn.tabs.ui.resources.backup_not_saved_title
 import dev.marzahn.tabs.ui.resources.backup_password_help
@@ -39,6 +38,7 @@ import dev.marzahn.tabs.ui.resources.backup_save_intro
 import dev.marzahn.tabs.ui.resources.backup_save_title
 import dev.marzahn.tabs.ui.resources.backup_saving
 import dev.marzahn.tabs.ui.resources.backup_with_password
+import dev.marzahn.tabs.ui.resources.common_cancel
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -197,6 +197,6 @@ private fun NotSavedDialog(failure: BackupSave.NotSaved, onCancel: () -> Unit, o
     confirmButton = {
       TextButton(onClick = onChooseAnother) { Text(stringResource(Res.string.backup_not_saved_choose_another)) }
     },
-    dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(Res.string.backup_not_saved_cancel)) } },
+    dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(Res.string.common_cancel)) } },
   )
 }

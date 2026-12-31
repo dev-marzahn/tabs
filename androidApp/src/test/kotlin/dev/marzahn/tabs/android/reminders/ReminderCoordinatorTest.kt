@@ -108,7 +108,7 @@ class ReminderCoordinatorTest {
   }
 
   @Test
-  fun snoozeReschedulesForFifteenMinutesAndRepeatsEveryTenFromThere() = runBlocking {
+  fun snoozeReschedulesForThirtyMinutesAndRepeatsEveryTenFromThere() = runBlocking {
     val harness = createHarness(Instant.parse("2026-12-15T07:50:00Z"))
     harness.addDailyMedication("Examplin", "10 mg", LocalTime(8, 0), "1")
 
@@ -121,15 +121,15 @@ class ReminderCoordinatorTest {
     assertEquals(listOf(dueAt), harness.notifier.cancelled)
     assertIs<ReminderPhase.Snoozed>(harness.stateStore.reminders.single().phase)
     assertEquals(
-      Instant.parse("2026-12-15T08:18:00Z").toEpochMilliseconds(),
+      Instant.parse("2026-12-15T08:33:00Z").toEpochMilliseconds(),
       harness.alarmGateway.scheduledAlarm?.triggerAtMillis,
     )
 
-    harness.fireAlarmAt("2026-12-15T08:18:00Z")
+    harness.fireAlarmAt("2026-12-15T08:33:00Z")
     assertTrue(harness.notifier.shown.last().snoozed)
     assertTrue(harness.notifier.shown.last().alert)
 
-    harness.fireEveryTenMinutes(from = "2026-12-15T08:28:00Z", until = "2026-12-15T23:58:00Z")
+    harness.fireEveryTenMinutes(from = "2026-12-15T08:43:00Z", until = "2026-12-15T23:53:00Z")
     assertTrue(harness.notifier.shown.last().snoozed)
     assertEquals(
       Instant.parse("2026-12-16T00:00:00Z").toEpochMilliseconds(),
