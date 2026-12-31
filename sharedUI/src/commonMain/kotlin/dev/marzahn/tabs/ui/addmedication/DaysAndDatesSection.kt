@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.marzahn.tabs.ui.common.ConnectedToggleGroup
 import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.ReadOnlyField
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD

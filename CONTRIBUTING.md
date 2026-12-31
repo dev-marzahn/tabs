@@ -270,6 +270,8 @@ Run the device tests on an emulator or on a phone with no [screen lock](GLOSSARY
 
 If the [copy-paste check](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/quality.md#copy-paste-check), `cpdCheck`, flags Kotlin code in your change, extract the shared code and call it from each site. Don't clear a failure with `./gradlew cpdBaseline`.
 
+The check matches accepted copies in a module's `config/cpd/baseline.txt` by code hash, token count and file paths, so it also flags an accepted copy after you move it to another file or remove one of the other copies. Only then, correct the paths on its line by hand and keep them sorted. Keep the hash and the token count, and don't add a line.
+
 To see which heavy and device tests failed or were skipped in a nightly, read its [job summary](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/workflows.md#failed-and-skipped-tests). A device test still running after 6 minutes fails with `TestTimeLimitException`, and the summary then names it, with the line of the test's class where it was stuck if the stack trace has one.
 
 ### The walk through the shrunk app

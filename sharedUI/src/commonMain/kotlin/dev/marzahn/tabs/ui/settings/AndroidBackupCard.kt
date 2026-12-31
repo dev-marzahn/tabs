@@ -3,7 +3,7 @@ package dev.marzahn.tabs.ui.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
-import dev.marzahn.tabs.ui.addmedication.FormInfoCard
+import dev.marzahn.tabs.ui.common.FormInfoCard
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.settings_android_backup_conditions
 import dev.marzahn.tabs.ui.resources.settings_android_backup_title

@@ -4,25 +4,12 @@ import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.model.Schedule
 import dev.marzahn.tabs.logic.stock.StockLevel
+import dev.marzahn.tabs.ui.common.AmountFraction
+import dev.marzahn.tabs.ui.common.AmountInputMode
+import dev.marzahn.tabs.ui.common.amountInputModeFor
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-
-enum class AmountFraction(
-  val scale: Int,
-  val wholeMultiplier: Long,
-  val fractionUnits: Long,
-) {
-  Quarter(scale = 2, wholeMultiplier = 100L, fractionUnits = 25L),
-  Half(scale = 1, wholeMultiplier = 10L, fractionUnits = 5L),
-  ThreeQuarters(scale = 2, wholeMultiplier = 100L, fractionUnits = 75L),
-}
-
-enum class AmountInputMode {
-  Fractional,
-  Decimal,
-  Whole,
-}
 
 enum class DayPatternMode {
   EveryDay,
@@ -264,12 +251,6 @@ internal sealed interface ActivePicker {
   data class Time(val entryId: Int) : ActivePicker
   data object StartDate : ActivePicker
   data object EndDate : ActivePicker
-}
-
-internal fun amountInputModeFor(form: MedicationForm?): AmountInputMode = when {
-  form?.usesVulgarFractions == true -> AmountInputMode.Fractional
-  form == MedicationForm.Liquid -> AmountInputMode.Decimal
-  else -> AmountInputMode.Whole
 }
 
 internal val WeekdaysMondayFirst: List<DayOfWeek> = listOf(

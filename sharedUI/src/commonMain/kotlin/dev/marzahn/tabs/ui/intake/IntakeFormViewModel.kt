@@ -8,7 +8,7 @@ import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
-import dev.marzahn.tabs.ui.addmedication.AmountFraction
+import dev.marzahn.tabs.ui.common.AmountFraction
 import dev.marzahn.tabs.ui.common.runCatchingNonCancellation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel

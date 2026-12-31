@@ -19,8 +19,9 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import dev.marzahn.tabs.ui.common.BadgeTone
+import dev.marzahn.tabs.ui.common.CenteredMessage
 import dev.marzahn.tabs.ui.common.HeroBadge
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.DrawableResource
@@ -36,13 +37,15 @@ internal fun RestoreResultPage(
   innerPadding: PaddingValues,
 ) {
   CenteredStep(innerPadding, spacing = TabsTheme.spacing.extraExtraLarge) {
-    HeroBadge(
-      icon = icon,
-      shape = MaterialShapes.Slanted.toShape(),
-      containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-      contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    HeroBadge(icon, MaterialShapes.Slanted.toShape(), BadgeTone.Neutral)
+    CenteredMessage(
+      title = stringResource(title),
+      body = stringResource(body),
+      titleModifier = Modifier.focusedHeading(),
+      titleStyle = MaterialTheme.typography.headlineSmall,
+      bodyStyle = MaterialTheme.typography.bodyLarge,
+      bodyMaxWidth = null,
     )
-    RestoreStepIntro(title, body, Alignment.CenterHorizontally, TextAlign.Center)
   }
 }
 

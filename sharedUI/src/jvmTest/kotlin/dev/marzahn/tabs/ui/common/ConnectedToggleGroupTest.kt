@@ -1,4 +1,4 @@
-package dev.marzahn.tabs.ui.addmedication
+package dev.marzahn.tabs.ui.common
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

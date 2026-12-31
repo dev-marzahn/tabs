@@ -1,6 +1,5 @@
 package dev.marzahn.tabs.ui.history
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,13 +28,14 @@ import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.marzahn.tabs.ui.common.CenteredMessage
+import dev.marzahn.tabs.ui.common.BadgeTone
+import dev.marzahn.tabs.ui.common.BadgedMessage
+import dev.marzahn.tabs.ui.common.HeroBadge
 import dev.marzahn.tabs.ui.common.TabsDatePickerDialog
 import dev.marzahn.tabs.ui.common.TimeGroupHeader
 import dev.marzahn.tabs.ui.common.formatClockTime
@@ -252,7 +251,6 @@ internal fun HistoryEmptyState(
   modifier: Modifier = Modifier,
 ) {
   val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
   Box(
     modifier = modifier
       .fillMaxWidth()
@@ -260,23 +258,8 @@ internal fun HistoryEmptyState(
       .padding(horizontal = spacing.extraExtraLarge, vertical = spacing.extraExtraLarge),
     contentAlignment = Alignment.Center,
   ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-      Box(
-        modifier = Modifier
-          .size(sizes.heroBadge)
-          .clip(CircleShape)
-          .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-        contentAlignment = Alignment.Center,
-      ) {
-        Icon(
-          painter = painterResource(Res.drawable.ic_history_event_note),
-          contentDescription = null,
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.size(sizes.heroIcon),
-        )
-      }
-      Spacer(modifier = Modifier.height(spacing.extraExtraLarge))
-      CenteredMessage(title = title, body = body)
+    BadgedMessage(title, body) {
+      HeroBadge(Res.drawable.ic_history_event_note, CircleShape, BadgeTone.Neutral)
     }
   }
 }

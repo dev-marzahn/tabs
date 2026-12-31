@@ -1,4 +1,4 @@
-package dev.marzahn.tabs.ui.dose
+package dev.marzahn.tabs.ui.common
 
 import dev.marzahn.tabs.logic.model.Amount
 

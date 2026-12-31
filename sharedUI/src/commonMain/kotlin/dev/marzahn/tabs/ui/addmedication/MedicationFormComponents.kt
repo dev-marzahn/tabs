@@ -2,39 +2,24 @@ package dev.marzahn.tabs.ui.addmedication
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.marzahn.tabs.ui.common.ConnectedToggleGroup
+import dev.marzahn.tabs.ui.common.FormInfoCard
 import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.ReadOnlyField
 import dev.marzahn.tabs.ui.common.fieldIcon
@@ -51,136 +36,15 @@ import dev.marzahn.tabs.ui.resources.edit_medication_delete_help
 import dev.marzahn.tabs.ui.resources.edit_medication_section_archive
 import dev.marzahn.tabs.ui.resources.edit_medication_section_archive_or_delete
 import dev.marzahn.tabs.ui.resources.ic_addmed_delete
-import dev.marzahn.tabs.ui.resources.ic_addmed_info
 import dev.marzahn.tabs.ui.resources.ic_addmed_lock
 import dev.marzahn.tabs.ui.resources.ic_medications_archive
 import dev.marzahn.tabs.ui.theme.TabsTheme
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val ConnectedButtonHeight = 44.dp
-private val InfoCardIconSize = 20.dp
 private val ActionButtonHeight = 40.dp
 private val ActionIconSize = 18.dp
-private const val DISABLED_SELECTION_ALPHA = 0.24f
-
-internal enum class ToggleSegmentPosition {
-  Leading,
-  Middle,
-  Trailing,
-}
-
-internal fun toggleSegmentPosition(index: Int, count: Int): ToggleSegmentPosition = when (index) {
-  0 -> ToggleSegmentPosition.Leading
-  count - 1 -> ToggleSegmentPosition.Trailing
-  else -> ToggleSegmentPosition.Middle
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-internal fun <T> ConnectedToggleGroup(
-  options: List<T>,
-  selected: T,
-  label: @Composable (T) -> String,
-  enabled: Boolean,
-  onSelect: (T) -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  val spacing = TabsTheme.spacing
-  val colors = ToggleButtonDefaults.colors(
-    containerColor = TabsTheme.colors.toggleContainer,
-    contentColor = MaterialTheme.colorScheme.onSurface,
-    checkedContainerColor = MaterialTheme.colorScheme.primary,
-    checkedContentColor = MaterialTheme.colorScheme.onPrimary,
-  )
-  val selectedOptionColors = colors.copy(
-    disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = DISABLED_SELECTION_ALPHA),
-    disabledContentColor = MaterialTheme.colorScheme.onSurface,
-  )
-  val padding = PaddingValues(horizontal = spacing.small, vertical = spacing.small)
-  Row(
-    modifier = modifier
-      .fillMaxWidth()
-      .height(IntrinsicSize.Min)
-      .selectableGroup(),
-    horizontalArrangement = Arrangement.spacedBy(spacing.hairline),
-  ) {
-    options.forEachIndexed { index, option ->
-      val isSelected = selected == option
-      val shapes = when (toggleSegmentPosition(index, options.size)) {
-        ToggleSegmentPosition.Leading -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-        ToggleSegmentPosition.Middle -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-        ToggleSegmentPosition.Trailing -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-      }
-      ToggleButton(
-        checked = isSelected,
-        onCheckedChange = { onSelect(option) },
-        enabled = enabled,
-        shapes = shapes,
-        colors = if (isSelected) selectedOptionColors else colors,
-        contentPadding = padding,
-        modifier = Modifier
-          .weight(1f)
-          .fillMaxHeight()
-          .heightIn(min = ConnectedButtonHeight)
-          .semantics {
-            role = Role.RadioButton
-            this.selected = isSelected
-          },
-      ) {
-        Text(
-          text = label(option),
-          textAlign = TextAlign.Center,
-        )
-      }
-    }
-  }
-}
-
-@Composable
-internal fun FormInfoCard(heading: String?, text: String, modifier: Modifier = Modifier) {
-  FormNoteCard(Res.drawable.ic_addmed_info, heading, text, modifier)
-}
-
-@Composable
-internal fun FormNoteCard(
-  leadingIcon: DrawableResource,
-  heading: String?,
-  text: String,
-  modifier: Modifier = Modifier,
-) {
-  val spacing = TabsTheme.spacing
-  Surface(
-    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    contentColor = MaterialTheme.colorScheme.onSurface,
-    shape = MaterialTheme.shapes.largeIncreased,
-    modifier = modifier.fillMaxWidth(),
-  ) {
-    Row(
-      modifier = Modifier.padding(spacing.large),
-      horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-      verticalAlignment = Alignment.Top,
-    ) {
-      Icon(
-        painter = painterResource(leadingIcon),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.size(InfoCardIconSize),
-      )
-      Column(
-        modifier = Modifier.weight(1f),
-        verticalArrangement = Arrangement.spacedBy(spacing.extraSmall),
-      ) {
-        if (heading != null) {
-          Text(text = heading, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-        }
-        Text(text = text, style = MaterialTheme.typography.bodyMedium)
-      }
-    }
-  }
-}
 
 @Composable
 internal fun LockedFormField(

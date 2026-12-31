@@ -4,6 +4,8 @@ import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.ScheduleTime
 import dev.marzahn.tabs.logic.repository.ScheduleEditData
+import dev.marzahn.tabs.ui.common.AmountInputMode
+import dev.marzahn.tabs.ui.common.parseAmount
 import kotlinx.datetime.LocalTime
 
 private const val MIN_INTERVAL_DAYS = 2

@@ -19,7 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.ui.common.FractionOption
 import dev.marzahn.tabs.ui.common.TypedField
+import dev.marzahn.tabs.ui.common.parseEditorAmount
+import dev.marzahn.tabs.ui.common.splitAmountForEditor
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.common_cancel
 import dev.marzahn.tabs.ui.resources.dose_answer_amount_dialog_title
