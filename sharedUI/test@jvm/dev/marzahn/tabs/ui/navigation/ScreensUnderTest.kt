@@ -67,7 +67,11 @@ internal class ScreensUnderTest(ui: ComposeUiTest) : ComposeUiTest by ui {
     }
   }
 
-  fun colourOf(name: String): Color = if (name == "First") Color.Red else Color.Green
+  fun colourOf(name: String): Color = when (name) {
+    "First" -> Color.Red
+    "Blank" -> Color.Transparent
+    else -> Color.Green
+  }
 
   fun lifecycleOf(name: String): Lifecycle.State = lifecycles.getValue(name).currentState
 
