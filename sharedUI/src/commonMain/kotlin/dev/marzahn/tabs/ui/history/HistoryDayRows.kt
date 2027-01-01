@@ -1,15 +1,15 @@
 package dev.marzahn.tabs.ui.history
 
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
 import dev.marzahn.tabs.ui.common.DoseDisplayState
 import dev.marzahn.tabs.ui.common.DoseRowCard
-import dev.marzahn.tabs.ui.common.DoseStatusIcon
-import dev.marzahn.tabs.ui.common.DoseStatusLabel
-import dev.marzahn.tabs.ui.common.UnscheduledRow
+import dev.marzahn.tabs.ui.common.RowInteraction
+import dev.marzahn.tabs.ui.common.RowText
 import dev.marzahn.tabs.ui.common.displayLabel
+import dev.marzahn.tabs.ui.common.mark
+import dev.marzahn.tabs.ui.common.rowStatusOf
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.history_amount_archived
 import dev.marzahn.tabs.ui.resources.history_dose_cd_coming
@@ -26,14 +26,14 @@ internal fun HistoryDoseRow(
   entry: HistoryEntry.ScheduledDose,
   doseDate: LocalDate,
   today: LocalDate,
-  shape: Shape,
+  shape: CornerBasedShape,
   is24Hour: Boolean,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier,
+  interaction: RowInteraction,
 ) {
-  val label = entry.dose.medication.displayLabel()
-  val baseAmount = formatAmountWithUnit(entry.dose.amount, entry.dose.medication.unit)
-  val subtitle = if (entry.dose.medication.isArchived) {
+  val medication = entry.dose.medication
+  val label = medication.displayLabel()
+  val baseAmount = formatAmountWithUnit(entry.dose.amount, medication.unit)
+  val subtitle = if (medication.isArchived) {
     stringResource(Res.string.history_amount_archived, baseAmount)
   } else {
     baseAmount
@@ -41,39 +41,11 @@ internal fun HistoryDoseRow(
   val description = historyDoseContentDescription(label, subtitle, entry.state, doseDate, today, is24Hour)
 
   DoseRowCard(
-    label = label,
-    subtitle = subtitle,
-    description = description,
+    text = RowText(label, subtitle, description),
+    mark = entry.state.mark,
+    status = rowStatusOf(entry.state) { takenAt -> formatTakenLabelValue(takenAt, doseDate, today, is24Hour) },
     shape = shape,
-    leadingIcon = { DoseStatusIcon(state = entry.state) },
-    onClick = if (entry.canOpenSheet) onClick else null,
-    trailingStatus = { placement ->
-      DoseStatusLabel(
-        state = entry.state,
-        formatTakenAt = { takenAt -> formatTakenLabelValue(takenAt, doseDate, today, is24Hour) },
-        modifier = placement,
-      )
-    },
-    modifier = modifier,
-  )
-}
-
-@Composable
-internal fun HistoryUnscheduledRow(
-  entry: HistoryEntry.Unscheduled,
-  shape: Shape,
-  is24Hour: Boolean,
-  modifier: Modifier = Modifier,
-) {
-  UnscheduledRow(
-    medication = entry.medication,
-    amount = entry.amount,
-    takenAt = entry.takenAt,
-    shape = shape,
-    is24Hour = is24Hour,
-    showArchived = true,
-    onClick = null,
-    modifier = modifier,
+    interaction = interaction,
   )
 }
 

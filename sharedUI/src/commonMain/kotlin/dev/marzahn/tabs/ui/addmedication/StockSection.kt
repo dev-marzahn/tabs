@@ -16,6 +16,7 @@ import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.common.ActionRow
 import dev.marzahn.tabs.ui.common.FormInfoCard
 import dev.marzahn.tabs.ui.common.FormSection
+import dev.marzahn.tabs.ui.common.RowInteraction
 import dev.marzahn.tabs.ui.common.TypingPause
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.edit_medication_section_stock
@@ -44,8 +45,7 @@ internal fun StockSection(edit: MedicationFormMode.Edit, isUnitChanged: Boolean,
         else -> stringResource(Res.string.edit_medication_stock_change_help)
       },
       icon = Res.drawable.ic_stock_shelves,
-      enabled = !isUnitChanged,
-      onClick = onOpen,
+      interaction = RowInteraction.Click(isEnabled = !isUnitChanged, onClick = onOpen),
     )
   }
 }

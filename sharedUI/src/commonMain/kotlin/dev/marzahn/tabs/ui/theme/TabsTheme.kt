@@ -20,7 +20,7 @@ class TabsColors(
 )
 
 private val LightTabsColors = TabsColors(
-  rowContainer = TabsLightColorScheme.surfaceContainerLow,
+  rowContainer = TabsLightColorScheme.surfaceContainer,
   toggleContainer = TabsLightColorScheme.surfaceContainerHighest,
 )
 

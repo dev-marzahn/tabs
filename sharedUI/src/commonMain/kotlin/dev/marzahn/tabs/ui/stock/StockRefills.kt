@@ -1,16 +1,15 @@
 package dev.marzahn.tabs.ui.stock
 
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
 import dev.marzahn.tabs.logic.model.formatStockQuantity
 import dev.marzahn.tabs.logic.stock.StockLevel
+import dev.marzahn.tabs.ui.common.ActionIcon
 import dev.marzahn.tabs.ui.common.FormSection
+import dev.marzahn.tabs.ui.common.RowText
+import dev.marzahn.tabs.ui.common.SegmentedRow
 import dev.marzahn.tabs.ui.common.SegmentedRows
-import dev.marzahn.tabs.ui.common.SingleRowCard
 import dev.marzahn.tabs.ui.common.TabsIconButtonStyle
 import dev.marzahn.tabs.ui.common.TooltipIconButton
 import dev.marzahn.tabs.ui.common.formatClockTime
@@ -56,27 +55,32 @@ internal fun StockRefills(content: StockUiState.Content, onRemove: (AddedRefill)
 }
 
 @Composable
-private fun RefillRow(added: AddedRefill, unit: String, shape: Shape, canRemove: Boolean, onRemove: () -> Unit) {
+private fun RefillRow(
+  added: AddedRefill,
+  unit: String,
+  shape: CornerBasedShape,
+  canRemove: Boolean,
+  onRemove: () -> Unit,
+) {
   val quantity = formatAmountWithUnit(added.refill.quantity, unit)
   val date = added.addedAt.date
   val time = added.formatTime()
   val spoken = stringResource(Res.string.stock_refill_spoken, quantity, formatLongDate(date), time)
-  SingleRowCard(
-    label = quantity,
-    subtitle = stringResource(Res.string.stock_refill_added_at, formatShortDate(date), time),
-    icon = Res.drawable.ic_addmed_add,
-    modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = spoken },
+  SegmentedRow(
+    text = RowText(quantity, stringResource(Res.string.stock_refill_added_at, formatShortDate(date), time), spoken),
     shape = shape,
-  ) {
-    TooltipIconButton(
-      icon = Res.drawable.ic_addmed_delete,
-      tooltip = stringResource(Res.string.stock_refill_remove),
-      onClick = onRemove,
-      style = TabsIconButtonStyle.Plain,
-      spokenLabel = stringResource(Res.string.stock_refill_remove_spoken, quantity),
-      enabled = canRemove,
-    )
-  }
+    leadingIcon = { ActionIcon(Res.drawable.ic_addmed_add) },
+    trailing = {
+      TooltipIconButton(
+        icon = Res.drawable.ic_addmed_delete,
+        tooltip = stringResource(Res.string.stock_refill_remove),
+        onClick = onRemove,
+        style = TabsIconButtonStyle.Plain,
+        spokenLabel = stringResource(Res.string.stock_refill_remove_spoken, quantity),
+        enabled = canRemove,
+      )
+    },
+  )
 }
 
 @Composable

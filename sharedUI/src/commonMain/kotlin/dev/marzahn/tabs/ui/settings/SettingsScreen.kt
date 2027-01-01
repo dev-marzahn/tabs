@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -12,7 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.ui.backup.BackupSaveSnackbarEffect
 import dev.marzahn.tabs.ui.backup.BackupSaver
@@ -23,6 +23,7 @@ import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.PassingSnackbarEffect
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
+import dev.marzahn.tabs.ui.common.RowInteraction
 import dev.marzahn.tabs.ui.common.ScreenTopBar
 import dev.marzahn.tabs.ui.common.SegmentedRows
 import dev.marzahn.tabs.ui.common.SwitchRow
@@ -105,7 +106,7 @@ internal fun SettingsScreen(
 }
 
 @Composable
-private fun NamesInRemindersRow(areShown: Boolean, shape: Shape, onChange: (Boolean) -> Unit) {
+private fun NamesInRemindersRow(areShown: Boolean, shape: CornerBasedShape, onChange: (Boolean) -> Unit) {
   SwitchRow(
     label = stringResource(Res.string.settings_names),
     subtitle = stringResource(
@@ -155,8 +156,7 @@ private fun SaveBackupRow(enabled: Boolean, onClick: () -> Unit) {
       if (enabled) Res.string.settings_save_backup_body else Res.string.settings_nothing_to_save,
     ),
     icon = Res.drawable.ic_settings_save,
-    enabled = enabled,
-    onClick = onClick,
+    interaction = RowInteraction.Click(enabled, onClick),
     shape = segmentedItemShape(index = 0, count = 2),
   )
 }
@@ -167,8 +167,7 @@ private fun RestoreBackupRow(subtitle: StringResource, onClick: () -> Unit) {
     icon = Res.drawable.ic_settings_backup_restore,
     label = stringResource(Res.string.settings_restore_backup),
     subtitle = stringResource(subtitle),
-    enabled = true,
-    onClick = onClick,
     shape = segmentedItemShape(index = 1, count = 2),
+    interaction = RowInteraction.Click(onClick = onClick),
   )
 }

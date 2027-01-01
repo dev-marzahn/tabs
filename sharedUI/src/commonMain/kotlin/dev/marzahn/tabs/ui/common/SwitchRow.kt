@@ -1,12 +1,10 @@
 package dev.marzahn.tabs.ui.common
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.semantics.Role
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.DrawableResource
 
@@ -17,21 +15,22 @@ internal fun SwitchRow(
   icon: DrawableResource,
   checked: Boolean,
   onCheckedChange: (Boolean) -> Unit,
-  shape: Shape,
+  shape: CornerBasedShape,
   enabled: Boolean = true,
 ) {
-  val interaction = Modifier.toggleable(
-    value = checked,
-    enabled = enabled,
-    role = Role.Switch,
-    onValueChange = onCheckedChange,
+  ActionRow(
+    label = label,
+    subtitle = subtitle,
+    icon = icon,
+    interaction = RowInteraction.Toggle(checked, enabled, onCheckedChange),
+    shape = shape,
+    trailing = {
+      Switch(
+        checked = checked,
+        onCheckedChange = null,
+        modifier = Modifier.padding(start = TabsTheme.spacing.extraSmall),
+        enabled = enabled,
+      )
+    },
   )
-  SingleRowCard(label, subtitle, icon, interaction, enabled, shape) {
-    Switch(
-      checked = checked,
-      onCheckedChange = null,
-      modifier = Modifier.padding(start = TabsTheme.spacing.large),
-      enabled = enabled,
-    )
-  }
 }

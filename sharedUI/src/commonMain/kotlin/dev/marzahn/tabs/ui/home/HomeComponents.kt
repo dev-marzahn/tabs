@@ -1,18 +1,26 @@
 package dev.marzahn.tabs.ui.home
 
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
+import dev.marzahn.tabs.ui.common.ActionIcon
 import dev.marzahn.tabs.ui.common.DoseDisplayState
+import dev.marzahn.tabs.ui.common.DoseMark
 import dev.marzahn.tabs.ui.common.DoseRowCard
 import dev.marzahn.tabs.ui.common.DoseStatusIcon
-import dev.marzahn.tabs.ui.common.DoseStatusLabel
-import dev.marzahn.tabs.ui.common.FilledStatusCircle
+import dev.marzahn.tabs.ui.common.RowInteraction
+import dev.marzahn.tabs.ui.common.RowText
+import dev.marzahn.tabs.ui.common.SegmentedRow
 import dev.marzahn.tabs.ui.common.TimeGroupHeader
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.formatClockTime
+import dev.marzahn.tabs.ui.common.mark
+import dev.marzahn.tabs.ui.common.rowStatusOf
+import dev.marzahn.tabs.ui.common.segmentedRowColors
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_dose_cd_coming
 import dev.marzahn.tabs.ui.resources.home_dose_cd_due
@@ -21,15 +29,14 @@ import dev.marzahn.tabs.ui.resources.home_dose_cd_skipped
 import dev.marzahn.tabs.ui.resources.home_dose_cd_taken
 import dev.marzahn.tabs.ui.resources.home_group_due_pill
 import dev.marzahn.tabs.ui.resources.home_group_yesterday
-import dev.marzahn.tabs.ui.common.UnscheduledRow
 import dev.marzahn.tabs.ui.resources.home_log_cd
 import dev.marzahn.tabs.ui.resources.home_next_cd
 import dev.marzahn.tabs.ui.resources.home_next_subtitle
 import dev.marzahn.tabs.ui.resources.ic_home_add
-import dev.marzahn.tabs.ui.resources.ic_home_pill_outline
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DoseGroupHeader(
   group: HomeDoseGroup,
@@ -47,78 +54,57 @@ internal fun DoseGroupHeader(
     hasDueDose = group.hasDueDose,
     duePillText = stringResource(Res.string.home_group_due_pill),
     modifier = modifier,
+    dueTitleStyle = MaterialTheme.typography.headlineSmallEmphasized,
   )
 }
 
 @Composable
 internal fun DoseRow(
   item: HomeDoseItem,
-  shape: Shape,
+  shape: CornerBasedShape,
   is24Hour: Boolean,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier,
+  onClick: (HomeDoseItem) -> Unit,
 ) {
-  val label = item.dose.medication.displayLabel()
-  val amountText = formatAmountWithUnit(item.dose.amount, item.dose.medication.unit)
-  val description = doseContentDescription(label, amountText, item.state, is24Hour)
-
   DoseRowCard(
-    label = label,
-    subtitle = amountText,
-    description = description,
+    text = doseRowText(item, is24Hour),
+    mark = item.state.mark,
+    status = rowStatusOf(item.state) { takenAt -> formatClockTime(takenAt.time, is24Hour) },
     shape = shape,
-    leadingIcon = { DoseStatusIcon(state = item.state) },
-    subtitleMaxLines = 1,
-    onClick = onClick,
-    trailingStatus = { placement ->
-      DoseStatusLabel(item.state, { takenAt -> formatClockTime(takenAt.time, is24Hour) }, placement)
-    },
-    modifier = modifier,
+    interaction = RowInteraction.Click { onClick(item) },
+    colors = if (item.state == DoseDisplayState.Due) dueRowColors() else segmentedRowColors(),
   )
 }
 
 @Composable
-internal fun UnscheduledIntakeRow(
-  item: HomeUnscheduledItem,
-  shape: Shape,
-  is24Hour: Boolean,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  UnscheduledRow(
-    medication = item.medication,
-    amount = item.intake.amount,
-    takenAt = item.takenAt,
-    shape = shape,
-    is24Hour = is24Hour,
-    showArchived = false,
-    onClick = onClick,
-    modifier = modifier,
+private fun doseRowText(item: HomeDoseItem, is24Hour: Boolean): RowText {
+  val label = item.dose.medication.displayLabel()
+  val amountText = formatAmountWithUnit(item.dose.amount, item.dose.medication.unit)
+  return RowText(
+    label = label,
+    subtitle = amountText,
+    spoken = doseContentDescription(label, amountText, item.state, is24Hour),
   )
 }
+
+@Composable
+private fun dueRowColors(): ListItemColors = segmentedRowColors(
+  container = MaterialTheme.colorScheme.primaryContainer,
+  label = MaterialTheme.colorScheme.onPrimaryContainer,
+  subtitle = MaterialTheme.colorScheme.onPrimaryContainer,
+)
 
 @Composable
 internal fun LogIntakeRow(
   label: String,
   subtitle: String,
-  shape: Shape,
+  shape: CornerBasedShape,
   onClick: () -> Unit,
-  modifier: Modifier = Modifier,
 ) {
-  DoseRowCard(
-    label = label,
-    subtitle = subtitle,
-    description = stringResource(Res.string.home_log_cd, label, subtitle),
+  SegmentedRow(
+    text = RowText(label, subtitle, stringResource(Res.string.home_log_cd, label, subtitle)),
     shape = shape,
-    leadingIcon = {
-      FilledStatusCircle(
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        icon = Res.drawable.ic_home_add,
-      )
-    },
-    onClick = onClick,
-    modifier = modifier,
+    leadingIcon = { ActionIcon(Res.drawable.ic_home_add) },
+    interaction = RowInteraction.Click(onClick = onClick),
   )
 }
 
@@ -126,9 +112,8 @@ internal fun LogIntakeRow(
 internal fun NextDoseRow(
   item: NextMedicationDose,
   today: LocalDate,
-  shape: Shape,
+  shape: CornerBasedShape,
   is24Hour: Boolean,
-  modifier: Modifier = Modifier,
 ) {
   val label = item.medication.displayLabel()
   val amountText = formatAmountWithUnit(item.amount, item.medication.unit)
@@ -136,20 +121,10 @@ internal fun NextDoseRow(
   val subtitle = stringResource(Res.string.home_next_subtitle, amountText, whenText)
   val description = stringResource(Res.string.home_next_cd, label, amountText, whenText)
 
-  DoseRowCard(
-    label = label,
-    subtitle = subtitle,
-    description = description,
+  SegmentedRow(
+    text = RowText(label, subtitle, description, hasTabularSubtitle = true),
     shape = shape,
-    leadingIcon = {
-      FilledStatusCircle(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        icon = Res.drawable.ic_home_pill_outline,
-      )
-    },
-    tabularSubtitle = true,
-    modifier = modifier,
+    leadingIcon = { DoseStatusIcon(DoseMark.Coming) },
   )
 }
 

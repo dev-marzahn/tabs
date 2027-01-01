@@ -13,6 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.marzahn.tabs.logic.model.Medication
+import dev.marzahn.tabs.ui.common.RowInteraction
+import dev.marzahn.tabs.ui.common.UnscheduledRow
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.screenContentPadding
 import dev.marzahn.tabs.ui.common.segmentedItemShape
@@ -127,7 +129,7 @@ private fun LazyListScope.doseGroupItems(
         item = item,
         shape = segmentedItemShape(index, group.rowCount),
         is24Hour = is24Hour,
-        onClick = { onDoseClick(item) },
+        onClick = onDoseClick,
       )
     }
     itemsIndexed(
@@ -136,11 +138,14 @@ private fun LazyListScope.doseGroupItems(
     ) { intakeIndex, item ->
       val index = group.doses.size + intakeIndex
       SegmentGap(index)
-      UnscheduledIntakeRow(
-        item = item,
+      UnscheduledRow(
+        medication = item.medication,
+        amount = item.intake.amount,
+        takenAt = item.takenAt,
         shape = segmentedItemShape(index, group.rowCount),
         is24Hour = is24Hour,
-        onClick = { onIntakeClick(item.intake.id) },
+        showArchived = false,
+        interaction = RowInteraction.Click { onIntakeClick(item.intake.id) },
       )
     }
   }
