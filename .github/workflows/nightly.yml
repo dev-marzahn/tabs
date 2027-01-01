@@ -9,34 +9,43 @@ concurrency:
   group: nightly
   cancel-in-progress: false
 
-env:
-  ORG_GRADLE_PROJECT_conventionsChannel: nightly
-
 jobs:
   tests:
     permissions:
       actions: read
       contents: read
-    uses: dev-marzahn/conventions/.github/workflows/nightly.yml@111.0.0
+    uses: dev-marzahn/conventions/.github/workflows/kotlin-nightly.yml@111.1.0
     with:
-      detekt-task: detektNightly
+      heavy-tests: false
+
+  device-tests:
+    permissions:
+      actions: read
+      contents: read
+    uses: dev-marzahn/conventions/.github/workflows/nightly.yml@111.1.0
+    with:
+      fast-check-task: ':build-logic:check'
+      heavy-test-task: ''
+      lint-task: ''
+      detekt-task: ':androidApp:detektDebugAndroidTest'
       device-test-task: connectedDebugAndroidTest
       device-api-levels: '[26, "37.0"]'
 
   version:
-    needs: tests
+    needs: [tests, device-tests]
     if: needs.tests.outputs.tested == 'true'
     permissions:
       contents: read
-    uses: dev-marzahn/conventions/.github/workflows/prerelease-version.yml@111.0.0
+    uses: dev-marzahn/conventions/.github/workflows/prerelease-version.yml@111.1.0
 
   apk:
     needs: version
     permissions:
       contents: read
-    uses: dev-marzahn/conventions/.github/workflows/android-apk.yml@111.0.0
+    uses: dev-marzahn/conventions/.github/workflows/kotlin-android-apk.yml@111.1.0
     with:
       app-name: tabs
+      module: androidApp
       version: ${{ needs.version.outputs.version }}
       channel: nightly
       build-secret-names: TRUD_API_KEY
@@ -48,15 +57,16 @@ jobs:
       BUILD_SECRET_1: ${{ secrets.TRUD_API_KEY }}
 
   smoke:
-    needs: tests
+    needs: [tests, device-tests]
     if: needs.tests.outputs.tested == 'true'
     permissions:
       contents: read
-    uses: dev-marzahn/conventions/.github/workflows/smoke.yml@111.0.0
+    uses: dev-marzahn/conventions/.github/workflows/kotlin-smoke.yml@111.1.0
     with:
       channel: nightly
       application-id: dev.marzahn.tabs
-      smoke-task: ':smoke-test:connectedSmokeAndroidTest'
+      module: androidApp
+      walk-module: smoke-test
       monkey-events: 500
 
   publish:
@@ -64,7 +74,7 @@ jobs:
     if: needs.apk.outputs.built == 'true'
     permissions:
       contents: write
-    uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@111.0.0
+    uses: dev-marzahn/conventions/.github/workflows/publish-prerelease.yml@111.1.0
     with:
       channel: nightly
       built-version: ${{ needs.version.outputs.version }}

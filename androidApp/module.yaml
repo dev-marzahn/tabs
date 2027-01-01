@@ -20,6 +20,9 @@ test-dependencies:
   - $conventions.kotlinx.coroutines.test
 
 plugins:
+  app-version:
+    enabled: true
+    generateCode: false
   copy-paste: enabled
   no-internet: enabled
 
@@ -33,7 +36,5 @@ settings:
   android:
     applicationId: dev.marzahn.tabs
     namespace: dev.marzahn.tabs.android
-    versionCode: 10000
-    versionName: 0.0.0
     lint:
       disable: [ ChromeOsAbiSupport ]
