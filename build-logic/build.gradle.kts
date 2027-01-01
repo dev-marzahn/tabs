@@ -2,10 +2,6 @@ plugins {
   `kotlin-dsl`
 }
 
-require(JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_21)) {
-  "Building Tabs requires JDK 21 or newer for the Catalogue downloader."
-}
-
 fun pluginArtifact(plugin: Provider<PluginDependency>) =
   plugin.map { "${it.pluginId}:${it.pluginId}.gradle.plugin:${it.version.requiredVersion}" }
 
@@ -16,7 +12,6 @@ dependencies {
   implementation(pluginArtifact(conventions.plugins.koin.compiler))
   implementation(pluginArtifact(libs.plugins.ksp))
   implementation(pluginArtifact(libs.plugins.room))
-  implementation(conventions.kotlinx.serialization.json)
 
   testImplementation(conventions.kotlin.test)
   testImplementation(platform(conventions.junit.bom))
