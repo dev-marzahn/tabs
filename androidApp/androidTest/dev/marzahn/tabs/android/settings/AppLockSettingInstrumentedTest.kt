@@ -1,6 +1,5 @@
 package dev.marzahn.tabs.android.settings
 
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.isOff
@@ -11,6 +10,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.awaitNode
+import dev.marzahn.tabs.android.awaitSnackbarToPass
 import dev.marzahn.tabs.android.click
 import dev.marzahn.tabs.android.lock.FakeOwnerPrompt
 import dev.marzahn.tabs.android.lock.askingThrough
@@ -63,7 +63,7 @@ class AppLockSettingInstrumentedTest {
 
       owner.answer(PromptAnswer.NotRecognised)
       compose.click(on)
-      compose.awaitNode(hasText(text(Res.string.settings_lock_still_on)))
+      compose.awaitSnackbarToPass(text(Res.string.settings_lock_still_on))
       compose.awaitNode(on)
 
       tabs.comeBackWith(UnlockMeans.NoBiometricSetUp)

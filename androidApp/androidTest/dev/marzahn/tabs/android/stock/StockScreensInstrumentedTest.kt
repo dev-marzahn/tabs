@@ -2,13 +2,14 @@ package dev.marzahn.tabs.android.stock
 
 import android.content.Context
 import android.content.Intent
+import android.view.ViewConfiguration
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -22,10 +23,14 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.awaitNode
+import dev.marzahn.tabs.android.awaitSnackbarToPass
+import dev.marzahn.tabs.android.awaitWindowFocus
+import dev.marzahn.tabs.android.closeKeyboard
+import dev.marzahn.tabs.android.grantExactAlarms
+import dev.marzahn.tabs.android.grantNotifications
 import dev.marzahn.tabs.android.reminders.ReminderIntents
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
@@ -72,6 +77,7 @@ class StockScreensInstrumentedTest {
   private val stockRepository = GlobalContext.get().get<StockRepository>()
   private val navigator = GlobalContext.get().get<TabsNavigator>()
   private val seededIds = mutableListOf<Long>()
+  private lateinit var tabs: ActivityScenario<MainActivity>
 
   @Before
   fun setUp() {
@@ -87,17 +93,17 @@ class StockScreensInstrumentedTest {
   @Test
   fun settingStockKeepsTheFormsUnsavedChangesAndWhatWasTypedWhenThePhoneTurns() {
     val samplex = seedAsNeeded()
-    launchAt(EditMedication(samplex.id)).use { scenario ->
+    launchAt(EditMedication(samplex.id)).use {
       bringIntoView(savedStrengthField).performTextReplacement(UNSAVED_STRENGTH)
       clickInForm("Set stock")
 
       awaitCountField()
       compose.onNode(countField).performTextInput("10")
       clickInForm("Add a half")
-      scenario.recreate()
+      turnPhone()
       awaitCountField()
       compose.onNode(countField and hasText("10")).assertExists()
-      compose.onNode(hasContentDescription("Add a half")).assertIsSelected()
+      compose.onNode(hasContentDescription("Add a half")).assertIsOn()
 
       clickText("Close")
       awaitText("Discard this count?")
@@ -121,7 +127,7 @@ class StockScreensInstrumentedTest {
       doubleTap("Close")
       assertUnsavedChangesShowWithoutQuestion()
 
-      runBlocking { setCount(samplex.id, "10") }
+      runBlocking { stockRepository.setCount(samplex.id, tablets("10")) }
       clickInForm("10 tablets left")
       awaitText("Stop keeping stock")
       doubleTap("Back")
@@ -131,7 +137,7 @@ class StockScreensInstrumentedTest {
 
   @Test
   fun correctingAndStoppingStockShowInEditAndInMedications() {
-    val samplex = seedAsNeeded(count = "10")
+    val samplex = seedAsNeeded(count = tablets("10"))
     launchAt(Medications).use {
       awaitText("10 tablets left")
       clickText("10 tablets left")
@@ -141,7 +147,7 @@ class StockScreensInstrumentedTest {
       awaitCountField()
       compose.onNode(countField).performTextInput("0")
       clickText("Save")
-      awaitText("Stock set: none left.")
+      compose.awaitSnackbarToPass("Stock set: none left.")
       clickInForm("Stop keeping stock")
       awaitText("Stop keeping stock?")
       clickText("Stop")
@@ -155,15 +161,15 @@ class StockScreensInstrumentedTest {
 
   @Test
   fun aTypedRefillSurvivesThePhoneTurningAndIsAddedOnce() {
-    val samplex = seedAsNeeded(count = "5")
-    launchAt(Stock(samplex.id)).use { scenario ->
+    val samplex = seedAsNeeded(count = tablets("5"))
+    launchAt(Stock(samplex.id)).use {
       awaitText("None added yet.")
       doubleTap("Add a refill")
       compose.awaitNode(refillField)
       clickText("Save")
       awaitText("Enter a quantity more than 0.")
       compose.onNode(refillField).performTextInput("28")
-      scenario.recreate()
+      turnPhone()
       compose.awaitNode(refillField and hasText("28"))
       compose.awaitNode(hasContentDescription("After this refill, 33 tablets left"))
 
@@ -181,7 +187,7 @@ class StockScreensInstrumentedTest {
 
   @Test
   fun removingAWrongRefillGivesTheStockWithoutIt() {
-    val samplex = seedAsNeeded(count = "5")
+    val samplex = seedAsNeeded(count = tablets("5"))
     runBlocking { stockRepository.addRefill(samplex.id, Amount.parse("280")) }
     launchAt(Stock(samplex.id)).use {
       awaitText("285 tablets left")
@@ -198,7 +204,7 @@ class StockScreensInstrumentedTest {
 
   @Test
   fun changedUnitAndDeleteSayWhatHappensToStock() {
-    val samplex = seedAsNeeded(count = "10")
+    val samplex = seedAsNeeded(count = tablets("10"))
     launchAt(EditMedication(samplex.id)).use {
       awaitText("10 tablets left")
       bringIntoView(hasSetTextAction() and hasText("tablet")).performTextReplacement("ml")
@@ -215,7 +221,8 @@ class StockScreensInstrumentedTest {
 
   @Test
   fun aRefillFromTodaysWarningReturnsToTodayWithoutTheWarning() {
-    seedAsNeeded(count = "0")
+    keepPermissionNoticesOffToday()
+    seedAsNeeded(count = StockQuantity.ZERO)
     launchAt(Home).use {
       awaitText("1 medication is running low")
       clickInForm("Add a refill of Samplex $SAVED_STRENGTH")
@@ -228,18 +235,18 @@ class StockScreensInstrumentedTest {
       compose.onNode(refillField).performTextInput("28")
       clickText("Save")
       awaitText("Refill added to Samplex. 28 tablets left.")
-      compose.onNode(hasText("1 medication is running low")).assertDoesNotExist()
+      compose.waitUntilDoesNotExist(hasText("1 medication is running low"), SCREEN_UPDATE_TIMEOUT_MS)
     }
   }
 
   @Test
   fun aTypedWarningCountSurvivesThePhoneTurningAndWarnsOnceSaved() {
-    val samplex = seedAsNeeded(count = "5")
-    launchAt(Stock(samplex.id)).use { scenario ->
+    val samplex = seedAsNeeded(count = tablets("5"))
+    launchAt(Stock(samplex.id)).use {
       clickInForm("Low stock warning")
       compose.awaitNode(warningCountField)
       compose.onNode(warningCountField).performTextInput("10")
-      scenario.recreate()
+      turnPhone()
       compose.awaitNode(warningCountField and hasText("10"))
       clickText("Save")
       awaitText("Low stock warning saved.")
@@ -270,7 +277,7 @@ class StockScreensInstrumentedTest {
 
   @Test
   fun archivedMedicationShowsItsStockAndOpensNothing() {
-    val samplex = seedAsNeeded(count = "10")
+    val samplex = seedAsNeeded(count = tablets("10"))
     runBlocking { medicationRepository.archive(samplex.id) }
     launchAt(Medications).use {
       awaitText("10 tablets left")
@@ -281,14 +288,18 @@ class StockScreensInstrumentedTest {
     }
   }
 
+  private fun keepPermissionNoticesOffToday() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    grantNotifications(context)
+    grantExactAlarms(context)
+  }
+
   private fun takeFromReminder(count: String, amount: String): Long {
     val timeZone = GlobalContext.get().get<TimeZoneProvider>().current()
     val soon = (GlobalContext.get().get<Clock>().now() + 2.minutes).toLocalDateTime(timeZone)
     val dueAt = LocalDateTime(soon.date, LocalTime(soon.hour, soon.minute))
     val medicationId = seedDue(dueAt, amount, count)
-    val reminderTap = Intent(ApplicationProvider.getApplicationContext<Context>(), MainActivity::class.java)
-      .putExtra(ReminderIntents.EXTRA_DUE_AT_ISO, dueAt.toString())
-    ActivityScenario.launch<MainActivity>(reminderTap).use {
+    launch(openTabs().putExtra(ReminderIntents.EXTRA_DUE_AT_ISO, dueAt.toString())).use {
       awaitText("Take")
       clickText("Take")
       awaitText("All answered")
@@ -298,25 +309,25 @@ class StockScreensInstrumentedTest {
 
   private fun seedDue(dueAt: LocalDateTime, amount: String, count: String): Long = runBlocking {
     val medication = scheduleRepository.addMedicationWithSchedule(
-      medication = tablets("Examplin", isAsNeeded = false),
+      medication = tabletMedication("Examplin", isAsNeeded = false),
       times = listOf(ScheduleTime(dueAt.time, Amount.parse(amount))),
       dayPattern = DayPattern.Daily,
       startDate = dueAt.date,
       endDate = null,
     ).medication
     seededIds += medication.id
-    setCount(medication.id, count)
+    stockRepository.setCount(medication.id, tablets(count))
     medication.id
   }
 
-  private fun seedAsNeeded(count: String? = null): Medication = runBlocking {
-    medicationRepository.add(tablets("Samplex", isAsNeeded = true)).also { medication ->
+  private fun seedAsNeeded(count: StockQuantity? = null): Medication = runBlocking {
+    medicationRepository.add(tabletMedication("Samplex", isAsNeeded = true)).also { medication ->
       seededIds += medication.id
-      if (count != null) setCount(medication.id, count)
+      if (count != null) stockRepository.setCount(medication.id, count)
     }
   }
 
-  private fun tablets(name: String, isAsNeeded: Boolean) = Medication(
+  private fun tabletMedication(name: String, isAsNeeded: Boolean) = Medication(
     name = name,
     strength = SAVED_STRENGTH,
     form = MedicationForm.Tablet,
@@ -325,13 +336,23 @@ class StockScreensInstrumentedTest {
   )
 
   private fun launchAt(route: TabsRoute): ActivityScenario<MainActivity> =
-    ActivityScenario.launch(MainActivity::class.java).onActivity { navigator.navigate(route) }
+    launch(openTabs()).onActivity { navigator.navigate(route) }
 
-  private suspend fun setCount(medicationId: Long, count: String) =
-    stockRepository.setCount(medicationId, StockQuantity.of(Amount.parse(count)))
+  private fun openTabs() = Intent(ApplicationProvider.getApplicationContext<Context>(), MainActivity::class.java)
+
+  private fun launch(intent: Intent): ActivityScenario<MainActivity> =
+    ActivityScenario.launch<MainActivity>(intent).also { tabs = it }
+
+  private fun tablets(count: String) = StockQuantity.of(Amount.parse(count))
+
+  private fun turnPhone() {
+    tabs.recreate()
+    compose.awaitWindowFocus(tabs, hasFocus = true)
+  }
 
   private fun doubleTap(label: String) {
     awaitWithKeyboardClosed(clickable(label)).performTouchInput { doubleClick() }
+    compose.mainClock.advanceTimeBy(ViewConfiguration.getDoubleTapTimeout().toLong())
   }
 
   private fun assertUnsavedChangesShowWithoutQuestion() {
@@ -355,7 +376,7 @@ class StockScreensInstrumentedTest {
 
   private fun awaitWithKeyboardClosed(target: SemanticsMatcher): SemanticsNodeInteraction {
     compose.waitUntilExactlyOneExists(target, SCREEN_UPDATE_TIMEOUT_MS)
-    Espresso.closeSoftKeyboard()
+    compose.closeKeyboard(tabs)
     return compose.onNode(target)
   }
 

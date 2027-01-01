@@ -6,13 +6,12 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -37,6 +36,12 @@ internal fun ComposeTestRule.awaitNode(matcher: SemanticsMatcher): SemanticsNode
 
 internal fun ComposeTestRule.click(matcher: SemanticsMatcher) {
   awaitNode(matcher).performClick()
+}
+
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeTestRule.awaitSnackbarToPass(message: String) {
+  awaitNode(hasText(message))
+  waitUntilDoesNotExist(hasText(message), APP_UPDATE_TIMEOUT_MILLIS)
 }
 
 internal fun ComposeTestRule.awaitWindowFocus(activity: ActivityScenario<MainActivity>, hasFocus: Boolean) =
@@ -70,9 +75,10 @@ internal fun SemanticsNodeInteractionsProvider.assertStatusDirectlyBelowAmount(
 ) {
   val row = hasContentDescription(medication, substring = true) and
     hasContentDescription(status, substring = true, ignoreCase = true)
-  val texts = onNode(row, useUnmergedTree = true).onChildren()
-  val amountBounds = texts.filterToOne(hasText(amount)).getUnclippedBoundsInRoot()
-  val statusBounds = texts.filterToOne(hasText(status, substring = true)).getUnclippedBoundsInRoot()
+  fun boundsInRow(text: SemanticsMatcher) =
+    onNode(text and hasAnyAncestor(row), useUnmergedTree = true).getUnclippedBoundsInRoot()
+  val amountBounds = boundsInRow(hasText(amount))
+  val statusBounds = boundsInRow(hasText(status, substring = true))
   assertEquals("Left edge of \"$status\" on $medication", amountBounds.left, statusBounds.left)
   assertEquals("Top edge of \"$status\" on $medication", amountBounds.bottom, statusBounds.top)
 }
