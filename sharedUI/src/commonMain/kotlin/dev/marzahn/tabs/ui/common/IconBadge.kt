@@ -45,6 +45,13 @@ internal fun FilledStatusCircle(containerColor: Color, contentColor: Color, icon
   IconBadge(icon, CircleShape, containerColor, contentColor, TabsTheme.sizes.statusIcon, TabsTheme.sizes.statusGlyph)
 
 @Composable
+internal fun NeutralStatusCircle(icon: DrawableResource) = FilledStatusCircle(
+  BadgeTone.Neutral.containerColor(MaterialTheme.colorScheme),
+  BadgeTone.Neutral.contentColor(MaterialTheme.colorScheme),
+  icon,
+)
+
+@Composable
 internal fun FirstLineIcon(icon: DrawableResource, size: Dp, tint: Color = LocalContentColor.current) = Icon(
   painter = painterResource(icon),
   contentDescription = null,

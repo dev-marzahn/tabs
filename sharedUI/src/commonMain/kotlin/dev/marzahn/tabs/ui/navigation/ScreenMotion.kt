@@ -5,9 +5,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -25,8 +22,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import dev.marzahn.tabs.ui.common.defaultSpatialPixelSpec
 
 private const val WINDOW_WIDTHS_PER_SHIFT = 4
 private const val SWIPE_MILLIS = 300
@@ -77,15 +74,12 @@ internal fun <T> followFinger(): FiniteAnimationSpec<T> = tween(SWIPE_MILLIS, ea
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun MotionScheme.shift(from: Int): ContentTransform {
-  val slide = defaultSpatialSpec<IntOffset>().endingWithinAPixel()
+  val slide = defaultSpatialPixelSpec()
   return slideInHorizontally(slide) { width -> from * width / WINDOW_WIDTHS_PER_SHIFT } +
     fadeIn(defaultEffectsSpec()) togetherWithoutResizing
     slideOutHorizontally(slide) { width -> -from * width / WINDOW_WIDTHS_PER_SHIFT } +
     fadeOut(fastEffectsSpec())
 }
-
-private fun FiniteAnimationSpec<IntOffset>.endingWithinAPixel(): FiniteAnimationSpec<IntOffset> =
-  if (this is SpringSpec) spring(dampingRatio, stiffness, IntOffset.VisibilityThreshold) else this
 
 private infix fun EnterTransition.togetherWithoutResizing(exit: ExitTransition) =
   ContentTransform(this, exit, sizeTransform = null)

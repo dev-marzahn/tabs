@@ -28,6 +28,7 @@ import dev.marzahn.tabs.ui.common.CollectEffects
 import dev.marzahn.tabs.ui.common.ConfirmDialog
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
+import dev.marzahn.tabs.ui.common.RowInteraction
 import dev.marzahn.tabs.ui.common.ScreenTopBar
 import dev.marzahn.tabs.ui.common.TabsButton
 import dev.marzahn.tabs.ui.common.TabsButtonStyle
@@ -97,8 +98,7 @@ internal fun StockScreen(route: Stock, viewModel: StockViewModel, navigation: St
             label = stringResource(Res.string.low_stock_warning_title),
             subtitle = formatLowStockSettings(current.stock.lowStockSettings, current.medication),
             icon = Res.drawable.ic_notifications_active,
-            enabled = current.canChange,
-            onClick = navigation.onChangeWarning,
+            interaction = RowInteraction.Click(current.canChange, navigation.onChangeWarning),
           )
           StockRefills(current, viewModel::askToRemove)
           TabsButton(

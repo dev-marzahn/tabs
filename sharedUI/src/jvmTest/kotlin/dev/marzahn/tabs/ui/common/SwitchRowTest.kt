@@ -3,7 +3,6 @@ package dev.marzahn.tabs.ui.common
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -28,7 +27,7 @@ class SwitchRowTest {
           icon = Res.drawable.ic_notifications_active,
           checked = isOn,
           onCheckedChange = { isOn = it },
-          shape = RectangleShape,
+          shape = segmentedItemShape(0, 1),
         )
       }
     }

@@ -1,24 +1,20 @@
 package dev.marzahn.tabs.ui.medications
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.stock.StockLevel
-import dev.marzahn.tabs.ui.common.FilledStatusCircle
 import dev.marzahn.tabs.ui.common.FirstLineIcon
-import dev.marzahn.tabs.ui.common.MedicationRowCard
+import dev.marzahn.tabs.ui.common.NeutralStatusCircle
+import dev.marzahn.tabs.ui.common.RowInteraction
+import dev.marzahn.tabs.ui.common.RowText
+import dev.marzahn.tabs.ui.common.SegmentedRow
 import dev.marzahn.tabs.ui.common.TabsButton
 import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.displayLabel
@@ -34,6 +30,7 @@ import dev.marzahn.tabs.ui.stock.StockDetail
 import dev.marzahn.tabs.ui.stock.StockWording
 import dev.marzahn.tabs.ui.stock.formatStockLevel
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
 private val LowStockIconSize = 16.dp
@@ -41,64 +38,66 @@ private val LowStockIconSize = 16.dp
 @Composable
 internal fun ActiveMedicationRow(
   item: ActiveMedicationItem,
-  shape: Shape,
+  shape: CornerBasedShape,
   is24Hour: Boolean,
   onClick: () -> Unit,
 ) {
   val spokenSchedule = formatScheduleSummary(item, is24Hour, Res.string.medications_schedule_summary_spoken)
   val spoken = formatSpokenRow(item, spokenSchedule)
-  MedicationRowCard(
-    label = item.medication.displayLabel(),
-    subtitle = formatScheduleSummary(item, is24Hour),
-    tabularSubtitle = true,
-    modifier = Modifier
-      .fillMaxWidth()
-      .clip(shape)
-      .semantics { contentDescription = spoken }
-      .clickable(role = Role.Button, onClick = onClick),
+  MedicationRow(
+    item = item,
+    line = formatScheduleSummary(item, is24Hour),
+    spoken = spoken,
+    icon = Res.drawable.ic_home_pill,
     shape = shape,
-    leadingIcon = {
-      FilledStatusCircle(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        icon = Res.drawable.ic_home_pill,
-      )
-    },
-    belowSubtitle = { StockLine(item) },
+    interaction = RowInteraction.Click(onClick = onClick),
+    trailing = null,
   )
 }
 
 @Composable
 internal fun ArchivedMedicationRow(
   item: ArchivedMedicationItem,
-  shape: Shape,
+  shape: CornerBasedShape,
   isRestoring: Boolean,
   onRestore: () -> Unit,
 ) {
   val archivedDate = formatArchivedDate(item.archivedDate)
   val spoken = formatSpokenRow(item, archivedDate)
-  MedicationRowCard(
-    label = item.medication.displayLabel(),
-    subtitle = archivedDate,
-    tabularSubtitle = true,
-    modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }.fillMaxWidth(),
+  MedicationRow(
+    item = item,
+    line = archivedDate,
+    spoken = spoken,
+    icon = Res.drawable.ic_medications_archive,
     shape = shape,
-    leadingIcon = {
-      FilledStatusCircle(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        icon = Res.drawable.ic_medications_archive,
-      )
-    },
-    belowSubtitle = { StockLine(item) },
     trailing = {
-      Spacer(modifier = Modifier.width(TabsTheme.spacing.medium))
       RestoreButton(
         medicationName = item.medication.name,
         isRestoring = isRestoring,
         onRestore = onRestore,
       )
     },
+  )
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun MedicationRow(
+  item: MedicationItem,
+  line: String,
+  spoken: String,
+  icon: DrawableResource,
+  shape: CornerBasedShape,
+  trailing: @Composable (() -> Unit)?,
+  interaction: RowInteraction = RowInteraction.None,
+) {
+  SegmentedRow(
+    text = RowText(item.medication.displayLabel(), line, spoken, hasTabularSubtitle = true),
+    shape = shape,
+    leadingIcon = { NeutralStatusCircle(icon) },
+    interaction = interaction,
+    belowSubtitle = { StockLine(item) },
+    trailing = trailing,
   )
 }
 

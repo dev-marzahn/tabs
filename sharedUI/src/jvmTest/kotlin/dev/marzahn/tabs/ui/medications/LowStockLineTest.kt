@@ -1,6 +1,5 @@
 package dev.marzahn.tabs.ui.medications
 
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -11,6 +10,7 @@ import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.logic.stock.StockQuantity
 import dev.marzahn.tabs.ui.test.runComposeUiTestOnAPhoneSetTo
+import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import java.util.Locale
 import kotlin.test.Test
@@ -40,7 +40,7 @@ class LowStockLineTest {
   private fun showRow(level: StockLevel, test: ComposeUiTest.() -> Unit) = runComposeUiTestOnAPhoneSetTo(Locale.UK) {
     val item = ActiveMedicationItem(samplex, ActiveMedicationSchedule.AsNeeded, level, isStockLow = true)
     setContent {
-      TabsTheme { ActiveMedicationRow(item, RectangleShape, is24Hour = true, onClick = {}) }
+      TabsTheme { ActiveMedicationRow(item, segmentedItemShape(0, 1), is24Hour = true, onClick = {}) }
     }
     test()
   }

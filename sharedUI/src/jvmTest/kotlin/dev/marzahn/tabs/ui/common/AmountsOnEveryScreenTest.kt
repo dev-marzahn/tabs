@@ -3,7 +3,6 @@ package dev.marzahn.tabs.ui.common
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import dev.marzahn.tabs.logic.model.Amount
@@ -80,7 +79,7 @@ private fun TodayRow() = DoseRow(
     state = DoseDisplayState.Due,
     isYesterday = false,
   ),
-  shape = RectangleShape,
+  shape = segmentedItemShape(0, 1),
   is24Hour = true,
   onClick = {},
 )

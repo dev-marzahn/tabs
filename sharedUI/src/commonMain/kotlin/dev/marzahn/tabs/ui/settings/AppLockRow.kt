@@ -1,7 +1,7 @@
 package dev.marzahn.tabs.ui.settings
 
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Shape
 import dev.marzahn.tabs.logic.lock.TurnOnWords
 import dev.marzahn.tabs.ui.common.SwitchRow
 import dev.marzahn.tabs.ui.resources.Res
@@ -16,7 +16,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun AppLockRow(
   setting: AppLockSetting,
-  shape: Shape,
+  shape: CornerBasedShape,
   onTurnOn: (TurnOnWords) -> Unit,
   onTurnOff: (promptTitle: String) -> Unit,
 ) {

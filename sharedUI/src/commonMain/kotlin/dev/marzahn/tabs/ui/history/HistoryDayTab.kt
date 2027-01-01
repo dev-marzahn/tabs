@@ -30,12 +30,14 @@ import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.ui.common.BadgeTone
 import dev.marzahn.tabs.ui.common.EmptyState
 import dev.marzahn.tabs.ui.common.HeroBadge
+import dev.marzahn.tabs.ui.common.RowInteraction
 import dev.marzahn.tabs.ui.common.TabsButton
 import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.TabsDatePickerDialog
 import dev.marzahn.tabs.ui.common.TabsIconButton
 import dev.marzahn.tabs.ui.common.TabsIconButtonStyle
 import dev.marzahn.tabs.ui.common.TimeGroupHeader
+import dev.marzahn.tabs.ui.common.UnscheduledRow
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.screenContentPadding
 import dev.marzahn.tabs.ui.common.segmentedItemShape
@@ -212,22 +214,30 @@ private fun DayGroupsList(
         } else {
           Modifier
         }
-        when (entry) {
-          is HistoryEntry.ScheduledDose -> HistoryDoseRow(
-            entry = entry,
-            doseDate = doseDate,
-            today = today,
-            shape = shape,
-            is24Hour = is24Hour,
-            onClick = { onOpenMissedSheet(entry) },
-            modifier = rowModifier,
-          )
-          is HistoryEntry.Unscheduled -> HistoryUnscheduledRow(
-            entry = entry,
-            shape = shape,
-            is24Hour = is24Hour,
-            modifier = rowModifier,
-          )
+        Box(rowModifier) {
+          when (entry) {
+            is HistoryEntry.ScheduledDose -> HistoryDoseRow(
+              entry = entry,
+              doseDate = doseDate,
+              today = today,
+              shape = shape,
+              is24Hour = is24Hour,
+              interaction = if (entry.canOpenSheet) {
+                RowInteraction.Click { onOpenMissedSheet(entry) }
+              } else {
+                RowInteraction.None
+              },
+            )
+            is HistoryEntry.Unscheduled -> UnscheduledRow(
+              medication = entry.medication,
+              amount = entry.amount,
+              takenAt = entry.takenAt,
+              shape = shape,
+              is24Hour = is24Hour,
+              showArchived = true,
+              interaction = RowInteraction.None,
+            )
+          }
         }
       }
     }
