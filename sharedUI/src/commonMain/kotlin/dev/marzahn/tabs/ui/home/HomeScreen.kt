@@ -1,24 +1,19 @@
 package dev.marzahn.tabs.ui.home
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -46,6 +41,7 @@ import dev.marzahn.tabs.ui.backup.BackupSaver
 import dev.marzahn.tabs.ui.common.SaveErrorSnackbarEffect
 import dev.marzahn.tabs.ui.common.SnackbarLayers
 import dev.marzahn.tabs.ui.common.TabsSnackbarHost
+import dev.marzahn.tabs.ui.common.rememberFullHeightSheetState
 import dev.marzahn.tabs.ui.intake.IntakeNotice
 import dev.marzahn.tabs.ui.intake.IntakeNoticeHolder
 import dev.marzahn.tabs.ui.navigation.Home
@@ -190,11 +186,7 @@ internal fun HomeScreenContent(
     }
   }
   val snackbars = remember { SnackbarLayers() }
-  val isFabExpanded by remember(listState) {
-    derivedStateOf {
-      listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
-    }
-  }
+  val isFabExpanded by remember(listState) { derivedStateOf { listState.isAtTop } }
 
   HomeSnackbarEffects(
     uiState = uiState,
@@ -292,18 +284,16 @@ private fun HomeSnackbarEffects(
   )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AddMedicationFab(
   expanded: Boolean,
   onClick: () -> Unit,
 ) {
   val label = stringResource(Res.string.home_add_medication)
-  ExtendedFloatingActionButton(
+  SmallExtendedFloatingActionButton(
     onClick = onClick,
     expanded = expanded,
-    shape = MaterialTheme.shapes.large,
-    containerColor = MaterialTheme.colorScheme.primaryContainer,
-    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     icon = {
       Icon(
         painter = painterResource(Res.drawable.ic_home_add),
@@ -311,10 +301,10 @@ private fun AddMedicationFab(
       )
     },
     text = { Text(text = label) },
-    modifier = Modifier.height(TabsTheme.sizes.mainButtonHeight),
   )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Suppress("LongParameterList")
 @Composable
 private fun HomeScaffoldBody(
@@ -341,7 +331,9 @@ private fun HomeScaffoldBody(
           .widthIn(max = maxWidth),
       )
       is HomeUiState.Content -> {
-        val notices = todayNotices(uiState.notices, is24Hour, noticeActions.onCloseRestored)
+        val sheetState = rememberFullHeightSheetState()
+        val content = heldUntilSheetIsGone(uiState, sheetState)
+        val notices = todayNotices(content.notices, is24Hour, noticeActions.onCloseRestored)
         if (notices.isRestoredClosed) {
           ShowTopBeforeNextLayout(requestTop)
         }
@@ -354,7 +346,7 @@ private fun HomeScaffoldBody(
         HomeLoadedContent(
           notices = notices,
           noticeActions = noticeActions,
-          state = uiState,
+          state = content,
           onDoseClick = doseSheet::open,
           listState = listState,
           is24Hour = is24Hour,
@@ -363,10 +355,11 @@ private fun HomeScaffoldBody(
             .fillMaxSize()
             .widthIn(max = maxWidth),
         )
-        val sheet = uiState.doseSheet
+        val sheet = content.doseSheet
         if (sheet != null) {
           DoseBottomSheet(
             sheet = sheet,
+            sheetState = sheetState,
             is24Hour = is24Hour,
             onSelectTakenDate = doseSheet::selectTakenDate,
             onSelectTakenTime = doseSheet::selectTakenTime,
@@ -404,70 +397,5 @@ private fun HomeErrorState(modifier: Modifier = Modifier) {
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       textAlign = TextAlign.Center,
     )
-  }
-}
-
-@Composable
-internal fun HomeLoadedContent(
-  notices: TodayNotices,
-  noticeActions: NoticeActions,
-  state: HomeUiState.Content,
-  onDoseClick: (HomeDoseItem) -> Unit,
-  listState: LazyListState,
-  is24Hour: Boolean,
-  listNavigation: TodayListNavigation,
-  modifier: Modifier = Modifier,
-) {
-  when (val body = state.body) {
-    HomeBody.Empty, HomeBody.AllArchived -> EmptyLayout(
-      notices = notices,
-      allArchived = body == HomeBody.AllArchived,
-      onTurnOnNotifications = noticeActions.onTurnOnNotifications,
-      onAllowExactAlarms = noticeActions.onAllowExactAlarms,
-      modifier = modifier,
-    )
-    is HomeBody.Schedule -> ScheduleLayout(
-      today = state.today,
-      notices = notices,
-      body = body,
-      listState = listState,
-      is24Hour = is24Hour,
-      listNavigation = listNavigation,
-      onTurnOnNotifications = noticeActions.onTurnOnNotifications,
-      onAllowExactAlarms = noticeActions.onAllowExactAlarms,
-      onDoseClick = onDoseClick,
-      modifier = modifier,
-    )
-  }
-}
-
-@Composable
-private fun EmptyLayout(
-  notices: TodayNotices,
-  allArchived: Boolean,
-  onTurnOnNotifications: () -> Unit,
-  onAllowExactAlarms: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
-  val scrollState = key(notices.isRestoredClosed) { rememberScrollState() }
-  Column(
-    modifier = modifier
-      .verticalScroll(scrollState)
-      .padding(horizontal = spacing.screenMargin),
-    verticalArrangement = if (notices.anyVisible) Arrangement.Top else Arrangement.Center,
-  ) {
-    if (notices.anyVisible) {
-      Spacer(modifier = Modifier.height(spacing.large))
-      NoticesColumn(
-        notices = notices,
-        onTurnOnNotifications = onTurnOnNotifications,
-        onAllowExactAlarms = onAllowExactAlarms,
-      )
-      Spacer(modifier = Modifier.height(sizes.emptyNoticesGap))
-    }
-    EmptyTodayContent(allArchived = allArchived, modifier = notices.firstItemBelowModifier)
-    Spacer(modifier = Modifier.height(sizes.fabBottomClearance))
   }
 }

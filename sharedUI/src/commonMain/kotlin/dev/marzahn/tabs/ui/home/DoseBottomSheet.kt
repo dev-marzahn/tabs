@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,7 +38,7 @@ import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.stringResource
 
 @Suppress("LongParameterList")
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DoseBottomSheet(
   sheet: DoseSheetState,
@@ -46,11 +48,12 @@ internal fun DoseBottomSheet(
   answerActions: DoseAnswerActions,
   onDismiss: () -> Unit,
   onSnooze: (SnoozeRequest) -> Unit,
+  sheetState: SheetState,
   modifier: Modifier = Modifier,
 ) {
   var showTimePicker by retain { mutableStateOf(false) }
 
-  FullHeightBottomSheet(onDismiss = onDismiss, modifier = modifier) {
+  FullHeightBottomSheet(onDismiss, modifier, sheetState) {
     Column(
       Modifier
         .verticalScroll(rememberScrollState())
@@ -82,7 +85,7 @@ internal fun DoseBottomSheet(
       initialTime = sheet.selectedTakenAt,
       is24Hour = is24Hour,
       title = stringResource(Res.string.home_sheet_time_picker_title),
-      titleStyle = MaterialTheme.typography.headlineSmall,
+      titleStyle = MaterialTheme.typography.headlineSmallEmphasized,
       onConfirm = { picked ->
         showTimePicker = false
         onSelectTakenTime(picked)

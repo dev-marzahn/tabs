@@ -5,14 +5,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import dev.marzahn.tabs.ui.theme.TabsTheme
 
 @Composable
-internal fun HelpText(text: String, modifier: Modifier = Modifier, textAlign: TextAlign? = null) = Text(
+internal fun HelpText(
+  text: String,
+  modifier: Modifier = Modifier,
+  textAlign: TextAlign? = null,
+  color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) = Text(
   text,
   modifier,
-  MaterialTheme.colorScheme.onSurfaceVariant,
+  color,
   textAlign = textAlign,
   style = MaterialTheme.typography.bodySmall,
 )

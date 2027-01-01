@@ -30,10 +30,13 @@ import dev.marzahn.tabs.ui.common.TabsButton
 import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.TabsIconButton
 import dev.marzahn.tabs.ui.common.TabsIconButtonStyle
-import dev.marzahn.tabs.ui.common.fieldIcon
+import dev.marzahn.tabs.ui.common.TimeField
+import dev.marzahn.tabs.ui.common.fieldIconWidth
 import dev.marzahn.tabs.ui.common.fieldSupport
+import dev.marzahn.tabs.ui.common.fieldWidthAround
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.rememberLineWidths
+import dev.marzahn.tabs.ui.common.timeFieldStyle
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_add_time
 import dev.marzahn.tabs.ui.resources.add_medication_amount_label
@@ -47,11 +50,9 @@ import dev.marzahn.tabs.ui.resources.edit_medication_unit_changed_info
 import dev.marzahn.tabs.ui.resources.edit_medication_unit_changed_info_no_unit
 import dev.marzahn.tabs.ui.resources.ic_addmed_add
 import dev.marzahn.tabs.ui.resources.ic_addmed_delete
-import dev.marzahn.tabs.ui.resources.ic_home_clock
 import dev.marzahn.tabs.ui.resources.schedule_time_heading
 import dev.marzahn.tabs.ui.resources.schedule_time_label
 import dev.marzahn.tabs.ui.theme.TabsTheme
-import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.stringResource
 
@@ -149,21 +150,21 @@ private fun TimeCardFields(
   onPickTime: () -> Unit,
 ) {
   val timeWidth = widestTimeField(context.is24Hour)
-  val timeWidthWithIcon = timeWidth + fieldIconWidth()
   Column {
     FieldPair(
-      widestField = maxOf(timeWidthWithIcon, widestAmountField(state.unit.trim())),
+      widestField = maxOf(timeWidth + fieldIconWidth(), widestAmountField(state.unit.trim())),
       gap = TabsTheme.spacing.medium,
-      first = { fieldWidth ->
+      first = {
         TimeField(
+          label = stringResource(Res.string.schedule_time_label),
           time = entry.time?.let { formatClockTime(it, context.is24Hour) }.orEmpty(),
-          timeError = entry.timeError,
-          showIcon = timeWidthWithIcon <= fieldWidth,
-          onPickTime = onPickTime,
-          modifier = context.focusRegistry.focusFor(FormErrorTarget.Time(entry.id)).modifier,
+          support = fieldSupport(entry.timeError?.let { timeErrorText(it) }),
+          focus = context.focusRegistry.focusFor(FormErrorTarget.Time(entry.id)),
+          onClick = onPickTime,
+          widthWithoutIcon = timeWidth,
         )
       },
-      second = { _ ->
+      second = {
         QuantityTextField(
           text = entry.amountText,
           onTextChange = { context.onEvent(AddMedicationEvent.AmountChanged(entry.id, it)) },
@@ -184,16 +185,14 @@ private fun TimeCardFields(
   }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun widestTimeField(is24Hour: Boolean): Dp {
-  val typography = MaterialTheme.typography
   val widths = rememberLineWidths()
   val clockTimes = listOf(LocalTime(10, 0), LocalTime(22, 0)).map { formatClockTime(it, is24Hour) }
   return fieldWidthAround(
     maxOf(
-      widths.widest(clockTimes, typography.titleLargeEmphasized.tabularFigures()),
-      widths.of(stringResource(Res.string.schedule_time_label), typography.bodyLarge),
+      widths.widest(clockTimes, timeFieldStyle()),
+      widths.of(stringResource(Res.string.schedule_time_label), MaterialTheme.typography.bodyLarge),
     ),
   )
 }
@@ -206,29 +205,10 @@ private fun widestAmountField(unit: String): Dp {
   return fieldWidthAround(if (unit.isEmpty()) label else label + TabsTheme.spacing.small + widths.of(unit, style))
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TimeField(
-  time: String,
-  timeError: TimeError?,
-  showIcon: Boolean,
-  onPickTime: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  val message = when (timeError) {
-    TimeError.Missing -> stringResource(Res.string.add_medication_error_time_missing)
-    TimeError.Duplicate -> stringResource(Res.string.add_medication_error_time_duplicate)
-    null -> null
-  }
-  val colors = MaterialTheme.colorScheme
-  val iconTint = if (message == null) colors.onSurfaceVariant else colors.error
-  PressableField(
-    label = stringResource(Res.string.schedule_time_label),
-    value = time,
-    error = message,
-    onClick = onPickTime,
-    modifier = modifier,
-    textStyle = MaterialTheme.typography.titleLargeEmphasized.tabularFigures(),
-    trailingIcon = if (showIcon) fieldIcon(Res.drawable.ic_home_clock, tint = iconTint) else null,
-  )
-}
+private fun timeErrorText(error: TimeError): String = stringResource(
+  when (error) {
+    TimeError.Missing -> Res.string.add_medication_error_time_missing
+    TimeError.Duplicate -> Res.string.add_medication_error_time_duplicate
+  },
+)

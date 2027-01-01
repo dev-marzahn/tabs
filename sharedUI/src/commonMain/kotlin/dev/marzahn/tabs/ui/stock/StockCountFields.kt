@@ -1,9 +1,12 @@
 package dev.marzahn.tabs.ui.stock
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.focus.FocusRequester
 import dev.marzahn.tabs.logic.stock.StockLevel
+import dev.marzahn.tabs.ui.common.FormCard
 import dev.marzahn.tabs.ui.common.FormInfoCard
 import dev.marzahn.tabs.ui.common.RetainedLaunchedEffect
 import dev.marzahn.tabs.ui.resources.Res
@@ -15,6 +18,7 @@ import dev.marzahn.tabs.ui.resources.stock_level_in_tabs
 import dev.marzahn.tabs.ui.resources.stock_level_with_excess
 import dev.marzahn.tabs.ui.resources.stock_new_count_info
 import dev.marzahn.tabs.ui.resources.stock_set_info
+import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.stringResource
 
 private val CountTexts = QuantityTexts(
@@ -33,11 +37,13 @@ internal fun ColumnScope.StockCountFields(
   val level = form.content.currentLevel
   RetainedLaunchedEffect(Unit) { errorFocus.requestFocus() }
   StockFormMedication(form.medication, detail = level?.let { formatLevelInTabs(it, form.medication.unit) })
-  QuantityInput(CountTexts, form, errorFocus, onTypedChange)
-  FormInfoCard(
-    heading = null,
-    text = stringResource(if (level == null) Res.string.stock_set_info else Res.string.stock_new_count_info),
-  )
+  Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.medium)) {
+    FormCard { QuantityInput(CountTexts, form, errorFocus, onTypedChange) }
+    FormInfoCard(
+      heading = null,
+      text = stringResource(if (level == null) Res.string.stock_set_info else Res.string.stock_new_count_info),
+    )
+  }
 }
 
 @Composable
