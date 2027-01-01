@@ -175,7 +175,7 @@ class ReminderIntentsAndReceiversTest {
   }
 
   @Test
-  fun eachActionNameGivesItsAnswerAndAnUnknownNameOrAnUnreadableDueAtGivesNone() = runBlocking {
+  fun eachActionNameGivesItsAnswerAndAnUnknownNameOrAnUnreadableDueAtGivesNone() = runBlocking<Unit> {
     val harness = ReminderCoordinatorTest.createHarness(Instant.parse("2026-12-15T07:50:00Z"))
     harness.addDailyMedication("Examplin", "10 mg", LocalTime(8, 0), "1")
     val reminder = shownBeforeAnyRestore(LocalDateTime(2026, 12, 15, 8, 0))

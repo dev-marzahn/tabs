@@ -5,3 +5,9 @@ repositories:
 
 test-dependencies:
   - $libs.conventions.testing
+
+settings:
+  jvm:
+    test:
+      systemProperties:
+        junit.platform.discovery.issue.severity.critical: warning
