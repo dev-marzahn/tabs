@@ -3,6 +3,7 @@ package dev.marzahn.tabs.ui.about
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -26,8 +26,10 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
+import dev.marzahn.tabs.ui.common.FormCard
+import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.ScreenScaffold
-import dev.marzahn.tabs.ui.common.SectionTitle
+import dev.marzahn.tabs.ui.common.SecondaryText
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.about_app_licence
 import dev.marzahn.tabs.ui.resources.about_app_name
@@ -63,19 +65,18 @@ internal fun AboutScreen(version: String, onBack: () -> Unit, modifier: Modifier
         Modifier.widthIn(max = TabsTheme.sizes.maxContentWidth)
           .fillMaxWidth()
           .verticalScroll(rememberScrollState())
-          .padding(spacing.screenMargin),
+          .padding(horizontal = spacing.screenMargin)
+          .padding(top = spacing.small, bottom = spacing.screenMargin),
+        verticalArrangement = Arrangement.spacedBy(spacing.section),
       ) {
-        Text(stringResource(Res.string.about_app_name), style = MaterialTheme.typography.displaySmallEmphasized)
-        Text(
-          stringResource(Res.string.about_version, version),
-          modifier = Modifier.padding(vertical = spacing.small),
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          style = MaterialTheme.typography.bodyLarge,
-        )
-        LicenceGroup(Res.string.about_app_licence) {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.extraSmall)) {
+          Text(stringResource(Res.string.about_app_name), style = MaterialTheme.typography.displaySmallEmphasized)
+          SecondaryText(stringResource(Res.string.about_version, version))
+        }
+        LicenceSection(Res.string.about_app_licence) {
           Text(stringResource(Res.string.about_gpl))
         }
-        LicenceGroup(Res.string.about_catalogue) {
+        LicenceSection(Res.string.about_catalogue) {
           Text(stringResource(Res.string.about_source))
           Text(stringResource(Res.string.about_nhs_credit))
           Attribution(snackbar)
@@ -85,22 +86,9 @@ internal fun AboutScreen(version: String, onBack: () -> Unit, modifier: Modifier
   }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LicenceGroup(title: StringResource, content: @Composable () -> Unit) {
-  val spacing = TabsTheme.spacing
-  Column(Modifier.padding(top = spacing.extraLarge), verticalArrangement = Arrangement.spacedBy(spacing.small)) {
-    SectionTitle(stringResource(title))
-    Surface(color = TabsTheme.colors.rowContainer, shape = MaterialTheme.shapes.largeIncreased) {
-      Column(
-        modifier = Modifier.fillMaxWidth().padding(spacing.large),
-        verticalArrangement = Arrangement.spacedBy(spacing.large),
-      ) {
-        content()
-      }
-    }
-  }
-}
+private fun LicenceSection(title: StringResource, paragraphs: @Composable ColumnScope.() -> Unit) =
+  FormSection(stringResource(title)) { FormCard(fields = paragraphs) }
 
 internal fun UriHandler.tryOpenLicence(): Boolean = try {
   openUri(LICENCE_URL)

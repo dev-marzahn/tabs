@@ -1,18 +1,15 @@
 package dev.marzahn.tabs.ui.lock
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,7 +23,6 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +31,7 @@ import androidx.navigation3.runtime.NavKey
 import dev.marzahn.tabs.ui.common.BadgeTone
 import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.HeroBadge
+import dev.marzahn.tabs.ui.common.ResultMessage
 import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.ic_addmed_lock
@@ -88,30 +85,21 @@ internal fun LockScreen(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LockExplanation(message: LockMessage, modifier: Modifier = Modifier) {
-  val spacing = TabsTheme.spacing
-  val margin = spacing.extraExtraLarge
+  val margin = TabsTheme.spacing.extraExtraLarge
   Column(
     modifier = modifier
       .fillMaxSize()
       .verticalScroll(rememberScrollState())
-      .padding(start = margin, top = spacing.pageTop * 2, end = margin, bottom = margin),
+      .padding(margin),
+    verticalArrangement = Arrangement.spacedBy(margin, Alignment.CenterVertically),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     HeroBadge(Res.drawable.ic_addmed_lock, MaterialShapes.Cookie4Sided.toShape(), BadgeTone.Primary)
-    Spacer(modifier = Modifier.height(margin))
-    Text(
-      stringResource(message.title),
-      textAlign = TextAlign.Center,
-      style = MaterialTheme.typography.headlineSmall,
-      modifier = Modifier.semantics { heading() },
-    )
-    Spacer(modifier = Modifier.height(spacing.small))
-    Text(
-      stringResource(message.text),
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      textAlign = TextAlign.Center,
-      style = MaterialTheme.typography.bodyLarge,
+    ResultMessage(
+      title = stringResource(message.title),
+      body = stringResource(message.text),
       modifier = Modifier.widthIn(max = TabsTheme.sizes.maxContentWidth),
+      titleModifier = Modifier.semantics { heading() },
     )
   }
 }

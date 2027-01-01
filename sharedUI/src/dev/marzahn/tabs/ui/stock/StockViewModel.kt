@@ -92,7 +92,7 @@ internal class StockViewModel(
         countedAt = stock.countedAt.toLocalDateTime(timeZone),
         refillsNewestFirst = refills,
         lowReason = lowReason,
-        step = (current as? StockUiState.Content)?.step ?: StockStep.Idle,
+        step = (current as? StockUiState.Content)?.takeIf { it.canChange }?.step ?: StockStep.Idle,
       )
     }
   }
@@ -113,7 +113,7 @@ internal class StockViewModel(
     write = { stockRepository.removeRefill(medicationId, refill.id) },
     failed = StockEffect.RemovalFailed,
     onSaved = {
-      endChange()
+      follow()
       val levelAfter = content.stock.levelWithout(refill)
       post(StockNotice.Changed(medicationId, StockChange.RefillRemoved, levelAfter, content.medication.unit))
     },
@@ -121,15 +121,7 @@ internal class StockViewModel(
 
   private fun write(write: suspend () -> StockChangeResult, failed: StockEffect, onSaved: () -> Unit) {
     currentState.updateContent { it.copy(step = StockStep.Changing) }
-    change(write, onSaved) {
-      endChange()
-      send(failed)
-    }
-  }
-
-  private fun endChange() {
-    currentState.updateContent { it.copy(step = StockStep.Idle) }
-    followAgain()
+    change(write, onSaved, onFailure = { send(failed) })
   }
 }
 

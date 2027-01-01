@@ -70,6 +70,7 @@ internal class InMemoryStockDao : StockDao {
   }
 
   override suspend fun deleteRefill(medicationId: Long, refillId: Long) {
+    delay(deleteDuration)
     writeFailure?.let { throw it }
     change(medicationId) { it.copy(refills = it.refills.filterNot { refill -> refill.id == refillId }) }
   }

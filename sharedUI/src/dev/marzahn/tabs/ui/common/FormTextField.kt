@@ -71,7 +71,7 @@ internal fun FormTextField(
   val wordsOutside: @Composable () -> Unit = {
     if (!room.isLabelInBorder) UnseenWords { speak(label) }
     if (unitBelow != null) UnseenWords { text = AnnotatedString(unitBelow) }
-    if (support != null) UnseenWords { speak(support) }
+    if (support != null) UnseenSupport(support)
   }
   Column {
     if (!room.isLabelInBorder) HelpText(label.text, belowBorder.padding(bottom = spacing.extraSmall))
@@ -106,10 +106,20 @@ internal fun FormTextField(
       colors = colors,
     )
     if (unitBelow != null) UnitText(unitBelow, belowBorder.padding(top = spacing.extraSmall))
-    FormPart(shown = support, keyOf = { it.text }) {
-      FieldSupportingText(it.text, it.isError, Modifier.padding(top = spacing.extraSmall).clearAndSetSemantics {})
-    }
+    FieldSupportPart(support)
   }
+}
+
+@Composable
+internal fun FieldSupportPart(support: FieldSupport?) = FormPart(shown = support, keyOf = { it.text }) {
+  val belowField = Modifier.padding(top = TabsTheme.spacing.extraSmall).clearAndSetSemantics {}
+  FieldSupportingText(it.text, it.isError, belowField)
+}
+
+@Composable
+internal fun UnseenSupport(support: FieldSupport) = UnseenWords {
+  text = AnnotatedString(support.text)
+  if (support.isAnnounced) liveRegion = LiveRegionMode.Polite
 }
 
 private class FieldRoom(val isLabelInBorder: Boolean, val isUnitInField: Boolean)
@@ -130,11 +140,6 @@ private fun fieldRoom(label: FieldLabel, unit: String?, fieldWidth: Dp): FieldRo
 
 private fun SemanticsPropertyReceiver.speak(label: FieldLabel) {
   if (label.spoken == null) text = AnnotatedString(label.text) else contentDescription = label.spoken
-}
-
-private fun SemanticsPropertyReceiver.speak(support: FieldSupport) {
-  text = AnnotatedString(support.text)
-  if (support.isAnnounced) liveRegion = LiveRegionMode.Polite
 }
 
 @Composable

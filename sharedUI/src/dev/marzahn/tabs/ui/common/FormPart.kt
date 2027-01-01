@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.ui.common
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -9,11 +10,13 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Rect
@@ -23,6 +26,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -40,7 +44,7 @@ internal fun <T : Any> FormPart(
   modifier: Modifier = Modifier,
   keyOf: (T) -> Any = { it },
   part: @Composable (T) -> Unit,
-) = MovingParts(listOfNotNull(shown), keyOf, PartPlacement.InEachOthersPlace, modifier, part)
+) = MovingParts(listOfNotNull(shown), keyOf, PartPlacement.InEachOthersPlace, fastFade(), modifier, part)
 
 @NonRestartableComposable
 @Composable
@@ -48,10 +52,27 @@ internal fun <T : Any> FormPartList(
   shown: List<T>,
   keyOf: (T) -> Any,
   modifier: Modifier = Modifier,
+  fadeOut: FiniteAnimationSpec<Float> = fastFade(),
   part: @Composable (T) -> Unit,
-) = MovingParts(shown, keyOf, PartPlacement.OneBelowTheOther, modifier, part)
+) = MovingParts(shown, keyOf, PartPlacement.OneBelowTheOther, fadeOut, modifier, part)
 
-private enum class PartPlacement { InEachOthersPlace, OneBelowTheOther }
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@NonRestartableComposable
+@Composable
+internal fun <T : Any> FormPartInTurn(shown: T, keyOf: (T) -> Any, part: @Composable (T) -> Unit) = MovingParts(
+  shown = listOf(shown),
+  keyOf = keyOf,
+  placement = PartPlacement.InEachOthersPlaceInTurn,
+  fadeOut = MaterialTheme.motionScheme.defaultEffectsSpec(),
+  content = part,
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+@ReadOnlyComposable
+private fun fastFade(): FiniteAnimationSpec<Float> = MaterialTheme.motionScheme.fastEffectsSpec()
+
+private enum class PartPlacement { InEachOthersPlace, InEachOthersPlaceInTurn, OneBelowTheOther }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -59,6 +80,7 @@ private fun <T : Any> MovingParts(
   shown: List<T>,
   keyOf: (T) -> Any,
   placement: PartPlacement,
+  fadeOut: FiniteAnimationSpec<Float>,
   modifier: Modifier = Modifier,
   content: @Composable (T) -> Unit,
 ) {
@@ -72,7 +94,9 @@ private fun <T : Any> MovingParts(
         key(part.key) {
           Box(if (part.isLeaving) OutOfReach else Modifier) { content(part.item) }
           LaunchedEffect(part, part.isLeaving) {
-            part.move(motion)
+            part.move(motion, fadeOut) {
+              if (placement == PartPlacement.InEachOthersPlaceInTurn) onScreen.awaitOthersFadedOut(part)
+            }
             if (part.isLeaving) onScreen.remove(part)
           }
         }
@@ -87,7 +111,7 @@ private fun <T : Any> MovingParts(
       var top = 0
       placeables.forEachIndexed { index, placeable ->
         val visibleHeight = when (placement) {
-          PartPlacement.InEachOthersPlace -> height
+          PartPlacement.InEachOthersPlace, PartPlacement.InEachOthersPlaceInTurn -> height
           PartPlacement.OneBelowTheOther -> openHeights[index].coerceAtLeast(0)
         }
         placeable.placeRelativeWithLayer(0, top, zIndex = if (parts[index].isLeaving) 0f else 1f) {
@@ -120,11 +144,18 @@ private class Part<T : Any>(val key: Any, item: T, isOpen: Boolean) {
   val opacity = Animatable(if (isOpen) 1f else 0f)
 
   @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-  suspend fun move(motion: MotionScheme) = coroutineScope {
+  suspend fun move(
+    motion: MotionScheme,
+    fadeOut: FiniteAnimationSpec<Float>,
+    awaitTurnToFade: suspend () -> Unit,
+  ) = coroutineScope {
     val end = if (isLeaving) 0f else 1f
-    val fade = if (isLeaving) motion.fastEffectsSpec<Float>() else motion.defaultEffectsSpec()
+    val fade = if (isLeaving) fadeOut else motion.defaultEffectsSpec()
     launch { openness.animateTo(end, motion.defaultSpatialSpec<Float>().endingWithin(OPENNESS_THRESHOLD)) }
-    launch { opacity.animateTo(end, fade) }
+    launch {
+      awaitTurnToFade()
+      opacity.animateTo(end, fade)
+    }
   }
 }
 
@@ -153,5 +184,9 @@ private class PartsOnScreen<T : Any>(shownAtFirst: List<T>, keyOf: (T) -> Any) {
 
   fun remove(part: Part<T>) {
     parts = parts - part
+  }
+
+  suspend fun awaitOthersFadedOut(part: Part<T>) {
+    snapshotFlow { parts.none { it !== part && it.isLeaving && it.opacity.value > 0f } }.first { it }
   }
 }

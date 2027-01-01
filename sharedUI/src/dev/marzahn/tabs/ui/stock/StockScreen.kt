@@ -3,6 +3,7 @@ package dev.marzahn.tabs.ui.stock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,8 @@ import dev.marzahn.tabs.ui.common.ActionRow
 import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.CollectEffects
 import dev.marzahn.tabs.ui.common.ConfirmDialog
+import dev.marzahn.tabs.ui.common.FormGroup
+import dev.marzahn.tabs.ui.common.FormPart
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.RowInteraction
@@ -78,42 +81,58 @@ internal fun StockScreen(route: Stock, viewModel: StockViewModel, navigation: St
     }
   }
   StockNoticeSnackbarEffect(route, snackbar)
+  val latest = state
+  val shown = if (latest is StockUiState.Content) heldUntilQuestionIsGone(latest) else latest
 
   PinnedBarScaffold(
     snackbarHostState = snackbar,
     topBar = { ScreenTopBar(Res.string.stock_title, navigation.onBack, it) },
     scrollBehavior = collapsingUnlessSmallScrollBehavior(),
     bottomBar = {
-      (state as? StockUiState.Content)?.let {
+      (shown as? StockUiState.Content)?.let {
         val addRefill = stringResource(Res.string.add_refill_title)
         BottomActionBar(addRefill, enabled = it.canChange, isWorking = false, navigation.onAddRefill)
       }
     },
   ) { innerPadding ->
-    when (val current = state) {
+    when (shown) {
       StockUiState.Loading -> Unit
       StockUiState.Error -> StockReadError(innerPadding)
-      is StockUiState.Content -> {
-        FormScrollColumn(innerPadding, sectionSpacing = TabsTheme.spacing.extraLarge) {
-          StockCard(current, navigation.onEnterNewCount)
-          ActionRow(
-            label = stringResource(Res.string.low_stock_warning_title),
-            subtitle = formatLowStockSettings(current.stock.lowStockSettings, current.medication),
-            icon = Res.drawable.ic_notifications_active,
-            interaction = RowInteraction.Click(current.canChange, navigation.onChangeWarning),
-          )
-          StockRefills(current, viewModel::askToRemove)
-          TabsButton(
-            label = stringResource(Res.string.stock_stop),
-            onClick = viewModel::askToStop,
-            style = TabsButtonStyle.Text,
-            icon = Res.drawable.ic_stock_stop,
-            enabled = current.canChange,
-          )
-        }
-        StockQuestion(current, onCancel = viewModel::cancel, onConfirm = viewModel::confirm)
+      is StockUiState.Content -> FormScrollColumn(innerPadding, topPadding = TabsTheme.spacing.small) {
+        StockSections(shown, navigation, onRemove = viewModel::askToRemove, onStop = viewModel::askToStop)
       }
     }
+  }
+  if (latest is StockUiState.Content) {
+    StockQuestion(latest, onCancel = viewModel::cancel, onConfirm = viewModel::confirm)
+  }
+}
+
+@Composable
+internal fun ColumnScope.StockSections(
+  content: StockUiState.Content,
+  navigation: StockNavigation,
+  onRemove: (AddedRefill) -> Unit,
+  onStop: () -> Unit,
+) {
+  FormGroup {
+    StockCard(content, navigation.onEnterNewCount)
+    ActionRow(
+      label = stringResource(Res.string.low_stock_warning_title),
+      subtitle = formatLowStockSettings(content.stock.lowStockSettings, content.medication),
+      icon = Res.drawable.ic_notifications_active,
+      interaction = RowInteraction.Click(content.canChange, navigation.onChangeWarning),
+    )
+  }
+  Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.extraExtraLarge)) {
+    StockRefills(content, onRemove)
+    TabsButton(
+      label = stringResource(Res.string.stock_stop),
+      onClick = onStop,
+      style = TabsButtonStyle.Text,
+      icon = Res.drawable.ic_stock_stop,
+      enabled = content.canChange,
+    )
   }
 }
 
@@ -198,11 +217,15 @@ private fun StockCardText(content: StockUiState.Content) {
     verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.extraSmall),
   ) {
     Text(label, style = MaterialTheme.typography.bodyLarge)
-    Text(
-      text = formatStockLeft(stock.level, unit),
-      style = MaterialTheme.typography.headlineMediumEmphasized.tabularFigures(),
-    )
-    lowReason?.let { RunningLowStrip(formatRunningLow(it, unit, LowStockWording.Shown)) }
+    Column {
+      Text(
+        text = formatStockLeft(stock.level, unit),
+        style = MaterialTheme.typography.headlineMediumEmphasized.tabularFigures(),
+      )
+      FormPart(shown = lowReason, keyOf = { Unit }) {
+        RunningLowStrip(formatRunningLow(it, unit, LowStockWording.Shown))
+      }
+    }
     excessExplained?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
     StockDetail(formatCounted(stock.count, unit, countedAt, is24Hour))
   }
@@ -213,7 +236,7 @@ private fun RunningLowStrip(text: String) {
   WarningSurface(
     shape = MaterialTheme.shapes.medium,
     contentPadding = PaddingValues(TabsTheme.spacing.medium),
-    modifier = Modifier.padding(vertical = TabsTheme.spacing.extraSmall),
+    modifier = Modifier.padding(top = TabsTheme.spacing.small, bottom = TabsTheme.spacing.extraSmall),
   ) {
     Text(text, style = MaterialTheme.typography.bodyMedium.tabularFigures())
   }

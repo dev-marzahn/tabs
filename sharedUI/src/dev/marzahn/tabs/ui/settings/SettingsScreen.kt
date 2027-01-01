@@ -1,7 +1,5 @@
 package dev.marzahn.tabs.ui.settings
 
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -75,8 +73,8 @@ internal fun SettingsScreen(
     snackbarHostState = snackbarHostState,
     modifier = modifier,
   ) { innerPadding ->
-    FormScrollColumn(innerPadding) {
-      SettingsGroup(Res.string.settings_privacy_section) {
+    FormScrollColumn(innerPadding, topPadding = TabsTheme.spacing.small) {
+      FormSection(stringResource(Res.string.settings_privacy_section)) {
         SegmentedRows {
           NamesInRemindersRow(
             areShown = namesAreShown,
@@ -114,10 +112,10 @@ private fun NamesInRemindersRow(areShown: Boolean, shape: CornerBasedShape, onCh
 private fun BackupSection(state: BackupSectionState, onSaveBackup: () -> Unit, onRestoreBackup: () -> Unit) {
   when (state) {
     BackupSectionState.Loading -> Unit
-    is BackupSectionState.Error -> SettingsGroup(Res.string.settings_backup_section) {
+    is BackupSectionState.Error -> FormSection(stringResource(Res.string.settings_backup_section)) {
       Text(stringResource(Res.string.settings_error))
     }
-    is BackupSectionState.Content -> SettingsGroup(Res.string.settings_backup_section) {
+    is BackupSectionState.Content -> FormSection(stringResource(Res.string.settings_backup_section)) {
       SegmentedRows {
         SaveBackupRow(enabled = state.hasMedications, onClick = onSaveBackup)
         RestoreBackupRow(
@@ -129,14 +127,9 @@ private fun BackupSection(state: BackupSectionState, onSaveBackup: () -> Unit, o
           onClick = onRestoreBackup,
         )
       }
-      AndroidBackupCard(modifier = Modifier.padding(top = TabsTheme.spacing.extraSmall))
+      AndroidBackupCard()
     }
   }
-}
-
-@Composable
-private fun SettingsGroup(title: StringResource, content: @Composable ColumnScope.() -> Unit) {
-  FormSection(title = stringResource(title), spacing = TabsTheme.spacing.small, content = content)
 }
 
 @Composable

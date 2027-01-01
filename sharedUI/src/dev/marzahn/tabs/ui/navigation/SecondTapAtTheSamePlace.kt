@@ -1,4 +1,4 @@
-package dev.marzahn.tabs.ui.dose
+package dev.marzahn.tabs.ui.navigation
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -7,7 +7,6 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
-import dev.marzahn.tabs.ui.navigation.awaitLastRelease
 
 internal fun Modifier.ignoreSecondTapAtTheSamePlace(): Modifier = pointerInput(Unit) {
   var lastTap: PointerInputChange? = null

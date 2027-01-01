@@ -1,15 +1,20 @@
 package dev.marzahn.tabs.ui.stock
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
 import dev.marzahn.tabs.logic.model.formatStockQuantity
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.common.ActionIcon
+import dev.marzahn.tabs.ui.common.FormPartInTurn
+import dev.marzahn.tabs.ui.common.FormPartList
 import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.RowText
+import dev.marzahn.tabs.ui.common.SegmentGap
 import dev.marzahn.tabs.ui.common.SegmentedRow
-import dev.marzahn.tabs.ui.common.SegmentedRows
 import dev.marzahn.tabs.ui.common.TabsIconButtonStyle
 import dev.marzahn.tabs.ui.common.TooltipIconButton
 import dev.marzahn.tabs.ui.common.formatClockTime
@@ -28,23 +33,30 @@ import dev.marzahn.tabs.ui.resources.stock_refill_remove_spoken
 import dev.marzahn.tabs.ui.resources.stock_refill_spoken
 import dev.marzahn.tabs.ui.resources.stock_refills_none
 import dev.marzahn.tabs.ui.resources.stock_refills_title
-import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
 import org.jetbrains.compose.resources.stringResource
 
+private data class ListedRefill(val added: AddedRefill, val index: Int, val shape: CornerBasedShape)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun StockRefills(content: StockUiState.Content, onRemove: (AddedRefill) -> Unit) {
-  val refills = content.refillsNewestFirst
-  FormSection(stringResource(Res.string.stock_refills_title), spacing = TabsTheme.spacing.small) {
-    if (refills.isEmpty()) {
-      StockDetail(stringResource(Res.string.stock_refills_none))
-    } else {
-      SegmentedRows {
-        refills.forEachIndexed { index, added ->
+  FormSection(stringResource(Res.string.stock_refills_title)) {
+    FormPartInTurn(shown = content.refillsNewestFirst, keyOf = { it.isEmpty() }) { refills ->
+      if (refills.isEmpty()) StockDetail(stringResource(Res.string.stock_refills_none))
+      FormPartList(
+        shown = refills.mapIndexed { index, added ->
+          ListedRefill(added, index, segmentedItemShape(index, refills.size))
+        },
+        keyOf = { it.added.refill.id },
+        fadeOut = MaterialTheme.motionScheme.defaultEffectsSpec(),
+      ) { (added, index, shape) ->
+        Column {
+          SegmentGap(index)
           RefillRow(
             added = added,
             unit = content.medication.unit,
-            shape = segmentedItemShape(index, refills.size),
+            shape = shape,
             canRemove = content.canChange,
             onRemove = { onRemove(added) },
           )
