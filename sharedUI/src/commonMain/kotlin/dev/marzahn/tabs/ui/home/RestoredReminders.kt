@@ -7,24 +7,20 @@ import dev.marzahn.tabs.logic.backup.RestoreFailures
 import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import dev.marzahn.tabs.logic.reminders.tryReschedule
 import dev.marzahn.tabs.ui.backup.RestoredBackupNotices
+import dev.marzahn.tabs.ui.common.retryAfterFailedRead
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.retry
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.seconds
-
-private val PauseAfterFailedRead = 5.seconds
 
 sealed interface RestoredRemindersNotice {
   data class NotSet(val data: DataInTabs, val onceSet: BackupRestored? = null) : RestoredRemindersNotice
@@ -46,10 +42,7 @@ class RestoredReminders(
 
   init {
     afterRestore.notSetFor
-      .retry { failure ->
-        delay(PauseAfterFailedRead)
-        failure is Exception
-      }
+      .retryAfterFailedRead()
       .onEach { data ->
         _notice.update { if (data == null) it.onceRemindersAreSet() else it.whileNotSetFor(data) }
       }

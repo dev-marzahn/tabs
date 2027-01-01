@@ -4,19 +4,12 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.SQLiteConnection
 import dev.marzahn.tabs.logic.backup.DataInTabs
-import dev.marzahn.tabs.logic.backup.PassedDoses
 import dev.marzahn.tabs.logic.backup.RemindersAfterRestore
-import dev.marzahn.tabs.logic.backup.ReminderReset
 import dev.marzahn.tabs.logic.backup.RestoreFailure
-import dev.marzahn.tabs.logic.backup.RestoreFailures
 import dev.marzahn.tabs.logic.database.TabsDatabase
 import dev.marzahn.tabs.logic.database.buildTabsDatabase
-import dev.marzahn.tabs.logic.reminders.ReminderScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
-import kotlinx.coroutines.flow.FlowCollector
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -189,42 +182,4 @@ private class DatabaseOpening : RoomDatabase.Callback() {
       error("The database can't be read yet")
     }
   }
-}
-
-@OptIn(ExperimentalForInheritanceCoroutinesApi::class)
-private class DeliveryTrackingStateFlow<T>(
-  initial: T,
-  private val state: MutableStateFlow<T> = MutableStateFlow(initial),
-) : MutableStateFlow<T> by state {
-  val lastDelivered = MutableStateFlow<T?>(null)
-
-  override suspend fun collect(collector: FlowCollector<T>): Nothing = state.collect { value ->
-    collector.emit(value)
-    lastDelivered.value = value
-  }
-}
-
-private class FakeRestoreFailures : RestoreFailures {
-  override val unsaid = MutableStateFlow<RestoreFailure?>(null)
-
-  override suspend fun markAsSaid(failure: RestoreFailure) {
-    unsaid.compareAndSet(failure, null)
-  }
-}
-
-private class FakePhoneReminders: ReminderReset, ReminderScheduler {
-  override val lastRestoreId = 0
-  override val restoreWithUnsetReminders = DeliveryTrackingStateFlow<Int?>(null)
-  override val exactAlarmsAllowed = true
-  var canSetReminders = false
-
-  override suspend fun reschedule() {
-    check(canSetReminders)
-    restoreWithUnsetReminders.value = null
-  }
-
-  override suspend fun resetAfter(
-    passedDoses: PassedDoses,
-    replaceData: suspend (restoreId: Int) -> Unit,
-  ): Boolean = error("Not restored here")
 }

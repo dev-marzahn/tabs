@@ -8,17 +8,19 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.marzahn.tabs.logic.model.Intake
+import dev.marzahn.tabs.ui.home.HomeTestHarness
 import dev.marzahn.tabs.ui.home.homeTestHarness
 import dev.marzahn.tabs.ui.navigation.advanceToTheEnd
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import org.koin.core.module.Module
 
 @OptIn(ExperimentalTestApi::class)
-internal class TwoDosesToAnswer {
+internal class TwoDosesToAnswer(today: (HomeTestHarness) -> Module = ::todayWithSnoozeResults) {
   val harness = homeTestHarness(TestScope(), instantOnReminderDay(LocalTime(8, 12)), TimeZone.UTC)
-  val screens = ScreensAroundAReminder(harness)
+  val screens = ScreensAroundAReminder(harness, today(harness))
   val eightOClock = reminderAt(LocalTime(8, 0))
   val tenPastEight = reminderAt(LocalTime(8, 10))
 

@@ -22,6 +22,8 @@ import dev.marzahn.tabs.ui.test.ProvideScreenTitleFocus
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import org.koin.compose.koinInject
 
 internal const val SNOOZE_FAILED = "Tabs couldn't snooze this reminder, so it may not come back. Try again."
@@ -63,15 +65,14 @@ internal class DoseAnswerScreenFixture(initialContent: DoseAnswerContentState) {
     waitForIdle()
   }
 
-  fun failToSave() = showWriteError(id = 1)
+  fun failToSave() {
+    val now = DUE_AT.toInstant(TimeZone.UTC)
+    state = state.copy(failedAnswers = listOf(FailedAnswer(DUE_AT, now, restoreId = 0, storedBefore = emptyMap())))
+  }
 
   private fun show(content: DoseAnswerContentState) {
     state = state.copy(content = content)
     isReaderOnSnooze = false
-  }
-
-  private fun showWriteError(id: Int?) {
-    state = state.copy(writeErrorId = id)
   }
 
   private fun answer(name: String, answer: DoseItemAnswer, isAnswered: (DoseAnswerItem) -> Boolean) {
@@ -98,7 +99,7 @@ internal class DoseAnswerScreenFixture(initialContent: DoseAnswerContentState) {
     onTake = { ref -> answer("Take", TAKEN) { it.doseRef == ref } },
     onSkip = { ref -> answer("Skip", DoseItemAnswer.Skipped) { it.doseRef == ref } },
     onTakeAll = { answer("Take all", TAKEN) { it.answer == DoseItemAnswer.Unanswered } },
-    onDismissWriteError = { showWriteError(id = null) },
+    onFailedAnswersSaid = { said -> state = state.copy(failedAnswers = state.failedAnswers - said.toSet()) },
     onSnooze = { _taps += "Snooze" },
     onAcknowledgeSnoozeFailure = { snoozeFailures = emptyList() },
   )

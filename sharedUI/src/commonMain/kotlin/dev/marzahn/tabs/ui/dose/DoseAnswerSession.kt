@@ -22,8 +22,10 @@ import kotlinx.datetime.toInstant
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-internal typealias WriteAnswers =
-  suspend (state: DoseAnswerInternalState.Loaded, now: Instant, timeZone: TimeZone) -> List<Intake>?
+internal typealias AnswersOnTap =
+  (state: DoseAnswerInternalState.Loaded, now: Instant, timeZone: TimeZone) -> List<Intake>
+
+internal typealias SaveAnswers = suspend (List<Intake>) -> List<Intake>
 
 @Suppress("LongParameterList")
 internal class DoseAnswerSession(
@@ -33,6 +35,7 @@ internal class DoseAnswerSession(
   private val timeZoneProvider: TimeZoneProvider,
   private val clock: Clock,
   private val screenWrites: ScreenWrites,
+  private val failedAnswers: FailedAnswers,
   private val scope: CoroutineScope,
 ) {
   private val actionMutex = Mutex()
@@ -48,10 +51,12 @@ internal class DoseAnswerSession(
     if (snooze.leavesButtonsActive) scope.launch { actionMutex.withLock { updateLoaded(change) } }
   }
 
-  fun onAnswerTap(write: WriteAnswers) {
+  fun onAnswerTap(save: SaveAnswers, answersFor: AnswersOnTap) {
     if (!snooze.leavesButtonsActive) return
     saves.start()
-    scope.launchTapToItsEnd(screenWrites) { saves.end(isSaved = actionMutex.withLock { recordAnswers(write) }) }
+    scope.launchTapToItsEnd(screenWrites) {
+      saves.end(isSaved = actionMutex.withLock { recordAnswers(save, answersFor) })
+    }
   }
 
   fun onSnoozeTap() {
@@ -67,7 +72,7 @@ internal class DoseAnswerSession(
     }
   }
 
-  fun updateLoaded(change: (DoseAnswerInternalState.Loaded) -> DoseAnswerInternalState.Loaded) {
+  private fun updateLoaded(change: (DoseAnswerInternalState.Loaded) -> DoseAnswerInternalState.Loaded) {
     _state.update { current ->
       if (current is DoseAnswerInternalState.Loaded) change(current) else current
     }
@@ -89,18 +94,24 @@ internal class DoseAnswerSession(
       .onFailure { _state.compareAndSet(DoseAnswerInternalState.Loading, DoseAnswerInternalState.LoadError) }
   }
 
-  private suspend fun recordAnswers(write: WriteAnswers): Boolean {
+  private suspend fun recordAnswers(save: SaveAnswers, answersFor: AnswersOnTap): Boolean {
     val current = _state.value as? DoseAnswerInternalState.Loaded ?: return true
     val timeZone = timeZoneProvider.current()
     val now = clock.now()
-    return runCatchingNonCancellation { write(current, now, timeZone) }
-      .onSuccess { recorded -> if (recorded != null) showRecorded(recorded, now, timeZone) }
-      .onFailure {
-        updateLoaded { latest ->
-          val nextId = latest.nextWriteErrorId + 1
-          latest.copy(nextWriteErrorId = nextId, writeErrorId = nextId)
-        }
-      }
+    val answers = answersFor(current, now, timeZone)
+    return answers.isEmpty() || saveAndShow(save, answers, now, timeZone)
+  }
+
+  private suspend fun saveAndShow(
+    save: SaveAnswers,
+    answers: List<Intake>,
+    now: Instant,
+    timeZone: TimeZone,
+  ): Boolean {
+    val failure = failedAnswers.failureIfNotSaved(dueAt, answers.mapNotNull { it.dose }, answeredAt = now)
+    return runCatchingNonCancellation { save(answers) }
+      .onSuccess { recorded -> showRecorded(recorded, now, timeZone) }
+      .onFailure { failedAnswers.post(failure) }
       .isSuccess
   }
 

@@ -21,7 +21,9 @@ private val TimeToBeSeen = 500.milliseconds
 
 @Composable
 internal fun PassingSnackbarEffect(message: String, snackbarHostState: SnackbarHostState, onAcknowledge: () -> Unit) {
-  InFrontEffect(message) { lifecycle -> snackbarHostState.showPassingSnackbar(message, lifecycle, onAcknowledge) }
+  InFrontEffect(message) { lifecycle ->
+    snackbarHostState.showPassingSnackbar(message, lifecycle, onAcknowledge = onAcknowledge)
+  }
 }
 
 @Composable
@@ -40,13 +42,14 @@ internal suspend fun SnackbarHostState.showUntilClosed(message: String) =
 internal suspend fun SnackbarHostState.showPassingSnackbar(
   message: String,
   lifecycle: Lifecycle,
+  onShown: () -> Unit = {},
   onAcknowledge: () -> Unit,
 ) {
   var wasSeen = false
   try {
     while (!wasSeen) {
       lifecycle.withResumed {}
-      showOnce(PassingSnackbarVisuals(message), lifecycle, onSeen = { wasSeen = true })
+      showOnce(PassingSnackbarVisuals(message), lifecycle, onShown, onSeen = { wasSeen = true })
     }
   } finally {
     if (wasSeen) onAcknowledge()
@@ -56,10 +59,12 @@ internal suspend fun SnackbarHostState.showPassingSnackbar(
 private suspend fun SnackbarHostState.showOnce(
   visuals: PassingSnackbarVisuals,
   lifecycle: Lifecycle,
+  onShown: () -> Unit,
   onSeen: () -> Unit,
 ) = coroutineScope {
   val watchingForItsTurn = launch {
     snapshotFlow { currentSnackbarData?.visuals }.first { it === visuals }
+    onShown()
     delay(TimeToBeSeen)
     lifecycle.withResumed(onSeen)
   }

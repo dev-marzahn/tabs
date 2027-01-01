@@ -13,6 +13,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -42,6 +43,9 @@ import dev.marzahn.tabs.ui.common.SaveErrorSnackbarEffect
 import dev.marzahn.tabs.ui.common.SnackbarLayers
 import dev.marzahn.tabs.ui.common.TabsSnackbarHost
 import dev.marzahn.tabs.ui.common.rememberFullHeightSheetState
+import dev.marzahn.tabs.ui.dose.FailedAnswer
+import dev.marzahn.tabs.ui.dose.FailedAnswerSnackbarEffect
+import dev.marzahn.tabs.ui.dose.FailedAnswers
 import dev.marzahn.tabs.ui.intake.IntakeNotice
 import dev.marzahn.tabs.ui.intake.IntakeNoticeHolder
 import dev.marzahn.tabs.ui.navigation.Home
@@ -51,9 +55,11 @@ import dev.marzahn.tabs.ui.resources.home_add_medication
 import dev.marzahn.tabs.ui.resources.home_error
 import dev.marzahn.tabs.ui.resources.home_save_error
 import dev.marzahn.tabs.ui.resources.ic_home_add
+import dev.marzahn.tabs.ui.snooze.SnoozeMessage
 import dev.marzahn.tabs.ui.snooze.SnoozeNotice
 import dev.marzahn.tabs.ui.snooze.SnoozeNoticeEffect
 import dev.marzahn.tabs.ui.snooze.SnoozeNotices
+import dev.marzahn.tabs.ui.snooze.nextMessage
 import dev.marzahn.tabs.ui.stock.StockNoticeSnackbarEffect
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.time.rememberIs24HourFormat
@@ -74,6 +80,7 @@ fun HomeScreen(
   backupSaver: BackupSaver = koinInject(),
   restoredReminders: RestoredReminders = koinInject(),
   snoozeNotices: SnoozeNotices = koinInject(),
+  failedAnswers: FailedAnswers = koinInject(),
   navigator: TabsNavigator = koinInject(),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -82,6 +89,7 @@ fun HomeScreen(
   val backupSave by backupSaver.save.collectAsStateWithLifecycle()
   val restoredRemindersNotice by restoredReminders.notice.collectAsStateWithLifecycle()
   val unreadSnoozeNotices by snoozeNotices.unread.collectAsStateWithLifecycle()
+  val unsaidFailedAnswers by failedAnswers.unsaid.collectAsStateWithLifecycle()
   val savedNoticeCallbacks = remember(savedNoticeHolder, viewModel) {
     SavedMedicationSnackbarCallbacks(
       onRetryReminder = viewModel::retryReminderScheduling,
@@ -119,6 +127,8 @@ fun HomeScreen(
       onDismissRestoredReminders = restoredReminders::dismiss,
       unreadSnoozes = unreadSnoozeNotices,
       onAcknowledgeSnooze = snoozeNotices::acknowledge,
+      failedAnswers = unsaidFailedAnswers,
+      onFailedAnswersSaid = failedAnswers::markAsSaid,
     ),
     onShowTop = {
       viewModel.doseSheet.dismiss()
@@ -158,6 +168,8 @@ internal data class HomeSnackbarNotices(
   val onDismissRestoredReminders: (RestoredRemindersNotice) -> Unit,
   val unreadSnoozes: List<SnoozeNotice>,
   val onAcknowledgeSnooze: (SnoozeNotice) -> Unit,
+  val failedAnswers: List<FailedAnswer>,
+  val onFailedAnswersSaid: (List<FailedAnswer>) -> Unit,
 )
 
 @Suppress("LongParameterList")
@@ -187,10 +199,15 @@ internal fun HomeScreenContent(
   }
   val snackbars = remember { SnackbarLayers() }
   val isFabExpanded by remember(listState) { derivedStateOf { listState.isAtTop } }
+  val sheetState = rememberFullHeightSheetState()
+  val stateWithSheet = if (uiState is HomeUiState.Content) heldUntilSheetIsGone(uiState, sheetState) else uiState
 
+  val isSheetOverToday = (stateWithSheet as? HomeUiState.Content)?.doseSheet != null
+  val isSnoozeDialogOverToday = notices.unreadSnoozes.nextMessage(is24Hour)?.message is SnoozeMessage.Dialog
   HomeSnackbarEffects(
     uiState = uiState,
     is24Hour = is24Hour,
+    isTodayCovered = isSheetOverToday || isSnoozeDialogOverToday,
     doseSheet = doseSheet,
     notices = notices,
     snackbars = snackbars,
@@ -215,7 +232,8 @@ internal fun HomeScreenContent(
     },
   ) { innerPadding ->
     HomeScaffoldBody(
-      uiState = uiState,
+      uiState = stateWithSheet,
+      sheetState = sheetState,
       requestTop = requestTop,
       onShowTop = onShowTop,
       listState = listState,
@@ -234,11 +252,16 @@ internal fun HomeScreenContent(
 private fun HomeSnackbarEffects(
   uiState: HomeUiState,
   is24Hour: Boolean,
+  isTodayCovered: Boolean,
   doseSheet: DoseSheetController,
   notices: HomeSnackbarNotices,
   snackbars: SnackbarLayers,
 ) {
   val content = uiState as? HomeUiState.Content
+
+  if (!isTodayCovered) {
+    FailedAnswerSnackbarEffect(notices.failedAnswers, snackbars.front, notices.onFailedAnswersSaid)
+  }
 
   SaveErrorSnackbarEffect(
     errorId = content?.writeErrorId,
@@ -309,6 +332,7 @@ private fun AddMedicationFab(
 @Composable
 private fun HomeScaffoldBody(
   uiState: HomeUiState,
+  sheetState: SheetState,
   requestTop: () -> Unit,
   onShowTop: (() -> Unit)?,
   listState: LazyListState,
@@ -331,9 +355,7 @@ private fun HomeScaffoldBody(
           .widthIn(max = maxWidth),
       )
       is HomeUiState.Content -> {
-        val sheetState = rememberFullHeightSheetState()
-        val content = heldUntilSheetIsGone(uiState, sheetState)
-        val notices = todayNotices(content.notices, is24Hour, noticeActions.onCloseRestored)
+        val notices = todayNotices(uiState.notices, is24Hour, noticeActions.onCloseRestored)
         if (notices.isRestoredClosed) {
           ShowTopBeforeNextLayout(requestTop)
         }
@@ -346,7 +368,7 @@ private fun HomeScaffoldBody(
         HomeLoadedContent(
           notices = notices,
           noticeActions = noticeActions,
-          state = content,
+          state = uiState,
           onDoseClick = doseSheet::open,
           listState = listState,
           is24Hour = is24Hour,
@@ -355,7 +377,7 @@ private fun HomeScaffoldBody(
             .fillMaxSize()
             .widthIn(max = maxWidth),
         )
-        val sheet = content.doseSheet
+        val sheet = uiState.doseSheet
         if (sheet != null) {
           DoseBottomSheet(
             sheet = sheet,

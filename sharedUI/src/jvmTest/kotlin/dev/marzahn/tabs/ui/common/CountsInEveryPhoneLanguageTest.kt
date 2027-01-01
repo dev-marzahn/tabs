@@ -126,7 +126,7 @@ private val noDoseAnswers = DoseAnswerCallbacks(
   onTake = {},
   onSkip = {},
   onTakeAll = {},
-  onDismissWriteError = {},
+  onFailedAnswersSaid = {},
   onSnooze = {},
   onAcknowledgeSnoozeFailure = {},
 )

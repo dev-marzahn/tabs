@@ -33,7 +33,6 @@ import dev.marzahn.tabs.ui.navigation.BackSwipe
 import dev.marzahn.tabs.ui.navigation.DoseAnswer
 import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.navigation.ScreensOf
-import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.navigation.advanceToTheEnd
 import dev.marzahn.tabs.ui.snooze.SnoozeNoticeEffect
 import dev.marzahn.tabs.ui.test.FakeReminderSnooze
@@ -48,6 +47,7 @@ import kotlinx.datetime.toInstant
 import org.koin.compose.KoinIsolatedContext
 import org.koin.compose.navigation3.koinEntryProvider
 import org.koin.core.annotation.KoinExperimentalAPI
+import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.dsl.navigation3.navigation
@@ -100,9 +100,12 @@ internal fun instantOnReminderDay(time: LocalTime): Instant = onReminderDay(time
 private fun onReminderDay(time: LocalTime) = LocalDateTime(2026, 12, 15, time.hour, time.minute)
 
 @OptIn(KoinExperimentalAPI::class)
-internal class ScreensAroundAReminder(private val harness: HomeTestHarness) {
+internal class ScreensAroundAReminder(
+  private val harness: HomeTestHarness,
+  today: Module = todayWithSnoozeResults(harness),
+) {
   private val backStack = mutableStateListOf<NavKey>(Home)
-  val navigator = TabsNavigator().apply { attach(backStack) }
+  val navigator = harness.navigator.apply { attach(backStack) }
   val phone = Phone()
   val backSwipe = BackSwipe()
   private val viewModels = object : ViewModelStoreOwner {
@@ -111,17 +114,18 @@ internal class ScreensAroundAReminder(private val harness: HomeTestHarness) {
   private val koin = koinApplication {
     modules(
       doseAnswerUiModule,
+      today,
       module {
         single { navigator }
         single { ScreenTitleFocus() }
         single { harness.doses }
         single { harness.intakes }
         single { harness.screenWrites }
+        single { harness.failedAnswers }
         single<Clock> { harness.clock }
         single<TimeZoneProvider> { harness.timeZoneProvider }
         single { harness.snooze.notices }
         factory { harness.snooze.doseAnswerSnooze() }
-        navigation<Home> { Today() }
       },
     )
   }
@@ -149,9 +153,11 @@ internal class ScreensAroundAReminder(private val harness: HomeTestHarness) {
       }
     }
   }
+}
 
-  @Composable
-  private fun Today() {
+@OptIn(KoinExperimentalAPI::class)
+internal fun todayWithSnoozeResults(harness: HomeTestHarness) = module {
+  navigation<Home> {
     val snackbars = remember { SnackbarLayers() }
     val unread by harness.snooze.notices.unread.collectAsStateWithLifecycle()
     Scaffold(snackbarHost = { TabsSnackbarHost(snackbars) }) { Text("Today") }

@@ -20,6 +20,7 @@ import dev.marzahn.tabs.logic.repository.IntakeRepository
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
+import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
 import dev.marzahn.tabs.ui.test.InMemoryMedicationDao
 import dev.marzahn.tabs.ui.test.InMemoryScheduleDao
@@ -46,7 +47,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -406,12 +406,12 @@ class DoseAnswerViewModelTest {
     val active = assertIs<DoseAnswerContentState.Active>(viewModel.uiState.value.content)
     assertEquals(2, active.items.size)
     assertEquals(2, active.remainingCount)
-    val errorId = assertNotNull(viewModel.uiState.value.writeErrorId)
+    val failed = viewModel.uiState.value.failedAnswers.single()
 
-    viewModel.onDismissWriteError(errorId)
+    viewModel.onFailedAnswersSaid(listOf(failed))
     testScope.runCurrent()
     assertIs<DoseAnswerContentState.Active>(viewModel.uiState.value.content)
-    assertNull(viewModel.uiState.value.writeErrorId)
+    assertEquals(emptyList(), viewModel.uiState.value.failedAnswers)
   }
 
   @Test
@@ -460,7 +460,7 @@ class DoseAnswerViewModelTest {
     val recorded = assertIs<Intake.Taken>(intakeRepository.getAll().single())
     assertEquals(dose1, recorded.dose)
     val active = assertIs<DoseAnswerContentState.Active>(viewModel.uiState.value.content)
-    assertNull(viewModel.uiState.value.writeErrorId)
+    assertEquals(emptyList(), viewModel.uiState.value.failedAnswers)
     assertEquals(1, active.remainingCount)
     assertIs<DoseItemAnswer.Taken>(active.items[0].answer)
   }
@@ -598,6 +598,7 @@ class DoseAnswerViewModelTest {
         timeZoneProvider = timeZoneProvider,
         snooze = SnoozeFixture(doses, clock, timeZoneProvider, tx).doseAnswerSnooze(),
         screenWrites = tx,
+        failedAnswers = FailedAnswers(intakeRepository, tx, TabsNavigator()),
       )
   }
 
