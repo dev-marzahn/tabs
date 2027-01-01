@@ -30,7 +30,7 @@ pluginManagement {
   resolutionStrategy {
     eachPlugin {
       if (requested.id.namespace == "conventions") {
-        useModule("com.github.dev-marzahn.conventions:plugins:110.0.0")
+        useModule("com.github.dev-marzahn.conventions:plugins:111.0.0")
       }
     }
   }
@@ -62,12 +62,7 @@ dependencyResolutionManagement {
   }
   versionCatalogs {
     create("conventions") {
-      from("com.github.dev-marzahn.conventions:catalog:110.0.0")
-      library("koin-test", "io.insert-koin", "koin-test").versionRef("koin")
-      library("kotlinx-serialization-core", "org.jetbrains.kotlinx", "kotlinx-serialization-core")
-        .versionRef("kotlinx-serialization")
-      library("jetbrains-lifecycle-viewmodel-savedstate", "org.jetbrains.androidx.lifecycle", "lifecycle-viewmodel-savedstate")
-        .versionRef("jetbrains-lifecycle")
+      from("com.github.dev-marzahn.conventions:catalog:111.0.0")
     }
   }
 }

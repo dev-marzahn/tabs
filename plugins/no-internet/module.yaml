@@ -1,1 +1,7 @@
 product: jvm/amper-plugin
+
+repositories:
+  - https://dev-marzahn.github.io/conventions/maven
+
+test-dependencies:
+  - $libs.conventions.testing

@@ -1,3 +1,15 @@
+repositories:
+  - https://dev-marzahn.github.io/conventions/maven
+
+test-dependencies:
+  - $libs.conventions.testing
+
+plugins:
+  detekt:
+    enabled: true
+    ruleSets:
+      - $conventions.compose.rules.detekt
+
 settings:
   kotlin:
     version: $conventions.versions.kotlin

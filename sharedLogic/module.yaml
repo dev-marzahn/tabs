@@ -7,6 +7,8 @@ apply:
 
 plugins:
   catalogue: enabled
+  copy-paste: enabled
+  test-tiers: enabled
 
 dependencies:
   - $conventions.koin.core: exported

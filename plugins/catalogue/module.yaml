@@ -1,7 +1,13 @@
 product: jvm/amper-plugin
 
+repositories:
+  - https://dev-marzahn.github.io/conventions/maven
+
 dependencies:
   - $conventions.kotlinx.serialization.json
+
+test-dependencies:
+  - $libs.conventions.testing
 
 settings:
   kotlin:

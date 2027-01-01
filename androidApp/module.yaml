@@ -16,10 +16,11 @@ dependencies:
   - $conventions.kotlinx.serialization.json
 
 test-dependencies:
-  - $libs.koin.test
+  - $conventions.koin.test
   - $conventions.kotlinx.coroutines.test
 
 plugins:
+  copy-paste: enabled
   no-internet: enabled
 
 variants:
