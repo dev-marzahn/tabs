@@ -1,0 +1,44 @@
+product:
+  type: kmp/lib
+  platforms: [ jvm, android ]
+
+apply:
+  - //common.module-template.yaml
+
+dependencies:
+  - //sharedLogic: exported
+  - $conventions.compose.runtime
+  - $conventions.compose.foundation
+  - $conventions.compose.ui
+  - $conventions.compose.components.resources
+  - $conventions.compose.material3
+  - $conventions.jetbrains.navigation3.ui
+  - $conventions.jetbrains.lifecycle.viewmodel.compose
+  - $conventions.jetbrains.lifecycle.runtime.compose
+  - $conventions.jetbrains.lifecycle.viewmodel.navigation3
+  - $conventions.koin.compose
+  - $conventions.koin.compose.viewmodel
+  - $conventions.koin.compose.navigation3
+
+test-dependencies:
+  - $conventions.kotlinx.coroutines.test
+  - $conventions.kotlinx.serialization.json
+
+test-dependencies@jvm:
+  - $conventions.compose.ui.test
+
+settings:
+  kotlin:
+    compilerPlugins:
+      - id: io.insert-koin.compiler.plugin
+        dependency: $libs.koin.compiler.plugin
+        options:
+          moduleId: ":sharedUI"
+          compileSafety: false
+  compose:
+    enabled: true
+    resources:
+      packageName: dev.marzahn.tabs.ui.resources
+      exposedAccessors: true
+  android:
+    namespace: dev.marzahn.tabs.ui

@@ -1,0 +1,33 @@
+product: android/app
+
+apply:
+  - //common.module-template.yaml
+
+dependencies:
+  - //sharedLogic
+  - //sharedUI
+  - $conventions.androidx.activity.compose
+  - $libs.androidx.biometric
+  - $libs.androidx.concurrent.futures
+  - $conventions.jetbrains.navigation3.ui
+  - $conventions.koin.android
+  - $conventions.kotlinx.coroutines.core
+  - $libs.kotlinx.datetime
+  - $conventions.kotlinx.serialization.json
+
+test-dependencies:
+  - $libs.koin.test
+  - $conventions.kotlinx.coroutines.test
+
+variants:
+  smoke:
+    basedOn: release
+    signing: debug
+
+settings:
+  compose: enabled
+  android:
+    applicationId: dev.marzahn.tabs
+    namespace: dev.marzahn.tabs.android
+    versionCode: 10000
+    versionName: 0.0.0

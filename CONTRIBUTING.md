@@ -10,7 +10,34 @@ Use JDK 25 (CI uses Temurin) and install Android SDK Platform 37.1 (`platforms;a
 
 Install `androidApp/build/outputs/apk/debug/androidApp-debug.apk` on a device or emulator and launch `dev.marzahn.tabs.debug`. The `.debug` suffix lets you keep the release app (`dev.marzahn.tabs`) installed alongside it.
 
+You can also build and run it with the [Kotlin Toolchain](#building-with-the-kotlin-toolchain).
+
 Test on the [oldest supported Android version](README.md) as well as a recent one.
+
+## Building with the Kotlin Toolchain
+
+The `kotlin` script in the repository root builds, runs and tests Tabs without Gradle, with [this fork of the Kotlin Toolchain](https://github.com/dev-marzahn/kotlin-toolchain). It downloads the toolchain, and a JDK 25 unless `JAVA_HOME` is one. It doesn't read `local.properties`. Set `ANDROID_HOME` to the path of your Android SDK if that isn't the default: `~/Library/Android/sdk` on macOS, `~/Android/Sdk` on Linux or `%LOCALAPPDATA%\Android\Sdk` on Windows. On Windows, run `kotlin.bat`.
+
+| From the repository root | What it does |
+| --- | --- |
+| `./kotlin build` | Compiles every module with its unit tests and the [walk](#the-walk-through-the-shrunk-app), and builds the debug APK. A warning fails the build. |
+| `./kotlin build -m androidApp -v smoke` | Builds another variant of the APK. `release` and `smoke` are shrunk. `smoke` is signed with the debug key, and `release` isn't signed. |
+| `./kotlin run -m androidApp -d <serial>` | Installs the debug build on the emulator with that serial number, as `adb devices` prints it, and opens Tabs. |
+| `./kotlin test` | Runs the unit tests: those in `test` for the JVM and for Android, those in `test@jvm` for the JVM, and `androidApp`'s on the debug build. |
+| `./kotlin test -m androidApp -v release` | Runs `androidApp`'s unit tests on the release build. |
+| `./kotlin test -m sharedLogic --include-classes '*MigrationTest'` | Runs the test classes that match the pattern. |
+
+The APKs are in `build/tasks/_androidApp_buildAndroid<Variant>/`.
+
+> [!WARNING]
+> A debug build from the toolchain has the release's ID, `dev.marzahn.tabs`. Put it only on an emulator, never on a phone with the real app.
+
+Releases and the device tests in `androidApp/androidTest` use Gradle.
+
+Both builds read the same source folders, but each has its own files for modules and dependencies. When you change a dependency or a build setting, change it in both:
+
+- **Gradle:** the module's `build.gradle.kts`, and the plugins in `build-logic`.
+- **Kotlin Toolchain:** the module's `module.yaml`. Settings that all modules share are in `common.module-template.yaml`, and `project.yaml` lists the modules.
 
 ## Modules and boundaries
 
@@ -282,7 +309,9 @@ Turn the app lock off before you take screenshots. In a device test, load `FakeO
 
 ## Build and checks
 
-Use the `conventions` catalog for shared dependencies and `gradle/libs.versions.toml` for Tabs-specific entries. Keep the `dev-marzahn/conventions` version in sync across `settings.gradle.kts`, `build-logic/settings.gradle.kts`, the workflows in `.github/workflows/` and the links in this file. Renovate extends `github>dev-marzahn/conventions` and updates all of them but the links. Gradle [verifies the signature](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/catalog.md#verifying-signatures) of each conventions artifact.
+Use the `conventions` catalog for shared dependencies and `gradle/libs.versions.toml` for Tabs-specific entries. Keep the `dev-marzahn/conventions` version in sync across `settings.gradle.kts`, `build-logic/settings.gradle.kts`, `project.yaml`, the workflows in `.github/workflows/` and the links in this file. Renovate extends `github>dev-marzahn/conventions` and updates all of them but the links. The catalog has no entry for `koin-test` and the Koin compiler plugin that the Kotlin Toolchain can read, so keep `koin` and `koin-compiler-plugin` in `gradle/libs.versions.toml` equal to its `koin` and `koin-plugin`. The catalog also lacks `lifecycle-viewmodel-savedstate`, which only Gradle's build names. The Kotlin Toolchain gets it through the other lifecycle libraries.
+
+Gradle [verifies the signature](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/catalog.md#verifying-signatures) of each conventions artifact, and the Kotlin Toolchain that of the catalog. Gradle reads the key from `gradle/verification-keyring.keys`, the Kotlin Toolchain from `trusted-keys/com.github.dev-marzahn.conventions.asc`. The two files are the same, so change both.
 
 `conventions.android-app` and `conventions.kmp-library` apply the shared detekt, test-tier and Android Lint conventions. `tabs.checks` adds Compose rules, `config/lint.xml` and the merged manifest checks. It also takes detekt on unit tests and on the JVM build of the shared modules out of `fastCheck`, and registers `detektNightly`, which runs them.
 

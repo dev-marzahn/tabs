@@ -1,0 +1,42 @@
+product:
+  type: kmp/lib
+  platforms: [ jvm, android ]
+
+apply:
+  - //common.module-template.yaml
+
+dependencies:
+  - $conventions.koin.core: exported
+  - $conventions.kotlinx.coroutines.core: exported
+  - $libs.kotlinx.datetime: exported
+  - $kotlin.serialization.core: exported
+  - $libs.androidx.room.runtime: exported
+  - $libs.androidx.sqlite.bundled: exported
+
+test-dependencies:
+  - $conventions.kotlinx.coroutines.test
+
+test-dependencies@jvm:
+  - $conventions.kotlinx.serialization.json
+
+settings:
+  kotlin:
+    freeCompilerArgs: [ -Xexpect-actual-classes ]
+    ksp:
+      version: $libs.versions.ksp
+      processors:
+        - $libs.androidx.room.compiler
+  android:
+    namespace: dev.marzahn.tabs.logic
+
+settings@jvm:
+  kotlin:
+    ksp:
+      processorOptions:
+        room.schemaLocation: ./schemas
+
+settings@android:
+  kotlin:
+    ksp:
+      processorOptions:
+        room.schemaLocation: ../build/room-schemas/android
