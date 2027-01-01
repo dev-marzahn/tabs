@@ -4,13 +4,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.Medication
@@ -34,7 +38,9 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.math.roundToInt
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -43,6 +49,7 @@ private const val NEW_COUNT = "Enter a new count"
 private const val WARNING = "Low stock warning"
 private const val REFILLS = "Refills since this count"
 private const val STOP = "Stop keeping stock"
+private const val NONE_ADDED = "None added yet."
 
 private val countedAt = Instant.parse("2026-12-14T09:00:00Z")
 private val examplin = Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet")
@@ -60,6 +67,32 @@ class RemovedRefillMotionTest {
     advanceToTheEnd()
 
     assertBetween(topOf(STOP), before, onItsWay)
+  }
+
+  @Test
+  fun noneAddedYetFadesInWholeOnceTheLastRefillIsGone() = runWithStock {
+    content = content(left = "31", refills = listOf("28"))
+    advanceToTheEnd()
+    val row = onNodeWithContentDescription("28 tablets, added", substring = true).fetchSemanticsNode().boundsInRoot
+    val stopBefore = topOf(STOP)
+    content = content(left = "3", refills = emptyList())
+    val frames = List(FRAMES_OF_A_CHANGE) {
+      advance(FRAME_MILLIS)
+      val pixels = onRoot().captureToImage().toPixelMap()
+      FrameOfTheLastRemoval(
+        rowColour = pixels[row.center.x.roundToInt(), row.top.roundToInt() + 2],
+        isTextVisible = isVisible(NONE_ADDED),
+        stopTop = topOf(STOP),
+      )
+    }
+    val end = frames.last()
+    val firstWithoutRow = frames.first { it.rowColour == end.rowColour }
+
+    assertFalse(firstWithoutRow.isTextVisible, "The text came while the row was still there")
+    assertTrue(end.isTextVisible)
+    val stopTops = listOf(stopBefore) + frames.map { it.stopTop }
+    assertTrue(stopTops.zipWithNext().all { (top, next) -> next <= top + 1f }, "$STOP jumped back: $stopTops")
+    assertTrue(stopTops.all { it >= end.stopTop - 1f }, "$STOP cut into the text: $stopTops")
   }
 
   @Test
@@ -128,11 +161,12 @@ class RemovedRefillMotionTest {
   fun withAnimationsOffTheLastRefillIsReplacedAndTheLowStockLineIsThereAtOnce() = runWithStock(AnimationsOff) {
     content = content(left = "3", refills = emptyList(), isLow = true)
     advance(SWITCH_MILLIS)
-    val tops = listOf(WARNING, "None added yet.", STOP).map { topOf(it) }
+    val tops = listOf(WARNING, NONE_ADDED, STOP).map { topOf(it) }
     onNodeWithContentDescription("28 tablets, added", substring = true).assertDoesNotExist()
+    assertTrue(isVisible(NONE_ADDED))
     advanceToTheEnd()
 
-    listOf(WARNING, "None added yet.", STOP).zip(tops).forEach { (text, atOnce) -> assertClose(topOf(text), atOnce) }
+    listOf(WARNING, NONE_ADDED, STOP).zip(tops).forEach { (text, atOnce) -> assertClose(topOf(text), atOnce) }
   }
 
   private fun runWithStock(
@@ -162,6 +196,15 @@ class RemovedRefillMotionTest {
   private fun ComposeUiTest.topOf(text: String): Float =
     onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
 }
+
+@OptIn(ExperimentalTestApi::class)
+private fun ComposeUiTest.isVisible(text: String): Boolean {
+  val pixels = onNodeWithText(text).captureToImage().toPixelMap()
+  val background = pixels[pixels.width - 1, 0]
+  return (0 until pixels.height).any { y -> (0 until pixels.width).any { x -> pixels[x, y] != background } }
+}
+
+private class FrameOfTheLastRemoval(val rowColour: Color, val isTextVisible: Boolean, val stopTop: Float)
 
 private fun content(left: String, refills: List<String>, isLow: Boolean = false): StockUiState.Content {
   val level = StockLevel.Left(quantity(left))

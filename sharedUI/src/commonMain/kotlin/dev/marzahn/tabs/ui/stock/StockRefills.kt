@@ -9,7 +9,7 @@ import dev.marzahn.tabs.logic.model.formatAmountWithUnit
 import dev.marzahn.tabs.logic.model.formatStockQuantity
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.common.ActionIcon
-import dev.marzahn.tabs.ui.common.FormPart
+import dev.marzahn.tabs.ui.common.FormPartInTurn
 import dev.marzahn.tabs.ui.common.FormPartList
 import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.RowText
@@ -41,9 +41,9 @@ private data class ListedRefill(val added: AddedRefill, val index: Int, val shap
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun StockRefills(content: StockUiState.Content, onRemove: (AddedRefill) -> Unit) {
-  val refills = content.refillsNewestFirst
   FormSection(stringResource(Res.string.stock_refills_title)) {
-    Column {
+    FormPartInTurn(shown = content.refillsNewestFirst, keyOf = { it.isEmpty() }) { refills ->
+      if (refills.isEmpty()) StockDetail(stringResource(Res.string.stock_refills_none))
       FormPartList(
         shown = refills.mapIndexed { index, added ->
           ListedRefill(added, index, segmentedItemShape(index, refills.size))
@@ -62,7 +62,6 @@ internal fun StockRefills(content: StockUiState.Content, onRemove: (AddedRefill)
           )
         }
       }
-      FormPart(isShown = refills.isEmpty()) { StockDetail(stringResource(Res.string.stock_refills_none)) }
     }
   }
 }
