@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,13 +16,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import dev.marzahn.tabs.ui.theme.TabsTheme
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun CenteredMessage(
   title: String,
   body: String,
   modifier: Modifier = Modifier,
   titleModifier: Modifier = Modifier,
-  titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
+  titleStyle: TextStyle = MaterialTheme.typography.titleLargeEmphasized,
   bodyStyle: TextStyle = MaterialTheme.typography.bodyMedium,
   bodyMaxWidth: Dp? = TabsTheme.sizes.emptyBodyMaxWidth,
 ) {

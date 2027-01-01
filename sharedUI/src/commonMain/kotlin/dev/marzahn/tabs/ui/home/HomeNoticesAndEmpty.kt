@@ -14,7 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -35,31 +34,27 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-@Composable
-internal fun NoticesColumn(
-  notices: TodayNotices,
-  onTurnOnNotifications: () -> Unit,
-  onAllowExactAlarms: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  Column(
-    modifier = modifier,
-    verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.medium),
-  ) {
-    notices.inOrder(onTurnOnNotifications, onAllowExactAlarms).forEach { notice ->
-      key(notice.kind) {
-        NoticeCard(
-          icon = notice.kind.icon,
-          text = { NoticeText(notice.kind.title, notice.body, notice.textModifier) },
-          actionLabel = stringResource(notice.kind.actionLabel),
-          colors = noticeColors(notice.kind),
-          onAction = notice.onAction,
-        )
-      }
+internal fun MutableList<MovingItem>.noticeItems(notices: List<TodayNotice>) {
+  notices.forEachIndexed { index, notice ->
+    movingItem(key = "notice:${notice.kind}") {
+      CardGap(isFirstCard = index == 0)
+      NoticeCard(
+        icon = notice.kind.icon,
+        text = { NoticeText(notice.kind.title, notice.body, notice.textModifier) },
+        actionLabel = stringResource(notice.kind.actionLabel),
+        colors = noticeColors(notice.kind),
+        onAction = notice.onAction,
+      )
     }
   }
 }
 
+@Composable
+internal fun CardGap(isFirstCard: Boolean) {
+  Spacer(Modifier.height(with(TabsTheme.spacing) { if (isFirstCard) large else medium }))
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun NoticeText(
   title: StringResource,
@@ -69,7 +64,7 @@ private fun NoticeText(
   Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
     Text(
       text = stringResource(title),
-      style = MaterialTheme.typography.titleSmall,
+      style = MaterialTheme.typography.titleSmallEmphasized,
     )
     Spacer(modifier = Modifier.height(TabsTheme.spacing.hairline))
     Text(

@@ -1,17 +1,19 @@
 package dev.marzahn.tabs.ui.home
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
+import dev.marzahn.tabs.logic.model.DoseRef
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.ui.common.RowInteraction
 import dev.marzahn.tabs.ui.common.UnscheduledRow
@@ -32,146 +34,194 @@ import org.jetbrains.compose.resources.stringResource
 
 @Suppress("LongParameterList")
 @Composable
-internal fun ScheduleLayout(
-  today: LocalDate,
+internal fun HomeLoadedContent(
   notices: TodayNotices,
-  body: HomeBody.Schedule,
+  noticeActions: NoticeActions,
+  state: HomeUiState.Content,
+  onDoseClick: (HomeDoseItem) -> Unit,
   listState: LazyListState,
   is24Hour: Boolean,
   listNavigation: TodayListNavigation,
-  onTurnOnNotifications: () -> Unit,
-  onAllowExactAlarms: () -> Unit,
-  onDoseClick: (HomeDoseItem) -> Unit,
   modifier: Modifier = Modifier,
+  answeredDoseFocus: AnsweredDoseFocus = rememberAnsweredDoseFocus(),
 ) {
-  val spacing = TabsTheme.spacing
-  val sizes = TabsTheme.sizes
-  val lowStockRows = lowStockRows(body.lowStocks)
-  val isAnyLow = body.lowStocks.isNotEmpty()
-  val firstItemBelowCardsModifier = if (isAnyLow) Modifier else notices.firstItemBelowModifier
+  val shownNotices = notices.inOrder(noticeActions.onTurnOnNotifications, noticeActions.onAllowExactAlarms)
+  val schedule = state.body as? HomeBody.Schedule
+  val lowStockRows = lowStockRows(schedule?.lowStocks.orEmpty())
+  val items = buildList {
+    noticeItems(shownNotices)
+    if (schedule == null) {
+      movingItem(key = "empty") {
+        if (shownNotices.isNotEmpty()) Spacer(Modifier.height(TabsTheme.sizes.emptyNoticesGap))
+        EmptyTodayContent(allArchived = state.body == HomeBody.AllArchived, modifier = notices.firstItemBelowModifier)
+      }
+    } else {
+      val doseRows = DoseRows(onDoseClick, answeredDoseFocus::rowModifier)
+      scheduleItems(schedule, state.today, notices, lowStockRows, is24Hour, doseRows, listNavigation)
+    }
+  }
+  answeredDoseFocus.AfterSheetEffect(state) { dose ->
+    val doseKey = schedule?.itemKeyOf(dose)
+    val index = items.indexOfFirst { it.key == doseKey }
+    if (index >= 0) listState.showWholeItem(index)
+  }
+  StayAtTopWhenItemsArriveAbove(
+    listState,
+    TopItems(
+      notices = shownNotices.map { it.kind },
+      isAnyStockLow = lowStockRows.total > 0,
+      firstGroupKey = schedule?.groups?.firstOrNull()?.key,
+    ),
+  )
   LazyColumn(
     state = listState,
     modifier = modifier,
-    contentPadding = screenContentPadding(bottom = sizes.fabBottomClearance),
+    contentPadding = screenContentPadding(bottom = TabsTheme.sizes.fabBottomClearance),
+    verticalArrangement = if (schedule == null && shownNotices.isEmpty()) Arrangement.Center else Arrangement.Top,
   ) {
-    if (notices.anyVisible) {
-      item(key = "notices") {
-        Spacer(modifier = Modifier.height(spacing.large))
-        NoticesColumn(
-          notices = notices,
-          onTurnOnNotifications = onTurnOnNotifications,
-          onAllowExactAlarms = onAllowExactAlarms,
-        )
-      }
-    }
-    if (isAnyLow) lowStockItem(lowStockRows, notices, listNavigation.onAddRefill)
-    if (body.showNoDosesToday) {
-      item(key = "no-doses-today") {
-        Text(
-          text = stringResource(Res.string.home_no_doses_today),
-          style = MaterialTheme.typography.bodyLarge,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = firstItemBelowCardsModifier.padding(top = spacing.extraLarge),
-        )
-      }
-    }
-    doseGroupItems(
-      groups = body.groups,
-      firstHeaderModifier = if (body.showNoDosesToday) Modifier else firstItemBelowCardsModifier,
-      is24Hour = is24Hour,
-      onDoseClick = onDoseClick,
-      onIntakeClick = listNavigation.onEditIntake,
-    )
-    logIntakeItems(
-      asNeededMedications = body.asNeededMedications,
-      onLogIntake = listNavigation.onLogIntake,
-    )
-    if (body.nextMedications.isNotEmpty()) {
-      nextMedicationItems(
-        nextMedications = body.nextMedications,
-        today = today,
-        is24Hour = is24Hour,
-      )
-    }
+    movingItems(items)
   }
 }
 
-private fun LazyListScope.lowStockItem(
-  rows: LowStockRows,
-  noticesAbove: TodayNotices,
-  onAddRefill: (medicationId: Long) -> Unit,
-) = item(key = "low-stock") {
-  Spacer(Modifier.height(with(TabsTheme.spacing) { if (noticesAbove.anyVisible) medium else large }))
-  LowStockCard(rows, onAddRefill, titleModifier = noticesAbove.firstItemBelowModifier)
+private data class TopItems(
+  val notices: List<TodayNoticeKind>,
+  val isAnyStockLow: Boolean,
+  val firstGroupKey: String?,
+)
+
+@Composable
+private fun StayAtTopWhenItemsArriveAbove(listState: LazyListState, topItems: TopItems) {
+  DisposableEffect(topItems) {
+    if (listState.isAtTop) listState.requestScrollToItem(0)
+    onDispose {}
+  }
 }
 
-private fun LazyListScope.doseGroupItems(
+private suspend fun LazyListState.showWholeItem(index: Int) {
+  val layout = layoutInfo
+  val isWhole = layout.visibleItemsInfo.any { item ->
+    item.index == index &&
+      item.offset >= layout.viewportStartOffset &&
+      item.offset + item.size <= layout.viewportEndOffset
+  }
+  if (!isWhole) scrollToItem(index)
+}
+
+internal val LazyListState.isAtTop: Boolean
+  get() = firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
+
+private class DoseRows(val onClick: (HomeDoseItem) -> Unit, val modifierOf: (DoseRef) -> Modifier)
+
+@Suppress("LongParameterList")
+private fun MutableList<MovingItem>.scheduleItems(
+  body: HomeBody.Schedule,
+  today: LocalDate,
+  notices: TodayNotices,
+  lowStockRows: LowStockRows,
+  is24Hour: Boolean,
+  doseRows: DoseRows,
+  listNavigation: TodayListNavigation,
+) {
+  val isAnyLow = lowStockRows.total > 0
+  val firstItemBelowCardsModifier = if (isAnyLow) Modifier else notices.firstItemBelowModifier
+  if (isAnyLow) {
+    movingItem(key = "low-stock") {
+      CardGap(isFirstCard = !notices.anyVisible)
+      LowStockCard(lowStockRows, listNavigation.onAddRefill, titleModifier = notices.firstItemBelowModifier)
+    }
+  }
+  if (body.showNoDosesToday) {
+    movingItem(key = "no-doses-today") {
+      Text(
+        text = stringResource(Res.string.home_no_doses_today),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = firstItemBelowCardsModifier.padding(top = TabsTheme.spacing.extraExtraLarge),
+      )
+    }
+  }
+  doseGroupItems(
+    groups = body.groups,
+    firstHeaderModifier = if (body.showNoDosesToday) Modifier else firstItemBelowCardsModifier,
+    is24Hour = is24Hour,
+    doseRows = doseRows,
+    onIntakeClick = listNavigation.onEditIntake,
+  )
+  logIntakeItems(body.asNeededMedications, listNavigation.onLogIntake)
+  if (body.nextMedications.isNotEmpty()) nextMedicationItems(body.nextMedications, today, is24Hour)
+}
+
+private fun HomeBody.Schedule.itemKeyOf(dose: DoseRef): String? =
+  groups.find { group -> group.doses.any { it.dose.ref == dose } }?.itemKeyOf(dose)
+
+private fun HomeDoseGroup.itemKeyOf(dose: DoseRef): String = "dose:$key:${dose.stableKey}"
+
+private fun MutableList<MovingItem>.doseGroupItems(
   groups: List<HomeDoseGroup>,
   firstHeaderModifier: Modifier,
   is24Hour: Boolean,
-  onDoseClick: (HomeDoseItem) -> Unit,
+  doseRows: DoseRows,
   onIntakeClick: (Long) -> Unit,
 ) {
   groups.forEachIndexed { groupIndex, group ->
-    item(key = "group-header:${group.key}") {
+    movingItem(key = "group-header:${group.key}") {
       DoseGroupHeader(
         group = group,
         is24Hour = is24Hour,
         modifier = if (groupIndex == 0) firstHeaderModifier else Modifier,
       )
     }
-    itemsIndexed(
-      items = group.doses,
-      key = { _, item -> "dose:${group.key}:${item.dose.ref.stableKey}" },
-    ) { index, item ->
-      SegmentGap(index)
-      DoseRow(
-        item = item,
-        shape = segmentedItemShape(index, group.rowCount),
-        is24Hour = is24Hour,
-        onClick = onDoseClick,
-      )
+    group.doses.forEachIndexed { index, item ->
+      movingItem(key = group.itemKeyOf(item.dose.ref)) {
+        SegmentGap(index)
+        Box(doseRows.modifierOf(item.dose.ref)) {
+          DoseRow(
+            item = item,
+            shape = segmentedItemShape(index, group.rowCount),
+            is24Hour = is24Hour,
+            onClick = doseRows.onClick,
+          )
+        }
+      }
     }
-    itemsIndexed(
-      items = group.unscheduledIntakes,
-      key = { _, item -> "intake:${item.intake.id}" },
-    ) { intakeIndex, item ->
+    group.unscheduledIntakes.forEachIndexed { intakeIndex, item ->
       val index = group.doses.size + intakeIndex
-      SegmentGap(index)
-      UnscheduledRow(
-        medication = item.medication,
-        amount = item.intake.amount,
-        takenAt = item.takenAt,
-        shape = segmentedItemShape(index, group.rowCount),
-        is24Hour = is24Hour,
-        showArchived = false,
-        interaction = RowInteraction.Click { onIntakeClick(item.intake.id) },
-      )
+      movingItem(key = "intake:${item.intake.id}") {
+        SegmentGap(index)
+        UnscheduledRow(
+          medication = item.medication,
+          amount = item.intake.amount,
+          takenAt = item.takenAt,
+          shape = segmentedItemShape(index, group.rowCount),
+          is24Hour = is24Hour,
+          showArchived = false,
+          interaction = RowInteraction.Click { onIntakeClick(item.intake.id) },
+        )
+      }
     }
   }
 }
 
-private fun LazyListScope.logIntakeItems(
+private fun MutableList<MovingItem>.logIntakeItems(
   asNeededMedications: List<Medication>,
   onLogIntake: (Long?) -> Unit,
 ) {
   val rowCount = asNeededMedications.size + 1
-  item(key = "log-header") {
+  movingItem(key = "log-header") {
     SectionHeader(text = stringResource(Res.string.home_section_log))
   }
-  itemsIndexed(
-    items = asNeededMedications,
-    key = { _, medication -> "log:${medication.id}" },
-  ) { index, medication ->
-    SegmentGap(index)
-    LogIntakeRow(
-      label = medication.displayLabel(),
-      subtitle = stringResource(Res.string.home_log_as_needed),
-      shape = segmentedItemShape(index, rowCount),
-      onClick = { onLogIntake(medication.id) },
-    )
+  asNeededMedications.forEachIndexed { index, medication ->
+    movingItem(key = "log:${medication.id}") {
+      SegmentGap(index)
+      LogIntakeRow(
+        label = medication.displayLabel(),
+        subtitle = stringResource(Res.string.home_log_as_needed),
+        shape = segmentedItemShape(index, rowCount),
+        onClick = { onLogIntake(medication.id) },
+      )
+    }
   }
-  item(key = "log:another") {
+  movingItem(key = "log:another") {
     SegmentGap(asNeededMedications.size)
     LogIntakeRow(
       label = stringResource(Res.string.home_log_another_title),
@@ -182,25 +232,24 @@ private fun LazyListScope.logIntakeItems(
   }
 }
 
-private fun LazyListScope.nextMedicationItems(
+private fun MutableList<MovingItem>.nextMedicationItems(
   nextMedications: List<NextMedicationDose>,
   today: LocalDate,
   is24Hour: Boolean,
 ) {
-  item(key = "next-header") {
+  movingItem(key = "next-header") {
     SectionHeader(text = stringResource(Res.string.home_section_next))
   }
-  itemsIndexed(
-    items = nextMedications,
-    key = { _, item -> "next:${item.medication.id}" },
-  ) { index, item ->
-    SegmentGap(index)
-    NextDoseRow(
-      item = item,
-      today = today,
-      shape = segmentedItemShape(index, nextMedications.size),
-      is24Hour = is24Hour,
-    )
+  nextMedications.forEachIndexed { index, item ->
+    movingItem(key = "next:${item.medication.id}") {
+      SegmentGap(index)
+      NextDoseRow(
+        item = item,
+        today = today,
+        shape = segmentedItemShape(index, nextMedications.size),
+        is24Hour = is24Hour,
+      )
+    }
   }
 }
 
@@ -211,14 +260,13 @@ private fun SegmentGap(index: Int) {
   }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SectionHeader(text: String) {
   Text(
     text = text,
-    style = MaterialTheme.typography.titleSmall,
+    style = MaterialTheme.typography.titleMediumEmphasized,
     color = MaterialTheme.colorScheme.onSurface,
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(top = TabsTheme.spacing.extraLarge, bottom = TabsTheme.spacing.small),
+    modifier = Modifier.padding(top = TabsTheme.spacing.extraExtraLarge, bottom = TabsTheme.spacing.small),
   )
 }
