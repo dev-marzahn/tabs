@@ -64,11 +64,12 @@ internal fun LowStockCard(
   }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LowStockTitle(total: Int, modifier: Modifier = Modifier) {
   Text(
     text = countStringResource(total, Res.string.home_low_stock_title_one, Res.string.home_low_stock_title_more),
-    style = MaterialTheme.typography.titleSmall,
+    style = MaterialTheme.typography.titleSmallEmphasized,
     modifier = modifier
       .padding(end = TabsTheme.spacing.medium, bottom = TabsTheme.spacing.extraSmall)
       .semantics { heading() },

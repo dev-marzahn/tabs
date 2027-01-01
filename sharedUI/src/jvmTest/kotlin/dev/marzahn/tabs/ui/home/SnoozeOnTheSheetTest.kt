@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.ui.home
 
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +29,7 @@ import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.ui.common.DoseDisplayState
 import dev.marzahn.tabs.ui.common.ItemUnderScreenReader
 import dev.marzahn.tabs.ui.common.ScreenReader
+import dev.marzahn.tabs.ui.common.rememberFullHeightSheetState
 import dev.marzahn.tabs.ui.snooze.SnoozeOffer
 import dev.marzahn.tabs.ui.snooze.SnoozeRequest
 import dev.marzahn.tabs.ui.theme.TabsTheme
@@ -44,7 +46,7 @@ import kotlin.test.assertTrue
 private const val LINE = "Snoozes the reminder for the 2 unanswered doses due at 08:00."
 private const val BUTTON_WITH_LINE = "Snooze, snoozes the reminder for the 2 unanswered doses due at 08:00"
 
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class)
 class SnoozeOnTheSheetTest {
   private val today = LocalDate(2026, 12, 15)
   private val dueAt = LocalDateTime(today, LocalTime(8, 0))
@@ -141,6 +143,7 @@ class SnoozeOnTheSheetTest {
       TabsTheme {
         DoseBottomSheet(
           sheet = sheet(snooze),
+          sheetState = rememberFullHeightSheetState(),
           is24Hour = true,
           onSelectTakenDate = {},
           onSelectTakenTime = {},

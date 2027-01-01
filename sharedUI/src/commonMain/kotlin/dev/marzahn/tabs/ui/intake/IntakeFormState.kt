@@ -38,8 +38,8 @@ data class IntakeFormErrors(
   val medicationGone: Boolean = false,
   val amount: Boolean = false,
 ) {
-  val any: Boolean
-    get() = medicationMissing || medicationGone || amount
+  val medication: Boolean
+    get() = medicationMissing || medicationGone
 }
 
 data class IntakeTimeField(
@@ -78,12 +78,26 @@ sealed interface IntakeUiState {
   ) : IntakeUiState {
     val isEdit: Boolean
       get() = saved != null
+    val firstWrongField: IntakeField?
+      get() = when {
+        errors.medication -> IntakeField.Medication
+        errors.amount -> IntakeField.Amount
+        time.isError -> IntakeField.TakenAt
+        else -> null
+      }
   }
+}
+
+enum class IntakeField {
+  Medication,
+  Amount,
+  TakenAt,
 }
 
 sealed interface IntakeEffect {
   data object Close : IntakeEffect
   data object SaveFailed : IntakeEffect
+  data class FocusError(val field: IntakeField) : IntakeEffect
 }
 
 internal fun resolveTimeField(

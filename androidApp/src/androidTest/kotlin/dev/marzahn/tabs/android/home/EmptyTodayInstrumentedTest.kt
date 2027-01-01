@@ -3,11 +3,13 @@ package dev.marzahn.tabs.android.home
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.marzahn.tabs.android.MainActivity
@@ -87,8 +89,10 @@ class EmptyTodayInstrumentedTest {
     showHome(viewModel) {
       compose.onNodeWithText("Notifications are off").assertIsDisplayed()
       compose.onNodeWithText("Alarms & reminders", substring = true).assertIsDisplayed()
-      compose.onNodeWithText("Nothing scheduled yet").performScrollTo().assertIsDisplayed()
-      compose.onNodeWithTag(EMPTY_TODAY_PILL_BADGE_TAG).performScrollTo()
+      val list = compose.onNode(hasScrollToNodeAction())
+      list.performScrollToNode(hasText("Nothing scheduled yet"))
+      compose.onNodeWithText("Nothing scheduled yet").assertIsDisplayed()
+      list.performScrollToNode(hasTestTag(EMPTY_TODAY_PILL_BADGE_TAG))
       assertPillBadgeIsDisplayed()
     }
   }

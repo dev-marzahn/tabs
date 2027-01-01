@@ -107,7 +107,7 @@ class IntakeFormViewModelTest {
     assertTrue(invalid.errors.medicationMissing)
     assertTrue(invalid.errors.amount)
     assertTrue(unscheduled.forDate(today, utc).isEmpty())
-    assertTrue(effects.isEmpty())
+    assertEquals(listOf<IntakeEffect>(IntakeEffect.FocusError(IntakeField.Medication)), effects)
 
     val scheduled = form.choices.last()
     viewModel.onMedicationSelected(scheduled)
@@ -148,13 +148,18 @@ class IntakeFormViewModelTest {
     val viewModel = createViewModel(IntakeTarget.Log(examplin.id))
     awaitForm(viewModel)
 
-    viewModel.onAmountChange("1")
     viewModel.onTimeSelected(LocalTime(13, 6))
+    viewModel.onSave()
+    viewModel.onAmountChange("1")
     viewModel.onSave()
     testScope.runCurrent()
 
     assertTrue(awaitForm(viewModel).time.isLaterThanNow)
     assertTrue(unscheduled.forDate(today, utc).isEmpty())
+    assertEquals(
+      listOf<IntakeEffect>(IntakeEffect.FocusError(IntakeField.Amount), IntakeEffect.FocusError(IntakeField.TakenAt)),
+      effects,
+    )
   }
 
   @Test
@@ -173,6 +178,24 @@ class IntakeFormViewModelTest {
     assertNull(form.draft.medication)
     assertEquals("2", form.draft.amountText)
     assertEquals(listOf("Demoxil"), form.choices.map { it.name })
+  }
+
+  @Test
+  fun aMedicationArchivedBetweenTheTapOnSaveAndTheWriteIsAskedForAgain() = withHarness {
+    val examplin = addMedication("Examplin", MedicationForm.Tablet, "tablet")
+    val viewModel = createViewModel(IntakeTarget.Log(examplin.id))
+    awaitForm(viewModel)
+    viewModel.onAmountChange("2")
+
+    viewModel.onSave()
+    medications.archive(examplin.id)
+
+    val form = awaitForm(viewModel)
+    assertTrue(form.errors.medicationGone)
+    assertFalse(form.isSaving)
+    assertEquals("2", form.draft.amountText)
+    assertEquals(listOf<IntakeEffect>(IntakeEffect.FocusError(IntakeField.Medication)), effects)
+    assertTrue(unscheduled.forDate(today, utc).isEmpty())
   }
 
   @Test

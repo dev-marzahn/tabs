@@ -27,6 +27,7 @@ import dev.marzahn.tabs.ui.common.AmountFraction
 import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.ConfirmDialog
 import dev.marzahn.tabs.ui.common.DiscardConfirmation
+import dev.marzahn.tabs.ui.common.FieldFocus
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.FormTopBar
 import dev.marzahn.tabs.ui.common.PinnedBarScaffold
@@ -75,10 +76,12 @@ fun IntakeFormScreen(
   HoldTodayBackWhile((state as? IntakeUiState.Form)?.isSaving == true)
 
   val snackbarHostState = remember { SnackbarHostState() }
-  HandleIntakeEffects(viewModel.effects, snackbarHostState, onClose)
+  val focus = remember { IntakeField.entries.associateWith { FieldFocus() } }
+  HandleIntakeEffects(viewModel.effects, snackbarHostState, focus, onClose)
 
   IntakeFormContent(
     state = state,
+    focus = focus,
     isEditRoute = viewModel.isEditRoute,
     is24Hour = rememberIs24HourFormat(),
     snackbarHostState = snackbarHostState,
@@ -91,6 +94,7 @@ fun IntakeFormScreen(
 private fun HandleIntakeEffects(
   effects: Flow<IntakeEffect>,
   snackbarHostState: SnackbarHostState,
+  focus: Map<IntakeField, FieldFocus>,
   onClose: () -> Unit,
 ) {
   val currentOnClose by rememberUpdatedState(onClose)
@@ -100,6 +104,10 @@ private fun HandleIntakeEffects(
       when (effect) {
         IntakeEffect.Close -> currentOnClose()
         IntakeEffect.SaveFailed -> snackbarHostState.showSnackbar(saveErrorText)
+        is IntakeEffect.FocusError -> focus.getValue(effect.field).run {
+          takeCursor()
+          bringIntoView()
+        }
       }
     }
   }
@@ -135,6 +143,7 @@ private fun IntakeFormViewModel.formActions() = IntakeFormActions(
 @Composable
 private fun IntakeFormContent(
   state: IntakeUiState,
+  focus: Map<IntakeField, FieldFocus>,
   isEditRoute: Boolean,
   is24Hour: Boolean,
   snackbarHostState: SnackbarHostState,
@@ -172,6 +181,7 @@ private fun IntakeFormContent(
       is IntakeUiState.Error -> LoadError(isEdit = state.isEdit, innerPadding = innerPadding)
       is IntakeUiState.Form -> IntakeFormBody(
         state = state,
+        focus = focus,
         is24Hour = is24Hour,
         innerPadding = innerPadding,
         actions = actions,
@@ -203,19 +213,21 @@ private fun LoadError(isEdit: Boolean, innerPadding: PaddingValues) {
 @Composable
 private fun IntakeFormBody(
   state: IntakeUiState.Form,
+  focus: Map<IntakeField, FieldFocus>,
   is24Hour: Boolean,
   innerPadding: PaddingValues,
   actions: IntakeFormActions,
 ) {
   var isPickingTime by retain { mutableStateOf(false) }
   FormScrollColumn(innerPadding = innerPadding) {
-    MedicationSection(state = state, onSelect = actions.onSelectMedication)
+    MedicationSection(state, focus.getValue(IntakeField.Medication), onSelect = actions.onSelectMedication)
     AmountSection(
       state = state,
+      focus = focus.getValue(IntakeField.Amount),
       onAmountChange = actions.onAmountChange,
       onFractionToggle = actions.onFractionToggle,
     )
-    TakenAtSection(time = state.time, is24Hour = is24Hour, onClick = { isPickingTime = true })
+    TakenAtSection(state.time, focus.getValue(IntakeField.TakenAt), is24Hour, onClick = { isPickingTime = true })
     if (state.isEdit) {
       TabsButton(
         label = stringResource(Res.string.intake_remove),

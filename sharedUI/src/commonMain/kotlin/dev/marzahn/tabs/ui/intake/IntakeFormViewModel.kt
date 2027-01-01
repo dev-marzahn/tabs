@@ -180,7 +180,7 @@ private class IntakeFormSession(
       amount = amount == null,
     )
     if (medication == null || amount == null || time.isError) {
-      publish(current.copy(errors = errors), zone, local)
+      publish(current.copy(errors = errors), zone, local)?.focusOnFirstWrongField()?.let(_effects::trySend)
     } else {
       val takenAt = when {
         draft.selectedTime == null -> now
@@ -203,6 +203,8 @@ private class IntakeFormSession(
       editing != null && store.isIntakeGone(editing) -> finish(IntakeOutcome.Gone)
       editing == null && store.isMedicationGone(medication.id) -> model?.let { current ->
         publish(current.refresh(current.choices.filterNot { it.id == medication.id }).copy(isSaving = false))
+          ?.focusOnFirstWrongField()
+          ?.let(_effects::trySend)
       }
       else -> saveFailed()
     }
@@ -304,10 +306,10 @@ private class IntakeFormSession(
     next: IntakeFormModel,
     zone: TimeZone = timeZoneProvider.current(),
     local: LocalDateTime = clock.now().toLocalDateTime(zone),
-  ) {
-    if (hasFinished || (!next.isSaving && expired(next, local.date))) return
+  ): IntakeUiState.Form? {
+    if (hasFinished || (!next.isSaving && expired(next, local.date))) return null
     model = next
-    _uiState.value = IntakeUiState.Form(
+    val form = IntakeUiState.Form(
       saved = next.editing?.summary,
       choices = next.choices,
       showChoicesHelp = target == IntakeTarget.Log(medicationId = null),
@@ -318,8 +320,12 @@ private class IntakeFormSession(
       interceptsSystemBack = next.isSaving || next.hasUnsavedChanges,
       dialog = next.dialog,
     )
+    _uiState.value = form
+    return form
   }
 }
+
+private fun IntakeUiState.Form.focusOnFirstWrongField(): IntakeEffect? = firstWrongField?.let(IntakeEffect::FocusError)
 
 private fun IntakeDraft.select(next: Medication): IntakeDraft {
   val unitChanged = medication != null && medication.unit != next.unit

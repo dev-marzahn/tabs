@@ -1,12 +1,14 @@
 package dev.marzahn.tabs.ui.stock
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
@@ -15,8 +17,9 @@ import dev.marzahn.tabs.logic.model.formatStockQuantity
 import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.logic.stock.StockQuantity
 import dev.marzahn.tabs.ui.common.FactRow
-import dev.marzahn.tabs.ui.common.SegmentedRows
+import dev.marzahn.tabs.ui.common.FormPart
 import dev.marzahn.tabs.ui.common.TypingPause
+import dev.marzahn.tabs.ui.common.rememberMovingSegmentShape
 import dev.marzahn.tabs.ui.common.rememberScreenReader
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
@@ -26,15 +29,21 @@ import dev.marzahn.tabs.ui.resources.add_refill_stock_after
 import dev.marzahn.tabs.ui.resources.add_refill_stock_now
 import dev.marzahn.tabs.ui.resources.add_refill_stock_spoken
 import dev.marzahn.tabs.ui.resources.add_refill_stock_with_detail_spoken
+import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
 
-private class StockFact(val label: String, val value: String, val detail: String?, val spoken: String)
+private data class StockFact(val label: String, val value: String, val detail: String?, val spoken: String)
 
 @Composable
-internal fun RefillFacts(unit: String, currentLevel: StockLevel, afterRefill: RefillPreview?) {
+internal fun RefillFacts(
+  unit: String,
+  currentLevel: StockLevel,
+  afterRefill: RefillPreview?,
+  modifier: Modifier = Modifier,
+) {
   val excess = currentLevel as? StockLevel.TakenBeyondCount
   val now = stockFact(
     label = stringResource(Res.string.add_refill_stock_now),
@@ -50,19 +59,21 @@ internal fun RefillFacts(unit: String, currentLevel: StockLevel, afterRefill: Re
       detail = excess?.let { formatLessExcess(preview, it, unit) },
     )
   }
-  val facts = listOfNotNull(now, after)
-  SegmentedRows {
-    facts.forEachIndexed { index, fact -> StockFactRow(fact, segmentedItemShape(index, facts.size)) }
+  Column(modifier) {
+    StockFactRow(now, segmentedItemShape(index = 0, count = if (after == null) 1 else 2))
+    FormPart(shown = after, keyOf = { it.label }) {
+      StockFactRow(it, segmentedItemShape(index = 1, count = 2), Modifier.padding(top = TabsTheme.spacing.hairline))
+    }
   }
   AnnounceOnceTypingPauses(after?.spoken)
 }
 
 @Composable
-private fun StockFactRow(fact: StockFact, shape: Shape) = FactRow(
+private fun StockFactRow(fact: StockFact, shape: CornerBasedShape, modifier: Modifier = Modifier) = FactRow(
   label = fact.label,
   value = fact.value,
-  shape = shape,
-  modifier = Modifier.semantics { contentDescription = fact.spoken },
+  shape = rememberMovingSegmentShape(shape),
+  modifier = modifier.semantics { contentDescription = fact.spoken },
   detail = fact.detail,
 )
 

@@ -2,6 +2,7 @@ package dev.marzahn.tabs.ui.intake
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.ui.common.FieldFocus
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
@@ -25,6 +27,7 @@ class MedicationMenuTest {
       TabsTheme {
         MedicationSection(
           state = formWith(listOf(samplex, examplin), draft),
+          focus = remember { FieldFocus() },
           onSelect = { draft = draft.copy(medication = it) },
         )
       }

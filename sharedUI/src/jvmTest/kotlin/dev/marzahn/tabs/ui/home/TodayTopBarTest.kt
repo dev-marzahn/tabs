@@ -70,7 +70,7 @@ class TodayTopBarTest {
   }
 
   @Test
-  fun theDateAndTheTitlesSizeStayInTheScrolledHeaderOn360DpAtFontScale100() = runComposeUiTest {
+  fun theDateStaysUnderASmallerTitleInTheScrolledHeaderOn360DpAtFontScale100() = runComposeUiTest {
     showHeader(LocalDate(2026, 5, 1), Screen(360.dp, fontScale = 1f))
     val titleHeightAtTheTop = onNodeWithText("Today").getUnclippedBoundsInRoot().height
 
@@ -78,7 +78,7 @@ class TodayTopBarTest {
 
     assertOneRow()
     assertWhole("Friday 1 May")
-    assertEquals(titleHeightAtTheTop, onNodeWithText("Today").getUnclippedBoundsInRoot().height)
+    assertTrue(onNodeWithText("Today").getUnclippedBoundsInRoot().height < titleHeightAtTheTop)
   }
 
   private fun ComposeUiTest.assertWholeAtTheTop(date: String) {

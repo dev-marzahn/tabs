@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.ui.home
 
 import androidx.compose.foundation.focusable
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,6 +16,7 @@ import dev.marzahn.tabs.ui.common.rememberFindItemUnderScreenReader
 import dev.marzahn.tabs.ui.common.rememberScreenReader
 import dev.marzahn.tabs.ui.snooze.FocusAfterSnoozeGoesEffect
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SheetTitle(
   text: String,
@@ -32,6 +34,6 @@ internal fun SheetTitle(
       .focusProperties { canFocus = screenReader.isExploringByTouch }
       .focusable(),
     color = MaterialTheme.colorScheme.onSurface,
-    style = MaterialTheme.typography.headlineSmall,
+    style = MaterialTheme.typography.headlineSmallEmphasized,
   )
 }

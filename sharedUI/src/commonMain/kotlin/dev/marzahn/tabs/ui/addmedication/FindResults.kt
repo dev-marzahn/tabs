@@ -1,6 +1,5 @@
 package dev.marzahn.tabs.ui.addmedication
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,7 +33,7 @@ import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
 import dev.marzahn.tabs.logic.catalogue.CatalogueSearch
 import dev.marzahn.tabs.ui.common.FilledStatusCircle
 import dev.marzahn.tabs.ui.common.SectionTitle
-import dev.marzahn.tabs.ui.common.rememberMovingSegmentShape
+import dev.marzahn.tabs.ui.common.rememberPressableSegmentShape
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.find_as_typed
@@ -131,13 +130,13 @@ private fun ChoiceRow(
 ) {
   val spacing = TabsTheme.spacing
   val colors = MaterialTheme.colorScheme
-  val presses = remember { MutableInteractionSource() }
+  val pressableShape = rememberPressableSegmentShape(shape)
   Surface(
     onClick = onClick,
     modifier = Modifier.semantics { role = Role.Button },
-    shape = rememberMovingSegmentShape(shape, presses),
+    shape = pressableShape,
     color = TabsTheme.colors.rowContainer,
-    interactionSource = presses,
+    interactionSource = pressableShape.presses,
   ) {
     Row(
       modifier = Modifier.fillMaxWidth().heightIn(min = TabsTheme.sizes.rowMinHeight)

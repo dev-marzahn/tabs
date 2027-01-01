@@ -1,7 +1,9 @@
 package dev.marzahn.tabs.ui.stock
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,16 +11,21 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.error
@@ -26,11 +33,15 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
-import dev.marzahn.tabs.ui.common.FieldSupportingText
+import dev.marzahn.tabs.ui.common.FormCard
+import dev.marzahn.tabs.ui.common.FormPart
 import dev.marzahn.tabs.ui.common.FormSection
+import dev.marzahn.tabs.ui.common.HelpText
 import dev.marzahn.tabs.ui.common.RetainedLaunchedEffect
 import dev.marzahn.tabs.ui.common.SegmentedRows
+import dev.marzahn.tabs.ui.common.rememberPressableSegmentShape
 import dev.marzahn.tabs.ui.common.segmentedItemShape
+import dev.marzahn.tabs.ui.common.staysInViewWhileFocused
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_refill_another_quantity
 import dev.marzahn.tabs.ui.resources.add_refill_choice_error
@@ -43,7 +54,9 @@ import dev.marzahn.tabs.ui.resources.add_refill_question
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.stringResource
 
+private const val FOCUS_TINT_ALPHA = 0.1f
 private val ChoiceMinHeight = 56.dp
+private val PressRipple = ripple(enableFocusIndication = false)
 
 @Composable
 internal fun ColumnScope.AddRefillFields(
@@ -53,22 +66,43 @@ internal fun ColumnScope.AddRefillFields(
   onTypedChange: (TypedQuantityChange) -> Unit,
 ) {
   val choice = form.content.choice
+  val isTyping = choice == RefillChoice.AnotherQuantity
   val hasPackSizes = form.content.packSizes.isNotEmpty()
   val choiceError = stringResource(Res.string.add_refill_choice_error)
     .takeIf { choice == null && StockFormField.Quantity in form.errors }
   StockFormMedication(form.medication)
-  FormSection(stringResource(Res.string.add_refill_question), spacing = TabsTheme.spacing.small) {
-    if (hasPackSizes) RefillChoices(form.content, form.medication.unit, choiceError, errorFocus, onChoose)
-    choiceError?.let {
-      FieldSupportingText(it, isError = true, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+  Column {
+    FormSection(stringResource(Res.string.add_refill_question)) {
+      Column {
+        Column(Modifier.staysInViewWhileFocused()) {
+          if (hasPackSizes) RefillChoices(form.content, form.medication.unit, choiceError, errorFocus, onChoose)
+          FormPart(shown = choiceError) { ChoiceError(it) }
+        }
+        FormPart(isShown = isTyping) {
+          FormCard(if (hasPackSizes) Modifier.padding(top = TabsTheme.spacing.medium) else Modifier) {
+            QuantityInput(quantityTexts(hasPackSizes), form, errorFocus, onTypedChange)
+          }
+        }
+      }
     }
-    if (choice == RefillChoice.AnotherQuantity) {
-      RetainedLaunchedEffect(Unit) { errorFocus.requestFocus() }
-      QuantityInput(quantityTexts(hasPackSizes), form, errorFocus, onTypedChange)
-    }
+    RefillFacts(
+      unit = form.medication.unit,
+      currentLevel = form.content.stock.level,
+      afterRefill = form.afterRefill,
+      modifier = Modifier.padding(top = TabsTheme.spacing.extraLarge),
+    )
   }
-  RefillFacts(form.medication.unit, form.content.stock.level, form.afterRefill)
+  RetainedLaunchedEffect(isTyping) { if (isTyping) errorFocus.requestFocus() }
 }
+
+@Composable
+private fun ChoiceError(text: String) = HelpText(
+  text = text,
+  modifier = Modifier
+    .padding(top = TabsTheme.spacing.small)
+    .semantics { liveRegion = LiveRegionMode.Polite },
+  color = MaterialTheme.colorScheme.error,
+)
 
 private fun quantityTexts(hasPackSizes: Boolean) = QuantityTexts(
   label = Res.string.add_refill_quantity,
@@ -95,10 +129,9 @@ private fun RefillChoices(
           RefillChoice.AnotherQuantity -> stringResource(Res.string.add_refill_another_quantity)
         },
         isSelected = choice == content.choice,
+        shape = segmentedItemShape(index, choices.size),
         onClick = { onChoose(choice) },
-        modifier = Modifier
-          .clip(segmentedItemShape(index, choices.size))
-          .then(if (takesErrorFocus) Modifier.errorTarget(errorFocus, errorText) else Modifier),
+        modifier = if (takesErrorFocus) Modifier.errorTarget(errorFocus, errorText) else Modifier,
       )
     }
   }
@@ -110,11 +143,23 @@ private fun Modifier.errorTarget(focus: FocusRequester, errorText: String?): Mod
   .semantics { errorText?.let(::error) }
 
 @Composable
-private fun ChoiceRow(label: String, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ChoiceRow(
+  label: String,
+  isSelected: Boolean,
+  shape: CornerBasedShape,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val pressableShape = rememberPressableSegmentShape(shape)
+  val isFocused by pressableShape.presses.collectIsFocusedAsState()
+  val isUsedByKeyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+  val focusTint = if (isFocused && isUsedByKeyboard) FOCUS_TINT_ALPHA else 0f
   Row(
     modifier = modifier
-      .selectable(isSelected, role = Role.RadioButton, onClick = onClick)
+      .clip(pressableShape)
+      .selectable(isSelected, pressableShape.presses, PressRipple, role = Role.RadioButton, onClick = onClick)
       .background(TabsTheme.colors.rowContainer)
+      .background(MaterialTheme.colorScheme.onSurface.copy(alpha = focusTint))
       .fillMaxWidth()
       .heightIn(min = ChoiceMinHeight)
       .padding(horizontal = TabsTheme.spacing.large, vertical = TabsTheme.spacing.medium),
