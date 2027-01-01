@@ -3,6 +3,7 @@ package dev.marzahn.tabs.ui.common
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,11 +24,16 @@ import androidx.compose.ui.unit.Dp
 import dev.marzahn.tabs.ui.theme.TabsTheme
 
 @Composable
-internal fun CenteredPage(spacing: Dp, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun CenteredPage(
+  spacing: Dp,
+  innerPadding: PaddingValues = PaddingValues(),
+  content: @Composable ColumnScope.() -> Unit,
+) {
   Column(
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterVertically),
-    modifier = modifier
+    modifier = Modifier
+      .padding(innerPadding)
       .fillMaxSize()
       .verticalScroll(rememberScrollState())
       .centeredContentWidth()

@@ -86,7 +86,7 @@ val stockUiModule = module {
       route,
       parametersOf(route),
       StockFormTexts.LowStockWarning,
-      TabsTheme.spacing.large,
+      TabsTheme.spacing.extraLarge,
     ) { viewModel, form, errorFocus ->
       LowStockWarningFields(form, errorFocus, viewModel::onDaysChange, viewModel::onTypedChange)
     }

@@ -103,9 +103,9 @@ internal fun FormScrollColumn(
   innerPadding: PaddingValues,
   modifier: Modifier = Modifier,
   sectionSpacing: Dp = TabsTheme.spacing.section,
+  topPadding: Dp = TabsTheme.spacing.large,
   content: @Composable ColumnScope.() -> Unit,
 ) {
-  val spacing = TabsTheme.spacing
   Box(
     modifier = modifier
       .fillMaxSize()
@@ -117,10 +117,7 @@ internal fun FormScrollColumn(
         .widthIn(max = TabsTheme.sizes.maxContentWidth)
         .scrollsWithFocusedFieldInView(rememberScrollState())
         .fillMaxWidth()
-        .padding(
-          vertical = spacing.large,
-          horizontal = spacing.screenMargin,
-        ),
+        .padding(screenContentPadding(bottom = TabsTheme.spacing.large, top = topPadding)),
       verticalArrangement = Arrangement.spacedBy(sectionSpacing),
       content = content,
     )

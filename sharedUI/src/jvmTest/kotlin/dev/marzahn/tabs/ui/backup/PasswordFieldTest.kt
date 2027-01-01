@@ -14,6 +14,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -22,6 +23,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.input.ImeAction
+import dev.marzahn.tabs.ui.common.FieldSupport
+import dev.marzahn.tabs.ui.test.hasError
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import java.awt.datatransfer.StringSelection
 import kotlin.test.Test
@@ -30,6 +33,7 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 class PasswordFieldTest {
   private var password by mutableStateOf("")
+  private var support by mutableStateOf<FieldSupport?>(null)
   private val reported = mutableListOf<String>()
   private val passwordsAtImeAction = mutableListOf<String>()
 
@@ -50,6 +54,19 @@ class PasswordFieldTest {
     onNodeWithContentDescription("Hide password").performClick()
     assertEquals("•••••••••", textForScreenReaders())
     onNode(hasSetTextAction()).assert(isMarkedObfuscated(true))
+  }
+
+  @Test
+  fun aHiddenPasswordIsReadWithItsHelpAndThenItsError() = runComposeUiTest {
+    password = "samplex"
+    support = FieldSupport("At least 8 characters.", isError = false)
+    showField()
+    onNode(hasSetTextAction()).assertTextEquals("Password", "At least 8 characters.", "•••••••")
+
+    support = FieldSupport("Enter at least 8 characters.", isError = true)
+    onNode(hasSetTextAction())
+      .assertTextEquals("Password", "Enter at least 8 characters.", "•••••••")
+      .assert(hasError("Enter at least 8 characters."))
   }
 
   @Test
@@ -111,6 +128,7 @@ class PasswordFieldTest {
           enabled = true,
           imeAction = ImeAction.Done,
           onImeAction = { passwordsAtImeAction += password },
+          support = support,
         )
       }
     }

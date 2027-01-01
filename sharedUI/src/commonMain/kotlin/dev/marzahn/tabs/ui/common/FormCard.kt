@@ -12,6 +12,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.marzahn.tabs.ui.theme.TabsTheme
 
+@Composable
+internal fun FormGroup(cards: @Composable ColumnScope.() -> Unit) =
+  Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.medium), content = cards)
+
+@Composable
+internal fun FormCardWithInfo(info: String, fields: @Composable ColumnScope.() -> Unit) = FormGroup {
+  FormCard(fields = fields)
+  FormInfoCard(heading = null, text = info)
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun FormCard(modifier: Modifier = Modifier, fields: @Composable ColumnScope.() -> Unit) = Column(

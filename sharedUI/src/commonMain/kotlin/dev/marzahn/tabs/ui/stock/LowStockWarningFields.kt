@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.focus.FocusRequester
 import dev.marzahn.tabs.logic.stock.LowStockSettings
 import dev.marzahn.tabs.ui.common.AmountInputMode
-import dev.marzahn.tabs.ui.common.FormInfoCard
+import dev.marzahn.tabs.ui.common.FormCardWithInfo
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.low_stock_warning_count_error
 import dev.marzahn.tabs.ui.resources.low_stock_warning_count_help
@@ -35,14 +35,14 @@ internal fun ColumnScope.LowStockWarningFields(
 ) {
   val medication = form.medication
   StockFormMedication(medication, detail = formatStockLeft(form.content.level, medication.unit))
-  if (!medication.isAsNeeded) WarningPeriodInput(form, errorFocus[StockFormField.Days], onDaysChange)
-  QuantityInput(WarningCountTexts, form, errorFocus[StockFormField.Quantity], onTypedChange)
-  FormInfoCard(
-    heading = null,
-    text = stringResource(
-      if (medication.isAsNeeded) Res.string.low_stock_warning_info_as_needed else Res.string.low_stock_warning_info,
-    ),
-  )
+  val info = when {
+    medication.isAsNeeded -> Res.string.low_stock_warning_info_as_needed
+    else -> Res.string.low_stock_warning_info
+  }
+  FormCardWithInfo(stringResource(info)) {
+    if (!medication.isAsNeeded) WarningPeriodInput(form, errorFocus[StockFormField.Days], onDaysChange)
+    QuantityInput(WarningCountTexts, form, errorFocus[StockFormField.Quantity], onTypedChange)
+  }
 }
 
 @Composable
