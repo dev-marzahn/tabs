@@ -259,7 +259,7 @@ private fun HomeSnackbarEffects(
     notice = notices.saved,
     today = content?.today,
     is24Hour = is24Hour,
-    snackbarHostState = snackbars.front,
+    snackbars = snackbars,
     callbacks = notices.savedCallbacks,
   )
 
@@ -270,15 +270,15 @@ private fun HomeSnackbarEffects(
     onConsume = notices.onIntakeConsume,
   )
 
-  EditMedicationSnackbarEffect(Home, snackbars.front, is24Hour)
+  EditMedicationSnackbarEffect(Home, snackbars, is24Hour)
 
   StockNoticeSnackbarEffect(Home, snackbars.front)
 
-  BackupSaveSnackbarEffect(notices.backup, snackbars.front, onAcknowledge = notices.onBackupAcknowledge)
+  BackupSaveSnackbarEffect(notices.backup, snackbars, onAcknowledge = notices.onBackupAcknowledge)
 
   RestoredRemindersSnackbarEffect(
     notice = notices.restoredReminders,
-    snackbarHostState = snackbars.front,
+    snackbars = snackbars,
     onRetry = notices.onRetryRestoredReminders,
     onDismiss = notices.onDismissRestoredReminders,
   )

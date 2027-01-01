@@ -12,6 +12,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.width
 import dev.marzahn.tabs.ui.dose.DoseAnswerScreenFixture.Companion.oneDoseToAnswer
 import dev.marzahn.tabs.ui.snooze.SnoozeResult
+import dev.marzahn.tabs.ui.test.LONGER_THAN_ANY_PASSING_SNACKBAR_MS
+import dev.marzahn.tabs.ui.test.TIME_TO_APPEAR_MS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -25,8 +27,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private const val SAVE_FAILED = "Couldn't save that change. Try again."
-private const val TIME_TO_APPEAR_MS = 1_000L
-private const val LONGER_THAN_ANY_PASSING_SNACKBAR_MS = 30_000L
 
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class SnoozeOnAnsweringAReminderTest {

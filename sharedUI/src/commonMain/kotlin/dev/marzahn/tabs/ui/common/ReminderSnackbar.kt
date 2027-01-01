@@ -1,7 +1,6 @@
 package dev.marzahn.tabs.ui.common
 
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 
 sealed interface ReminderSnackbarPrompt {
@@ -51,16 +50,16 @@ suspend fun runReminderSnackbar(
   }
 }
 
-suspend fun SnackbarHostState.showReminderSnackbar(
+internal suspend fun SnackbarLayers.showReminderSnackbar(
   prompt: ReminderSnackbarPrompt,
 ): SnackbarResult = when (prompt) {
-  is ReminderSnackbarPrompt.Success -> showSnackbar(
+  is ReminderSnackbarPrompt.Success -> front.showSnackbar(
     message = prompt.message,
     actionLabel = null,
     withDismissAction = false,
     duration = SnackbarDuration.Short,
   )
-  is ReminderSnackbarPrompt.RetryableFailure -> showSnackbar(
+  is ReminderSnackbarPrompt.RetryableFailure -> behind.showSnackbar(
     message = prompt.message,
     actionLabel = prompt.retryLabel,
     withDismissAction = true,

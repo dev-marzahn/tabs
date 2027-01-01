@@ -1,12 +1,12 @@
 package dev.marzahn.tabs.ui.addmedication
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import dev.marzahn.tabs.ui.common.NextDoseMessageResources
 import dev.marzahn.tabs.ui.common.ReminderSnackbarCallbacks
+import dev.marzahn.tabs.ui.common.SnackbarLayers
 import dev.marzahn.tabs.ui.common.formatNextDoseMessage
 import dev.marzahn.tabs.ui.common.runReminderSnackbar
 import dev.marzahn.tabs.ui.common.showReminderSnackbar
@@ -59,7 +59,7 @@ internal fun SavedMedicationSnackbarEffect(
   notice: SavedMedicationNotice?,
   today: LocalDate?,
   is24Hour: Boolean,
-  snackbarHostState: SnackbarHostState,
+  snackbars: SnackbarLayers,
   callbacks: SavedMedicationSnackbarCallbacks,
 ) {
   val currentCallbacks by rememberUpdatedState(callbacks)
@@ -90,7 +90,7 @@ internal fun SavedMedicationSnackbarEffect(
       currentSuccessMessage = { currentSavedMessage ?: initialSaved },
       failedMessage = initialFailed,
       retryLabel = retryLabel,
-      show = snackbarHostState::showReminderSnackbar,
+      show = snackbars::showReminderSnackbar,
       callbacks = ReminderSnackbarCallbacks(
         onRetryReminder = { currentCallbacks.onRetryReminder() },
         onRetrySucceeded = { currentCallbacks.onRetrySucceeded(activeNotice.id) },
