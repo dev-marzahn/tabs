@@ -79,9 +79,9 @@ class FirstDoseWalk {
 
     find(By.text("Form")).click()
     find(By.text("Tablet")).click()
-    scrollFormTo(By.desc("Time")).click()
+    scrollFormToField("Time").click()
     find(By.text("OK")).click()
-    scrollFormTo(By.clazz(EditText::class.java).hasDescendant(By.desc("Amount"))).text = "1"
+    scrollFormToField("Amount").text = "1"
     find(By.text("Save")).click()
   }
 
@@ -94,8 +94,10 @@ class FirstDoseWalk {
   private fun find(selector: BySelector): UiObject2 =
     checkNotNull(device.wait(Until.findObject(selector), STEP_TIMEOUT_MILLIS)) { "Never showed: $selector" }
 
-  private fun scrollFormTo(field: BySelector): UiObject2 =
-    checkNotNull(find(By.pkg(TABS).scrollable(true)).scrollUntil(Direction.DOWN, Until.findObject(field))) {
+  private fun scrollFormToField(label: String): UiObject2 {
+    val field = By.clazz(EditText::class.java).hasDescendant(By.text(label))
+    return checkNotNull(find(By.pkg(TABS).scrollable(true)).scrollUntil(Direction.DOWN, Until.findObject(field))) {
       "Not on the form: $field"
     }
+  }
 }
