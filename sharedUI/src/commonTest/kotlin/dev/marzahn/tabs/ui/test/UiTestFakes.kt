@@ -10,6 +10,7 @@ import dev.marzahn.tabs.logic.database.ScheduleDao
 import dev.marzahn.tabs.logic.database.ScheduleEntity
 import dev.marzahn.tabs.logic.database.ScheduleTimeEntity
 import dev.marzahn.tabs.logic.database.ScheduleWithTimes
+import dev.marzahn.tabs.logic.database.ScreenWrites
 import dev.marzahn.tabs.logic.database.StockEntity
 import dev.marzahn.tabs.logic.database.TransactionRunner
 import dev.marzahn.tabs.logic.doses.Doses
@@ -37,9 +38,11 @@ internal class FakeReminderScheduler : ReminderScheduler {
   override val exactAlarmsAllowed: Boolean = true
   var rescheduleCalls: Int = 0
   var rescheduleFailure: Exception? = null
+  var heldUpBy: Job? = null
 
   override suspend fun reschedule() {
     rescheduleCalls++
+    heldUpBy?.join()
     rescheduleFailure?.let { throw it }
   }
 }
@@ -48,6 +51,7 @@ internal class FakeReminderSnooze(
   private val doses: Doses,
   private val clock: Clock,
   private val timeZoneProvider: TimeZoneProvider,
+  private val screenWrites: ScreenWrites,
 ) : ReminderSnooze {
   val snoozedTimes = mutableListOf<LocalDateTime>()
   var failure: Exception? = null
@@ -55,6 +59,7 @@ internal class FakeReminderSnooze(
 
   override suspend fun snooze(dueAt: LocalDateTime): Instant? {
     heldUpBy?.join()
+    screenWrites.ensureNotBasedOnReplacedData()
     failure?.let { throw it }
     val now = clock.now()
     val backAt = snoozeEndAfter(now)

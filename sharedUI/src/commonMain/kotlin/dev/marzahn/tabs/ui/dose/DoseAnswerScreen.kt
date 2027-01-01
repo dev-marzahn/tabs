@@ -23,7 +23,6 @@ import dev.marzahn.tabs.ui.common.TabsSnackbarHost
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatFullDate
 import dev.marzahn.tabs.ui.navigation.MovingSteps
-import dev.marzahn.tabs.ui.navigation.SystemBackHandler
 import dev.marzahn.tabs.ui.navigation.untouchableWhile
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.dose_answer_save_error
@@ -64,16 +63,15 @@ fun DoseAnswerScreen(
     if (state.goesToToday) onNavigateToToday()
   }
 
-  HoldTodayBackUntilSaved(viewModel.answerSaves)
-
-  SystemBackHandler(isEnabled = interceptsSystemBack, onBack = onNavigateToToday)
+  val leave = { if (viewModel.answerSaves.requestLeaving() == LeavingAnswer.Now) onNavigateToToday() }
+  LeavingOnceSaved(viewModel.answerSaves, interceptsSystemBack, leave)
 
   DoseAnswerContent(
     state = state,
     snoozeFailures = unreadSnoozeNotices.failuresOf(dueAt),
     is24Hour = is24Hour,
     callbacks = DoseAnswerCallbacks(
-      onNavigateToToday = onNavigateToToday,
+      onNavigateToToday = leave,
       onToggleExpand = viewModel::onToggleExpanded,
       onOpenTimePicker = { viewModel.onTimePickerChange(true) },
       onDismissTimePicker = { viewModel.onTimePickerChange(false) },

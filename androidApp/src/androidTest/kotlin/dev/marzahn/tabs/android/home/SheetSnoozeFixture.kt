@@ -1,5 +1,7 @@
 package dev.marzahn.tabs.android.home
 
+import dev.marzahn.tabs.logic.database.ScreenWrites
+import dev.marzahn.tabs.logic.database.TransactionRunner
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.reminders.snoozeEndAfter
@@ -15,7 +17,8 @@ internal fun doseSheetSnooze(
   permissions: ReminderPermissions,
   clock: Clock,
   timeZoneProvider: TimeZoneProvider,
-  notices: SnoozeNotices = SnoozeNotices(),
+  transactionRunner: TransactionRunner,
+  notices:SnoozeNotices = SnoozeNotices(),
 ) = DoseSheetSnooze(
   availability = SnoozeAvailability(doses, permissions, clock),
   timeZoneProvider = timeZoneProvider,
@@ -27,4 +30,5 @@ internal fun doseSheetSnooze(
     notices = notices,
   ),
   notices = notices,
+  screenWrites = ScreenWrites(transactionRunner, lastRestoreId = 0),
 )

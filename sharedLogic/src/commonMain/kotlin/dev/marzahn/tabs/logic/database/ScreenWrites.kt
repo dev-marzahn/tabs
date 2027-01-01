@@ -1,12 +1,10 @@
 package dev.marzahn.tabs.logic.database
 
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlin.concurrent.Volatile
-
-class ReplacedDataException : CancellationException("The data this was based on has been replaced")
 
 class ScreenWrites(private val database: TransactionRunner, lastRestoreId: Int) : TransactionRunner {
   private val _lastRestoreId = MutableStateFlow(lastRestoreId)
@@ -14,15 +12,21 @@ class ScreenWrites(private val database: TransactionRunner, lastRestoreId: Int) 
 
   @Volatile private var restoreIdOnScreen = lastRestoreId
 
+  fun basedOnScreen() = BasedOnRestore(restoreIdOnScreen)
+
+  suspend fun ensureNotBasedOnReplacedData() {
+    currentCoroutineContext()[BasedOnRestore]?.ensureIsLast(lastRestoreId.value)
+  }
+
   override suspend fun <Result> runInTransaction(block: suspend () -> Result): Result {
-    val basedOn = restoreIdOnScreen
+    val basedOn = currentCoroutineContext()[BasedOnRestore] ?: basedOnScreen()
     return database.runInTransaction {
-      if (basedOn != lastRestoreId.value) throw ReplacedDataException()
+      basedOn.ensureIsLast(lastRestoreId.value)
       block()
     }
   }
 
-  internal fun onDataReplaced(restoreId: Int) {
+  fun onDataReplaced(restoreId: Int) {
     _lastRestoreId.value = restoreId
   }
 

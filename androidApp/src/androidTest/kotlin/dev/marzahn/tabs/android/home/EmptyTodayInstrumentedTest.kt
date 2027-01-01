@@ -217,7 +217,7 @@ class EmptyTodayInstrumentedTest {
       reminderPermissions = permissions,
       reminderScheduler = scheduler,
       deviceRestoreNotice = FakeDeviceRestoreNotice(),
-      doseSheetSnooze = doseSheetSnooze(doses, permissions, clock, timeZoneProvider),
+      doseSheetSnooze = doseSheetSnooze(doses, permissions, clock, timeZoneProvider, tx),
     )
   }
 

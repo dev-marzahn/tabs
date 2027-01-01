@@ -105,7 +105,25 @@ class DoseSheetSnoozeTest {
   }
 
   @Test
-  fun aDoseNotDueYetHasNoSnooze() = sheetTest(LocalTime(7, 59)) {
+  fun aSnoozeStillWaitingWhenTheDataIsReplacedDoesNothingToTheRestoredData() = sheetTest(LocalTime(8, 12)) {
+    addDailyMed("Examplin", times(eight))
+    val viewModel = createViewModel()
+    val holdUp = Job()
+    snooze.reminderSnooze.heldUpBy = holdUp
+    tapSnooze(viewModel, "Examplin")
+
+    screenWrites.onDataReplaced(restoreId = 1)
+    viewModelStore.clear()
+    screenWrites.onlyRestoredDataIsOnScreen(restoreId = 1)
+    holdUp.complete()
+    testScope.runCurrent()
+
+    assertEquals(emptyList(), snooze.reminderSnooze.snoozedTimes)
+    assertNull(snooze.unreadResult)
+  }
+
+  @Test
+  fun aDoseNotDueYetHasNoSnooze()= sheetTest(LocalTime(7, 59)) {
     addDailyMed("Examplin", times(eight))
     assertNoSnooze()
   }

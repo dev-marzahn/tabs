@@ -2,6 +2,8 @@ package dev.marzahn.tabs.android.reminders
 
 import dev.marzahn.tabs.android.reminders.ReminderCoordinatorTest.TestHarness
 import dev.marzahn.tabs.logic.backup.PassedDoses
+import dev.marzahn.tabs.logic.database.BasedOnRestore
+import dev.marzahn.tabs.logic.database.ReplacedDataException
 import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.logic.reminders.tryReschedule
 import kotlinx.coroutines.CompletableDeferred
@@ -9,6 +11,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -144,6 +147,21 @@ class ReminderRestoreTest {
 
     assertIs<Intake.Taken>(intakeRepository.getAll().single())
     assertFalse(notifier.isShowing(eightAm))
+  }
+
+  @Test
+  fun aSnoozeTappedOnAScreenDuringARestoreLeavesTheRestoredReminderShowing() = withDoseAtEight {
+    fireAlarmAt("2026-12-15T08:00:00Z")
+    val oldDataOnScreen = BasedOnRestore(coordinator.lastRestoreId)
+
+    duringARestore(
+      arriving = {
+        assertFailsWith<ReplacedDataException> { withContext(oldDataOnScreen) { coordinator.snooze(eightAm) } }
+        assertNull(coordinator.restoreWithUnsetReminders.value)
+      },
+    )
+
+    assertTrue(notifier.isShowing(eightAm))
   }
 
   @Test

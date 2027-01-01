@@ -81,29 +81,27 @@ private fun DoseAnswerDialogs(
   is24Hour: Boolean,
   callbacks: DoseAnswerCallbacks,
 ) {
-  if (content.showTimePicker) {
-    TabsTimePickerDialog(
+  when (val dialog = content.openDialog) {
+    null -> Unit
+    is DoseAnswerDialog.TakenTime -> TabsTimePickerDialog(
       title = stringResource(Res.string.dose_answer_time_picker_title),
       initialTime = content.takenAt,
       is24Hour = is24Hour,
       onDismiss = callbacks.onDismissTimePicker,
       onConfirm = { picked -> callbacks.onConfirmTakenTime(picked.hour, picked.minute) },
-      errorText = if (content.timePickerError) {
+      errorText = if (dialog.isLaterThanNow) {
         stringResource(Res.string.dose_answer_time_picker_future_error)
       } else {
         null
       },
     )
-  }
-  val editingItem = content.editingAmountFor?.let { ref ->
-    content.items.firstOrNull { it.doseRef == ref }
-  }
-  if (editingItem != null) {
-    EditAmountDialog(
-      item = editingItem,
-      onConfirm = { amount -> callbacks.onConfirmAmount(editingItem.doseRef, amount) },
-      onDismiss = { callbacks.onEditAmount(null) },
-    )
+    is DoseAnswerDialog.EditAmount -> content.items.find { it.doseRef == dialog.doseRef }?.let { item ->
+      EditAmountDialog(
+        item = item,
+        onConfirm = { amount -> callbacks.onConfirmAmount(item.doseRef, amount) },
+        onDismiss = { callbacks.onEditAmount(null) },
+      )
+    }
   }
 }
 

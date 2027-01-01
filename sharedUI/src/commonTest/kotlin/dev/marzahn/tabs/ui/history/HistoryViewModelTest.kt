@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.CreationExtras
+import dev.marzahn.tabs.logic.database.ScreenWrites
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.History
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
@@ -81,7 +82,7 @@ class HistoryViewModelTest {
     val schedDao = InMemoryScheduleDao()
     val medDao = InMemoryMedicationDao(schedDao)
     val intakeDao = InMemoryIntakeDao()
-    val tx = InMemoryTransactionRunner(medDao, schedDao)
+    val tx = ScreenWrites(InMemoryTransactionRunner(medDao, schedDao), lastRestoreId = 0)
     val versioning = ScheduleVersioning(schedDao)
     val scheduleRepo = ScheduleRepository(schedDao, versioning, medDao, tx, scheduler, clock, timeZoneProvider)
     val medRepo = MedicationRepository(medDao, NoStockDao, versioning, intakeDao, tx, scheduler, clock)
@@ -101,6 +102,7 @@ class HistoryViewModelTest {
       doses = doses,
       history = history,
       timeZoneProvider = timeZoneProvider,
+      screenWrites = tx,
     )
     try {
       fixture.block()
@@ -293,7 +295,7 @@ class HistoryViewModelTest {
       .single { it.dose.scheduledAt.time == LocalTime(8, 0) }
     val todaySheet = DoseSheetController(
       intakeRepository = intakes,
-      snooze = SnoozeFixture(doses, clock, timeZoneProvider).doseSheetSnooze(),
+      snooze = SnoozeFixture(doses, clock, timeZoneProvider, screenWrites).doseSheetSnooze(),
       clock = clock,
       timeZoneProvider = timeZoneProvider,
       scope = testScope,
@@ -524,6 +526,7 @@ class HistoryViewModelTest {
     val doses: Doses,
     val history: History,
     val timeZoneProvider: TimeZoneProvider,
+    val screenWrites: ScreenWrites,
   ) {
     private val viewModelStore = ViewModelStore()
 

@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.ui.test
 
+import dev.marzahn.tabs.logic.database.ScreenWrites
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.ui.dose.DoseAnswerSnooze
@@ -17,8 +18,9 @@ internal class SnoozeFixture(
   private val doses: Doses,
   private val clock: Clock,
   private val timeZoneProvider: TimeZoneProvider,
+  private val screenWrites: ScreenWrites,
 ) {
-  val reminderSnooze = FakeReminderSnooze(doses, clock, timeZoneProvider)
+  val reminderSnooze = FakeReminderSnooze(doses, clock, timeZoneProvider, screenWrites)
   val notices = SnoozeNotices()
   val inAppSnooze = InAppSnooze(doses, reminderSnooze, clock, timeZoneProvider, notices)
   val unreadResult: SnoozeResult?
@@ -29,6 +31,7 @@ internal class SnoozeFixture(
     timeZoneProvider = timeZoneProvider,
     inAppSnooze = inAppSnooze,
     notices = notices,
+    screenWrites = screenWrites,
   )
 
   fun doseAnswerSnooze(permissions: ReminderPermissions = FakeReminderPermissions(allGranted())) =

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.marzahn.tabs.logic.backup.DeviceRestoreNotice
+import dev.marzahn.tabs.logic.database.ScreenWrites
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
@@ -71,7 +72,7 @@ internal fun homeTestHarness(testScope: TestScope, initialNow: Instant, timeZone
   val scheduleDao = InMemoryScheduleDao()
   val medicationDao = InMemoryMedicationDao(scheduleDao)
   val intakeDao = InMemoryIntakeDao()
-  val tx = InMemoryTransactionRunner(medicationDao, scheduleDao)
+  val tx = ScreenWrites(InMemoryTransactionRunner(medicationDao, scheduleDao), lastRestoreId = 0)
   val clock = FakeClock(initialNow)
   val timeZoneProvider = TimeZoneProvider { timeZone }
   val scheduler = FakeReminderScheduler()
@@ -98,6 +99,7 @@ internal fun homeTestHarness(testScope: TestScope, initialNow: Instant, timeZone
     stocks = stocks,
     lowStocks = lowStocksWithoutTicks(doses, stocks, tx, timeZoneProvider),
     repositoryReminders = scheduler,
+    screenWrites = tx,
   )
 }
 
@@ -117,9 +119,10 @@ internal class HomeTestHarness(
   val stocks: StockRepository,
   private val lowStocks: LowStocks,
   val repositoryReminders: FakeReminderScheduler,
+  val screenWrites: ScreenWrites,
 ) {
   val timeZoneProvider = TimeZoneProvider { timeZone }
-  val snooze = SnoozeFixture(doses, clock, timeZoneProvider)
+  val snooze = SnoozeFixture(doses, clock, timeZoneProvider, screenWrites)
 
   fun createViewModel(
     permissions: ReminderPermissions = FakeReminderPermissions(allGranted()),

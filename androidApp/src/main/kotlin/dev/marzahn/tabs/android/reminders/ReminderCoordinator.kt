@@ -3,6 +3,7 @@ package dev.marzahn.tabs.android.reminders
 import dev.marzahn.tabs.logic.backup.PassedDoses
 import dev.marzahn.tabs.logic.backup.ReminderReset
 import dev.marzahn.tabs.logic.backup.RestoreGate
+import dev.marzahn.tabs.logic.database.BasedOnRestore
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.doses.truncateToMinute
@@ -16,6 +17,7 @@ import dev.marzahn.tabs.logic.reminders.reminderDosesDue
 import dev.marzahn.tabs.logic.reminders.tryReschedule
 import dev.marzahn.tabs.logic.repository.IntakeRepository
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
@@ -96,8 +98,13 @@ class ReminderCoordinator(
     ReminderAction.Dismiss -> handleTapOn(reminder) { now, zone -> alarms.putAway(reminder.dueAt, now, zone) }
   }
 
-  override suspend fun snooze(dueAt: LocalDateTime): Instant? =
-    handle { now, zone -> alarms.snooze(dueAt, now, zone) }
+  override suspend fun snooze(dueAt: LocalDateTime): Instant? {
+    val basedOn = currentCoroutineContext()[BasedOnRestore]
+    val snoozedOrRefused = handle { now, zone ->
+      runCatching { basedOn?.ensureIsLast(lastRestoreId) }.map { alarms.snooze(dueAt, now, zone) }
+    }
+    return snoozedOrRefused.getOrThrow()
+  }
 
   suspend fun onDismissedWithoutRestoreId(dueAt: LocalDateTime) =
     handle { now, zone -> alarms.putAway(dueAt, now, zone) }

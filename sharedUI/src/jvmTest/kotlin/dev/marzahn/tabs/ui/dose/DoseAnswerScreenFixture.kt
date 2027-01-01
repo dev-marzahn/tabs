@@ -71,8 +71,7 @@ internal class DoseAnswerScreenFixture(initialContent: DoseAnswerContentState) {
   }
 
   private fun showWriteError(id: Int?) {
-    val content = state.content as DoseAnswerContentState.Active
-    state = state.copy(content = content.copy(writeErrorId = id))
+    state = state.copy(writeErrorId = id)
   }
 
   private fun answer(name: String, answer: DoseItemAnswer, isAnswered: (DoseAnswerItem) -> Boolean) {

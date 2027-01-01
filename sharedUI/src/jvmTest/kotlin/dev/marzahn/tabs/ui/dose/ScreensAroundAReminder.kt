@@ -29,6 +29,7 @@ import dev.marzahn.tabs.ui.common.ScreenTitleFocus
 import dev.marzahn.tabs.ui.common.SnackbarLayers
 import dev.marzahn.tabs.ui.common.TabsSnackbarHost
 import dev.marzahn.tabs.ui.home.HomeTestHarness
+import dev.marzahn.tabs.ui.navigation.BackSwipe
 import dev.marzahn.tabs.ui.navigation.DoseAnswer
 import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.navigation.ScreensOf
@@ -37,6 +38,7 @@ import dev.marzahn.tabs.ui.navigation.advanceToTheEnd
 import dev.marzahn.tabs.ui.snooze.SnoozeNoticeEffect
 import dev.marzahn.tabs.ui.test.FakeReminderSnooze
 import dev.marzahn.tabs.ui.theme.TabsTheme
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.Job
 import kotlinx.datetime.LocalDateTime
@@ -84,6 +86,13 @@ internal fun ComposeUiTest.startSnooze(reminderSnooze: FakeReminderSnooze): Comp
   return holdUp
 }
 
+internal fun HomeTestHarness.holdUpSaves(count: Int): List<CompletableDeferred<Unit>> {
+  val holdUps = List(count) { CompletableDeferred<Unit>() }
+  val next = holdUps.iterator()
+  scheduleDao.onBeforeTransaction = { next.next().await() }
+  return holdUps
+}
+
 internal fun reminderAt(time: LocalTime) = DoseAnswer(onReminderDay(time))
 
 internal fun instantOnReminderDay(time: LocalTime): Instant = onReminderDay(time).toInstant(TimeZone.UTC)
@@ -95,6 +104,7 @@ internal class ScreensAroundAReminder(private val harness: HomeTestHarness) {
   private val backStack = mutableStateListOf<NavKey>(Home)
   val navigator = TabsNavigator().apply { attach(backStack) }
   val phone = Phone()
+  val backSwipe = BackSwipe()
   private val viewModels = object : ViewModelStoreOwner {
     override val viewModelStore = harness.viewModelStore
   }
@@ -106,6 +116,7 @@ internal class ScreensAroundAReminder(private val harness: HomeTestHarness) {
         single { ScreenTitleFocus() }
         single { harness.doses }
         single { harness.intakes }
+        single { harness.screenWrites }
         single<Clock> { harness.clock }
         single<TimeZoneProvider> { harness.timeZoneProvider }
         single { harness.snooze.notices }
@@ -134,7 +145,7 @@ internal class ScreensAroundAReminder(private val harness: HomeTestHarness) {
           ),
           entryProvider = koinEntryProvider(),
         )
-        ScreensOf(navigator, entries)
+        backSwipe.Provide { ScreensOf(navigator, entries) }
       }
     }
   }
