@@ -24,8 +24,7 @@ dependencies {
 }
 
 kotlin.sourceSets {
-  main { kotlin.srcDirs("../plugins/catalogue/src/shared", "../plugins/no-internet/src/shared") }
-  test { kotlin.srcDirs("../plugins/catalogue/test", "../plugins/no-internet/test") }
+  main { kotlin.srcDir("../plugins/catalogue/src/shared") }
 }
 
 normalization {
@@ -37,7 +36,6 @@ normalization {
 }
 
 tasks.test {
-  inputs.dir("../sharedLogic/catalogueFixture").withPathSensitivity(PathSensitivity.RELATIVE)
   useJUnitPlatform()
   systemProperty("junit.platform.discovery.issue.severity.critical", "warning")
   exclude("ValueReturningSample.class")

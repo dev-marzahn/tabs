@@ -13,12 +13,7 @@ val fixture = tasks.register<Zip>("catalogueFixture") {
 }
 
 val generateCatalogue = tasks.register<catalogue.GenerateCatalogue>("generateCatalogue") {
-  val localZip = providers.gradleProperty("dmdZip").orNull
-  if (localZip != null) {
-    archive.set(rootProject.file(localZip))
-  } else if (!providers.environmentVariable("TRUD_API_KEY").map { it.isNotBlank() }.getOrElse(false)) {
-    archive.set(fixture.flatMap { it.archiveFile })
-  }
+  archive.set(fixture.flatMap { it.archiveFile })
   destination.set(layout.buildDirectory.dir("generated/catalogue"))
 }
 
@@ -36,10 +31,7 @@ kotlin {
       resources.srcDir(generateCatalogue)
     }
     jvmMain {
-      resources.srcDir(tasks.register<catalogue.GenerateCatalogue>("generateTestCatalogue") {
-        archive.set(fixture.flatMap { it.archiveFile })
-        destination.set(layout.buildDirectory.dir("generated/testCatalogue"))
-      })
+      resources.srcDir(generateCatalogue)
     }
     commonMain.dependencies {
       api(conventions.koin.core)

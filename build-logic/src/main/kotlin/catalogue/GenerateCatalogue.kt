@@ -3,26 +3,24 @@ package catalogue
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.InputFile
-import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
-import org.gradle.work.DisableCachingByDefault
 
-@DisableCachingByDefault(because = "A weekly release must not enter a shared build cache")
+@CacheableTask
 abstract class GenerateCatalogue : DefaultTask() {
-  @get:InputFile @get:Optional abstract val archive: RegularFileProperty
-  @get:OutputDirectory abstract val destination: DirectoryProperty
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.NONE)
+  abstract val archive: RegularFileProperty
 
-  init {
-    outputs.upToDateWhen { archive.isPresent }
-  }
+  @get:OutputDirectory
+  abstract val destination: DirectoryProperty
 
   @TaskAction
   fun generate() {
-    val source = archive.orNull?.asFile ?: temporaryDir.resolve("release.zip")
-    val release = if (archive.isPresent) source.name else fetchLatest(checkNotNull(System.getenv("TRUD_API_KEY")), source)
-    val output = destination.file("catalogue.tsv").get().asFile
-    generateCatalogue(source, output).describe(release, output).forEach(logger::lifecycle)
+    generateCatalogue(archive.get().asFile, destination.file("catalogue.tsv").get().asFile)
   }
 }

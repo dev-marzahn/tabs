@@ -1,8 +1,5 @@
-import com.android.build.api.variant.HostTestBuilder
-
 plugins {
   id("conventions.android-app")
-  id("conventions.android-smoke")
   alias(conventions.plugins.kotlin.compose)
   id("tabs.serialization")
   id("tabs.checks")
@@ -26,14 +23,6 @@ android {
     debug {
       applicationIdSuffix = ".debug"
     }
-    release {
-      vcsInfo.include = false
-    }
-  }
-
-  dependenciesInfo {
-    includeInApk = false
-    includeInBundle = false
   }
 
   sourceSets {
@@ -49,16 +38,6 @@ android {
   testOptions {
     execution = "ANDROIDX_TEST_ORCHESTRATOR"
     unitTests.isIncludeAndroidResources = true
-  }
-
-  lint {
-    disable += "ChromeOsAbiSupport"
-  }
-}
-
-androidComponents {
-  beforeVariants(selector().withBuildType("release")) { variant ->
-    variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
   }
 }
 
