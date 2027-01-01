@@ -40,7 +40,6 @@ internal fun PressableField(
   textStyle: TextStyle = LocalTextStyle.current,
   trailingIcon: (@Composable () -> Unit)? = null,
   maxLines: Int = 1,
-  isError: Boolean = support?.isError == true,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
   val currentOnClick by rememberUpdatedState(onClick)
@@ -55,7 +54,7 @@ internal fun PressableField(
     value = value,
     label = label,
     trailingIcon = trailingIcon,
-    isError = isError,
+    isError = support?.isError == true,
     supportingText = support?.text,
     textStyle = textStyle,
     interactionSource = interactionSource,

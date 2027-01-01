@@ -15,9 +15,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.retain.retain
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.text.TextStyle
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.common_cancel
 import dev.marzahn.tabs.ui.resources.common_ok
@@ -29,8 +31,12 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val MILLIS_PER_DAY = 86_400_000L
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val DialogTitleStyle: TextStyle
+  @Composable @ReadOnlyComposable get() = MaterialTheme.typography.headlineSmallEmphasized
+
 @Suppress("LongParameterList")
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TabsTimePickerDialog(
   title: String,
@@ -39,11 +45,12 @@ internal fun TabsTimePickerDialog(
   onDismiss: () -> Unit,
   onConfirm: (LocalTime) -> Unit,
   errorText: String? = null,
+  titleStyle: TextStyle = DialogTitleStyle,
 ) {
   val pickerState = retain { TimePickerState(initialTime.hour, initialTime.minute, is24Hour) }
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text(text = title, style = MaterialTheme.typography.headlineSmallEmphasized) },
+    title = { Text(text = title, style = titleStyle) },
     text = {
       Column(
         horizontalAlignment = Alignment.CenterHorizontally,

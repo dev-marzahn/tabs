@@ -31,7 +31,6 @@ import dev.marzahn.tabs.ui.common.FullHeightBottomSheet
 import dev.marzahn.tabs.ui.common.PickerField
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
 import dev.marzahn.tabs.ui.common.SecondaryText
-import dev.marzahn.tabs.ui.common.SheetIntro
 import dev.marzahn.tabs.ui.common.SheetTakeButton
 import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.TabsDatePickerDialog
@@ -80,7 +79,7 @@ internal fun HistoryMissedSheet(
     MissedSheetContent(sheet = sheet, is24Hour = is24Hour) {
       when (sheet) {
         is MissedDoseSheetState.MarkTaken -> {
-          SheetIntro(Res.string.history_missed_sheet_prompt)
+          MarkTakenPrompt()
           if (sheet.isToday) {
             TodayTakenAtInput(sheet, is24Hour, onOpenTimePicker = { showTimePicker = true })
           } else {
@@ -164,6 +163,18 @@ private fun ColumnScope.MissedSheetContent(
     SecondaryText(subtitle, MaterialTheme.typography.bodyMedium.tabularFigures())
     Spacer(modifier = Modifier.height(spacing.large))
     body()
+  }
+}
+
+@Composable
+private fun MarkTakenPrompt() {
+  val spacing = TabsTheme.spacing
+  Column {
+    Text(
+      text = stringResource(Res.string.history_missed_sheet_prompt),
+      style = MaterialTheme.typography.bodyLarge,
+    )
+    Spacer(modifier = Modifier.height(spacing.large))
   }
 }
 

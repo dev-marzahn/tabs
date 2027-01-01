@@ -10,10 +10,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import dev.marzahn.tabs.ui.common.ButtonHelp
 import dev.marzahn.tabs.ui.common.ConnectedToggleGroup
 import dev.marzahn.tabs.ui.common.PickerField
-import dev.marzahn.tabs.ui.common.SheetIntro
 import dev.marzahn.tabs.ui.common.SheetTakeButton
 import dev.marzahn.tabs.ui.common.SkipTakeButtons
 import dev.marzahn.tabs.ui.common.TabsButtonSize
@@ -73,7 +74,11 @@ internal fun ColumnScope.MissedSheetBody(
   onOpenTimePicker: () -> Unit,
   onTake: () -> Unit,
 ) {
-  SheetIntro(Res.string.home_sheet_missed_body)
+  SheetIntro(
+    text = Res.string.home_sheet_missed_body,
+    style = MaterialTheme.typography.bodyLarge,
+    color = MaterialTheme.colorScheme.onSurface,
+  )
   TakenAtField(sheet, is24Hour, onOpenTimePicker)
   SheetTakeButton(Res.string.home_sheet_mark_taken, !sheet.isLaterThanNow, onTake, Modifier.align(Alignment.End))
 }
@@ -120,6 +125,16 @@ internal fun ColumnScope.SkippedSheetBody(
   TakenAtField(sheet, is24Hour, onOpenTimePicker)
   SheetTakeButton(Res.string.home_sheet_change_to_taken, !sheet.isLaterThanNow, onTake, Modifier.fillMaxWidth())
   ClearAnswerTextButton(onClearAnswer)
+}
+
+@Composable
+private fun SheetIntro(text: StringResource, style: TextStyle, color: Color) {
+  Text(
+    text = stringResource(text),
+    style = style,
+    color = color,
+    modifier = Modifier.padding(bottom = TabsTheme.spacing.large),
+  )
 }
 
 @Composable

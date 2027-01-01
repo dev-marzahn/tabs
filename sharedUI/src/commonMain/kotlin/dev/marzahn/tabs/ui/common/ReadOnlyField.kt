@@ -39,9 +39,9 @@ internal fun ReadOnlyField(
     textStyle = textStyle,
     colors = OutlinedTextFieldDefaults.colors(
       disabledTextColor = colors.onSurface,
-      disabledBorderColor = colors.outline,
-      disabledLabelColor = colors.onSurfaceVariant,
-      disabledTrailingIconColor = colors.onSurfaceVariant,
+      disabledBorderColor = if (isError) colors.error else colors.outline,
+      disabledLabelColor = if (isError) colors.error else colors.onSurfaceVariant,
+      disabledTrailingIconColor = if (isError) colors.error else colors.onSurfaceVariant,
     ),
     interactionSource = interactionSource,
   )

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
@@ -36,8 +37,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Suppress("LongParameterList")
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DoseBottomSheet(
   sheet: DoseSheetState,
@@ -84,6 +85,7 @@ internal fun DoseBottomSheet(
       initialTime = sheet.selectedTakenAt,
       is24Hour = is24Hour,
       title = stringResource(Res.string.home_sheet_time_picker_title),
+      titleStyle = MaterialTheme.typography.headlineSmallEmphasized,
       onConfirm = { picked ->
         showTimePicker = false
         onSelectTakenTime(picked)
