@@ -1,5 +1,7 @@
 package catalogue
 
+import java.io.File
+
 internal class Tally(private val records: String) {
   private var kept = 0
   private val dropped = sortedMapOf<String, Int>()
@@ -14,9 +16,10 @@ internal class Tally(private val records: String) {
 }
 
 class CatalogueReport internal constructor(internal val entries: Map<Presentation, Listing>, private val tallies: List<Tally>) {
-  val size get() = entries.size
+  fun describe(release: String, output: File): List<String> =
+    listOf("Catalogue: ${entries.size} entries, ${output.length()} bytes, dm+d $release") + lines().map { "  $it" }
 
-  fun lines(): List<String> = listOf(
+  internal fun lines(): List<String> = listOf(
     "With a separate strength: ${entries.keys.count { it.strength != null }}",
     "With pack sizes: ${entries.values.count { it.packSizes.isNotEmpty() }}",
     "Forms: ${mostFirst(entries.keys.map { it.form.name })}",

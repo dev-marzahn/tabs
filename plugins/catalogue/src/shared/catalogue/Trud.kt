@@ -1,6 +1,5 @@
 package catalogue
 
-import groovy.json.JsonSlurper
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -21,6 +20,12 @@ import java.time.Duration
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 private const val host = "isd.digital.nhs.uk"
 private val keyPattern = Regex("[A-Za-z0-9_-]+")
@@ -73,15 +78,12 @@ private fun askForLatestRelease(key: String, request: (URI, File) -> Int): TrudR
 }
 
 private fun readRelease(answer: File, key: String): TrudRelease {
-  val content = try {
-    JsonSlurper().parse(answer)
-  } catch (_: RuntimeException) {
-    fail(FetchStep.ReadAnswer, "it is not JSON")
-  }
-  val releases = (content as? Map<*, *>)?.get("releases") as? List<*>
-  val latest = releases?.firstOrNull() as? Map<*, *> ?: fail(FetchStep.ReadAnswer, "releases is missing or empty")
+  val content = parseObjectOrArray(answer.readText()) ?: fail(FetchStep.ReadAnswer, "it is not JSON")
+  val releases = (content as? JsonObject)?.get("releases") as? JsonArray
+  val latest = releases?.firstOrNull() as? JsonObject ?: fail(FetchStep.ReadAnswer, "releases is missing or empty")
 
-  fun field(name: String): String = latest[name] as? String ?: fail(FetchStep.ReadAnswer, "$name is missing or not text")
+  fun field(name: String): String =
+    (latest[name] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: fail(FetchStep.ReadAnswer, "$name is missing or not text")
 
   fun label(name: String): String = field(name).also {
     if (!it.matches(labelPattern)) fail(FetchStep.ReadAnswer, "$name is empty or holds unexpected characters")
@@ -95,6 +97,12 @@ private fun readRelease(answer: File, key: String): TrudRelease {
     archiveUrl = trudUrl(field("archiveFileUrl")) ?: fail(FetchStep.ReadAnswer, "archiveFileUrl is not an https address on $host"),
     archiveSha256 = sha256,
   )
+}
+
+private fun parseObjectOrArray(text: String): JsonElement? = try {
+  Json.parseToJsonElement(text).takeIf { it is JsonObject || it is JsonArray }
+} catch (_: SerializationException) {
+  null
 }
 
 private fun trudUrl(address: String): URI? = try {

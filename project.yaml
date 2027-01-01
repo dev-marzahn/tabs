@@ -1,8 +1,12 @@
 modules:
   - androidApp
+  - plugins/catalogue
   - sharedLogic
   - sharedUI
   - smoke-test
+
+plugins:
+  - //plugins/catalogue
 
 catalogs:
   conventions:

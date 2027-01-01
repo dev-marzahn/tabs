@@ -45,7 +45,8 @@ Both builds read the same source folders, but each has its own files for modules
 - **`sharedUI`** (`dev.marzahn.tabs.ui`): Build screens with Compose Multiplatform and Material 3. Keep each screen's composables and Koin module together, as in `ui/home/`. Define Navigation 3 routes in `ui/navigation/TabsRoute.kt` and the theme in `ui/theme/`. Depend on `sharedLogic`, never on `androidApp`.
 - **`androidApp`** (`dev.marzahn.tabs.android`): Put Android entry points (`MainActivity`, `TabsApplication`), the manifest and platform implementations here, including alarms, broadcast receivers and notifications.
 - **`smoke-test`** (`dev.marzahn.tabs.walk`): Keep the walk through the [shrunk app](#the-walk-through-the-shrunk-app) here. It drives Tabs from outside with UI Automator and uses no code from the other modules.
-- **`build-logic`**: This included Gradle build contains the Catalogue generator and the `tabs.checks`, `tabs.folders`, `tabs.koin`, `tabs.room` and `tabs.serialization` plugins.
+- **`plugins/catalogue`**: This plugin for the Kotlin Toolchain contains the [Catalogue](#catalogue) generator. Gradle compiles `src/shared` and the tests too, so keep the classes of both build tools out of them.
+- **`build-logic`**: This included Gradle build contains the Gradle task that runs the Catalogue generator, and the `tabs.checks`, `tabs.folders`, `tabs.koin`, `tabs.room` and `tabs.serialization` plugins.
 
 In `sharedLogic` and `sharedUI`, code for both platforms is in `src` and its tests in `test`. Both platforms run on Java, so `src` can use Java classes. Code for one platform is in `src@jvm` or `src@android`, and JVM tests are in `test@jvm`. `tabs.folders` maps these folders to Gradle's source sets.
 
@@ -59,19 +60,19 @@ In `sharedUI`, `tabs.koin` sets `compileSafety = false`. Check the assembled gra
 
 ## Catalogue
 
-Android builds run `:sharedLogic:generateCatalogue` to produce `sharedLogic/build/generated/catalogue/catalogue.tsv`. Never commit the generated file or a dm+d archive.
+Android builds generate `catalogue.tsv` with the code in `plugins/catalogue/src/shared`. Gradle does it in `:sharedLogic:generateCatalogue`, and the Kotlin Toolchain (`./kotlin`) in the tasks of `plugins/catalogue/plugin.yaml`. Never commit the generated file or a dm+d archive.
 
-- For a local weekly dm+d ZIP, pass `-PdmdZip=/path/to/release.zip` to Gradle. This takes precedence over a TRUD key.
-- For a download, set `TRUD_API_KEY` in the build environment. The account needs a subscription to NHSBSA dm+d (item 24). The build fetches the latest archive and verifies its SHA-256. A [failed fetch](#failed-dmd-fetches) stops the build. Keep the key off the command line and disable HTTP tracing.
+- For a local weekly dm+d ZIP, pass `-PdmdZip=/path/to/release.zip` to Gradle, or set `DMD_ZIP` for the Kotlin Toolchain: `DMD_ZIP=/path/to/release.zip ./kotlin build`. This takes precedence over a TRUD key. A relative path starts at the repository root for Gradle, and at the folder you run the command in for the Kotlin Toolchain.
+- For a download, set `TRUD_API_KEY` in the environment of either build. The account needs a subscription to NHSBSA dm+d (item 24). Each build fetches the latest archive and verifies its SHA-256. A [failed fetch](#failed-dmd-fetches) stops the build. Keep the key off the command line and disable HTTP tracing.
 - With neither input, you get made-up data from `sharedLogic/catalogueFixture`. JVM search tests use this fixture regardless of your Android build inputs.
 
-For the APKs that CI publishes, see [what happens without a TRUD key](#secrets). To see what a build holds, find the line that starts with `Catalogue:` in its Gradle log. It gives the number of entries, the file size and the dm+d release, or `fixture.zip` for made-up data. A local build prints this line only when it generates the Catalogue, not when the task is `UP-TO-DATE`. To print it again, run `./gradlew :sharedLogic:generateCatalogue --rerun` with the same `-PdmdZip` or `TRUD_API_KEY` input, if you used one.
+For the APKs that CI publishes, see [what happens without a TRUD key](#secrets). To see what a build holds, find the line that contains `Catalogue:` in its log. With the Kotlin Toolchain, the app's line is the one tagged `generateCatalogue@catalogue`. The one tagged `generateTestCatalogue@catalogue` is for the JVM tests. The line gives the number of entries, the file size and the dm+d release, or `fixture.zip` for made-up data. A local build prints this line only when it generates the Catalogue, not when its input is unchanged. To print it again with Gradle, run `./gradlew :sharedLogic:generateCatalogue --rerun` with the same `-PdmdZip` or `TRUD_API_KEY` input, if you used one.
 
 The generator joins the weekly XML by identifier and writes the name, optional strength, form and distinct pack sizes with units. Android and JVM share the resource reader, `BundledCatalogue.kt`. Resolve the Catalogue off the UI thread: the first Koin resolution reads the file and prepares the search strings. Koin keeps one instance. `packSizesFor` goes through every entry on each call, so call it off the UI thread too, as `PackSizeFinder` does.
 
 ### Failed dm+d fetches
 
-Look for `Cannot fetch dm+d:` in the Gradle log. The message never contains the key. If `TRUD_API_KEY` holds characters that no TRUD key has, the build stops before it contacts TRUD and the message says so. Any other failure reads `Cannot fetch dm+d: <step> failed: <reason>`:
+Look for `Cannot fetch dm+d:` in the build's log. The message never contains the key. If `TRUD_API_KEY` holds characters that no TRUD key has, the build stops before it contacts TRUD and the message says so. Any other failure reads `Cannot fetch dm+d: <step> failed: <reason>`:
 
 | Step | Reasons |
 | --- | --- |

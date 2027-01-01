@@ -1,0 +1,9 @@
+product: jvm/amper-plugin
+
+dependencies:
+  - $conventions.kotlinx.serialization.json
+
+settings:
+  kotlin:
+    version: $conventions.versions.kotlin
+    allWarningsAsErrors: true

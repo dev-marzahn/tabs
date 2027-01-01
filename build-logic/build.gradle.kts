@@ -16,10 +16,16 @@ dependencies {
   implementation(pluginArtifact(conventions.plugins.koin.compiler))
   implementation(pluginArtifact(libs.plugins.ksp))
   implementation(pluginArtifact(libs.plugins.room))
+  implementation(conventions.kotlinx.serialization.json)
 
   testImplementation(conventions.kotlin.test)
   testImplementation(platform(conventions.junit.bom))
   testRuntimeOnly(conventions.junit.platform.launcher)
+}
+
+kotlin.sourceSets {
+  main { kotlin.srcDir("../plugins/catalogue/src/shared") }
+  test { kotlin.srcDir("../plugins/catalogue/test") }
 }
 
 normalization {

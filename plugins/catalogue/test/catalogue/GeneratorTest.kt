@@ -8,12 +8,16 @@ import java.util.zip.ZipOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+private val fixtureFolder = generateSequence(File("").absoluteFile, File::getParentFile)
+  .map { it.resolve("sharedLogic/catalogueFixture") }
+  .first(File::isDirectory)
+
 class GeneratorTest {
   @Test
   fun onlyEligibleNamesAndTheirSurvivingPackSizesLeaveTheArchive() = withDirectory { dir ->
     val weekly = ByteArrayOutputStream()
     ZipOutputStream(weekly).use { zip ->
-      File("../sharedLogic/catalogueFixture").listFiles()!!.forEach { file ->
+      fixtureFolder.listFiles()!!.forEach { file ->
         zip.putNextEntry(ZipEntry("xml/${file.name}"))
         file.inputStream().use { it.copyTo(zip) }
       }

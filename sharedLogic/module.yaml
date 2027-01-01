@@ -5,6 +5,9 @@ product:
 apply:
   - //common.module-template.yaml
 
+plugins:
+  catalogue: enabled
+
 dependencies:
   - $conventions.koin.core: exported
   - $conventions.kotlinx.coroutines.core: exported
