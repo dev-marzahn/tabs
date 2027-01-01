@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +23,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -43,7 +41,7 @@ import dev.marzahn.tabs.ui.common.defaultSpatialSizeSpec
 import dev.marzahn.tabs.ui.common.doseNameStyle
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.mark
-import dev.marzahn.tabs.ui.common.rememberMovingSegmentShape
+import dev.marzahn.tabs.ui.common.rememberPressableSegmentShape
 import dev.marzahn.tabs.ui.common.rowStatusOf
 import dev.marzahn.tabs.ui.navigation.untouchableWhile
 import dev.marzahn.tabs.ui.resources.Res
@@ -76,14 +74,14 @@ internal fun DoseAnswerRow(
 ) {
   val spacing = TabsTheme.spacing
   val item = row.targetState
-  val presses = remember { MutableInteractionSource() }
+  val pressableShape = rememberPressableSegmentShape(shape)
   val toggle = if (item.answer is DoseItemAnswer.Unanswered) {
     Modifier
   } else {
-    Modifier.clickable(presses, ripple(), onClick = onToggleExpand)
+    Modifier.clickable(pressableShape.presses, ripple(), onClick = onToggleExpand)
   }
   Surface(
-    shape = rememberMovingSegmentShape(shape, presses),
+    shape = pressableShape,
     color = TabsTheme.colors.rowContainer,
     modifier = modifier.fillMaxWidth(),
   ) {
