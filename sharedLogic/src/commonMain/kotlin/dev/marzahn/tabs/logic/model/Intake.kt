@@ -6,6 +6,7 @@ sealed interface Intake {
   val id: Long
   val medicationId: Long
   val dose: DoseRef?
+  val answersADose: Boolean get() = dose != null
 
   data class Taken(
     override val id: Long = 0,
