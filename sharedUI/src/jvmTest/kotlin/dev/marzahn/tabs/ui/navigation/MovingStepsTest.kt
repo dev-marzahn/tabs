@@ -18,11 +18,10 @@ class MovingStepsTest {
   @Test
   fun aLaterStepOpensAndAnEarlierOneGoesBack() = runComposeUiTest {
     var step by mutableStateOf<Step>(Step.Find)
-    val movement = PageMovement()
     mainClock.autoAdvance = false
     setContent {
       TabsTheme {
-        MovingSteps(step, positionOf = Step::position, movement) { Page(it.name) }
+        MovingSteps(step, positionOf = Step::position) { Page(it.name) }
       }
     }
     advanceToTheEnd()

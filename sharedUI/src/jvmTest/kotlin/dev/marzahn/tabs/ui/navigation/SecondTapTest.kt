@@ -3,6 +3,7 @@ package dev.marzahn.tabs.ui.navigation
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -20,6 +21,7 @@ import androidx.navigation3.runtime.NavKey
 import dev.marzahn.tabs.ui.addmedication.AddMedicationEvent
 import dev.marzahn.tabs.ui.addmedication.MedicationFormHost
 import dev.marzahn.tabs.ui.common.ScreenTopBar
+import dev.marzahn.tabs.ui.common.collapsingUnlessSmallScrollBehavior
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.stock_title
 import dev.marzahn.tabs.ui.test.ProvideScreenTitleFocus
@@ -120,6 +122,7 @@ class SecondTapTest {
     assertEquals(1, closeRequests)
   }
 
+  @OptIn(ExperimentalMaterial3Api::class)
   private fun ComposeUiTest.showScreensWithoutAnimations() {
     setContent {
       ProvideScreenTitleFocus {
@@ -133,7 +136,11 @@ class SecondTapTest {
                 onEvent = { if (it == AddMedicationEvent.RequestClose) closeRequests++ },
               ) { _, _ -> }
               else -> key(backStack.last()) {
-                ScreenTopBar(Res.string.stock_title, onBack = { backStack.popTopRoute() })
+                ScreenTopBar(
+                  title = Res.string.stock_title,
+                  onBack = { backStack.popTopRoute() },
+                  scrollBehavior = collapsingUnlessSmallScrollBehavior(),
+                )
               }
             }
           }

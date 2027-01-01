@@ -1,54 +1,46 @@
 package dev.marzahn.tabs.ui.medications
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.ui.common.BadgeTone
 import dev.marzahn.tabs.ui.common.EmptyState
-import dev.marzahn.tabs.ui.common.ReminderSnackbarCallbacks
+import dev.marzahn.tabs.ui.common.InFrontEffect
 import dev.marzahn.tabs.ui.common.MedicationBadge
-import dev.marzahn.tabs.ui.common.ScreenTopBar
+import dev.marzahn.tabs.ui.common.ReminderSnackbarCallbacks
+import dev.marzahn.tabs.ui.common.ScreenScaffold
 import dev.marzahn.tabs.ui.common.TabsButton
 import dev.marzahn.tabs.ui.common.TabsButtonSize
 import dev.marzahn.tabs.ui.common.TabsButtonStyle
-import dev.marzahn.tabs.ui.common.TabsSnackbarHost
 import dev.marzahn.tabs.ui.common.TopBarAction
 import dev.marzahn.tabs.ui.common.asOnlyLayer
+import dev.marzahn.tabs.ui.common.centeredContentWidth
 import dev.marzahn.tabs.ui.common.runReminderSnackbar
-import dev.marzahn.tabs.ui.common.screenContentPadding
-import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.common.showReminderSnackbar
 import dev.marzahn.tabs.ui.navigation.Medications
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.common_retry
 import dev.marzahn.tabs.ui.resources.ic_addmed_info
 import dev.marzahn.tabs.ui.resources.ic_home_add
-import dev.marzahn.tabs.ui.resources.medications_archived_header
 import dev.marzahn.tabs.ui.resources.about_title
 import dev.marzahn.tabs.ui.resources.medications_empty_add_button
 import dev.marzahn.tabs.ui.resources.medications_empty_body
@@ -74,6 +66,12 @@ fun MedicationsScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val restoreNotice by viewModel.restoreNotice.collectAsStateWithLifecycle()
   val is24Hour = rememberIs24HourFormat()
+  key(viewModel) {
+    InFrontEffect(Unit) { viewModel.showInFront(true) }
+    DisposableEffect(Unit) {
+      onDispose { viewModel.showInFront(false) }
+    }
+  }
 
   MedicationsScreenContent(
     uiState = uiState,
@@ -91,7 +89,6 @@ fun MedicationsScreen(
 }
 
 @Suppress("LongParameterList")
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MedicationsScreenContent(
   uiState: MedicationsUiState,
@@ -106,10 +103,11 @@ internal fun MedicationsScreenContent(
   onDismissNotice: (Long) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
   val snackbarHostState = remember { SnackbarHostState() }
+  var hasComeToFront by remember { mutableStateOf(false) }
 
-  EditMedicationSnackbarEffect(Medications, snackbarHostState.asOnlyLayer(), is24Hour)
+  InFrontEffect(Unit) { hasComeToFront = true }
+  if (hasComeToFront) EditMedicationSnackbarEffect(Medications, snackbarHostState.asOnlyLayer(), is24Hour)
   StockNoticeSnackbarEffect(Medications, snackbarHostState)
   RestoreNoticeSnackbarEffect(
     notice = restoreNotice,
@@ -119,28 +117,23 @@ internal fun MedicationsScreenContent(
     onDismissNotice = onDismissNotice,
   )
 
-  Scaffold(
-    modifier = modifier
-      .fillMaxSize()
-      .nestedScroll(scrollBehavior.nestedScrollConnection),
-    containerColor = MaterialTheme.colorScheme.surface,
-    contentWindowInsets = WindowInsets.safeDrawing,
-    topBar = {
-      ScreenTopBar(Res.string.medications_title, onBack, scrollBehavior) {
-        TopBarAction(Res.drawable.ic_addmed_info, Res.string.about_title, onOpenAbout)
-      }
-    },
-    snackbarHost = { TabsSnackbarHost(snackbarHostState) },
+  ScreenScaffold(
+    title = Res.string.medications_title,
+    onBack = onBack,
+    snackbarHostState = snackbarHostState,
+    modifier = modifier.fillMaxSize(),
+    actions = { TopBarAction(Res.drawable.ic_addmed_info, Res.string.about_title, onOpenAbout) },
   ) { innerPadding ->
     MedicationsScaffoldBody(
       uiState = uiState,
       is24Hour = is24Hour,
-      onEditMedication = onEditMedication,
       onAddMedication = onAddMedication,
-      onRestore = onRestore,
+      rowActions = MedicationRowActions(onEditMedication, onRestore),
       modifier = Modifier
         .fillMaxSize()
-        .padding(innerPadding),
+        .padding(innerPadding)
+        .centeredContentWidth()
+        .fillMaxWidth(),
     )
   }
 }
@@ -204,100 +197,19 @@ private suspend fun SnackbarHostState.showRestoreSnackbar(
 private fun MedicationsScaffoldBody(
   uiState: MedicationsUiState,
   is24Hour: Boolean,
-  onEditMedication: (Long) -> Unit,
   onAddMedication: () -> Unit,
-  onRestore: (Medication) -> Unit,
+  rowActions: MedicationRowActions,
   modifier: Modifier = Modifier,
 ) {
-  val maxWidth = TabsTheme.sizes.maxContentWidth
-  Box(
-    modifier = modifier,
-    contentAlignment = Alignment.TopCenter,
-  ) {
-    when (uiState) {
-      MedicationsUiState.Loading -> Unit
-      MedicationsUiState.Error -> MedicationsErrorState(
-        modifier = Modifier
-          .fillMaxSize()
-          .widthIn(max = maxWidth),
-      )
-      is MedicationsUiState.Content -> {
-        if (uiState.isEmpty) {
-          EmptyMedicationsState(
-            onAddMedication = onAddMedication,
-            modifier = Modifier
-              .fillMaxSize()
-              .widthIn(max = maxWidth),
-          )
-        } else {
-          MedicationsList(
-            state = uiState,
-            is24Hour = is24Hour,
-            onEditMedication = onEditMedication,
-            onRestore = onRestore,
-            modifier = Modifier
-              .fillMaxSize()
-              .widthIn(max = maxWidth),
-          )
-        }
+  when (uiState) {
+    MedicationsUiState.Loading -> Unit
+    MedicationsUiState.Error -> MedicationsErrorState(modifier)
+    is MedicationsUiState.Content ->
+      if (uiState.isEmpty) {
+        EmptyMedicationsState(onAddMedication, modifier)
+      } else {
+        MedicationsList(uiState, is24Hour, rowActions, modifier)
       }
-    }
-  }
-}
-
-@Composable
-private fun MedicationsList(
-  state: MedicationsUiState.Content,
-  is24Hour: Boolean,
-  onEditMedication: (Long) -> Unit,
-  onRestore: (Medication) -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  val spacing = TabsTheme.spacing
-  LazyColumn(
-    modifier = modifier,
-    contentPadding = screenContentPadding(top = spacing.small, bottom = spacing.extraExtraLarge),
-    verticalArrangement = Arrangement.spacedBy(spacing.hairline),
-  ) {
-    itemsIndexed(
-      items = state.active,
-      key = { _, item -> "active-${item.medication.id}" },
-    ) { index, item ->
-      ActiveMedicationRow(
-        item = item,
-        shape = segmentedItemShape(index, state.active.size),
-        is24Hour = is24Hour,
-        onClick = { onEditMedication(item.medication.id) },
-      )
-    }
-
-    if (state.archived.isNotEmpty()) {
-      item(key = "archived-header") {
-        Text(
-          text = stringResource(Res.string.medications_archived_header),
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-              top = if (state.active.isNotEmpty()) spacing.extraLarge else spacing.small,
-              bottom = spacing.small,
-            ),
-        )
-      }
-
-      itemsIndexed(
-        items = state.archived,
-        key = { _, item -> "archived-${item.medication.id}" },
-      ) { index, item ->
-        ArchivedMedicationRow(
-          item = item,
-          shape = segmentedItemShape(index, state.archived.size),
-          isRestoring = item.medication.id in state.restoringIds,
-          onRestore = { onRestore(item.medication) },
-        )
-      }
-    }
   }
 }
 

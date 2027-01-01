@@ -40,7 +40,15 @@ class LowStockLineTest {
   private fun showRow(level: StockLevel, test: ComposeUiTest.() -> Unit) = runComposeUiTestOnAPhoneSetTo(Locale.UK) {
     val item = ActiveMedicationItem(samplex, ActiveMedicationSchedule.AsNeeded, level, isStockLow = true)
     setContent {
-      TabsTheme { ActiveMedicationRow(item, segmentedItemShape(0, 1), is24Hour = true, onClick = {}) }
+      TabsTheme {
+        MedicationRow(
+          item = item,
+          shape = segmentedItemShape(0, 1),
+          is24Hour = true,
+          isRestoring = false,
+          actions = MedicationRowActions(onEdit = {}, onRestore = {}),
+        )
+      }
     }
     test()
   }

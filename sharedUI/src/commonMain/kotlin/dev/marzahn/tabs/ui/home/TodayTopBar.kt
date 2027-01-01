@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.ui.common.ScreenTitle
 import dev.marzahn.tabs.ui.common.TopBarAction
 import dev.marzahn.tabs.ui.common.formatFullDate
+import dev.marzahn.tabs.ui.common.showsRow
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.home_action_history
 import dev.marzahn.tabs.ui.resources.home_action_medications
@@ -30,7 +31,6 @@ import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
-private const val HALF_COLLAPSED = 0.5f
 private const val COLLAPSED_DATE_MAX_FONT_SCALE = 1f
 private val CollapsedDateMinWindowWidth = 360.dp
 
@@ -59,7 +59,7 @@ internal fun TodayTopBar(
           MaterialTheme.typography.titleLargeEmphasized
         },
         maxLines = if (isExpandedTitle) Int.MAX_VALUE else 1,
-        isInView = { isExpandedTitle == scrollBehavior.state.collapsedFraction < HALF_COLLAPSED },
+        isInView = { scrollBehavior.showsRow(isExpandedTitle) },
       )
     },
     subtitle = { isExpandedSubtitle ->

@@ -1,11 +1,8 @@
 package dev.marzahn.tabs.ui.settings
 
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.shape.CornerBasedShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,9 +19,8 @@ import dev.marzahn.tabs.ui.common.ActionRow
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.PassingSnackbarEffect
-import dev.marzahn.tabs.ui.common.PinnedBarScaffold
 import dev.marzahn.tabs.ui.common.RowInteraction
-import dev.marzahn.tabs.ui.common.ScreenTopBar
+import dev.marzahn.tabs.ui.common.ScreenScaffold
 import dev.marzahn.tabs.ui.common.SegmentedRows
 import dev.marzahn.tabs.ui.common.SwitchRow
 import dev.marzahn.tabs.ui.common.asOnlyLayer
@@ -50,7 +46,6 @@ import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SettingsScreen(
   viewModel: SettingsViewModel,
@@ -78,11 +73,11 @@ internal fun SettingsScreen(
     }
   }
 
-  PinnedBarScaffold(
-    modifier = modifier,
+  ScreenScaffold(
+    title = Res.string.settings_title,
+    onBack = onBack,
     snackbarHostState = snackbarHostState,
-    contentWindowInsets = WindowInsets.safeDrawing,
-    topBar = { ScreenTopBar(Res.string.settings_title, onBack, it) },
+    modifier = modifier,
   ) { innerPadding ->
     FormScrollColumn(innerPadding) {
       SettingsGroup(Res.string.settings_privacy_section) {

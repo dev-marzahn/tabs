@@ -30,6 +30,7 @@ internal fun PickerField(
       isError = isError,
       supportingText = supportingText,
       textStyle = textStyle.tabularFigures(),
+      maxLines = Int.MAX_VALUE,
       modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
     )
   }

@@ -88,24 +88,28 @@ private fun <T : Any> NavEntry<T>?.keptWhileLeaving(): NavEntry<T>? {
 }
 
 @Composable
-internal fun <S : Any> MovingSteps(
+internal fun <S : Any, P : Comparable<P>> MovingSteps(
   step: S,
-  positionOf: (S) -> Int,
-  movement: PageMovement,
+  positionOf: (S) -> P,
   modifier: Modifier = Modifier,
+  movement: PageMovement = remember { PageMovement() },
+  keyOf: (S) -> Any = { it::class },
   content: @Composable (S) -> Unit,
 ) {
   val motion = rememberScreenMotion()
-  AnimatedContent(
-    targetState = step,
-    modifier = modifier,
-    transitionSpec = {
-      if (positionOf(targetState) < positionOf(initialState)) motion.goingBack else motion.opening
-    },
-    contentKey = { it::class },
-  ) { shownStep ->
-    movement.Follow(this)
-    content(shownStep)
+  val replacedAtOnce = if (motion.isOn) null else keyOf(step)
+  key(replacedAtOnce) {
+    AnimatedContent(
+      targetState = step,
+      modifier = modifier,
+      transitionSpec = {
+        if (positionOf(targetState) < positionOf(initialState)) motion.goingBack else motion.opening
+      },
+      contentKey = keyOf,
+    ) { shownStep ->
+      movement.Follow(this)
+      content(shownStep)
+    }
   }
 }
 

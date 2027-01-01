@@ -123,8 +123,9 @@ class HistoryViewModel(
 
   fun stepDay(deltaDays: Int) {
     val content = _uiState.value as? HistoryUiState.Content ?: return
-    val allowed = (deltaDays < 0 && content.canGoPrevious) || (deltaDays > 0 && content.canGoNext)
-    if (allowed) selectDate(content.selectedDate.plus(deltaDays, DateTimeUnit.DAY))
+    val lastAskedFor = (requestedDate.value ?: content.today).coerceIn(content.minDate, content.today)
+    val date = lastAskedFor.plus(deltaDays, DateTimeUnit.DAY)
+    if (date in content.minDate..content.today) selectDate(date)
   }
 
   fun openMissedSheet(entry: HistoryEntry.ScheduledDose) {

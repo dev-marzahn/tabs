@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,9 +14,15 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import dev.marzahn.tabs.logic.model.DoseRef
 import dev.marzahn.tabs.logic.model.Medication
+import dev.marzahn.tabs.ui.common.MovingItem
+import dev.marzahn.tabs.ui.common.RowGroupHeader
 import dev.marzahn.tabs.ui.common.RowInteraction
+import dev.marzahn.tabs.ui.common.SegmentGap
 import dev.marzahn.tabs.ui.common.UnscheduledRow
 import dev.marzahn.tabs.ui.common.displayLabel
+import dev.marzahn.tabs.ui.common.isAtTop
+import dev.marzahn.tabs.ui.common.movingItem
+import dev.marzahn.tabs.ui.common.movingItems
 import dev.marzahn.tabs.ui.common.screenContentPadding
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.common.stableKey
@@ -106,9 +111,6 @@ private suspend fun LazyListState.showWholeItem(index: Int) {
   }
   if (!isWhole) scrollToItem(index)
 }
-
-internal val LazyListState.isAtTop: Boolean
-  get() = firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
 
 private class DoseRows(val onClick: (HomeDoseItem) -> Unit, val modifierOf: (DoseRef) -> Modifier)
 
@@ -208,7 +210,7 @@ private fun MutableList<MovingItem>.logIntakeItems(
 ) {
   val rowCount = asNeededMedications.size + 1
   movingItem(key = "log-header") {
-    SectionHeader(text = stringResource(Res.string.home_section_log))
+    RowGroupHeader(text = stringResource(Res.string.home_section_log))
   }
   asNeededMedications.forEachIndexed { index, medication ->
     movingItem(key = "log:${medication.id}") {
@@ -238,7 +240,7 @@ private fun MutableList<MovingItem>.nextMedicationItems(
   is24Hour: Boolean,
 ) {
   movingItem(key = "next-header") {
-    SectionHeader(text = stringResource(Res.string.home_section_next))
+    RowGroupHeader(text = stringResource(Res.string.home_section_next))
   }
   nextMedications.forEachIndexed { index, item ->
     movingItem(key = "next:${item.medication.id}") {
@@ -251,22 +253,4 @@ private fun MutableList<MovingItem>.nextMedicationItems(
       )
     }
   }
-}
-
-@Composable
-private fun SegmentGap(index: Int) {
-  if (index > 0) {
-    Spacer(modifier = Modifier.height(TabsTheme.spacing.hairline))
-  }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun SectionHeader(text: String) {
-  Text(
-    text = text,
-    style = MaterialTheme.typography.titleMediumEmphasized,
-    color = MaterialTheme.colorScheme.onSurface,
-    modifier = Modifier.padding(top = TabsTheme.spacing.extraExtraLarge, bottom = TabsTheme.spacing.small),
-  )
 }

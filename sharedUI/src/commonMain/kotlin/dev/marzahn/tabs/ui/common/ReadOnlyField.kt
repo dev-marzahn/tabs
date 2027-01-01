@@ -41,7 +41,7 @@ internal fun ReadOnlyField(
       disabledTextColor = colors.onSurface,
       disabledBorderColor = if (isError) colors.error else colors.outline,
       disabledLabelColor = if (isError) colors.error else colors.onSurfaceVariant,
-      disabledTrailingIconColor = colors.onSurfaceVariant,
+      disabledTrailingIconColor = if (isError) colors.error else colors.onSurfaceVariant,
     ),
     interactionSource = interactionSource,
   )
