@@ -1,8 +1,10 @@
 package dev.marzahn.tabs.ui.navigation
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
@@ -49,15 +51,14 @@ internal fun <T : Any> MovingScreens(
   NavigationBackHandler(back, isBackEnabled = stack.behind != null, onBackCompleted = onBack)
   val swipe = back.transitionState as? NavigationEventTransitionState.InProgress
   val transition = change.rememberTransitionTo(stack, swipe?.latestEvent?.progress)
+  val move = when {
+    swipe != null -> motion.followingTheFinger
+    stack.isGoingBack -> motion.goingBack
+    else -> motion.opening
+  }
   transition.AnimatedContent(
     modifier = modifier,
-    transitionSpec = {
-      when {
-        swipe != null -> motion.followingTheFinger.at(stack.frontZIndex - 1)
-        stack.isGoingBack -> motion.goingBack.at(stack.frontZIndex)
-        else -> motion.opening.at(stack.frontZIndex)
-      }
-    },
+    transitionSpec = { move.ofPage.at(if (swipe != null) stack.frontZIndex - 1 else stack.frontZIndex) },
   ) { key ->
     val entryInStack = entries.find { it.contentKey == key }
     val lifecycleOwner = rememberLifecycleOwner(
@@ -69,12 +70,21 @@ internal fun <T : Any> MovingScreens(
     )
     val corners =
       if (motion.isOn) Modifier.roundedWhileSwipedAway(this.transition, isSwiping = swipe != null) else Modifier
-    Box(corners.background(MaterialTheme.colorScheme.surface), propagateMinConstraints = true) {
+    val page = corners.background(MaterialTheme.colorScheme.surface)
+    Box(page.then(contentMoving(move.ofContent)), propagateMinConstraints = true) {
       CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) {
         entryInStack.keptWhileLeaving()?.Content()
       }
     }
   }
+}
+
+@Composable
+private fun AnimatedVisibilityScope.contentMoving(move: ContentTransform): Modifier {
+  val isLeaving = transition.targetState == EnterExitState.PostExit
+  val enter = remember { move.targetContentEnter }
+  val exit = remember(isLeaving) { if (isLeaving) move.initialContentExit else ExitTransition.None }
+  return Modifier.animateEnterExit(enter, exit)
 }
 
 private fun ContentTransform.at(zIndex: Float) =
@@ -103,7 +113,8 @@ internal fun <S : Any, P : Comparable<P>> MovingSteps(
       targetState = step,
       modifier = modifier,
       transitionSpec = {
-        if (positionOf(targetState) < positionOf(initialState)) motion.goingBack else motion.opening
+        val move = if (positionOf(targetState) < positionOf(initialState)) motion.goingBack else motion.opening
+        move.asOne
       },
       contentKey = keyOf,
     ) { shownStep ->
