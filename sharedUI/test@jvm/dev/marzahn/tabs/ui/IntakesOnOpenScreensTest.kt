@@ -1,6 +1,7 @@
 package dev.marzahn.tabs.ui
 
-import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.execSQL
@@ -42,8 +43,10 @@ import dev.marzahn.tabs.ui.test.FakeReminderScheduler
 import dev.marzahn.tabs.ui.test.FakeReminderSnooze
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -76,7 +79,7 @@ class IntakesOnOpenScreensTest {
   private val koin = koinApp.koin
   private val database = koin.get<TabsDatabase>()
   private val unscheduled = koin.get<UnscheduledIntakeRepository>()
-  private val screens = ViewModelStore()
+  private val openScreens = mutableListOf<ViewModel>()
 
   @BeforeTest
   fun addMedications() = runBlocking {
@@ -94,8 +97,8 @@ class IntakesOnOpenScreensTest {
   }
 
   @AfterTest
-  fun closeTabs() {
-    screens.clear()
+  fun closeTabs() = runBlocking {
+    openScreens.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() }
     database.close()
     koinApp.close()
     Dispatchers.resetMain()
@@ -149,9 +152,9 @@ class IntakesOnOpenScreensTest {
     awaitUnscheduledAmounts(today, history, "4")
   }
 
-  private fun openToday() = koin.get<HomeViewModel>().also { screens.put("today", it) }.uiState
+  private fun openToday() = koin.get<HomeViewModel>().also(openScreens::add).uiState
 
-  private fun openHistory() = koin.get<HistoryViewModel>().also { screens.put("history", it) }.uiState
+  private fun openHistory() = koin.get<HistoryViewModel>().also(openScreens::add).uiState
 
   private fun entry(amount: String) =
     UnscheduledIntakeEntry(Amount.parse(amount), takenAt = now, recordedAt = now, TimeZone.UTC)
