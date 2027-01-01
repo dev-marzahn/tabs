@@ -14,27 +14,36 @@ internal suspend fun TabsDatabase.lastRestoreId(): Int =
 
 internal suspend fun TabsDatabase.replaceEveryRow(copyPath: String, restoreId: Int, onReplaced: () -> Unit) =
   useWriterConnection { connection ->
-    connection.usePrepared("ATTACH DATABASE ? AS backup") { statement ->
-      statement.bindText(1, copyPath)
-      statement.step()
-    }
     try {
-      connection.withPragma("foreign_keys", FOREIGN_KEYS_OFF) {
-        connection.withPragma("synchronous", SYNCHRONOUS_FULL) {
-          connection.inTransactionRolledBackOnFailure {
-            connection.tables().forEach { connection.replaceRowsOf(it) }
-            connection.execSQL("PRAGMA main.application_id = $restoreId")
-            check(!connection.usePrepared("PRAGMA main.foreign_key_check") { it.step() }) {
-              "The backup breaks a foreign key"
-            }
+      connection.replaceEveryRow(copyPath, restoreId)
+    } catch (failure: SQLiteException) {
+      val committed = connection.readPragma("application_id") == restoreId
+      if (!committed) throw failure
+    }
+    onReplaced()
+  }
+
+private suspend fun PooledConnection.replaceEveryRow(copyPath: String, restoreId: Int) {
+  usePrepared("ATTACH DATABASE ? AS backup") { statement ->
+    statement.bindText(1, copyPath)
+    statement.step()
+  }
+  try {
+    withPragma("foreign_keys", FOREIGN_KEYS_OFF) {
+      withPragma("synchronous", SYNCHRONOUS_FULL) {
+        inTransactionRolledBackOnFailure {
+          tables().forEach { replaceRowsOf(it) }
+          execSQL("PRAGMA main.application_id = $restoreId")
+          check(!usePrepared("PRAGMA main.foreign_key_check") { it.step() }) {
+            "The backup breaks a foreign key"
           }
-          onReplaced()
         }
       }
-    } finally {
-      connection.execSQL("DETACH DATABASE backup")
     }
+  } finally {
+    execSQL("DETACH DATABASE backup")
   }
+}
 
 private suspend fun PooledConnection.inTransactionRolledBackOnFailure(block: suspend () -> Unit) {
   execSQL("BEGIN IMMEDIATE TRANSACTION")

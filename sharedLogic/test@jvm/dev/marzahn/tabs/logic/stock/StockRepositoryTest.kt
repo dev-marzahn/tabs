@@ -161,7 +161,7 @@ class StockRepositoryTest {
     assertEveryChangeFindsTheMedicationGone(examplin, beforeArchiving.refillsNewestFirst.single().id)
     assertEquals(beforeArchiving, stockOf(examplin))
 
-    intakes.deleteById(intake.id)
+    unscheduled.delete(intake.id)
     medications.restore(examplin.medicationId)
 
     assertEquals(beforeArchiving.copy(level = left("38")), stockOf(examplin))
