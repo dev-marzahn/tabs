@@ -76,9 +76,24 @@ class FirstWrongFieldTest {
     onNodeWithText("Starts").assertIsWhollyInView()
   }
 
-  private fun ComposeUiTest.showAddMedication(name: String) {
+  @Test
+  fun savingWhileTheWrongFieldIsStillOpeningGoesDownToTheWholeField() = runComposeUiTest {
+    showAddMedication(name = "Examplin", ::fillValidTablet)
+    onNodeWithText("Every few days").performScrollTo()
+
+    mainClock.autoAdvance = false
+    onNodeWithText("Every few days").performClick()
+    mainClock.advanceTimeByFrame()
+    onNodeWithText("Save").performClick()
+    mainClock.autoAdvance = true
+
+    onNodeWithText("Every … days").assertIsFocused().assertIsWhollyInView()
+  }
+
+  private fun ComposeUiTest.showAddMedication(name: String, fillIn: (AddMedicationViewModel) -> Unit = {}) {
     val viewModel = AddMedicationHarness().viewModel
     viewModel.choose(MedicationChoice(name))
+    fillIn(viewModel)
     showForm {
       AddMedicationScreen(onClose = {}, onSaveComplete = {}, viewModel = viewModel, search = { emptyList() })
     }
