@@ -1,13 +1,14 @@
 package dev.marzahn.tabs.ui.dose
 
+import dev.marzahn.tabs.logic.database.ScreenWrites
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.DoseStatus
 import dev.marzahn.tabs.logic.model.Intake
+import dev.marzahn.tabs.ui.common.launchTapToItsEnd
 import dev.marzahn.tabs.ui.common.runCatchingNonCancellation
 import dev.marzahn.tabs.ui.snooze.SnoozeRequest
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,7 +16,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -25,12 +25,14 @@ import kotlin.time.Instant
 internal typealias WriteAnswers =
   suspend (state: DoseAnswerInternalState.Loaded, now: Instant, timeZone: TimeZone) -> List<Intake>?
 
+@Suppress("LongParameterList")
 internal class DoseAnswerSession(
   private val dueAt: LocalDateTime,
   private val doses: Doses,
   private val snooze: DoseAnswerSnooze,
   private val timeZoneProvider: TimeZoneProvider,
   private val clock: Clock,
+  private val screenWrites: ScreenWrites,
   private val scope: CoroutineScope,
 ) {
   private val actionMutex = Mutex()
@@ -49,19 +51,18 @@ internal class DoseAnswerSession(
   fun onAnswerTap(write: WriteAnswers) {
     if (!snooze.leavesButtonsActive) return
     saves.start()
-    scope.launch { saves.end(isSaved = actionMutex.withLock { recordAnswers(write) }) }
+    scope.launchTapToItsEnd(screenWrites) { saves.end(isSaved = actionMutex.withLock { recordAnswers(write) }) }
   }
 
   fun onSnoozeTap() {
     if (!snooze.leavesButtonsActive) return
     snooze.start()
-    scope.launch {
-      withContext(NonCancellable) {
-        actionMutex.withLock {
-          val unanswered = loadedStatuses().filter { it.intake == null }.map { it.dose.ref }.toSet()
-          val request = SnoozeRequest(dueAt, unansweredWhenChecked = unanswered)
-          snooze.finish(request, showAnswers = ::load)
-        }
+    scope.launchTapToItsEnd(screenWrites) {
+      actionMutex.withLock {
+        screenWrites.ensureNotBasedOnReplacedData()
+        val unanswered = loadedStatuses().filter { it.intake == null }.map { it.dose.ref }.toSet()
+        val request = SnoozeRequest(dueAt, unansweredWhenChecked = unanswered)
+        snooze.finish(request, showAnswers = ::load)
       }
     }
   }

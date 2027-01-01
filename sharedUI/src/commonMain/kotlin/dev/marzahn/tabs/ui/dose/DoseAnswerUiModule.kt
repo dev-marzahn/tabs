@@ -23,6 +23,7 @@ val doseAnswerUiModule = module {
       dueAt = dueAt,
       doses = get(),
       snooze = get(),
+      screenWrites = get(),
       intakeRepository = get(),
       clock = get(),
       timeZoneProvider = get(),

@@ -97,9 +97,7 @@ class DoseAnswerSnoozeTest {
 
     assertEquals(listOf(dueAt), snooze.reminderSnooze.snoozedTimes)
     assertEquals(emptyList(), intakes.getAll())
-    val active = active(viewModel)
-    assertFalse(active.showTimePicker)
-    assertNull(active.editingAmountFor)
+    assertNull(active(viewModel).openDialog)
   }
 
   @Test
@@ -161,6 +159,40 @@ class DoseAnswerSnoozeTest {
     testScope.runCurrent()
 
     assertEquals(SnoozeResult.Failed(alreadyMissed = emptyList()), snooze.unreadResult)
+  }
+
+  @Test
+  fun tapsStillWaitingWhenTheDataIsReplacedDoNothingToTheRestoredData() {
+    val waitingTaps = mapOf<String, DoseAnswerViewModel.(DoseRef) -> Unit>(
+      "Take" to { onTake(it) },
+      "Skip" to { onSkip(it) },
+      "Take all" to { onTakeAll() },
+      "Snooze" to { onSnooze() },
+    )
+    for ((name, tap) in waitingTaps) {
+      answerTest(LocalTime(8, 12)) {
+        addDailyMed("Examplin", times(eight))
+        addDailyMed("Demoxil", times(eight))
+        val viewModel = openScreen()
+        val holdUp = Job()
+        repositoryReminders.heldUpBy = holdUp
+        viewModel.onTake(doseOf("Examplin"))
+        viewModel.tap(doseOf("Demoxil"))
+        testScope.runCurrent()
+        val answeredBefore = intakes.getAll()
+        assertEquals(1, answeredBefore.size, name)
+
+        screenWrites.onDataReplaced(restoreId = 1)
+        viewModelStore.clear()
+        screenWrites.onlyRestoredDataIsOnScreen(restoreId = 1)
+        holdUp.complete()
+        testScope.runCurrent()
+
+        assertEquals(answeredBefore, intakes.getAll(), name)
+        assertEquals(emptyList(), snooze.reminderSnooze.snoozedTimes, name)
+        assertNull(snooze.unreadResult, name)
+      }
+    }
   }
 
   @Test
@@ -254,6 +286,7 @@ class DoseAnswerSnoozeTest {
           clock = clock,
           timeZoneProvider = TimeZoneProvider { timeZone },
           snooze = snooze.doseAnswerSnooze(permissions),
+          screenWrites = screenWrites,
         )
       }
     }

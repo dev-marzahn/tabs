@@ -186,7 +186,7 @@ class DoseSheetController(
   fun confirmSnooze(request: SnoozeRequest) {
     if (_openSheet.value == null) return
     _openSheet.value = null
-    scope.launch { snooze.snooze(request) }
+    snooze.launchIn(scope, request)
   }
 
   fun clearAnswer() {

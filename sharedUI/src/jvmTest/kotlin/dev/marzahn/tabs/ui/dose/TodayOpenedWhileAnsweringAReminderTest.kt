@@ -10,7 +10,6 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.marzahn.tabs.ui.home.homeTestHarness
 import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.navigation.advanceToTheEnd
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -42,7 +41,7 @@ class TodayOpenedWhileAnsweringAReminderTest {
   @Test
   fun itOpensOnceTheAnswerIsSaved() = runComposeUiTest {
     openReminderAtEight(screens)
-    val (storage) = holdUpSaves(1)
+    val (storage) = harness.holdUpSaves(1)
     onNodeWithText("Take all").performClick()
     askForTodayInVain()
 
@@ -57,7 +56,7 @@ class TodayOpenedWhileAnsweringAReminderTest {
   fun itWaitsForAnAnswerTappedDuringTheSaveToo() = runComposeUiTest {
     screens.addDaily("Demoxil", LocalTime(8, 0))
     openReminderAtEight(screens)
-    val (first, second) = holdUpSaves(2)
+    val (first, second) = harness.holdUpSaves(2)
     repeat(2) { onAllNodesWithText("Take")[it].performClick() }
     askForTodayInVain()
 
@@ -76,7 +75,7 @@ class TodayOpenedWhileAnsweringAReminderTest {
   fun itStaysClosedAndTheScreenSaysSoWhenAnAnswerCouldNotBeSaved() = runComposeUiTest {
     screens.addDaily("Demoxil", LocalTime(8, 0))
     openReminderAtEight(screens)
-    val (failing, second) = holdUpSaves(2)
+    val (failing, second) = harness.holdUpSaves(2)
     repeat(2) { onAllNodesWithText("Take")[it].performClick() }
     askForTodayInVain()
 
@@ -112,13 +111,6 @@ class TodayOpenedWhileAnsweringAReminderTest {
     advanceToTheEnd()
 
     onNodeWithText(SNOOZE_FAILED).assertIsDisplayed()
-  }
-
-  private fun holdUpSaves(count: Int): List<CompletableDeferred<Unit>> {
-    val holdUps = List(count) { CompletableDeferred<Unit>() }
-    val next = holdUps.iterator()
-    harness.scheduleDao.onBeforeTransaction = { next.next().await() }
-    return holdUps
   }
 
   private fun ComposeUiTest.askForTodayInVain() {

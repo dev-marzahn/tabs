@@ -2,6 +2,7 @@ package dev.marzahn.tabs.ui.dose
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.marzahn.tabs.logic.database.ScreenWrites
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
@@ -50,6 +51,12 @@ data class DoseAnswerItem(
     get() = answer is DoseItemAnswer.Unanswered || isExpanded
 }
 
+sealed interface DoseAnswerDialog {
+  data class TakenTime(val isLaterThanNow: Boolean = false) : DoseAnswerDialog
+
+  data class EditAmount(val doseRef: DoseRef) : DoseAnswerDialog
+}
+
 sealed interface DoseAnswerContentState {
   val items: List<DoseAnswerItem>
     get() = emptyList()
@@ -65,10 +72,7 @@ sealed interface DoseAnswerContentState {
     val takenAt: LocalTime,
     val isTakenAtNow: Boolean,
     val isSnoozeOffered: Boolean,
-    val showTimePicker: Boolean = false,
-    val timePickerError: Boolean = false,
-    val editingAmountFor: DoseRef? = null,
-    val writeErrorId: Int? = null,
+    val openDialog: DoseAnswerDialog? = null,
   ) : Loaded {
     val remainingCount: Int
       get() = items.count { it.answer is DoseItemAnswer.Unanswered }
@@ -85,9 +89,8 @@ data class DoseAnswerUiState(
   val dueAt: LocalDateTime,
   val content: DoseAnswerContentState = DoseAnswerContentState.Loading,
   val snooze: SnoozeStep = SnoozeStep.Idle,
+  val writeErrorId: Int? = null,
 ) {
-  val writeErrorId: Int?
-    get() = (content as? DoseAnswerContentState.Active)?.writeErrorId
   val goesToToday: Boolean
     get() = snooze == SnoozeStep.SaidOnToday && writeErrorId == null
 }
@@ -109,9 +112,7 @@ internal sealed interface DoseAnswerInternalState {
     val timeZone: TimeZone,
     val isSnoozeOffered: Boolean,
     val selectedTakenTime: TakenTimeChoice = TakenTimeChoice.DefaultNow,
-    val showTimePicker: Boolean = false,
-    val timePickerError: Boolean = false,
-    val editingAmountFor: DoseRef? = null,
+    val openDialog: DoseAnswerDialog? = null,
     val expandedDoses: Set<DoseRef> = emptySet(),
     val customAmounts: Map<DoseRef, Amount> = emptyMap(),
     val writeErrorId: Int? = null,
@@ -124,22 +125,26 @@ private data class EffectiveTake(
   val takenAt: Instant,
 )
 
+@Suppress("LongParameterList")
 class DoseAnswerViewModel(
   private val dueAt: LocalDateTime,
   doses: Doses,
   snooze: DoseAnswerSnooze,
+  screenWrites: ScreenWrites,
   private val intakeRepository: IntakeRepository,
   private val clock: Clock,
   private val timeZoneProvider: TimeZoneProvider,
 ) : ViewModel() {
 
-  private val session = DoseAnswerSession(dueAt, doses, snooze, timeZoneProvider, clock, viewModelScope)
+  private val session =
+    DoseAnswerSession(dueAt, doses, snooze, timeZoneProvider, clock, screenWrites, viewModelScope)
 
   internal val answerSaves: AnswerSaves = session.saves
 
   val uiState: StateFlow<DoseAnswerUiState> =
     combine(session.state, snooze.step) { answers, step ->
-      DoseAnswerUiState(dueAt, answers.toContentState(), step)
+      val writeErrorId = (answers as? DoseAnswerInternalState.Loaded)?.writeErrorId
+      DoseAnswerUiState(dueAt, answers.toContentState(), step, writeErrorId)
     }.stateIn(
       scope = viewModelScope,
       started = SharingStarted.Eagerly,
@@ -162,7 +167,7 @@ class DoseAnswerViewModel(
   }
 
   fun onTimePickerChange(open: Boolean) = session.onTap { state ->
-    state.copy(showTimePicker = open, timePickerError = false)
+    state.copy(openDialog = if (open) DoseAnswerDialog.TakenTime() else null)
   }
 
   fun onConfirmTakenTime(
@@ -179,19 +184,20 @@ class DoseAnswerViewModel(
       allowYesterdayInference = dueAt.date < today,
     )
     if (resolved.isLaterThanNow) {
-      state.copy(timePickerError = true)
+      state.copy(openDialog = DoseAnswerDialog.TakenTime(isLaterThanNow = true))
     } else {
       state.copy(
         selectedTakenTime = TakenTimeChoice.Explicit(resolved.dateTime),
-        showTimePicker = false,
-        timePickerError = false,
+        openDialog = null,
         now = now,
         timeZone = timeZone,
       )
     }
   }
 
-  fun onEditAmount(doseRef: DoseRef?) = session.onTap { state -> state.copy(editingAmountFor = doseRef) }
+  fun onEditAmount(doseRef: DoseRef?) = session.onTap { state ->
+    state.copy(openDialog = doseRef?.let(DoseAnswerDialog::EditAmount))
+  }
 
   fun onConfirmAmount(
     doseRef: DoseRef,
@@ -199,7 +205,7 @@ class DoseAnswerViewModel(
   ) = session.onTap { state ->
     state.copy(
       customAmounts = state.customAmounts + (doseRef to amount),
-      editingAmountFor = null,
+      openDialog = null,
     )
   }
 
@@ -312,9 +318,6 @@ private fun DoseAnswerInternalState.Loaded.buildActiveContentState(): DoseAnswer
     takenAt = takenAt,
     isTakenAtNow = isTakenAtNow,
     isSnoozeOffered = isSnoozeOffered,
-    showTimePicker = showTimePicker,
-    timePickerError = timePickerError,
-    editingAmountFor = editingAmountFor,
-    writeErrorId = writeErrorId,
+    openDialog = openDialog,
   )
 }

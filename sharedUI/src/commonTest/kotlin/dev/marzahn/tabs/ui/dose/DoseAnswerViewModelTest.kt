@@ -5,6 +5,7 @@ import dev.marzahn.tabs.logic.database.IntakeDao
 import dev.marzahn.tabs.logic.database.IntakeEntity
 import dev.marzahn.tabs.logic.database.MedicationDao
 import dev.marzahn.tabs.logic.database.MedicationEntity
+import dev.marzahn.tabs.logic.database.ScreenWrites
 import dev.marzahn.tabs.logic.doses.Doses
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
 import dev.marzahn.tabs.logic.model.Amount
@@ -185,8 +186,7 @@ class DoseAnswerViewModelTest {
     testScope.runCurrent()
 
     val picked = assertIs<DoseAnswerContentState.Active>(viewModel.uiState.value.content)
-    assertFalse(picked.showTimePicker)
-    assertFalse(picked.timePickerError)
+    assertNull(picked.openDialog)
     assertFalse(picked.isTakenAtNow)
     assertEquals(LocalTime(23, 52), picked.takenAt)
 
@@ -240,8 +240,7 @@ class DoseAnswerViewModelTest {
     testScope.runCurrent()
 
     val active = assertIs<DoseAnswerContentState.Active>(viewModel.uiState.value.content)
-    assertTrue(active.showTimePicker)
-    assertTrue(active.timePickerError)
+    assertEquals(DoseAnswerDialog.TakenTime(isLaterThanNow = true), active.openDialog)
     assertTrue(active.isTakenAtNow)
     assertEquals(LocalTime(8, 3), active.takenAt)
   }
@@ -407,12 +406,12 @@ class DoseAnswerViewModelTest {
     val active = assertIs<DoseAnswerContentState.Active>(viewModel.uiState.value.content)
     assertEquals(2, active.items.size)
     assertEquals(2, active.remainingCount)
-    val errorId = assertNotNull(active.writeErrorId)
+    val errorId = assertNotNull(viewModel.uiState.value.writeErrorId)
 
     viewModel.onDismissWriteError(errorId)
     testScope.runCurrent()
-    val cleared = assertIs<DoseAnswerContentState.Active>(viewModel.uiState.value.content)
-    assertNull(cleared.writeErrorId)
+    assertIs<DoseAnswerContentState.Active>(viewModel.uiState.value.content)
+    assertNull(viewModel.uiState.value.writeErrorId)
   }
 
   @Test
@@ -461,7 +460,7 @@ class DoseAnswerViewModelTest {
     val recorded = assertIs<Intake.Taken>(intakeRepository.getAll().single())
     assertEquals(dose1, recorded.dose)
     val active = assertIs<DoseAnswerContentState.Active>(viewModel.uiState.value.content)
-    assertNull(active.writeErrorId)
+    assertNull(viewModel.uiState.value.writeErrorId)
     assertEquals(1, active.remainingCount)
     assertIs<DoseItemAnswer.Taken>(active.items[0].answer)
   }
@@ -536,7 +535,7 @@ class DoseAnswerViewModelTest {
     val medicationDao = CountingMedicationDao(rawMedicationDao)
     val intakeDao = InMemoryIntakeDao()
     val gatedIntakeDao = GatedIntakeDao(intakeDao)
-    private val tx = InMemoryTransactionRunner(rawMedicationDao, scheduleDao)
+    private val tx = ScreenWrites(InMemoryTransactionRunner(rawMedicationDao, scheduleDao), lastRestoreId = 0)
     private val timeZoneProvider = TimeZoneProvider { timeZone }
     private val scheduler = object : ReminderScheduler {
       override suspend fun reschedule() = Unit
@@ -597,7 +596,8 @@ class DoseAnswerViewModelTest {
         intakeRepository = intakeRepository,
         clock = clock,
         timeZoneProvider = timeZoneProvider,
-        snooze = SnoozeFixture(doses, clock, timeZoneProvider).doseAnswerSnooze(),
+        snooze = SnoozeFixture(doses, clock, timeZoneProvider, tx).doseAnswerSnooze(),
+        screenWrites = tx,
       )
   }
 

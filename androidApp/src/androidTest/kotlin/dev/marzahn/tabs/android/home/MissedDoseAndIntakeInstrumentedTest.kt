@@ -492,7 +492,7 @@ class MissedDoseAndIntakeInstrumentedTest {
       reminderPermissions = permissions,
       reminderScheduler = scheduler,
       deviceRestoreNotice = deviceRestoreNotice,
-      doseSheetSnooze = doseSheetSnooze(doses, permissions, clock, timeZoneProvider),
+      doseSheetSnooze = doseSheetSnooze(doses, permissions, clock, timeZoneProvider, tx),
     )
 
     fun intakeViewModel(target: IntakeTarget): IntakeFormViewModel = IntakeFormViewModel(

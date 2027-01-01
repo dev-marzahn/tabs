@@ -8,6 +8,7 @@ import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
 import dev.marzahn.tabs.logic.backup.DeviceRestoreNotice
 import dev.marzahn.tabs.logic.database.RoomTransactionRunner
+import dev.marzahn.tabs.logic.database.ScreenWrites
 import dev.marzahn.tabs.logic.database.TabsDatabase
 import dev.marzahn.tabs.logic.database.TransactionRunner
 import dev.marzahn.tabs.logic.di.logicModule
@@ -51,6 +52,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import org.koin.dsl.bind
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import kotlin.test.AfterTest
@@ -177,9 +179,9 @@ class IntakesOnOpenScreensTest {
 
   private fun phoneModule() = module {
     single<RoomDatabase.Builder<TabsDatabase>> { Room.inMemoryDatabaseBuilder<TabsDatabase>() }
-    single<TransactionRunner> { get<RoomTransactionRunner>() }
+    single { ScreenWrites(get<RoomTransactionRunner>(), lastRestoreId = 0) } bind TransactionRunner::class
     single<ReminderScheduler> { FakeReminderScheduler() }
-    single<ReminderSnooze> { FakeReminderSnooze(get(), get(), get()) }
+    single<ReminderSnooze> { FakeReminderSnooze(get(), get(), get(), get()) }
     single<Clock> { clock }
     single { TimeZoneProvider { TimeZone.UTC } }
     single<DeviceRestoreNotice> { FakeDeviceRestoreNotice() }
