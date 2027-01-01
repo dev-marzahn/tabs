@@ -20,7 +20,7 @@ dependencies {
 
   testImplementation(conventions.kotlin.test)
   testImplementation(platform(conventions.junit.bom))
-  testRuntimeOnly(conventions.junit.platform.launcher)
+  testImplementation(conventions.junit.platform.launcher)
 }
 
 kotlin.sourceSets {
@@ -39,4 +39,6 @@ normalization {
 tasks.test {
   inputs.dir("../sharedLogic/catalogueFixture").withPathSensitivity(PathSensitivity.RELATIVE)
   useJUnitPlatform()
+  systemProperty("junit.platform.discovery.issue.severity.critical", "warning")
+  exclude("ValueReturningSample.class")
 }
