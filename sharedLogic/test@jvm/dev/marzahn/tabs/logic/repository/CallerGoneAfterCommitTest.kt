@@ -24,8 +24,8 @@ class CallerGoneAfterCommitTest {
     val examplin = medications.getAll().single().id
 
     assertRemindersSetAfterCallerLeft("answer a dose") { takeDoseDueAt(eightAm) }
-    val answer = intakes.getAll().single().id
-    assertRemindersSetAfterCallerLeft("delete an answer") { intakes.deleteById(answer) }
+    val answeredDose = checkNotNull(intakes.getAll().single().dose)
+    assertRemindersSetAfterCallerLeft("clear an answer") { intakes.clearForDose(answeredDose) }
 
     assertRemindersSetAfterCallerLeft("change the unit") {
       val newAmounts = listOf(at(8)).associate { it.time to it.amount }

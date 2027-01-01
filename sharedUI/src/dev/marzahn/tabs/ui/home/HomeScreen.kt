@@ -39,6 +39,8 @@ import dev.marzahn.tabs.ui.addmedication.SavedMedicationSnackbarEffect
 import dev.marzahn.tabs.ui.backup.BackupSave
 import dev.marzahn.tabs.ui.backup.BackupSaveSnackbarEffect
 import dev.marzahn.tabs.ui.backup.BackupSaver
+import dev.marzahn.tabs.ui.backup.RestoreFileChooser
+import dev.marzahn.tabs.ui.backup.RestoreFileEffect
 import dev.marzahn.tabs.ui.common.SaveErrorSnackbarEffect
 import dev.marzahn.tabs.ui.common.SnackbarLayers
 import dev.marzahn.tabs.ui.common.TabsSnackbarHost
@@ -82,6 +84,7 @@ fun HomeScreen(
   restoredReminders: RestoredReminders = koinInject(),
   snoozeNotices: SnoozeNotices = koinInject(),
   failedAnswers: FailedAnswers = koinInject(),
+  restoreFileChooser: RestoreFileChooser = koinInject(),
   navigator: TabsNavigator = koinInject(),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -115,6 +118,7 @@ fun HomeScreen(
       onTurnOnNotifications = viewModel::onTurnOnNotifications,
       onAllowExactAlarms = viewModel::onAllowExactAlarms,
     ),
+    onRestoreBackup = viewModel::chooseFileToRestore,
     doseSheet = viewModel.doseSheet,
     notices = HomeSnackbarNotices(
       saved = savedNotice,
@@ -123,6 +127,7 @@ fun HomeScreen(
       onIntakeConsume = intakeNoticeHolder::consume,
       backup = backupSave,
       onBackupAcknowledge = backupSaver::acknowledgeResult,
+      restoreFileChooser = restoreFileChooser,
       restoredReminders = restoredRemindersNotice,
       onRetryRestoredReminders = restoredReminders::tryAgain,
       onDismissRestoredReminders = restoredReminders::dismiss,
@@ -164,6 +169,7 @@ internal data class HomeSnackbarNotices(
   val onIntakeConsume: (Long) -> Unit,
   val backup: BackupSave,
   val onBackupAcknowledge: () -> Unit,
+  val restoreFileChooser: RestoreFileChooser,
   val restoredReminders: RestoredRemindersNotice?,
   val onRetryRestoredReminders: suspend () -> Boolean,
   val onDismissRestoredReminders: (RestoredRemindersNotice) -> Unit,
@@ -183,6 +189,7 @@ internal fun HomeScreenContent(
   topBarNavigation: TodayTopBarNavigation,
   listNavigation: TodayListNavigation,
   noticeActions: NoticeActions,
+  onRestoreBackup: () -> Unit,
   doseSheet: DoseSheetController,
   onShowTop: (() -> Unit)?,
   notices: HomeSnackbarNotices,
@@ -242,6 +249,7 @@ internal fun HomeScreenContent(
       listNavigation = listNavigation,
       noticeActions = noticeActions,
       doseSheet = doseSheet,
+      onRestoreBackup = onRestoreBackup,
       modifier = Modifier
         .fillMaxSize()
         .padding(innerPadding),
@@ -292,6 +300,8 @@ private fun HomeSnackbarEffects(
 
   BackupSaveSnackbarEffect(notices.backup, snackbars, onAcknowledge = notices.onBackupAcknowledge)
 
+  RestoreFileEffect(notices.restoreFileChooser, snackbars.front)
+
   RestoredRemindersSnackbarEffect(
     notice = notices.restoredReminders,
     snackbars = snackbars,
@@ -341,6 +351,7 @@ private fun HomeScaffoldBody(
   listNavigation: TodayListNavigation,
   noticeActions: NoticeActions,
   doseSheet: DoseSheetController,
+  onRestoreBackup: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val maxWidth = TabsTheme.sizes.maxContentWidth
@@ -374,6 +385,7 @@ private fun HomeScaffoldBody(
           listState = listState,
           is24Hour = is24Hour,
           listNavigation = listNavigation,
+          onRestoreBackup = onRestoreBackup,
           modifier = Modifier
             .fillMaxSize()
             .widthIn(max = maxWidth),

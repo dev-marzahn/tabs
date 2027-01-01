@@ -80,9 +80,7 @@ internal class SettingsViewModel(
     _untoldFailure.compareAndSet(expect = failure, update = null)
   }
 
-  fun chooseFileToRestore() {
-    viewModelScope.launch { restoreFileChooser.choose() }
-  }
+  fun chooseFileToRestore() = restoreFileChooser.chooseIn(viewModelScope)
 
   private fun changeAppLock(
     notConfirmed: StringResource,

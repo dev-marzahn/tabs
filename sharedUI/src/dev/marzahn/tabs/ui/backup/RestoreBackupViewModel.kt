@@ -71,7 +71,7 @@ class RestoreBackupViewModel(
   }
 
   fun chooseAnotherFile() {
-    if (stepUnderway is RestoreStep.FileRefused) viewModelScope.launch { fileChooser.choose() }
+    if (stepUnderway is RestoreStep.FileRefused) fileChooser.chooseIn(viewModelScope)
   }
 
   fun openAgain() {

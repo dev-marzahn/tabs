@@ -76,11 +76,13 @@ class ScheduleRepository(
     startDate: LocalDate,
     endDate: LocalDate? = null,
   ): Schedule {
-    val medication = medicationDao.requireMedication(medicationId)
-    requireSchedulable(medication)
-    val payload =
-      scheduleVersioning.buildPayload(medicationId, times, dayPattern, startDate, endDate, effectiveFrom = clock.now())
-    return transactionRunner.runThenReschedule(reminderScheduler) { scheduleVersioning.insert(payload) }
+    val effectiveFrom = clock.now()
+    return transactionRunner.runThenReschedule(reminderScheduler) {
+      requireSchedulable(medicationDao.requireMedication(medicationId))
+      scheduleVersioning.insert(
+        scheduleVersioning.buildPayload(medicationId, times, dayPattern, startDate, endDate, effectiveFrom),
+      )
+    }
   }
 
   suspend fun edit(
@@ -90,21 +92,20 @@ class ScheduleRepository(
     startDate: LocalDate,
     endDate: LocalDate? = null,
   ): Schedule {
-    val existing = requireNotNull(scheduleDao.getById(scheduleId)) {
-      "Schedule $scheduleId not found"
-    }.toDomain()
-    require(existing.isActive) { "Only an active schedule can be edited" }
-    requireSchedulable(medicationDao.requireMedication(existing.medicationId))
     val now = clock.now()
-    val today = now.toLocalDateTime(timeZoneProvider.current()).date
-    val patternAnchorDate = validateAndAnchorScheduleEdit(
-      existing = existing,
-      dayPattern = dayPattern,
-      startDate = startDate,
-      endDate = endDate,
-      today = today,
-    )
     return transactionRunner.runThenReschedule(reminderScheduler) {
+      val existing = requireNotNull(scheduleDao.getById(scheduleId)) {
+        "Schedule $scheduleId not found"
+      }.toDomain()
+      require(existing.isActive) { "Only an active schedule can be edited" }
+      requireSchedulable(medicationDao.requireMedication(existing.medicationId))
+      val patternAnchorDate = validateAndAnchorScheduleEdit(
+        existing = existing,
+        dayPattern = dayPattern,
+        startDate = startDate,
+        endDate = endDate,
+        today = now.toLocalDateTime(timeZoneProvider.current()).date,
+      )
       scheduleVersioning.replaceActive(
         existing = existing,
         times = times,

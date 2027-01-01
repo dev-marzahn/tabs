@@ -24,6 +24,7 @@ class TabsSizes(
   val fabBottomClearance: Dp,
   val emptyBodyMaxWidth: Dp,
   val emptyNoticesGap: Dp,
+  val emptyRestoreGap: Dp,
 )
 
 internal val DefaultTabsSizes = TabsSizes(
@@ -44,4 +45,5 @@ internal val DefaultTabsSizes = TabsSizes(
   fabBottomClearance = 96.dp,
   emptyBodyMaxWidth = 280.dp,
   emptyNoticesGap = 32.dp,
+  emptyRestoreGap = 36.dp,
 )

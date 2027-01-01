@@ -1,8 +1,10 @@
 package dev.marzahn.tabs.logic.backup
 
+import androidx.room.useWriterConnection
 import dev.marzahn.tabs.logic.database.ReplacedDataException
 import dev.marzahn.tabs.logic.database.ScreenWrites
 import dev.marzahn.tabs.logic.database.TransactionRunner
+import dev.marzahn.tabs.logic.database.replaceEveryRow
 import dev.marzahn.tabs.logic.model.Amount
 import dev.marzahn.tabs.logic.model.DayPattern
 import dev.marzahn.tabs.logic.model.DoseRef
@@ -18,7 +20,9 @@ import dev.marzahn.tabs.logic.test.LogicFixture
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.supervisorScope
 import kotlinx.datetime.LocalDate
@@ -74,6 +78,23 @@ class AroundARestoreTest {
   }
 
   @Test
+  fun aScheduleTapOnAMedicationTheRestoreRemovedRecordsNothing() = withBackupHarness {
+    val file = save()
+    val restored = database.everyTable()
+    val removed = logic.schedules
+      .addMedicationWithSchedule(newMedication, nineOClock, DayPattern.Daily, LocalDate(2026, 12, 14))
+      .schedule
+    backups.restore(open(file).opened())
+
+    with(removed) {
+      assertFailsWith<ReplacedDataException> { logic.schedules.add(medicationId, times, dayPattern, startDate) }
+      assertFailsWith<ReplacedDataException> { logic.schedules.edit(id, times, dayPattern, startDate) }
+    }
+
+    assertEquals(restored, database.everyTable())
+  }
+
+  @Test
   fun aTapWaitingForARestoreRecordsNothingWhenItWorksAndIsStoredWhenItFails() = withWatchedCommits(directory, driver) {
     val file = save()
     val saved = database.everyTable()
@@ -94,15 +115,29 @@ class AroundARestoreTest {
       val saved = database.everyTable()
       val opened = open(file).opened()
       val taken = logic.takenNow()
-      driver.afterCommit = {
-        driver.afterCommit = {}
-        failAsWithFullStorage()
-      }
+      failAfterTheNextCommit()
 
       assertEquals(RestoreResult.Restored, backups.restore(opened))
 
       assertFailsWith<ReplacedDataException> { logic.intakes.record(taken) }
       assertEquals(saved, database.everyTable())
+    }
+
+  @Test
+  fun aRestoreStoredThoughSqliteReportedAnErrorIsKnownBeforeAWaitingWriteRuns() =
+    withWatchedCommits(directory, driver) {
+      val opened = open(save()).opened()
+      failAfterTheNextCommit()
+      val order = mutableListOf<String>()
+
+      coroutineScope {
+        database.replaceEveryRow(opened.databasePath, restoreId = 1) {
+          launch(start = CoroutineStart.UNDISPATCHED) { database.useWriterConnection { order += "write" } }
+          order += "restore known"
+        }
+      }
+
+      assertEquals(listOf("restore known", "write"), order)
     }
 
   @Test
@@ -121,6 +156,13 @@ class AroundARestoreTest {
     assertFailsWith<ReplacedDataException> { writes.runInTransaction { recorded = true } }
 
     assertEquals(false, recorded)
+  }
+
+  private fun failAfterTheNextCommit() {
+    driver.afterCommit = {
+      driver.afterCommit = {}
+      failAsWithFullStorage()
+    }
   }
 
   private suspend fun BackupHarness.tapDuringARestoreOf(file: ByteArray, thenFails: Boolean): Deferred<List<Intake>> {
@@ -190,7 +232,6 @@ private val everyKindOfTap: Map<String, Tap> = mapOf(
   },
   "Take all" to { intakes.recordAll(listOf(takenNow())) },
   "Clear an answer" to { intakes.clearForDose(answeredDose()) },
-  "Delete an answer" to { intakes.deleteById(intakes.getAll().first { it.dose != null }.id) },
   "Log an Unscheduled Intake" to { unscheduled.record(samplex().id, takenJustNow("1")) },
   "Edit an Unscheduled Intake" to { unscheduled.update(todaysUnscheduledIntake().id, takenJustNow("1")) },
   "Remove an Unscheduled Intake" to { unscheduled.delete(todaysUnscheduledIntake().id) },

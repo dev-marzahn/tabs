@@ -10,8 +10,7 @@ import dev.marzahn.tabs.logic.lock.UnlockMeans
 import dev.marzahn.tabs.logic.reminders.ReminderNames
 import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleVersioning
-import dev.marzahn.tabs.ui.backup.BackupFileName
-import dev.marzahn.tabs.ui.backup.BackupFilePicker
+import dev.marzahn.tabs.ui.backup.FakeFilePicker
 import dev.marzahn.tabs.ui.backup.RestoreFileChooser
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.resources.Res
@@ -326,7 +325,7 @@ class SettingsViewModelTest {
     medicationRepository,
     reminderNames,
     appLock,
-    RestoreFileChooser(UnusedFilePicker, TabsNavigator()),
+    RestoreFileChooser(FakeFilePicker(),TabsNavigator()),
   )
 }
 
@@ -365,12 +364,6 @@ private class AnsweringOwner : OwnerPrompt {
     asks++
     return answers.receive()
   }
-}
-
-private object UnusedFilePicker : BackupFilePicker {
-  override suspend fun chooseWhereToSave(suggestedName: BackupFileName) = error("Not saved here")
-
-  override suspend fun chooseFileToOpen() = error("Not opened here")
 }
 
 private class InMemoryReminderNames : ReminderNames {

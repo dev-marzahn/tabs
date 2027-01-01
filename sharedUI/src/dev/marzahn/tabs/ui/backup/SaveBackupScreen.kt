@@ -71,6 +71,7 @@ internal fun SaveBackupScreen(viewModel: SaveBackupViewModel, modifier: Modifier
   val actions = remember(viewModel) { viewModel.actions() }
   val snackbarHostState = remember { SnackbarHostState() }
 
+  SideEffect(Unit) { viewModel.removeRestoreEndedByStop() }
   SaveEffect(save, onSucceed = viewModel::close)
   saveBeforeStop?.let {
     BackupSaveSnackbarEffect(it, snackbarHostState.asOnlyLayer(), onAcknowledge = viewModel::acknowledgeResult)

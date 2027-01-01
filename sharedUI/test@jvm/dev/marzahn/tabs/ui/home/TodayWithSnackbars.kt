@@ -82,6 +82,9 @@ internal class TodayWithSnackbars(private val harness: HomeTestHarness) {
     single { changedMedications }
     single<ReminderScheduler> { FakeReminderScheduler() }
   }
+  val navigator = harness.navigator
+  val filePicker = harness.filePicker
+  val medications = harness.medications
   val doseSheet = viewModel.doseSheet
   val addedMedications = SavedMedicationNoticeHolder()
   var backup by mutableStateOf<BackupSave>(BackupSave.None)
@@ -101,6 +104,7 @@ internal class TodayWithSnackbars(private val harness: HomeTestHarness) {
           topBarNavigation = TodayTopBarNavigation({}, {}, {}),
           listNavigation = TodayListNavigation({}, {}, {}),
           noticeActions = NoticeActions({}, {}, {}),
+          onRestoreBackup = viewModel::chooseFileToRestore,
           doseSheet = doseSheet,
           onShowTop = null,
           notices = snackbarNotices(unread, added, failed),
@@ -151,6 +155,7 @@ internal class TodayWithSnackbars(private val harness: HomeTestHarness) {
     onIntakeConsume = {},
     backup = backup,
     onBackupAcknowledge = { backup = BackupSave.None },
+    restoreFileChooser = harness.restoreFileChooser,
     restoredReminders = restoredReminders,
     onRetryRestoredReminders = {
       restoredReminders = RestoredRemindersNotice.SetByRetry

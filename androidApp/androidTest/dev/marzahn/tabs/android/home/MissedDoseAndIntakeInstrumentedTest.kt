@@ -89,6 +89,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Rule
+import org.koin.core.context.GlobalContext
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -493,6 +494,7 @@ class MissedDoseAndIntakeInstrumentedTest {
       reminderScheduler = scheduler,
       deviceRestoreNotice = deviceRestoreNotice,
       doseSheetSnooze = doseSheetSnooze(doses, permissions, clock, timeZoneProvider, tx),
+      restoreFileChooser = GlobalContext.get().get(),
     )
 
     fun intakeViewModel(target: IntakeTarget): IntakeFormViewModel = IntakeFormViewModel(

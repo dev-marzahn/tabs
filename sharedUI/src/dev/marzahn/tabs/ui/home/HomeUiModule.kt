@@ -41,6 +41,7 @@ val homeUiModule = module {
       reminderScheduler = get(),
       deviceRestoreNotice = get(),
       doseSheetSnooze = get(),
+      restoreFileChooser = get(),
     )
   }
   factoryOf(::DoseSheetSnooze)

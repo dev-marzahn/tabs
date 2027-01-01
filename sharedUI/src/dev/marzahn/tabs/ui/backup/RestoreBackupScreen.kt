@@ -60,12 +60,15 @@ private fun RestoreBackupViewModel.actions() = RestoreActions(
   onClose = ::close,
 )
 
+@Suppress("LongParameterList")
 @Composable
 internal fun RestoreBackupScreen(
   viewModel: RestoreBackupViewModel,
   fileChooser: RestoreFileChooser,
+  backupSaver: BackupSaver,
   onLeave: () -> Unit,
   onShowToday: () -> Unit,
+  onSaveBackupFirst: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val progress by viewModel.progress.collectAsStateWithLifecycle()
@@ -75,7 +78,7 @@ internal fun RestoreBackupScreen(
   val actions = remember(viewModel) { viewModel.actions() }
   val movement = remember { PageMovement() }
 
-  RestoreFileEffect(fileChooser, snackbarHostState)
+  BackupEffects(backupSaver, fileChooser, snackbarHostState)
   SideEffect(exit) {
     when (exit) {
       RestoreExit.Back -> onLeave()
@@ -96,7 +99,7 @@ internal fun RestoreBackupScreen(
   ) { innerPadding ->
     if (step != null) {
       MovingSteps(step, positionOf = RestoreStep::position, movement = movement) {
-        RestoreStepContent(it, innerPadding, actions)
+        RestoreStepContent(it, innerPadding, actions, onSaveBackupFirst)
       }
     }
   }
@@ -119,7 +122,12 @@ private fun AnnounceEffect(workingText: StringResource?) {
 }
 
 @Composable
-private fun RestoreStepContent(step: RestoreStep, innerPadding: PaddingValues, actions: RestoreActions) {
+private fun RestoreStepContent(
+  step: RestoreStep,
+  innerPadding: PaddingValues,
+  actions: RestoreActions,
+  onSaveBackupFirst: () -> Unit,
+) {
   when (step) {
     RestoreStep.Opening -> RestoreWorkingPage(Res.string.backup_restore_opening_file, innerPadding)
     is RestoreStep.EnteringPassword -> RestorePasswordStep(
@@ -130,7 +138,7 @@ private fun RestoreStepContent(step: RestoreStep, innerPadding: PaddingValues, a
     )
     is RestoreStep.FileRefused -> with(step.problem) { RestoreResultPage(icon, title, body, innerPadding) }
     RestoreStep.MedicationsUnreadable -> MedicationsUnreadableStep(innerPadding)
-    is RestoreStep.Confirming -> RestoreConfirmationStep(step, innerPadding)
+    is RestoreStep.Confirming -> RestoreConfirmationStep(step, innerPadding, onSaveBackupFirst)
     RestoreStep.Restoring -> RestoreWorkingPage(Res.string.backup_restore_restoring, innerPadding)
     is RestoreStep.NothingRestored -> RestoreResultPage(
       icon = Res.drawable.ic_backup_sync_problem,

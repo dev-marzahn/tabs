@@ -1,9 +1,7 @@
 package dev.marzahn.tabs.logic.backup
 
-import androidx.sqlite.SQLiteException
 import dev.marzahn.tabs.logic.database.ScreenWrites
 import dev.marzahn.tabs.logic.database.TabsDatabase
-import dev.marzahn.tabs.logic.database.lastRestoreId
 import dev.marzahn.tabs.logic.database.replaceEveryRow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -69,21 +67,12 @@ internal class StagedBackupFiles(
     try {
       val remindersSet = reminders.resetAfter(passedDoses) { restoreId ->
         beforeReplacing(restoreId)
-        replaceLiveRows(backup, restoreId)
+        liveDatabase.replaceEveryRow(backup.databasePath, restoreId) { screenWrites.onDataReplaced(restoreId) }
       }
       backup.close()
       if (remindersSet) RestoreResult.Restored else RestoreResult.RestoredWithoutReminders
     } catch (_: Exception) {
       RestoreResult.NothingRestored
-    }
-  }
-
-  private suspend fun replaceLiveRows(backup: OpenedBackup, restoreId: Int) {
-    try {
-      liveDatabase.replaceEveryRow(backup.databasePath, restoreId) { screenWrites.onDataReplaced(restoreId) }
-    } catch (failure: SQLiteException) {
-      val committed = liveDatabase.lastRestoreId() == restoreId
-      if (committed) screenWrites.onDataReplaced(restoreId) else throw failure
     }
   }
 

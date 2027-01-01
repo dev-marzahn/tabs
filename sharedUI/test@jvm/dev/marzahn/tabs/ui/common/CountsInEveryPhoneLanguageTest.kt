@@ -110,6 +110,7 @@ private fun EveryCount(count: Int) {
     RestoreConfirmationStep(
       step = RestoreStep.Confirming(backup = backupOf(count), savedAt = dueAt, medicationsInTabs = count),
       innerPadding = PaddingValues(),
+      onSaveBackupFirst = {},
     )
     SnackbarHost(snackbars)
   }

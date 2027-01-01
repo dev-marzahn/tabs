@@ -8,10 +8,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.logic.backup.BackupSource
 import dev.marzahn.tabs.ui.navigation.RestoreBackup
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.launch
 
 class RestoreFileChooser(private val filePicker: BackupFilePicker, private val navigator: TabsNavigator) {
   private var isChoosing = false
@@ -19,6 +21,10 @@ class RestoreFileChooser(private val filePicker: BackupFilePicker, private val n
   val pickedFile: StateFlow<BackupSource?> = _pickedFile.asStateFlow()
   private val _isPickerMissing = MutableStateFlow(false)
   val isPickerMissing: StateFlow<Boolean> = _isPickerMissing.asStateFlow()
+
+  fun chooseIn(scope: CoroutineScope) {
+    scope.launch { choose() }
+  }
 
   suspend fun choose() {
     if (isChoosing) return

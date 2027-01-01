@@ -125,7 +125,14 @@ class RestoreBackupScreenTest {
         ProvideScreenTitleFocus {
           TabsTheme {
             SystemBackHandler(isEnabled = true, onBack = { timesPopped++ })
-            RestoreBackupScreen(viewModel, harness.chooser, onLeave = {}, onShowToday = {})
+            RestoreBackupScreen(
+              viewModel = viewModel,
+              fileChooser = harness.chooser,
+              backupSaver = BackupSaveHarness(dispatcher).saver(),
+              onLeave = {},
+              onShowToday = {},
+              onSaveBackupFirst = {},
+            )
           }
         }
       }

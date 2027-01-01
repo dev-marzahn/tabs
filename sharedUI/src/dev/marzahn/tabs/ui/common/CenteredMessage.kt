@@ -40,6 +40,6 @@ internal fun CenteredMessage(
 }
 
 @Composable
-private fun CenteredText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+internal fun CenteredText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
   Text(text, modifier, color, textAlign = TextAlign.Center, style = style)
 }

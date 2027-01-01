@@ -1,9 +1,12 @@
 package dev.marzahn.tabs.ui.backup
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.marzahn.tabs.logic.doses.TimeZoneProvider
+import dev.marzahn.tabs.ui.navigation.RestoreBackup
 import dev.marzahn.tabs.ui.navigation.SaveBackup
+import dev.marzahn.tabs.ui.navigation.Settings
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,13 +20,17 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
+private const val WAS_OPEN = "wasOpen"
+
 class SaveBackupViewModel(
   private val clock: Clock,
   private val timeZoneProvider: TimeZoneProvider,
   private val filePicker: BackupFilePicker,
   private val saver: BackupSaver,
   private val navigator: TabsNavigator,
+  savedState: SavedStateHandle,
 ) : ViewModel() {
+  private val isBackAfterStop = savedState.get<Boolean>(WAS_OPEN) == true
   private val resultAtOpening = saver.save.value as? BackupSave.Ended
   val save: StateFlow<BackupSave.SinceStart> = shownFromSaver { save ->
     (save as? BackupSave.SinceStart)?.takeUnless { it === resultAtOpening } ?: BackupSave.None
@@ -34,6 +41,14 @@ class SaveBackupViewModel(
   private var picking: Job? = null
   private val isInFront: Boolean
     get() = navigator.currentRoute == SaveBackup
+
+  init {
+    savedState[WAS_OPEN] = true
+  }
+
+  fun removeRestoreEndedByStop() {
+    if (isBackAfterStop) navigator.leaveFor(RestoreBackup, Settings)
+  }
 
   fun selectChoice(choice: PasswordChoice) = _form.update { it.copy(choice = choice) }
 

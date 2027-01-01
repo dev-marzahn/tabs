@@ -81,16 +81,6 @@ class IntakeRepository(
     intakeDao.deleteForDose(dose.scheduleId, dose.scheduledAt.toString())
   }
 
-  suspend fun deleteById(id: Long) {
-    val existing = intakeDao.getById(id) ?: return
-    finishingWithoutCaller {
-      transactionRunner.runInTransaction { intakeDao.deleteById(id) }
-      if (existing.dose != null) {
-        reminderScheduler.reschedule()
-      }
-    }
-  }
-
   suspend fun getForDose(dose: DoseRef): Intake? =
     intakeDao.getForDose(dose.scheduleId, dose.scheduledAt.toString())?.toDomain()
 

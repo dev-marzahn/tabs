@@ -21,6 +21,8 @@ import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
 import dev.marzahn.tabs.logic.stock.LowStocks
 import dev.marzahn.tabs.logic.stock.StockRepository
+import dev.marzahn.tabs.ui.backup.FakeFilePicker
+import dev.marzahn.tabs.ui.backup.RestoreFileChooser
 import dev.marzahn.tabs.ui.dose.FailedAnswers
 import dev.marzahn.tabs.ui.firstrun.FakeReminderPermissions
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
@@ -126,6 +128,8 @@ internal class HomeTestHarness(
   val timeZoneProvider = TimeZoneProvider { timeZone }
   val snooze = SnoozeFixture(doses, clock, timeZoneProvider, screenWrites)
   val navigator = TabsNavigator()
+  val filePicker = FakeFilePicker()
+  val restoreFileChooser = RestoreFileChooser(filePicker, navigator)
   val failedAnswers by lazy { FailedAnswers(intakes, screenWrites, navigator) }
 
   fun createViewModel(
@@ -151,6 +155,7 @@ internal class HomeTestHarness(
           reminderScheduler = reminderScheduler,
           deviceRestoreNotice = deviceRestoreNotice,
           doseSheetSnooze = snooze.doseSheetSnooze(permissions),
+          restoreFileChooser = restoreFileChooser,
         )
       }
     }

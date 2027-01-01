@@ -4,6 +4,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +23,8 @@ import dev.marzahn.tabs.ui.common.FormInfoCard
 import dev.marzahn.tabs.ui.common.FormNoteCard
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.SegmentedRows
+import dev.marzahn.tabs.ui.common.TabsButton
+import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.countStringResource
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatLongDate
@@ -40,6 +43,7 @@ import dev.marzahn.tabs.ui.resources.backup_restore_password_wrong
 import dev.marzahn.tabs.ui.resources.backup_restore_replaces_body_more
 import dev.marzahn.tabs.ui.resources.backup_restore_replaces_body_one
 import dev.marzahn.tabs.ui.resources.backup_restore_replaces_title
+import dev.marzahn.tabs.ui.resources.backup_restore_save_first
 import dev.marzahn.tabs.ui.resources.backup_restore_saved
 import dev.marzahn.tabs.ui.resources.backup_restore_saved_at
 import dev.marzahn.tabs.ui.resources.backup_restore_since_saved
@@ -114,7 +118,11 @@ internal fun RestorePasswordStep(
 }
 
 @Composable
-internal fun RestoreConfirmationStep(step: RestoreStep.Confirming, innerPadding: PaddingValues) {
+internal fun RestoreConfirmationStep(
+  step: RestoreStep.Confirming,
+  innerPadding: PaddingValues,
+  onSaveBackupFirst: () -> Unit,
+) {
   FormScrollColumn(innerPadding, sectionSpacing = TabsTheme.spacing.extraLarge) {
     RestoreStepTitle(Res.string.backup_restore_confirm_title)
     SegmentedRows {
@@ -143,7 +151,14 @@ internal fun RestoreConfirmationStep(step: RestoreStep.Confirming, innerPadding:
             one = Res.string.backup_restore_replaces_body_one,
             more = Res.string.backup_restore_replaces_body_more,
           ),
-        )
+        ) {
+          TabsButton(
+            stringResource(Res.string.backup_restore_save_first),
+            onSaveBackupFirst,
+            TabsButtonStyle.Outlined,
+            Modifier.padding(top = TabsTheme.spacing.small),
+          )
+        }
       }
       FormInfoCard(heading = null, text = stringResource(Res.string.backup_restore_since_saved))
     }

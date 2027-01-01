@@ -86,7 +86,10 @@ class StockScreensInstrumentedTest {
 
   @After
   fun tearDown() = runBlocking {
-    intakeRepository.getAll().filter { it.medicationId in seededIds }.forEach { intakeRepository.deleteById(it.id) }
+    intakeRepository.getAll()
+      .filter { it.medicationId in seededIds }
+      .mapNotNull { it.dose }
+      .forEach { intakeRepository.clearForDose(it) }
     seededIds.forEach { medicationRepository.delete(it) }
   }
 
