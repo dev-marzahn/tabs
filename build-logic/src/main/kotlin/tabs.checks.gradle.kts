@@ -15,6 +15,10 @@ pluginManager.withPlugin("dev.detekt") {
   dependencies.add("detektPlugins", catalogLibrary("conventions", "compose-rules-detekt"))
 }
 
+tasks.withType<Test>().configureEach {
+  failOnTestsJUnitWouldSkip()
+}
+
 tasks.named { it == "fastCheck" }.configureEach {
   setDependsOn(
     dependsOn.map { dependency ->

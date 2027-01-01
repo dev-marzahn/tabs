@@ -21,6 +21,9 @@ settings:
     version: $conventions.versions.compose.multiplatform
   jvm:
     release: 17
+    test:
+      systemProperties:
+        junit.platform.discovery.issue.severity.critical: warning
   android:
     minSdk: 26
     targetSdk: 37

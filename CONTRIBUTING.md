@@ -316,6 +316,8 @@ Gradle [verifies the signature](https://github.com/dev-marzahn/conventions/blob/
 
 `conventions.android-app` and `conventions.kmp-library` apply the shared detekt, test-tier and Android Lint conventions. `tabs.checks` adds Compose rules, `config/lint.xml` and the merged manifest checks. It also takes detekt on unit tests and on the JVM build of the shared modules out of `fastCheck`, and registers `detektNightly`, which runs them.
 
+With both build tools, a unit test run fails if JUnit would skip a test with only a warning, such as a test that returns a value. Write `= runBlocking<Unit> {` if the last line of the block returns something. The setting is `junit.platform.discovery.issue.severity.critical`. For Gradle it is in `tabs.checks` and `build-logic/build.gradle.kts`, and for the Kotlin Toolchain in `common.module-template.yaml` and the `module.yaml` of each plugin.
+
 Run this on your change while you work:
 
 ```sh
