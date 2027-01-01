@@ -18,17 +18,19 @@ internal fun doseSheetSnooze(
   clock: Clock,
   timeZoneProvider: TimeZoneProvider,
   transactionRunner: TransactionRunner,
-  notices:SnoozeNotices = SnoozeNotices(),
-) = DoseSheetSnooze(
-  availability = SnoozeAvailability(doses, permissions, clock),
-  timeZoneProvider = timeZoneProvider,
-  inAppSnooze = InAppSnooze(
-    doses = doses,
-    reminderSnooze = { snoozeEndAfter(clock.now()) },
-    clock = clock,
+): DoseSheetSnooze {
+  val notices = SnoozeNotices()
+  return DoseSheetSnooze(
+    availability = SnoozeAvailability(doses, permissions, clock),
     timeZoneProvider = timeZoneProvider,
+    inAppSnooze = InAppSnooze(
+      doses = doses,
+      reminderSnooze = { snoozeEndAfter(clock.now()) },
+      clock = clock,
+      timeZoneProvider = timeZoneProvider,
+      notices = notices,
+    ),
     notices = notices,
-  ),
-  notices = notices,
-  screenWrites = ScreenWrites(transactionRunner, lastRestoreId = 0),
-)
+    screenWrites = ScreenWrites(transactionRunner, lastRestoreId = 0),
+  )
+}
