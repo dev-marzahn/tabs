@@ -71,7 +71,7 @@ internal fun <T : Any> MovingScreens(
     val corners =
       if (motion.isOn) Modifier.roundedWhileSwipedAway(this.transition, isSwiping = swipe != null) else Modifier
     val page = corners.background(MaterialTheme.colorScheme.surface)
-    Box(page.then(contentMoving(move.ofContent)), propagateMinConstraints = true) {
+    Box(page.contentMoving(this, move.ofContent), propagateMinConstraints = true) {
       CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) {
         entryInStack.keptWhileLeaving()?.Content()
       }
@@ -80,11 +80,11 @@ internal fun <T : Any> MovingScreens(
 }
 
 @Composable
-private fun AnimatedVisibilityScope.contentMoving(move: ContentTransform): Modifier {
-  val isLeaving = transition.targetState == EnterExitState.PostExit
+private fun Modifier.contentMoving(screen: AnimatedVisibilityScope, move: ContentTransform): Modifier {
+  val isLeaving = screen.transition.targetState == EnterExitState.PostExit
   val enter = remember { move.targetContentEnter }
   val exit = remember(isLeaving) { if (isLeaving) move.initialContentExit else ExitTransition.None }
-  return Modifier.animateEnterExit(enter, exit)
+  return with(screen) { animateEnterExit(enter, exit) }
 }
 
 private fun ContentTransform.at(zIndex: Float) =
