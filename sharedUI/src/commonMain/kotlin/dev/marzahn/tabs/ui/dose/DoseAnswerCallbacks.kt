@@ -15,7 +15,7 @@ internal data class DoseAnswerCallbacks(
   val onTake: (DoseRef) -> Unit,
   val onSkip: (DoseRef) -> Unit,
   val onTakeAll: () -> Unit,
-  val onDismissWriteError: (Int) -> Unit,
+  val onFailedAnswersSaid: (List<FailedAnswer>) -> Unit,
   val onSnooze: () -> Unit,
   val onAcknowledgeSnoozeFailure: (SnoozeNotice) -> Unit,
 )

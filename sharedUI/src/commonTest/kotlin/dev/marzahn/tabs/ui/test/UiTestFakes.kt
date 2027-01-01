@@ -262,6 +262,7 @@ internal class InMemoryIntakeDao : IntakeDao {
   private val rows = MutableStateFlow<List<IntakeEntity>>(emptyList())
   var writeFailure: Exception? = null
   var readFailure: Exception? = null
+  var observeFailure: Exception? = null
 
   override suspend fun insert(entity: IntakeEntity): Long {
     writeFailure?.let { throw it }
@@ -328,7 +329,10 @@ internal class InMemoryIntakeDao : IntakeDao {
   override suspend fun getEarliestUnscheduledEpochMillis(): Long? =
     rows.value.filter { it.dose == null }.minOfOrNull { it.recordedAtEpochMillis }
 
-  override fun observeWhetherAny(): Flow<Boolean> = rows.map { it.isNotEmpty() }
+  override fun observeWhetherAny(): Flow<Boolean> = rows.map { intakes ->
+    observeFailure?.let { throw it }
+    intakes.isNotEmpty()
+  }
 
   override suspend fun upsertForDose(entity: IntakeEntity, dose: DoseRefColumns): Long {
     writeFailure?.let { throw it }

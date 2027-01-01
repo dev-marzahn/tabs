@@ -30,6 +30,14 @@ internal sealed interface SnoozeMessage {
   data class Dialog(val title: String, val paragraphs: List<String>) : SnoozeMessage
 }
 
+internal class NextSnoozeMessage(val notice: SnoozeNotice, val message: SnoozeMessage)
+
+@Composable
+internal fun List<SnoozeNotice>.nextMessage(is24Hour: Boolean): NextSnoozeMessage? {
+  val notice = firstOrNull { !it.isFailure } ?: lastOrNull() ?: return null
+  return NextSnoozeMessage(notice, snoozeMessage(notice.result, is24Hour))
+}
+
 @Composable
 internal fun snoozeMessage(result: SnoozeResult, is24Hour: Boolean): SnoozeMessage = when (result) {
   is SnoozeResult.AlreadyAnswered -> alreadyAnsweredMessage(result)

@@ -18,8 +18,10 @@ import dev.marzahn.tabs.ui.addmedication.SavedMedicationNotice
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationNoticeHolder
 import dev.marzahn.tabs.ui.addmedication.SavedMedicationSnackbarCallbacks
 import dev.marzahn.tabs.ui.backup.BackupSave
+import dev.marzahn.tabs.ui.dose.FailedAnswer
 import dev.marzahn.tabs.ui.snooze.SnoozeNotice
 import dev.marzahn.tabs.ui.snooze.SnoozeRequest
+import dev.marzahn.tabs.ui.snooze.SnoozeResult
 import dev.marzahn.tabs.ui.stock.StockNotice
 import dev.marzahn.tabs.ui.stock.StockNoticeHolder
 import dev.marzahn.tabs.ui.test.FakeReminderScheduler
@@ -80,6 +82,7 @@ internal class TodayWithSnackbars(private val harness: HomeTestHarness) {
     single { changedMedications }
     single<ReminderScheduler> { FakeReminderScheduler() }
   }
+  val doseSheet = viewModel.doseSheet
   val addedMedications = SavedMedicationNoticeHolder()
   var backup by mutableStateOf<BackupSave>(BackupSave.None)
   var restoredReminders by mutableStateOf<RestoredRemindersNotice?>(null)
@@ -88,6 +91,7 @@ internal class TodayWithSnackbars(private val harness: HomeTestHarness) {
     val uiState by viewModel.uiState.collectAsState()
     val unread by harness.snooze.notices.unread.collectAsState()
     val added by addedMedications.notice.collectAsState()
+    val failed by harness.failedAnswers.unsaid.collectAsState()
     ProvideScreenTitleFocus(notices) {
       TabsTheme {
         HomeScreenContent(
@@ -97,9 +101,9 @@ internal class TodayWithSnackbars(private val harness: HomeTestHarness) {
           topBarNavigation = TodayTopBarNavigation({}, {}, {}),
           listNavigation = TodayListNavigation({}, {}, {}),
           noticeActions = NoticeActions({}, {}, {}),
-          doseSheet = viewModel.doseSheet,
+          doseSheet = doseSheet,
           onShowTop = null,
-          notices = snackbarNotices(unread, added),
+          notices = snackbarNotices(unread, added, failed),
         )
       }
     }
@@ -113,13 +117,13 @@ internal class TodayWithSnackbars(private val harness: HomeTestHarness) {
 
   fun snooze(time: LocalTime) {
     val dose = openSheetOfDoseAt(time).dose
-    viewModel.doseSheet.confirmSnooze(SnoozeRequest(dose.scheduledAt, setOf(dose.ref)))
+    doseSheet.confirmSnooze(SnoozeRequest(dose.scheduledAt, setOf(dose.ref)))
   }
 
   fun failToSkip(time: LocalTime) {
     harness.intakeDao.writeFailure = IllegalStateException("disk full")
     openSheetOfDoseAt(time)
-    viewModel.doseSheet.confirmSkip()
+    doseSheet.confirmSkip()
   }
 
   suspend fun addRefill() =
@@ -132,7 +136,11 @@ internal class TodayWithSnackbars(private val harness: HomeTestHarness) {
     changedMedications.moveToToday()
   }
 
-  private fun snackbarNotices(unread: List<SnoozeNotice>, added: SavedMedicationNotice?) = HomeSnackbarNotices(
+  private fun snackbarNotices(
+    unread: List<SnoozeNotice>,
+    added: SavedMedicationNotice?,
+    failed: List<FailedAnswer>,
+  ) = HomeSnackbarNotices(
     saved = added,
     savedCallbacks = SavedMedicationSnackbarCallbacks(
       onRetryReminder = { true },
@@ -151,12 +159,22 @@ internal class TodayWithSnackbars(private val harness: HomeTestHarness) {
     onDismissRestoredReminders = { restoredReminders = null },
     unreadSnoozes = unread,
     onAcknowledgeSnooze = harness.snooze.notices::acknowledge,
+    failedAnswers = failed,
+    onFailedAnswersSaid = harness.failedAnswers::markAsSaid,
   )
 
-  private fun openSheetOfDoseAt(time: LocalTime): HomeDoseItem {
+  suspend fun failToSaveOnAClosedScreen(time: LocalTime) {
+    val dose = doseAt(time).dose
+    val failure = harness.failedAnswers.failureIfNotSaved(dose.scheduledAt, listOf(dose.ref), harness.clock.now)
+    harness.failedAnswers.post(failure)
+  }
+
+  fun post(snoozeResult: SnoozeResult) = harness.snooze.notices.post(doseAt(eight).dose.scheduledAt, snoozeResult)
+
+  fun openSheetOfDoseAt(time: LocalTime): HomeDoseItem = doseAt(time).also(doseSheet::open)
+
+  private fun doseAt(time: LocalTime): HomeDoseItem {
     val schedule = assertIs<HomeBody.Schedule>(assertIs<HomeUiState.Content>(viewModel.uiState.value).body)
-    val item = schedule.groups.flatMap { it.doses }.single { it.dose.scheduledAt.time == time }
-    viewModel.doseSheet.open(item)
-    return item
+    return schedule.groups.flatMap { it.doses }.single { it.dose.scheduledAt.time == time }
   }
 }

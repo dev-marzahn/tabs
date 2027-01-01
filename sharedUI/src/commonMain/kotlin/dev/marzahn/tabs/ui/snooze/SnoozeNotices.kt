@@ -23,8 +23,6 @@ class SnoozeNotices {
   fun acknowledge(notice: SnoozeNotice) = _unread.update { it - notice }
 }
 
-internal fun List<SnoozeNotice>.nextToShow(): SnoozeNotice? = firstOrNull { !it.isFailure } ?: lastOrNull()
-
 internal fun List<SnoozeNotice>.failuresOf(dueAt: LocalDateTime): List<SnoozeNotice> =
   filter { it.isFailure && it.dueAt == dueAt }
 

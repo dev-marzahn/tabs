@@ -23,17 +23,17 @@ internal fun SnoozeNoticeEffect(
   onAcknowledge: (SnoozeNotice) -> Unit,
 ) {
   val focusReturn = remember { FocusReturn() }
-  val notice = unread.nextToShow()
-  val message = notice?.let { snoozeMessage(it.result, is24Hour) }
-  if (message !is SnoozeMessage.Dialog && focusReturn.isDueFor(unread)) {
+  val next = unread.nextMessage(is24Hour)
+  if (next?.message !is SnoozeMessage.Dialog && focusReturn.isDueFor(unread)) {
     InFrontEffect(unread) {
       returnFocus()
       focusReturn.onReturnedFor(unread)
     }
   }
-  if (notice == null || message == null) return
+  if (next == null) return
+  val notice = next.notice
   key(notice) {
-    when (message) {
+    when (val message = next.message) {
       is SnoozeMessage.PassingSnackbar -> InFrontEffect(message.text) { lifecycle ->
         focusReturn.awaitFor(notice)
         snackbars.front.showPassingSnackbar(message.text, lifecycle) { onAcknowledge(notice) }

@@ -21,9 +21,11 @@ import dev.marzahn.tabs.logic.repository.ScheduleVersioning
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
 import dev.marzahn.tabs.logic.stock.LowStocks
 import dev.marzahn.tabs.logic.stock.StockRepository
+import dev.marzahn.tabs.ui.dose.FailedAnswers
 import dev.marzahn.tabs.ui.firstrun.FakeReminderPermissions
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
 import dev.marzahn.tabs.ui.firstrun.allGranted
+import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.test.FakeClock
 import dev.marzahn.tabs.ui.test.FakeReminderScheduler
 import dev.marzahn.tabs.ui.test.InMemoryIntakeDao
@@ -123,6 +125,8 @@ internal class HomeTestHarness(
 ) {
   val timeZoneProvider = TimeZoneProvider { timeZone }
   val snooze = SnoozeFixture(doses, clock, timeZoneProvider, screenWrites)
+  val navigator = TabsNavigator()
+  val failedAnswers by lazy { FailedAnswers(intakes, screenWrites, navigator) }
 
   fun createViewModel(
     permissions: ReminderPermissions = FakeReminderPermissions(allGranted()),

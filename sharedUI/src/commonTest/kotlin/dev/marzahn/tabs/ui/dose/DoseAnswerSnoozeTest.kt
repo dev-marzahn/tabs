@@ -34,7 +34,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -136,10 +135,9 @@ class DoseAnswerSnoozeTest {
     testScope.runCurrent()
 
     assertIs<SnoozeResult.Snoozed>(snooze.unreadResult)
-    val errorId = assertNotNull(viewModel.uiState.value.writeErrorId)
     assertFalse(viewModel.uiState.value.goesToToday)
 
-    viewModel.onDismissWriteError(errorId)
+    viewModel.onFailedAnswersSaid(listOf(viewModel.uiState.value.failedAnswers.single()))
     testScope.runCurrent()
     assertTrue(viewModel.uiState.value.goesToToday)
   }
@@ -287,6 +285,7 @@ class DoseAnswerSnoozeTest {
           timeZoneProvider = TimeZoneProvider { timeZone },
           snooze = snooze.doseAnswerSnooze(permissions),
           screenWrites = screenWrites,
+          failedAnswers = failedAnswers,
         )
       }
     }

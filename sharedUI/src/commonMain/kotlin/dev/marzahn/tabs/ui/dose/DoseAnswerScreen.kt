@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.marzahn.tabs.ui.common.SaveErrorSnackbarEffect
 import dev.marzahn.tabs.ui.common.SnackbarLayers
 import dev.marzahn.tabs.ui.common.TabsSnackbarHost
 import dev.marzahn.tabs.ui.common.formatClockTime
@@ -25,7 +24,6 @@ import dev.marzahn.tabs.ui.common.formatFullDate
 import dev.marzahn.tabs.ui.navigation.MovingSteps
 import dev.marzahn.tabs.ui.navigation.untouchableWhile
 import dev.marzahn.tabs.ui.resources.Res
-import dev.marzahn.tabs.ui.resources.dose_answer_save_error
 import dev.marzahn.tabs.ui.resources.dose_answer_title
 import dev.marzahn.tabs.ui.snooze.SnoozeNotice
 import dev.marzahn.tabs.ui.snooze.SnoozeNoticeEffect
@@ -81,7 +79,7 @@ fun DoseAnswerScreen(
       onTake = viewModel::onTake,
       onSkip = viewModel::onSkip,
       onTakeAll = viewModel::onTakeAll,
-      onDismissWriteError = viewModel::onDismissWriteError,
+      onFailedAnswersSaid = viewModel::onFailedAnswersSaid,
       onSnooze = viewModel::onSnooze,
       onAcknowledgeSnoozeFailure = snoozeNotices::acknowledge,
     ),
@@ -105,12 +103,7 @@ internal fun DoseAnswerContent(
   val answers = step.follow(state.content)
   val scrollBehavior = doseAnswerScrollBehavior()
 
-  SaveErrorSnackbarEffect(
-    errorId = state.writeErrorId,
-    message = stringResource(Res.string.dose_answer_save_error),
-    snackbarHostState = snackbars.front,
-    onDismiss = callbacks.onDismissWriteError,
-  )
+  FailedAnswerSnackbarEffect(state.failedAnswers, snackbars.front, callbacks.onFailedAnswersSaid)
   SnoozeNoticeEffect(
     unread = snoozeFailures,
     is24Hour = is24Hour,

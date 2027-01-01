@@ -89,10 +89,10 @@ data class DoseAnswerUiState(
   val dueAt: LocalDateTime,
   val content: DoseAnswerContentState = DoseAnswerContentState.Loading,
   val snooze: SnoozeStep = SnoozeStep.Idle,
-  val writeErrorId: Int? = null,
+  val failedAnswers: List<FailedAnswer> = emptyList(),
 ) {
   val goesToToday: Boolean
-    get() = snooze == SnoozeStep.SaidOnToday && writeErrorId == null
+    get() = snooze == SnoozeStep.SaidOnToday && failedAnswers.isEmpty()
 }
 
 internal sealed interface TakenTimeChoice {
@@ -115,8 +115,6 @@ internal sealed interface DoseAnswerInternalState {
     val openDialog: DoseAnswerDialog? = null,
     val expandedDoses: Set<DoseRef> = emptySet(),
     val customAmounts: Map<DoseRef, Amount> = emptyMap(),
-    val writeErrorId: Int? = null,
-    val nextWriteErrorId: Int = 0,
   ) : DoseAnswerInternalState
 }
 
@@ -131,20 +129,20 @@ class DoseAnswerViewModel(
   doses: Doses,
   snooze: DoseAnswerSnooze,
   screenWrites: ScreenWrites,
+  private val failedAnswers: FailedAnswers,
   private val intakeRepository: IntakeRepository,
   private val clock: Clock,
   private val timeZoneProvider: TimeZoneProvider,
 ) : ViewModel() {
 
   private val session =
-    DoseAnswerSession(dueAt, doses, snooze, timeZoneProvider, clock, screenWrites, viewModelScope)
+    DoseAnswerSession(dueAt, doses, snooze, timeZoneProvider, clock, screenWrites, failedAnswers, viewModelScope)
 
   internal val answerSaves: AnswerSaves = session.saves
 
   val uiState: StateFlow<DoseAnswerUiState> =
-    combine(session.state, snooze.step) { answers, step ->
-      val writeErrorId = (answers as? DoseAnswerInternalState.Loaded)?.writeErrorId
-      DoseAnswerUiState(dueAt, answers.toContentState(), step, writeErrorId)
+    combine(session.state, snooze.step, failedAnswers.unsaid) { answers, step, unsaid ->
+      DoseAnswerUiState(dueAt, answers.toContentState(), step, unsaid.filter { it.dueAt == dueAt })
     }.stateIn(
       scope = viewModelScope,
       started = SharingStarted.Eagerly,
@@ -209,33 +207,28 @@ class DoseAnswerViewModel(
     )
   }
 
-  fun onDismissWriteError(id: Int) = session.updateLoaded { state ->
-    if (state.writeErrorId == id) state.copy(writeErrorId = null) else state
+  fun onFailedAnswersSaid(said: List<FailedAnswer>) = failedAnswers.markAsSaid(said)
+
+  fun onTake(doseRef: DoseRef) =
+    session.onOneAnswerTap(doseRef, intakeRepository, DoseAnswerInternalState.Loaded::takenIntakeFor)
+
+  fun onSkip(doseRef: DoseRef) = session.onOneAnswerTap(doseRef, intakeRepository) { status, now, _ ->
+    Intake.Skipped(medicationId = status.dose.medication.id, dose = doseRef, skippedAt = now)
   }
 
-  fun onTake(doseRef: DoseRef) = session.onAnswerTap { state, now, timeZone ->
-    val status = state.statusToAnswer(doseRef) ?: return@onAnswerTap null
-    listOf(intakeRepository.record(state.takenIntakeFor(status, answeredAt = now, timeZone)))
-  }
-
-  fun onSkip(doseRef: DoseRef) = session.onAnswerTap { state, now, _ ->
-    val status = state.statusToAnswer(doseRef) ?: return@onAnswerTap null
-    val intake = Intake.Skipped(
-      medicationId = status.dose.medication.id,
-      dose = doseRef,
-      skippedAt = now,
-    )
-    intakeRepository.record(intake)
-    listOf(intake)
-  }
-
-  fun onTakeAll() = session.onAnswerTap { state, now, timeZone ->
-    val unanswered = state.statuses.filter { it.intake == null }
-    if (unanswered.isEmpty()) return@onAnswerTap null
-    intakeRepository.recordAll(unanswered.map { state.takenIntakeFor(it, answeredAt = now, timeZone) })
+  fun onTakeAll() = session.onAnswerTap(intakeRepository::recordAll) { state, now, timeZone ->
+    state.statuses.filter { it.intake == null }.map { state.takenIntakeFor(it, answeredAt = now, timeZone) }
   }
 
   fun onSnooze() = session.onSnoozeTap()
+}
+
+private fun DoseAnswerSession.onOneAnswerTap(
+  doseRef: DoseRef,
+  intakes: IntakeRepository,
+  answerFor: DoseAnswerInternalState.Loaded.(DoseStatus, Instant, TimeZone) -> Intake,
+) = onAnswerTap(save = { answers -> answers.map { intakes.record(it) } }) { state, now, timeZone ->
+  listOfNotNull(state.statusToAnswer(doseRef)?.let { state.answerFor(it, now, timeZone) })
 }
 
 private fun DoseAnswerInternalState.Loaded.statusToAnswer(doseRef: DoseRef): DoseStatus? =

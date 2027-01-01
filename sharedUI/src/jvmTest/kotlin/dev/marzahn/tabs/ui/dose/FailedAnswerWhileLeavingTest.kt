@@ -3,8 +3,11 @@ package dev.marzahn.tabs.ui.dose
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.marzahn.tabs.logic.model.Intake
 import dev.marzahn.tabs.ui.navigation.DoseAnswer
 import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.navigation.advanceToTheEnd
@@ -19,6 +22,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.seconds
 
 private const val SAVE_FAILED = "Couldn't save that change. Try again."
 
@@ -80,6 +85,26 @@ class FailedAnswerWhileLeavingTest {
 
     assertEquals(doses.eightOClock, navigator.currentRoute)
     assertEquals(1, doses.savedAnswers().size)
+  }
+
+  @Test
+  fun aFailedTakeIsSaidAfterBackAlsoWhenASkipOfTheSameDoseIsSaved() = runComposeUiTest {
+    doses.openAtEight()
+    val (taking, skipping) = doses.harness.holdUpSaves(2)
+    onAllNodesWithText("Take")[0].performClick()
+    onAllNodesWithText("Skip")[0].performClick()
+    doses.leaveBy(WayToToday.TopBar)
+
+    doses.harness.clock.now += 1.seconds
+    taking.completeExceptionally(IllegalStateException("disk full"))
+    skipping.complete(Unit)
+    advanceToTheEnd()
+
+    assertIs<Intake.Skipped>(doses.savedAnswers().single())
+    onNodeWithText(SAVE_FAILED).assertIsDisplayed()
+    assertEquals(doses.eightOClock, navigator.currentRoute)
+    doses.leaveBy(WayToToday.TopBar)
+    assertEquals(Home, navigator.currentRoute)
   }
 
   private suspend fun ComposeUiTest.assertItIsSaidAndANewBackLeaves(reminder: DoseAnswer, way: WayToToday) {

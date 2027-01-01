@@ -144,6 +144,7 @@ class DoseAnswerRowInstrumentedTest {
     timeZoneProvider = koin.get(),
     snooze = koin.get(),
     screenWrites = koin.get(),
+    failedAnswers = koin.get(),
   )
 
   private fun answerFirstUnanswered(label: String, thenLeft: String) {
