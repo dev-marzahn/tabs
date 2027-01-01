@@ -157,6 +157,9 @@ data class AddMedicationUiState(
   val isUnitChanged: Boolean
     get() = mode is MedicationFormMode.Edit && unit.trim() != mode.savedMedication.unit
 
+  val unitWhoseStockStops: String?
+    get() = (mode as? MedicationFormMode.Edit)?.takeIf { it.stockLevel != null && isUnitChanged }?.savedMedication?.unit
+
   val pendingAction: EditMedicationPendingAction?
     get() = (mode as? MedicationFormMode.Edit)?.pendingAction
 

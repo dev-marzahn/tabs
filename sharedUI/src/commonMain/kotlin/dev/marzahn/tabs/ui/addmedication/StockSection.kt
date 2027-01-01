@@ -51,7 +51,7 @@ internal fun StockSection(edit: MedicationFormMode.Edit, isUnitChanged: Boolean,
 }
 
 @Composable
-internal fun UnitStopsStockCard(savedUnit: String, typedUnit: String) {
+internal fun UnitStopsStockCard(savedUnit: String, typedUnit: String, modifier: Modifier = Modifier) {
   var hasTypingPaused by remember { mutableStateOf(false) }
   LaunchedEffect(typedUnit) {
     delay(TypingPause)
@@ -61,7 +61,7 @@ internal fun UnitStopsStockCard(savedUnit: String, typedUnit: String) {
     FormInfoCard(
       heading = null,
       text = stringResource(Res.string.edit_medication_unit_stops_stock, formatUnitWithoutNumber(savedUnit)),
-      modifier = Modifier.semantics(mergeDescendants = true) {
+      modifier = modifier.semantics(mergeDescendants = true) {
         if (hasTypingPaused) liveRegion = LiveRegionMode.Polite
       },
     )

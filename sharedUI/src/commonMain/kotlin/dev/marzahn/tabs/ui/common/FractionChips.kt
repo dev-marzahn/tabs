@@ -53,11 +53,7 @@ private fun FractionChip(
   FilterChip(
     selected = selected,
     onClick = onClick,
-    label = {
-      val words = fractionWords(fraction)
-      val spoken = stringResource(words.spoken)
-      Text(stringResource(words.symbol), Modifier.clearAndSetSemantics { contentDescription = spoken })
-    },
+    label = { FractionLabel(fraction) },
     leadingIcon = if (selected) {
       {
         Icon(
@@ -76,6 +72,13 @@ private fun FractionChip(
     ),
     modifier = modifier.heightIn(min = TabsTheme.sizes.minTouchTarget),
   )
+}
+
+@Composable
+internal fun FractionLabel(fraction: AmountFraction) {
+  val words = fractionWords(fraction)
+  val spoken = stringResource(words.spoken)
+  Text(stringResource(words.symbol), Modifier.clearAndSetSemantics { contentDescription = spoken })
 }
 
 private data class FractionWords(val symbol: StringResource, val spoken: StringResource)

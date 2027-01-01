@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import dev.marzahn.tabs.ui.theme.tabularFigures
 import org.jetbrains.compose.resources.DrawableResource
 
@@ -18,6 +19,7 @@ internal fun PickerField(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   supportingText: String? = null,
+  textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
 ) {
   Box(modifier = modifier) {
     ReadOnlyField(
@@ -27,7 +29,7 @@ internal fun PickerField(
       enabled = false,
       isError = isError,
       supportingText = supportingText,
-      textStyle = MaterialTheme.typography.bodyLarge.tabularFigures(),
+      textStyle = textStyle.tabularFigures(),
       modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
     )
   }
