@@ -1,9 +1,12 @@
 package dev.marzahn.tabs.ui.navigation
 
+import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -39,7 +42,7 @@ internal class ScreensUnderTest(ui: ComposeUiTest) : ComposeUiTest by ui {
   var millisToComposeAScreen = 0L
 
   @Composable
-  fun Show() {
+  internal fun Show() {
     backSwipe.Provide {
       TabsTheme {
         ScreensOf(
@@ -50,7 +53,12 @@ internal class ScreensUnderTest(ui: ComposeUiTest) : ComposeUiTest by ui {
               entry<NamedScreen> { (name) ->
                 lifecycles[name] = LocalLifecycleOwner.current.lifecycle
                 remember { mainClock.scheduler.advanceTimeBy(millisToComposeAScreen) }
-                Page(name, onUpperHalf = { open("$name+") }, onLowerHalf = ::goBack)
+                Page(
+                  name,
+                  Modifier.background(colourOf(name)),
+                  onUpperHalf = { open("$name+") },
+                  onLowerHalf = ::goBack,
+                )
               }
             },
           ),
@@ -58,6 +66,8 @@ internal class ScreensUnderTest(ui: ComposeUiTest) : ComposeUiTest by ui {
       }
     }
   }
+
+  fun colourOf(name: String): Color = if (name == "First") Color.Red else Color.Green
 
   fun lifecycleOf(name: String): Lifecycle.State = lifecycles.getValue(name).currentState
 

@@ -14,6 +14,7 @@ import dev.marzahn.tabs.ui.common.ItemUnderScreenReader
 import dev.marzahn.tabs.ui.common.ScreenReader
 import dev.marzahn.tabs.ui.common.ScreenTitleFocus
 import dev.marzahn.tabs.ui.common.awaitLayoutIsReported
+import dev.marzahn.tabs.ui.common.focusableWhileExploring
 import dev.marzahn.tabs.ui.common.moveOnceLanded
 import dev.marzahn.tabs.ui.common.rememberFindItemUnderScreenReader
 import dev.marzahn.tabs.ui.common.rememberScreenReader
@@ -30,8 +31,8 @@ internal class DoseAnswerFocus(
   private val takeAll = FocusRequester()
   private val messageTitle = FocusRequester()
 
-  val snoozeModifier = buttonModifier(snooze)
-  val takeAllModifier = buttonModifier(takeAll)
+  val snoozeModifier = Modifier.focusableWhileExploring(snooze, screenReader)
+  val takeAllModifier = Modifier.focusableWhileExploring(takeAll, screenReader)
   val messageTitleModifier = Modifier
     .focusRequester(messageTitle)
     .focusProperties { canFocus = screenReader.isExploringByTouch }
@@ -66,10 +67,6 @@ internal class DoseAnswerFocus(
   private fun moveTo(item: FocusRequester) {
     if (screenReader.isExploringByTouch && item.requestFocus()) screenReader.moveToFocusedItem()
   }
-
-  private fun buttonModifier(requester: FocusRequester) = Modifier
-    .focusRequester(requester)
-    .focusProperties { if (screenReader.isExploringByTouch) canFocus = true }
 }
 
 @Composable
