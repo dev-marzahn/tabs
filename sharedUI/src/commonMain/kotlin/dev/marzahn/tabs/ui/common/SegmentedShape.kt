@@ -1,7 +1,7 @@
 package dev.marzahn.tabs.ui.common
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
@@ -36,9 +36,11 @@ fun segmentedItemShape(index: Int, count: Int): CornerBasedShape {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun rememberMovingSegmentShape(atRest: CornerBasedShape, interactions: InteractionSource): Shape {
-  val isPressed by interactions.collectIsPressedAsState()
-  return rememberMovingSegmentShape(if (isPressed) MaterialTheme.shapes.largeIncreased else atRest)
+internal fun rememberPressableSegmentShape(atRest: CornerBasedShape): PressableSegmentShape {
+  val presses = remember { MutableInteractionSource() }
+  val isPressed by presses.collectIsPressedAsState()
+  val shape = rememberMovingSegmentShape(if (isPressed) MaterialTheme.shapes.largeIncreased else atRest)
+  return remember(presses, shape) { PressableSegmentShape(presses, shape) }
 }
 
 @Composable
@@ -54,6 +56,8 @@ private fun animateCorner(corner: CornerSize): State<Float> = animateFloatAsStat
   targetValue = corner.toPx(Size.Zero, LocalDensity.current),
   animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
 )
+
+internal class PressableSegmentShape(val presses: MutableInteractionSource, shape: Shape) : Shape by shape
 
 private class MovingSegmentShape(private val top: State<Float>, private val bottom: State<Float>) : Shape {
   override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
