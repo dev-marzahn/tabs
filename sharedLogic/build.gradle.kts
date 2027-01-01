@@ -1,12 +1,13 @@
 plugins {
   id("conventions.kmp-library")
+  id("tabs.folders")
   id("tabs.room")
   id("tabs.serialization")
   id("tabs.checks")
 }
 
 val fixture = tasks.register<Zip>("catalogueFixture") {
-  from("src/catalogueFixture")
+  from("catalogueFixture")
   archiveFileName.set("fixture.zip")
   destinationDirectory.set(layout.buildDirectory.dir("fixture"))
 }

@@ -6,6 +6,10 @@ plugins {
 android {
   namespace = "dev.marzahn.tabs.walk"
   targetProjectPath = ":androidApp"
+  sourceSets.named("main") {
+    kotlin.directories.clear()
+    kotlin.directories.add("src")
+  }
 }
 
 dependencies {

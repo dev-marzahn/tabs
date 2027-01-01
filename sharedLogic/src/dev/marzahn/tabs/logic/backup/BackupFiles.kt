@@ -10,10 +10,6 @@ interface BackupFiles {
   suspend fun restore(backup: OpenedBackup): RestoreResult
 }
 
-expect interface BackupSink
-
-expect interface BackupSource
-
 class BackupNotSavedException : Exception("No backup was saved")
 
 sealed interface BackupOpenResult {

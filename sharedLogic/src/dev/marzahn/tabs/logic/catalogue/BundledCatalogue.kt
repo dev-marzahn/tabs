@@ -2,7 +2,7 @@ package dev.marzahn.tabs.logic.catalogue
 
 import dev.marzahn.tabs.logic.model.MedicationForm
 
-internal actual fun bundledEntries(): List<CatalogueEntry> {
+internal fun bundledEntries(): List<CatalogueEntry> {
   val stream = checkNotNull(Catalogue::class.java.getResourceAsStream("/catalogue.tsv"))
   return stream.bufferedReader().useLines { lines ->
     lines.map { line ->

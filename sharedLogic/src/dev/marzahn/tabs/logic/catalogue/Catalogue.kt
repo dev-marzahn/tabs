@@ -19,5 +19,3 @@ class Catalogue(internal val entries:List<CatalogueEntry> = bundledEntries()) {
 
   fun search(query: String): List<CatalogueEntry> = CatalogueSearch(query).find(alphabetical)
 }
-
-internal expect fun bundledEntries(): List<CatalogueEntry>

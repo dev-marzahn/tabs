@@ -18,7 +18,11 @@ Test on the [oldest supported Android version](README.md) as well as a recent on
 - **`sharedUI`** (`dev.marzahn.tabs.ui`): Build screens with Compose Multiplatform and Material 3. Keep each screen's composables and Koin module together, as in `ui/home/`. Define Navigation 3 routes in `ui/navigation/TabsRoute.kt` and the theme in `ui/theme/`. Depend on `sharedLogic`, never on `androidApp`.
 - **`androidApp`** (`dev.marzahn.tabs.android`): Put Android entry points (`MainActivity`, `TabsApplication`), the manifest and platform implementations here, including alarms, broadcast receivers and notifications.
 - **`smoke-test`** (`dev.marzahn.tabs.walk`): Keep the walk through the [shrunk app](#the-walk-through-the-shrunk-app) here. It drives Tabs from outside with UI Automator and uses no code from the other modules.
-- **`build-logic`**: This included Gradle build contains the Catalogue generator and the `tabs.checks`, `tabs.koin`, `tabs.room` and `tabs.serialization` plugins.
+- **`build-logic`**: This included Gradle build contains the Catalogue generator and the `tabs.checks`, `tabs.folders`, `tabs.koin`, `tabs.room` and `tabs.serialization` plugins.
+
+In `sharedLogic` and `sharedUI`, code for both platforms is in `src` and its tests in `test`. Both platforms run on Java, so `src` can use Java classes. Code for one platform is in `src@jvm` or `src@android`, and JVM tests are in `test@jvm`. `tabs.folders` maps these folders to Gradle's source sets.
+
+In `androidApp`, unit tests are in `test`, device tests in `androidTest`, and fakes that both use in `test/shared`. `config/detekt/detekt.yml` lists the test folders, so add a new one there.
 
 ## Dependency injection
 
@@ -32,11 +36,11 @@ Android builds run `:sharedLogic:generateCatalogue` to produce `sharedLogic/buil
 
 - For a local weekly dm+d ZIP, pass `-PdmdZip=/path/to/release.zip` to Gradle. This takes precedence over a TRUD key.
 - For a download, set `TRUD_API_KEY` in the build environment. The account needs a subscription to NHSBSA dm+d (item 24). The build fetches the latest archive and verifies its SHA-256. A [failed fetch](#failed-dmd-fetches) stops the build. Keep the key off the command line and disable HTTP tracing.
-- With neither input, you get made-up data from `sharedLogic/src/catalogueFixture`. JVM search tests use this fixture regardless of your Android build inputs.
+- With neither input, you get made-up data from `sharedLogic/catalogueFixture`. JVM search tests use this fixture regardless of your Android build inputs.
 
 For the APKs that CI publishes, see [what happens without a TRUD key](#secrets). To see what a build holds, find the line that starts with `Catalogue:` in its Gradle log. It gives the number of entries, the file size and the dm+d release, or `fixture.zip` for made-up data. A local build prints this line only when it generates the Catalogue, not when the task is `UP-TO-DATE`. To print it again, run `./gradlew :sharedLogic:generateCatalogue --rerun` with the same `-PdmdZip` or `TRUD_API_KEY` input, if you used one.
 
-The generator joins the weekly XML by identifier and writes the name, optional strength, form and distinct pack sizes with units. Android and JVM share the resource reader in `sharedLogic/src/jvmSharedMain`. Resolve the Catalogue off the UI thread: the first Koin resolution reads the file and prepares the search strings. Koin keeps one instance. `packSizesFor` goes through every entry on each call, so call it off the UI thread too, as `PackSizeFinder` does.
+The generator joins the weekly XML by identifier and writes the name, optional strength, form and distinct pack sizes with units. Android and JVM share the resource reader, `BundledCatalogue.kt`. Resolve the Catalogue off the UI thread: the first Koin resolution reads the file and prepares the search strings. Koin keeps one instance. `packSizesFor` goes through every entry on each call, so call it off the UI thread too, as `PackSizeFinder` does.
 
 ### Failed dm+d fetches
 
@@ -60,7 +64,7 @@ Use Room with the bundled SQLite driver in `sharedLogic`.
 - Give a new table a numeric `id` primary key, because `RecordPageDao` and `RestoreBackupTest` order rows by it.
 - For a new table, add its records to `RecordPageDao` and to the check in `DatabaseCopy.kt` that reads every record, so that Tabs refuses a backup file with an unreadable one. That check must also read a new column of an existing table.
 - You don't need restore code for a new table: `replaceEveryRow` in `DatabaseReplacement.kt` replaces the rows of every table it finds in the database. It skips names that start with `sqlite_` or `room_`, so don't use those. Add a record to `recordEveryKindOfRecord` in `BackupHarness.kt`, because `RestoreBackupTest` fails if a table is empty.
-- Don't regenerate the files in `sharedLogic/src/jvmTest/resources/backup/`. `EarlierBackupFilesTest` uses them to check that older backup files still open with every record.
+- Don't regenerate the files in `sharedLogic/testResources@jvm/backup/`. `EarlierBackupFilesTest` uses them to check that older backup files still open with every record.
 - Run every write from a screen, even of one row, in the `TransactionRunner` that Koin injects. A crash then can't leave a partial update. Once a restore has replaced the data, this `TransactionRunner` (`ScreenWrites`) also refuses writes from screens that show the old data, so that they can't end up in the restored data. Only answers from Reminder actions use another one, because `ReminderCoordinator` [keeps them out itself](#reminders-and-restoring-a-backup).
 - If a tap's write or snooze can still be waiting when its screen closes, launch it with `launchTapToItsEnd`. It then runs to its end, but is refused once a restore has replaced the data that was on screen at the tap. Without it, `ScreenWrites` checks the data on screen when the write starts, which can already be the restored data.
 - After a write that changes Doses, set the Reminders again, even if the screen that started the write closes. `runThenReschedule` runs a transaction and does this. If your write needs more than that, put the transaction and the call to `reschedule` or `tryReschedule` in `finishingWithoutCaller`, as `MedicationRepository.archive` does.
@@ -68,7 +72,7 @@ Use Room with the bundled SQLite driver in `sharedLogic`.
 
 ### Device backup
 
-Android's [device backup](GLOSSARY.md#backups) holds only what the rules in `androidApp/src/main/res/xml/` list:
+Android's [device backup](GLOSSARY.md#backups) holds only what the rules in `androidApp/res/xml/` list:
 
 - `files/device-backup/`, where `TabsBackupAgent` writes every record as a backup file without a password. It deletes the file when the backup ends. `TabsApplication` deletes one left by a backup that was stopped.
 - The `tabs_app_lock` preferences, if that file exists.
@@ -85,7 +89,7 @@ When you add something to store:
 
 ## Strings
 
-Put screen text in Compose resources under `sharedUI/src/commonMain/composeResources/values/`, split by screen (for example, `strings_home.xml`). Access it through `dev.marzahn.tabs.ui.resources.Res`. Use format placeholders so translators can change word order. Keep the launcher label and the text of notifications in `androidApp/src/main/res/values/`.
+Put screen text in Compose resources under `sharedUI/composeResources/values/`, split by screen (for example, `strings_home.xml`). Access it through `dev.marzahn.tabs.ui.resources.Res`. Use format placeholders so translators can change word order. Keep the launcher label and the text of notifications in `androidApp/res/values/`.
 
 Don't use `plurals`. It picks the text by the phone's language, but the app's text is English only. On a phone set to Japanese, which has no singular form, it would show “1 medications”. It also takes only whole numbers, and an Amount can be a fraction.
 

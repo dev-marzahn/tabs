@@ -18,7 +18,7 @@ class DeviceBackupRulesTest {
   }
 
   private fun preferencesListed(rules: String, under: String): List<String> {
-    val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/res/xml", rules))
+    val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("res/xml", rules))
     val list = document.getElementsByTagName(under).item(0) as Element
     val includes = list.getElementsByTagName("include")
     return List(includes.length) { includes.item(it) as Element }

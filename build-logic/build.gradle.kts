@@ -31,6 +31,6 @@ normalization {
 }
 
 tasks.test {
-  inputs.dir("../sharedLogic/src/catalogueFixture").withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.dir("../sharedLogic/catalogueFixture").withPathSensitivity(PathSensitivity.RELATIVE)
   useJUnitPlatform()
 }

@@ -13,7 +13,7 @@ class GeneratorTest {
   fun onlyEligibleNamesAndTheirSurvivingPackSizesLeaveTheArchive() = withDirectory { dir ->
     val weekly = ByteArrayOutputStream()
     ZipOutputStream(weekly).use { zip ->
-      File("../sharedLogic/src/catalogueFixture").listFiles()!!.forEach { file ->
+      File("../sharedLogic/catalogueFixture").listFiles()!!.forEach { file ->
         zip.putNextEntry(ZipEntry("xml/${file.name}"))
         file.inputStream().use { it.copyTo(zip) }
       }
