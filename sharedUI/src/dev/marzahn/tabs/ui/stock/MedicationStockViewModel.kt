@@ -5,13 +5,12 @@ import androidx.lifecycle.viewModelScope
 import dev.marzahn.tabs.logic.stock.StartedStockChangeResult
 import dev.marzahn.tabs.logic.stock.StockChangeResult
 import dev.marzahn.tabs.ui.common.runCatchingNonCancellation
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
@@ -28,23 +27,21 @@ internal abstract class MedicationStockViewModel<S : Any, State, Effect>(
   private val _effects = Channel<Effect>(Channel.BUFFERED)
   val effects: Flow<Effect> = _effects.receiveAsFlow()
 
-  private val isChanging = MutableStateFlow(false)
+  private var following: Job? = null
 
   protected abstract suspend fun onRead(read: MedicationStock.Kept<S>)
 
   protected abstract fun leaveWithoutStock()
 
   protected fun follow() {
-    viewModelScope.launch {
+    following = viewModelScope.launch {
       runCatchingNonCancellation {
-        stock.combine(isChanging) { read, changing -> read.takeUnless { changing } }
-          .filterNotNull()
-          .collect { read ->
-            when (read) {
-              is MedicationStock.Kept -> onRead(read)
-              MedicationStock.MedicationGone -> leaveWithoutMedication()
-            }
+        stock.collect { read ->
+          when (read) {
+            is MedicationStock.Kept -> onRead(read)
+            MedicationStock.MedicationGone -> leaveWithoutMedication()
           }
+        }
       }.onFailure { currentState.value = failed }
     }
   }
@@ -54,22 +51,18 @@ internal abstract class MedicationStockViewModel<S : Any, State, Effect>(
     onSaved: () -> Unit,
     onFailure: () -> Unit,
   ) {
-    isChanging.value = true
+    following?.cancel()
     viewModelScope.launch {
       when (runCatchingNonCancellation { change() }.getOrNull()) {
         StockChangeResult.Saved -> onSaved()
         StockChangeResult.MedicationGone -> leaveWithoutMedication()
         StartedStockChangeResult.StockStopped -> leaveWithoutStock()
         null -> {
-          followAgain()
+          follow()
           onFailure()
         }
       }
     }
-  }
-
-  protected fun followAgain() {
-    isChanging.value = false
   }
 
   protected fun leave(notice: StockNotice, effect: Effect) {

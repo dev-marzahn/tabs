@@ -180,7 +180,27 @@ class StockViewModelTest {
   }
 
   @Test
-  fun aFailedRemovalKeepsTheRefillAndNeverSaysItWasRemoved() = runTest(testDispatcher) {
+  fun stockStaysLockedDuringASlowRemovalUntilTheRefillIsGone() = runTest(testDispatcher) {
+    val medicationId = harness.addExamplinWithStock("5").id
+    harness.stocks.addRefill(medicationId, Amount.parse("28"))
+    val viewModel = open(medicationId)
+    harness.stockDao.deleteDuration = 1.seconds
+    viewModel.askToRemove(viewModel.refillOf("28"))
+    viewModel.confirm()
+    val shown = mutableListOf<Pair<StockStep, Int>>()
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      viewModel.uiState.collect { state ->
+        val content = assertIs<StockUiState.Content>(state)
+        shown += content.step to content.refillsNewestFirst.size
+      }
+    }
+    advanceUntilIdle()
+
+    assertEquals(listOf(StockStep.Changing to 1, StockStep.Idle to 0), shown)
+  }
+
+  @Test
+  fun aFailedRemovalKeepsTheRefillAndNeverSaysItWasRemoved()= runTest(testDispatcher) {
     val medicationId = harness.addExamplinWithStock("5").id
     harness.stocks.addRefill(medicationId, Amount.parse("28"))
     val viewModel = open(medicationId)

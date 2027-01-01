@@ -45,6 +45,7 @@ import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.movingItem
 import dev.marzahn.tabs.ui.common.movingItems
 import dev.marzahn.tabs.ui.common.rememberLineWidths
+import dev.marzahn.tabs.ui.common.safeContentWidth
 import dev.marzahn.tabs.ui.common.screenContentPadding
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
@@ -112,7 +113,7 @@ private fun DayNavigationBar(
   Row(
     verticalAlignment = Alignment.CenterVertically,
     modifier = modifier
-      .historyColumn()
+      .safeContentWidth()
       .padding(top = TabsTheme.spacing.small)
       .heightIn(min = DAY_BAR_MIN_HEIGHT)
       .padding(horizontal = TabsTheme.spacing.screenMargin),
@@ -194,7 +195,7 @@ private fun DayPage(rows: DayRows, modifier: Modifier = Modifier) {
     groups.forEachIndexed { index, group -> dayGroupItems(group, isFirst = index == 0, rows) }
   }
   LazyColumn(
-    modifier = modifier.historyColumn(),
+    modifier = modifier.safeContentWidth(),
     contentPadding = screenContentPadding(bottom = TabsTheme.spacing.extraExtraLarge),
   ) {
     movingItems(items)
@@ -247,7 +248,7 @@ internal fun HistoryEmptyState(
   body: String,
   modifier: Modifier = Modifier,
 ) {
-  EmptyState(title, body, modifier.historyColumn()) {
+  EmptyState(title, body, modifier.safeContentWidth()) {
     HeroBadge(Res.drawable.ic_history_event_note, CircleShape, BadgeTone.Neutral)
   }
 }

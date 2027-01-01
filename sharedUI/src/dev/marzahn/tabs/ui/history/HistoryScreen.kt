@@ -3,13 +3,10 @@ package dev.marzahn.tabs.ui.history
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -39,8 +36,8 @@ import dev.marzahn.tabs.ui.common.SaveErrorSnackbarEffect
 import dev.marzahn.tabs.ui.common.ScreenTopBar
 import dev.marzahn.tabs.ui.common.TabsSnackbarHost
 import dev.marzahn.tabs.ui.common.barColor
-import dev.marzahn.tabs.ui.common.centeredContentWidth
 import dev.marzahn.tabs.ui.common.collapsingUnlessSmallScrollBehavior
+import dev.marzahn.tabs.ui.common.safeContentWidth
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.history_back
 import dev.marzahn.tabs.ui.resources.history_error
@@ -188,7 +185,7 @@ private fun ViewChoice(selected: HistoryTab, onSelect: (HistoryTab) -> Unit, mod
     enabled = true,
     onSelect = onSelect,
     modifier = modifier
-      .historyColumn()
+      .safeContentWidth()
       .padding(horizontal = TabsTheme.spacing.screenMargin)
       .padding(top = TabsTheme.spacing.small),
   )
@@ -197,16 +194,10 @@ private fun ViewChoice(selected: HistoryTab, onSelect: (HistoryTab) -> Unit, mod
 internal fun Modifier.partOfBar(color: () -> Color): Modifier = fillMaxWidth().drawBehind { drawRect(color()) }
 
 @Composable
-internal fun Modifier.historyColumn(): Modifier =
-  windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-    .centeredContentWidth()
-    .fillMaxWidth()
-
-@Composable
 private fun HistoryErrorContent(modifier: Modifier = Modifier) {
   Box(
     modifier = modifier
-      .historyColumn()
+      .safeContentWidth()
       .padding(horizontal = TabsTheme.spacing.extraExtraLarge),
     contentAlignment = Alignment.Center,
   ) {

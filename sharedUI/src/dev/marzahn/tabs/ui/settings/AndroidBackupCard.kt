@@ -13,7 +13,7 @@ import org.jetbrains.compose.resources.stringResource
 internal expect fun canAndroidBackUpTabs(): Boolean
 
 @Composable
-internal fun AndroidBackupCard(modifier: Modifier = Modifier) {
+internal fun AndroidBackupCard() {
   FormInfoCard(
     heading = stringResource(Res.string.settings_android_backup_title),
     text = stringResource(
@@ -23,6 +23,6 @@ internal fun AndroidBackupCard(modifier: Modifier = Modifier) {
         Res.string.settings_android_backup_unavailable
       },
     ),
-    modifier = modifier.semantics(mergeDescendants = true) {},
+    modifier = Modifier.semantics(mergeDescendants = true) {},
   )
 }

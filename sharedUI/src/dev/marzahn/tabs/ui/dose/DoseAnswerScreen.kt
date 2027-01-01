@@ -23,6 +23,7 @@ import dev.marzahn.tabs.ui.common.collapsingUnlessSmallScrollBehavior
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatFullDate
 import dev.marzahn.tabs.ui.navigation.MovingSteps
+import dev.marzahn.tabs.ui.navigation.ignoreSecondTapAtTheSamePlace
 import dev.marzahn.tabs.ui.navigation.untouchableWhile
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.dose_answer_title

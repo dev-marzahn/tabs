@@ -1,5 +1,7 @@
 package dev.marzahn.tabs.ui.backup
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
@@ -25,9 +27,13 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import dev.marzahn.tabs.ui.common.FieldSupport
+import dev.marzahn.tabs.ui.common.FieldSupportPart
 import dev.marzahn.tabs.ui.common.TabsIconButton
 import dev.marzahn.tabs.ui.common.TabsIconButtonStyle
+import dev.marzahn.tabs.ui.common.UnseenSupport
 import dev.marzahn.tabs.ui.common.rememberScreenReader
+import dev.marzahn.tabs.ui.common.staysInViewWhileFocused
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_password_hidden
 import dev.marzahn.tabs.ui.resources.backup_password_shown
@@ -47,8 +53,7 @@ internal fun PasswordField(
   imeAction: ImeAction,
   onImeAction: () -> Unit,
   modifier: Modifier = Modifier,
-  helpText: String? = null,
-  errorText: String? = null,
+  support: FieldSupport? = null,
 ) {
   var isShown by remember { mutableStateOf(false) }
   LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { isShown = false }
@@ -57,34 +62,41 @@ internal fun PasswordField(
   LaunchedEffect(typed) {
     snapshotFlow { typed.state.text.toString() }.collect { typed.reportChange(currentOnPasswordChange) }
   }
-  OutlinedSecureTextField(
-    state = typed.state,
-    enabled = enabled,
-    label = { Text(stringResource(labels.field)) },
-    shape = MaterialTheme.shapes.extraSmall,
-    isError = errorText != null,
-    supportingText = (errorText ?: helpText)?.let { { Text(it) } },
-    trailingIcon = {
-      VisibilityButton(isShown = isShown, labels = labels, enabled = enabled, onToggle = { isShown = !isShown })
-    },
-    textObfuscationMode = if (isShown) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
-    keyboardOptions = KeyboardOptions(
-      capitalization = KeyboardCapitalization.None,
-      autoCorrectEnabled = false,
-      keyboardType = KeyboardType.Password,
-      imeAction = imeAction,
-    ),
-    onKeyboardAction = {
-      typed.reportChange(onPasswordChange)
-      onImeAction()
-    },
-    modifier = modifier
-      .fillMaxWidth()
-      .semantics {
-        if (!isShown) editableText = AnnotatedString(HIDDEN_CHARACTER.repeat(typed.state.text.length))
-        if (errorText != null) error(errorText)
+  Column(modifier.staysInViewWhileFocused()) {
+    OutlinedSecureTextField(
+      state = typed.state,
+      enabled = enabled,
+      label = {
+        Row {
+          Text(stringResource(labels.field))
+          if (support != null) UnseenSupport(support)
+        }
       },
-  )
+      shape = MaterialTheme.shapes.medium,
+      isError = support?.isError == true,
+      trailingIcon = {
+        VisibilityButton(isShown = isShown, labels = labels, enabled = enabled, onToggle = { isShown = !isShown })
+      },
+      textObfuscationMode = if (isShown) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+      keyboardOptions = KeyboardOptions(
+        capitalization = KeyboardCapitalization.None,
+        autoCorrectEnabled = false,
+        keyboardType = KeyboardType.Password,
+        imeAction = imeAction,
+      ),
+      onKeyboardAction = {
+        typed.reportChange(onPasswordChange)
+        onImeAction()
+      },
+      modifier = Modifier
+        .fillMaxWidth()
+        .semantics {
+          if (!isShown) editableText = AnnotatedString(HIDDEN_CHARACTER.repeat(typed.state.text.length))
+          if (support?.isError == true) error(support.text)
+        },
+    )
+    FieldSupportPart(support)
+  }
 }
 
 private class TypedPassword(password: String) {

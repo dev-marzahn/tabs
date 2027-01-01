@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,17 +16,20 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import dev.marzahn.tabs.ui.common.FactRow
 import dev.marzahn.tabs.ui.common.FieldFocus
+import dev.marzahn.tabs.ui.common.FormCardWithInfo
+import dev.marzahn.tabs.ui.common.FormGroup
 import dev.marzahn.tabs.ui.common.FormInfoCard
 import dev.marzahn.tabs.ui.common.FormNoteCard
 import dev.marzahn.tabs.ui.common.FormScrollColumn
+import dev.marzahn.tabs.ui.common.SecondaryText
 import dev.marzahn.tabs.ui.common.SegmentedRows
 import dev.marzahn.tabs.ui.common.TabsButton
 import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.countStringResource
+import dev.marzahn.tabs.ui.common.fieldSupport
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatLongDate
 import dev.marzahn.tabs.ui.common.fullWeekdayRes
@@ -61,18 +65,14 @@ private fun RestoreStepIntro(title: StringResource, body: StringResource) {
     verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.small),
   ) {
     RestoreStepTitle(title)
-    SecondaryText(body, MaterialTheme.typography.bodyLarge)
+    SecondaryText(stringResource(body))
   }
 }
 
-@Composable
-private fun SecondaryText(text: StringResource, style: TextStyle) {
-  Text(stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant, style = style)
-}
-
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RestoreStepTitle(title: StringResource) {
-  Text(stringResource(title), Modifier.focusedHeading(), style = MaterialTheme.typography.headlineSmall)
+  Text(stringResource(title), Modifier.focusedHeading(), style = MaterialTheme.typography.headlineSmallEmphasized)
 }
 
 @Composable
@@ -102,17 +102,18 @@ internal fun RestorePasswordStep(
   }
   FormScrollColumn(innerPadding, sectionSpacing = TabsTheme.spacing.extraLarge) {
     RestoreStepIntro(Res.string.backup_restore_password_title, Res.string.backup_restore_password_body)
-    PasswordField(
-      initialPassword = step.password,
-      onPasswordChange = onChangePassword,
-      labels = PasswordFieldLabels.Password,
-      enabled = !step.isChecking,
-      imeAction = ImeAction.Done,
-      onImeAction = onOpen,
-      errorText = errorText,
-      modifier = focus.modifier,
-    )
-    FormInfoCard(heading = null, text = stringResource(Res.string.backup_restore_password_info))
+    FormCardWithInfo(stringResource(Res.string.backup_restore_password_info)) {
+      PasswordField(
+        initialPassword = step.password,
+        onPasswordChange = onChangePassword,
+        labels = PasswordFieldLabels.Password,
+        enabled = !step.isChecking,
+        imeAction = ImeAction.Done,
+        onImeAction = onOpen,
+        support = fieldSupport(errorText),
+        modifier = focus.modifier,
+      )
+    }
   }
   FieldErrorsEffect(step.refusals, listOfNotNull(errorText?.let { FieldError(focus, it) }))
 }
@@ -141,7 +142,7 @@ internal fun RestoreConfirmationStep(
         shape = segmentedItemShape(index = 1, count = 2),
       )
     }
-    Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.medium)) {
+    FormGroup {
       if (step.medicationsInTabs > 0) {
         FormNoteCard(
           leadingIcon = Res.drawable.ic_backup_warning,

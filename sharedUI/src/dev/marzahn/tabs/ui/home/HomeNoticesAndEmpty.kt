@@ -159,7 +159,7 @@ internal fun RestoreOffer(onRestoreBackup: () -> Unit) {
     CenteredText(
       stringResource(Res.string.home_empty_other_phone),
       MaterialTheme.typography.bodyMedium,
-      MaterialTheme.colorScheme.onSurfaceVariant,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     TabsButton(
       label = stringResource(Res.string.home_empty_restore_backup),

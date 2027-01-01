@@ -26,6 +26,7 @@ import dev.marzahn.tabs.ui.common.RowLabel
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
 import dev.marzahn.tabs.ui.common.SecondaryText
 import dev.marzahn.tabs.ui.common.displayLabel
+import dev.marzahn.tabs.ui.common.safeContentWidth
 import dev.marzahn.tabs.ui.common.screenContentPadding
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
@@ -65,7 +66,7 @@ internal fun HistoryAdherenceTab(
 
   val spacing = TabsTheme.spacing
   LazyColumn(
-    modifier = modifier.historyColumn(),
+    modifier = modifier.safeContentWidth(),
     contentPadding = screenContentPadding(top = spacing.large, bottom = spacing.extraExtraLarge),
   ) {
     item(key = "adherence_intro") {

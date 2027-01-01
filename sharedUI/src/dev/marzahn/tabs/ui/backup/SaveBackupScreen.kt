@@ -19,9 +19,13 @@ import dev.marzahn.tabs.ui.common.BottomActionBar
 import dev.marzahn.tabs.ui.common.ConfirmDialog
 import dev.marzahn.tabs.ui.common.ConnectedToggleGroup
 import dev.marzahn.tabs.ui.common.FieldFocus
+import dev.marzahn.tabs.ui.common.FormCardWithInfo
+import dev.marzahn.tabs.ui.common.FormGroup
 import dev.marzahn.tabs.ui.common.FormInfoCard
+import dev.marzahn.tabs.ui.common.FormPart
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.asOnlyLayer
+import dev.marzahn.tabs.ui.common.fieldSupport
 import dev.marzahn.tabs.ui.common.rememberScreenReader
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.backup_choose_place
@@ -131,22 +135,23 @@ private fun SaveEffect(save: BackupSave.SinceStart, onSucceed: () -> Unit) {
 private fun SaveBackupFields(form: SaveBackupForm, enabled: Boolean, actions: SaveBackupActions) {
   Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.extraLarge)) {
     Text(text = stringResource(Res.string.backup_save_intro), style = MaterialTheme.typography.bodyLarge)
-    ConnectedToggleGroup(
-      options = PasswordChoice.entries,
-      selected = form.choice,
-      label = { stringResource(it.label) },
-      onSelect = actions.onSelectChoice,
-      enabled = enabled,
-    )
-    when (form.choice) {
-      PasswordChoice.WithPassword -> {
-        PasswordFields(form = form, enabled = enabled, actions = actions)
-        FormInfoCard(heading = null, text = stringResource(Res.string.backup_password_info))
-      }
-      PasswordChoice.NoPassword -> FormInfoCard(
-        heading = null,
-        text = stringResource(Res.string.backup_no_password_info),
+    FormGroup {
+      ConnectedToggleGroup(
+        options = PasswordChoice.entries,
+        selected = form.choice,
+        label = { stringResource(it.label) },
+        onSelect = actions.onSelectChoice,
+        enabled = enabled,
       )
+      FormPart(shown = form.choice) { choice ->
+        when (choice) {
+          PasswordChoice.WithPassword -> PasswordFields(form = form, enabled = enabled, actions = actions)
+          PasswordChoice.NoPassword -> FormInfoCard(
+            heading = null,
+            text = stringResource(Res.string.backup_no_password_info),
+          )
+        }
+      }
     }
   }
 }
@@ -169,7 +174,7 @@ private fun PasswordFields(form: SaveBackupForm, enabled: Boolean, actions: Save
     ),
   )
 
-  Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.extraLarge)) {
+  FormCardWithInfo(stringResource(Res.string.backup_password_info)) {
     PasswordField(
       initialPassword = form.password,
       onPasswordChange = actions.onChangePassword,
@@ -177,8 +182,7 @@ private fun PasswordFields(form: SaveBackupForm, enabled: Boolean, actions: Save
       enabled = enabled,
       imeAction = ImeAction.Next,
       onImeAction = repeatedPasswordFocus::takeCursor,
-      helpText = stringResource(Res.string.backup_password_help),
-      errorText = passwordError,
+      support = fieldSupport(passwordError, help = stringResource(Res.string.backup_password_help)),
       modifier = passwordFocus.modifier,
     )
     PasswordField(
@@ -188,7 +192,7 @@ private fun PasswordFields(form: SaveBackupForm, enabled: Boolean, actions: Save
       enabled = enabled,
       imeAction = ImeAction.Done,
       onImeAction = actions.onChooseWhereToSave,
-      errorText = repeatedPasswordError,
+      support = fieldSupport(repeatedPasswordError),
       modifier = repeatedPasswordFocus.modifier,
     )
   }
