@@ -1,5 +1,7 @@
 package dev.marzahn.tabs.ui.addmedication
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -30,6 +32,7 @@ import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_save_error
 import dev.marzahn.tabs.ui.resources.add_medication_time_picker_title
 import dev.marzahn.tabs.ui.resources.add_medication_title
+import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.getString
@@ -115,23 +118,12 @@ internal fun AddMedicationFormBody(
     }
     MedicationSection(state, context)
     if (!state.isEditMode) {
-      WhenSection(
+      WhenAndScheduleSections(
         isAsNeeded = state.isAsNeeded,
         onSelect = { onEvent(AddMedicationEvent.ScheduleKindSelected(it)) },
-      )
-    }
-    if (!state.isAsNeeded) {
-      ScheduleSection(state, context, onPickTime = { context.onOpenPicker(ActivePicker.Time(it)) })
-      DaysSection(state, context)
-      DatesSection(
-        state = state,
-        focusRegistry = context.focusRegistry,
-        onPickStartDate = { context.onOpenPicker(ActivePicker.StartDate) },
-        onPickEndDate = { context.onOpenPicker(ActivePicker.EndDate) },
-        onClearEndDate = { onEvent(AddMedicationEvent.ClearEndDate) },
-      )
-    }
-    if (state.isEditMode) {
+      ) { ScheduleSections(context, state, it) }
+    } else {
+      if (!state.isAsNeeded) ScheduleSections(context, state)
       ArchiveDeleteSection(
         canDelete = state.canDelete,
         enabled = !state.isSaving,
@@ -140,6 +132,23 @@ internal fun AddMedicationFormBody(
       )
     }
   }
+}
+
+@Composable
+private fun ScheduleSections(
+  context: MedicationFormContext,
+  state: AddMedicationUiState,
+  modifier: Modifier = Modifier,
+) = Column(modifier, verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.section)) {
+  ScheduleSection(state, context, onPickTime = { context.onOpenPicker(ActivePicker.Time(it)) })
+  DaysSection(state, context)
+  DatesSection(
+    state = state,
+    focusRegistry = context.focusRegistry,
+    onPickStartDate = { context.onOpenPicker(ActivePicker.StartDate) },
+    onPickEndDate = { context.onOpenPicker(ActivePicker.EndDate) },
+    onClearEndDate = { context.onEvent(AddMedicationEvent.ClearEndDate) },
+  )
 }
 
 @Composable

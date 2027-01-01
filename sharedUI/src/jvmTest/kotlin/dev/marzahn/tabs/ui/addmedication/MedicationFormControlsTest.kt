@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -15,7 +16,10 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
 import dev.marzahn.tabs.logic.model.MedicationForm
@@ -79,6 +83,18 @@ class MedicationFormControlsTest {
     monday.assert(hasStateDescription("not selected")).performClick()
     monday.assert(hasStateDescription("selected")).performClick()
     monday.assert(hasStateDescription("not selected"))
+  }
+
+  @Test
+  fun theSpaceBarOpensTheTimePicker() = runComposeUiTest {
+    val timesPicked = mutableListOf<Int>()
+    setContent {
+      TabsTheme { ScheduleSection(form, testFormContext(), onPickTime = { timesPicked += it }) }
+    }
+
+    onNodeWithText("Time").requestFocus().performKeyInput { pressKey(Key.Spacebar) }
+
+    assertEquals(listOf(form.times.single().id), timesPicked)
   }
 
   private fun reduce(event: AddMedicationEvent) {

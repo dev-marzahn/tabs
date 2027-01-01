@@ -26,7 +26,7 @@ private val LightTabsColors = TabsColors(
 
 private val DarkTabsColors = TabsColors(
   rowContainer = TabsDarkColorScheme.surfaceContainer,
-  toggleContainer = TabsDarkColorScheme.surfaceContainerHigh,
+  toggleContainer = TabsDarkColorScheme.surfaceContainerHighest,
 )
 
 @Suppress("CompositionLocalAllowlist")

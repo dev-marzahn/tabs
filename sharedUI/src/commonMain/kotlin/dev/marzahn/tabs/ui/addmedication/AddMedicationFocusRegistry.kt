@@ -9,7 +9,7 @@ internal class AddMedicationFocusRegistry {
 
   suspend fun scrollAndFocus(target: FormErrorTarget) {
     val field = fields[target] ?: return
-    field.bringIntoView()
     field.takeCursor()
+    field.bringIntoView()
   }
 }

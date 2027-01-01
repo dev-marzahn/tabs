@@ -1,6 +1,6 @@
 package dev.marzahn.tabs.ui.addmedication
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,10 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -32,6 +34,7 @@ import dev.marzahn.tabs.logic.catalogue.CatalogueEntry
 import dev.marzahn.tabs.logic.catalogue.CatalogueSearch
 import dev.marzahn.tabs.ui.common.FilledStatusCircle
 import dev.marzahn.tabs.ui.common.SectionTitle
+import dev.marzahn.tabs.ui.common.rememberMovingSegmentShape
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.find_as_typed
@@ -95,6 +98,7 @@ internal fun FindResults(
   }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SearchMessage(query: String, failed: Boolean) {
   val spacing = TabsTheme.spacing
@@ -104,7 +108,7 @@ private fun SearchMessage(query: String, failed: Boolean) {
       .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     verticalArrangement = Arrangement.spacedBy(spacing.small),
   ) {
-    if (missing) Text(stringResource(Res.string.find_no_matches), style = MaterialTheme.typography.titleLarge)
+    if (missing) Text(stringResource(Res.string.find_no_matches), style = MaterialTheme.typography.titleLargeEmphasized)
     Text(
       text = when {
         failed -> stringResource(Res.string.find_failed)
@@ -121,16 +125,22 @@ private fun SearchMessage(query: String, failed: Boolean) {
 private fun ChoiceRow(
   name: AnnotatedString,
   details: String,
-  shape: Shape,
+  shape: CornerBasedShape,
   onClick: () -> Unit,
   asTyped: Boolean = false,
 ) {
   val spacing = TabsTheme.spacing
   val colors = MaterialTheme.colorScheme
-  Surface(shape = shape, color = TabsTheme.colors.rowContainer) {
+  val presses = remember { MutableInteractionSource() }
+  Surface(
+    onClick = onClick,
+    modifier = Modifier.semantics { role = Role.Button },
+    shape = rememberMovingSegmentShape(shape, presses),
+    color = TabsTheme.colors.rowContainer,
+    interactionSource = presses,
+  ) {
     Row(
       modifier = Modifier.fillMaxWidth().heightIn(min = TabsTheme.sizes.rowMinHeight)
-        .clickable(role = Role.Button, onClick = onClick)
         .padding(horizontal = spacing.large, vertical = spacing.medium),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(spacing.large),

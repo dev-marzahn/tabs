@@ -3,6 +3,7 @@ package dev.marzahn.tabs.ui.addmedication
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -10,6 +11,7 @@ import androidx.compose.ui.text.style.TextAlign
 import dev.marzahn.tabs.ui.common.ButtonHelp
 import dev.marzahn.tabs.ui.common.ConnectedToggleGroup
 import dev.marzahn.tabs.ui.common.FormInfoCard
+import dev.marzahn.tabs.ui.common.FormPart
 import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.HelpText
 import dev.marzahn.tabs.ui.common.ReadOnlyField
@@ -62,28 +64,34 @@ private fun scheduleKindLabelRes(kind: ScheduleKind): StringResource = when (kin
 }
 
 @Composable
-internal fun WhenSection(
+internal fun WhenAndScheduleSections(
   isAsNeeded: Boolean,
   onSelect: (Boolean) -> Unit,
   modifier: Modifier = Modifier,
-) {
+  scheduleSections: @Composable (Modifier) -> Unit,
+) = Column(modifier) {
   val spacing = TabsTheme.spacing
-  FormSection(
-    title = stringResource(Res.string.add_medication_when_section),
-    modifier = modifier,
-  ) {
+  val selected = if (isAsNeeded) ScheduleKind.AsNeeded else ScheduleKind.OnSchedule
+  FormSection(stringResource(Res.string.add_medication_when_section)) {
     Column(verticalArrangement = Arrangement.spacedBy(spacing.small)) {
       ConnectedToggleGroup(
         options = ScheduleKind.entries,
-        selected = if (isAsNeeded) ScheduleKind.AsNeeded else ScheduleKind.OnSchedule,
+        selected = selected,
         label = { kind -> stringResource(scheduleKindLabelRes(kind)) },
         enabled = true,
         onSelect = { kind -> onSelect(kind == ScheduleKind.AsNeeded) },
       )
       HelpText(stringResource(Res.string.add_medication_when_help))
     }
-    if (isAsNeeded) {
-      FormInfoCard(heading = null, text = stringResource(Res.string.add_medication_when_as_needed_info))
+  }
+  FormPart(shown = selected) { kind ->
+    when (kind) {
+      ScheduleKind.OnSchedule -> scheduleSections(Modifier.padding(top = spacing.section))
+      ScheduleKind.AsNeeded -> FormInfoCard(
+        heading = null,
+        text = stringResource(Res.string.add_medication_when_as_needed_info),
+        modifier = Modifier.padding(top = spacing.medium),
+      )
     }
   }
 }

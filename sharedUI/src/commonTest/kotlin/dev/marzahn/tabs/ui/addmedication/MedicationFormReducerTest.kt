@@ -152,6 +152,38 @@ class MedicationFormReducerTest {
   }
 
   @Test
+  fun changingOrRemovingOneOfTwoEqualTimesClearsTheErrorOnTheOther() {
+    val twice = AddMedicationUiState(
+      initialStartDate = today,
+      times = List(2) { TimeEntryUiState(id = it, time = LocalTime(8, 0), timeError = TimeError.Duplicate) },
+    )
+
+    val changed = reduceMedicationFormEvent(twice, AddMedicationEvent.TimeSelected(0, LocalTime(9, 0)))
+    val removed = reduceMedicationFormEvent(twice, AddMedicationEvent.RemoveTime(0))
+
+    assertEquals(listOf(null, null), changed.times.map { it.timeError })
+    assertEquals(listOf(null), removed.times.map { it.timeError })
+  }
+
+  @Test
+  fun changingOrRemovingAnotherTimeKeepsTheErrorOnTwoEqualTimes() {
+    val twiceAndAnother = AddMedicationUiState(
+      initialStartDate = today,
+      times = listOf(
+        TimeEntryUiState(id = 0, time = LocalTime(8, 0)),
+        TimeEntryUiState(id = 1, time = LocalTime(8, 0), timeError = TimeError.Duplicate),
+        TimeEntryUiState(id = 2, time = LocalTime(9, 0)),
+      ),
+    )
+
+    val changed = reduceMedicationFormEvent(twiceAndAnother, AddMedicationEvent.TimeSelected(2, LocalTime(10, 0)))
+    val removed = reduceMedicationFormEvent(twiceAndAnother, AddMedicationEvent.RemoveTime(2))
+
+    assertEquals(listOf(null, TimeError.Duplicate, null), changed.times.map { it.timeError })
+    assertEquals(listOf(null, TimeError.Duplicate), removed.times.map { it.timeError })
+  }
+
+  @Test
   fun addFormIsDirtyOnlyWhenSomethingWasEntered() {
     val blank = AddMedicationUiState(initialStartDate = today)
     assertFalse(blank.hasUnsavedChanges)
