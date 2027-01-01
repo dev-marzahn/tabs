@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.ui.backup
 
+import androidx.lifecycle.SavedStateHandle
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.test.FakeClock
 import kotlinx.coroutines.CoroutineDispatcher
@@ -17,12 +18,17 @@ internal class BackupSaveHarness(private val dispatcher: CoroutineDispatcher) {
   fun saver(files: FakeBackupFiles = FakeBackupFiles(), destination: FakeDestination = FakeDestination()) =
     BackupSaver(files, records, FakeDestinations(destination), dispatcher)
 
-  fun form(saver: BackupSaver, navigator: TabsNavigator = TabsNavigator()) = SaveBackupViewModel(
+  fun form(
+    saver: BackupSaver,
+    navigator: TabsNavigator = TabsNavigator(),
+    savedState: SavedStateHandle = SavedStateHandle(),
+  ) = SaveBackupViewModel(
     clock = FakeClock(Instant.parse("2026-12-14T12:00:00Z")),
     timeZoneProvider = { TimeZone.UTC },
     filePicker = picker,
     saver = saver,
     navigator = navigator,
+    savedState = savedState,
   )
 
   context(scope: TestScope)

@@ -155,6 +155,7 @@ class TodayNoticesTest {
             is24Hour = true,
             listNavigation = TodayListNavigation(onLogIntake = {}, onEditIntake = {}, onAddRefill = {}),
             noticeActions = NoticeActions({}, {}, {}),
+            onRestoreBackup = {},
             onDoseClick = {},
             modifier = Modifier.size(screen.size),
           )

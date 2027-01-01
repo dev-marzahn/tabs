@@ -222,6 +222,7 @@ class EmptyTodayInstrumentedTest {
       reminderScheduler = scheduler,
       deviceRestoreNotice = FakeDeviceRestoreNotice(),
       doseSheetSnooze = doseSheetSnooze(doses, permissions, clock, timeZoneProvider, tx),
+      restoreFileChooser = koin.get(),
     )
   }
 

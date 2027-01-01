@@ -55,6 +55,7 @@
     <string name="backup_restore_replaces_title">This replaces everything in Tabs</string>
     <string name="backup_restore_replaces_body_one">The medication in Tabs now, with its schedule and history, is replaced. This can't be undone. To keep it, save a backup first.</string>
     <string name="backup_restore_replaces_body_more">The %1$d medications in Tabs now, with their schedules and history, are replaced. This can't be undone. To keep them, save a backup first.</string>
+    <string name="backup_restore_save_first">Save a backup first</string>
     <string name="backup_restore_since_saved">Anything recorded after it was saved isn't in it. Doses due since then come back unanswered. If you took a missed one, you can mark it as taken in History.</string>
     <string name="backup_restore_confirm">Restore</string>
     <string name="backup_restore_confirm_replace">Replace</string>

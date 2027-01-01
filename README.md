@@ -131,9 +131,9 @@ A backup file holds your medications, their schedules and stock, and your histor
 - With a password, the file is encrypted. Use at least 8 characters and type it twice. Tabs doesn't keep the password and can't recover it. If you lose it, the file can't be opened.
 - Without a password, anyone who has the file can read it.
 
-To restore one, tap the gear on **Today**, then **Restore a backup**. Pick the file and enter its password if it has one. Tabs shows when the file was saved and how many medications it holds. Tap **Restore**, or **Replace** if Tabs already has medications.
+To restore one, tap the gear on **Today**, then **Restore a backup**. While you have no medications in Tabs, that button is on **Today** too. Pick the file and enter its password if it has one. Tabs shows when the file was saved and how many medications it holds. Tap **Restore**, or **Replace** if Tabs already has medications.
 
-Restoring replaces everything in Tabs: the medications already there go, with their schedules, stock and history. You can't undo this, so save a backup first if you want to keep them. Anything you recorded after the file was saved isn't in it. Your choice to show [names in reminders](#names-in-reminders) stays as it is.
+Restoring replaces everything in Tabs: the medications already there go, with their schedules, stock and history. You can't undo this. To keep them, tap **Save a backup first** before you tap **Replace**. Anything you recorded after the file was saved isn't in it. Your choice to show [names in reminders](#names-in-reminders) stays as it is.
 
 ## Moving to a new phone
 

@@ -11,10 +11,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.marzahn.tabs.ui.backup.BackupSaveSnackbarEffect
+import dev.marzahn.tabs.ui.backup.BackupEffects
 import dev.marzahn.tabs.ui.backup.BackupSaver
 import dev.marzahn.tabs.ui.backup.RestoreFileChooser
-import dev.marzahn.tabs.ui.backup.RestoreFileEffect
 import dev.marzahn.tabs.ui.common.ActionRow
 import dev.marzahn.tabs.ui.common.FormScrollColumn
 import dev.marzahn.tabs.ui.common.FormSection
@@ -23,7 +22,6 @@ import dev.marzahn.tabs.ui.common.RowInteraction
 import dev.marzahn.tabs.ui.common.ScreenScaffold
 import dev.marzahn.tabs.ui.common.SegmentedRows
 import dev.marzahn.tabs.ui.common.SwitchRow
-import dev.marzahn.tabs.ui.common.asOnlyLayer
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.ic_notifications_active
@@ -59,10 +57,8 @@ internal fun SettingsScreen(
   val appLockSetting by viewModel.appLockSetting.collectAsStateWithLifecycle()
   val untoldFailure by viewModel.untoldFailure.collectAsStateWithLifecycle()
   val backupSection by viewModel.backupSection.collectAsStateWithLifecycle()
-  val backupSave by backupSaver.save.collectAsStateWithLifecycle()
   val snackbarHostState = remember { SnackbarHostState() }
-  BackupSaveSnackbarEffect(backupSave, snackbarHostState.asOnlyLayer(), onAcknowledge = backupSaver::acknowledgeResult)
-  RestoreFileEffect(restoreFileChooser, snackbarHostState)
+  BackupEffects(backupSaver, restoreFileChooser, snackbarHostState)
   untoldFailure?.let { failure ->
     key(failure) {
       PassingSnackbarEffect(

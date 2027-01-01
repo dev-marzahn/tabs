@@ -37,6 +37,7 @@ import dev.marzahn.tabs.ui.resources.backup_restore_confirm_title
 import dev.marzahn.tabs.ui.resources.dose_answer_back
 import dev.marzahn.tabs.ui.resources.dose_answer_empty_title
 import dev.marzahn.tabs.ui.resources.home_action_settings
+import dev.marzahn.tabs.ui.resources.home_empty_restore_backup
 import dev.marzahn.tabs.ui.resources.home_nothing_restored
 import dev.marzahn.tabs.ui.resources.settings_save_backup
 import kotlinx.coroutines.flow.first
@@ -89,6 +90,16 @@ class RestoreBackupInstrumentedTest {
     }
 
     assertEquals(listOf("Examplin"), runBlocking { medicationsInTabs().map { it.name } })
+  }
+
+  @Test
+  fun aBackupPickedOnEmptyTodayIsBackOnTodayWhichThenOffersNoRestore() {
+    ActivityScenario.launch(MainActivity::class.java).use {
+      compose.pickBackupOnEmptyToday(file, titleOfFirstStep = Res.string.backup_restore_confirm_title)
+      compose.click(hasText(text(Res.string.backup_restore_confirm)))
+      compose.awaitNode(hasText("Examplin", substring = true))
+      compose.onNode(hasText(text(Res.string.home_empty_restore_backup))).assertDoesNotExist()
+    }
   }
 
   @Test

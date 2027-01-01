@@ -30,6 +30,7 @@ internal class WholeToday(harness: HomeTestHarness) {
     single { EditMedicationNoticeHolder() }
     single { SavedMedicationNoticeHolder() }
     single { IntakeNoticeHolder() }
+    single { harness.restoreFileChooser }
     single<ReminderScheduler> { harness.repositoryReminders }
     single { BackupSaver(FakeBackupFiles(), FakeRecords(), FakeDestinations(FakeDestination())) }
     single { RestoredReminders(RemindersAfterRestore(phone, database), phone, FakeRestoreFailures()) }

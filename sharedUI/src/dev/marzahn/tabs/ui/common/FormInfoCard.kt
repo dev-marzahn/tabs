@@ -35,6 +35,7 @@ internal fun FormNoteCard(
   heading: String?,
   text: String,
   modifier: Modifier = Modifier,
+  belowText: @Composable () -> Unit = {},
 ) {
   val spacing = TabsTheme.spacing
   Surface(
@@ -62,6 +63,7 @@ internal fun FormNoteCard(
           Text(text = heading, style = MaterialTheme.typography.titleMediumEmphasized)
         }
         Text(text = text, style = MaterialTheme.typography.bodyMedium)
+        belowText()
       }
     }
   }

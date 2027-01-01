@@ -47,6 +47,7 @@ internal fun HomeLoadedContent(
   listState: LazyListState,
   is24Hour: Boolean,
   listNavigation: TodayListNavigation,
+  onRestoreBackup: () -> Unit,
   modifier: Modifier = Modifier,
   answeredDoseFocus: AnsweredDoseFocus = rememberAnsweredDoseFocus(),
 ) {
@@ -59,6 +60,7 @@ internal fun HomeLoadedContent(
       movingItem(key = "empty") {
         if (shownNotices.isNotEmpty()) Spacer(Modifier.height(TabsTheme.sizes.emptyNoticesGap))
         EmptyTodayContent(allArchived = state.body == HomeBody.AllArchived, modifier = notices.firstItemBelowModifier)
+        if (state.body == HomeBody.Empty) RestoreOffer(onRestoreBackup)
       }
     } else {
       val doseRows = DoseRows(onDoseClick, answeredDoseFocus)

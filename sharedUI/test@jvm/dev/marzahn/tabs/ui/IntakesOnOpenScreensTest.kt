@@ -24,6 +24,8 @@ import dev.marzahn.tabs.logic.repository.MedicationRepository
 import dev.marzahn.tabs.logic.repository.ScheduleRepository
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
 import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
+import dev.marzahn.tabs.ui.backup.FakeFilePicker
+import dev.marzahn.tabs.ui.backup.RestoreFileChooser
 import dev.marzahn.tabs.ui.firstrun.FakeReminderPermissions
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissionState
 import dev.marzahn.tabs.ui.firstrun.ReminderPermissions
@@ -36,6 +38,7 @@ import dev.marzahn.tabs.ui.home.HomeBody
 import dev.marzahn.tabs.ui.home.HomeUiState
 import dev.marzahn.tabs.ui.home.HomeViewModel
 import dev.marzahn.tabs.ui.home.homeUiModule
+import dev.marzahn.tabs.ui.navigation.TabsNavigator
 import dev.marzahn.tabs.ui.snooze.snoozeUiModule
 import dev.marzahn.tabs.ui.test.FakeClock
 import dev.marzahn.tabs.ui.test.FakeReminderScheduler
@@ -185,6 +188,7 @@ class IntakesOnOpenScreensTest {
     single<Clock> { clock }
     single { TimeZoneProvider { TimeZone.UTC } }
     single<DeviceRestoreNotice> { FakeDeviceRestoreNotice() }
+    single { RestoreFileChooser(FakeFilePicker(), TabsNavigator()) }
     single<ReminderPermissions> {
       FakeReminderPermissions(
         ReminderPermissionState(

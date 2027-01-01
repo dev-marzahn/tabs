@@ -96,6 +96,7 @@ class AnsweredDoseFocusTest {
           listState = rememberLazyListState(),
           is24Hour = true,
           listNavigation = TodayListNavigation(onLogIntake = {}, onEditIntake = {}, onAddRefill = {}),
+          onRestoreBackup = {},
           modifier = Modifier.size(screen),
           answeredDoseFocus = focus,
         )

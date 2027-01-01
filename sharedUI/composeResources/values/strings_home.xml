@@ -7,6 +7,8 @@
     <string name="home_add_medication">Add medication</string>
     <string name="home_empty_title">Nothing scheduled yet</string>
     <string name="home_empty_body">Add your first medication with its times, and Tabs will remind you when each dose is due.</string>
+    <string name="home_empty_other_phone">Used Tabs on another phone?</string>
+    <string name="home_empty_restore_backup">Restore a backup</string>
     <string name="home_no_doses_today">No doses today.</string>
     <string name="home_error">Tabs couldn't read your medications. Close Tabs and open it again.</string>
     <string name="home_save_error">Couldn't save that change. Try again.</string>

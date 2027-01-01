@@ -24,8 +24,10 @@ val backupUiModule = module {
     RestoreBackupScreen(
       viewModel = koinViewModel(),
       fileChooser = koinInject(),
+      backupSaver = koinInject(),
       onLeave = { navigator.leave(RestoreBackup) },
       onShowToday = { navigator.leaveFor(RestoreBackup, Home) },
+      onSaveBackupFirst = { navigator.navigate(SaveBackup) },
     )
   }
 }
