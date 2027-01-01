@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.lerp
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.theme.tabularFigures
 
@@ -40,6 +41,7 @@ internal fun TimeGroupHeader(
   duePillText: String,
   modifier: Modifier = Modifier,
   dueTitleStyle: TextStyle = MaterialTheme.typography.titleMediumEmphasized,
+  gapAbove: Dp = TabsTheme.spacing.extraExtraLarge,
 ) {
   val spacing = TabsTheme.spacing
   val motion = MaterialTheme.motionScheme
@@ -47,7 +49,7 @@ internal fun TimeGroupHeader(
   Row(
     modifier = modifier
       .fillMaxWidth()
-      .padding(top = spacing.extraExtraLarge, bottom = spacing.small),
+      .padding(top = gapAbove, bottom = spacing.small),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Text(

@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -48,6 +49,7 @@ class MedicationsViewModel(
 ) : ViewModel() {
   private val restoringIds = MutableStateFlow<Set<Long>>(emptySet())
   private val noticeQueue = MutableStateFlow<List<RestoreNotice>>(emptyList())
+  private val isInFront = MutableStateFlow(true)
 
   val uiState: StateFlow<MedicationsUiState> = combine(
     medicationRepository.medicationsWithActiveSchedules,
@@ -56,6 +58,10 @@ class MedicationsViewModel(
     restoringIds,
     ::buildContentState,
   )
+    .combine(isInFront, ::Pair)
+    .scan<_, MedicationsUiState>(MedicationsUiState.Loading) { shown, (latest, isInFront) ->
+      if (isInFront) latest else latest.withArchivedStillAt(shown)
+    }
     .catch { emit(MedicationsUiState.Error) }
     .stateIn(viewModelScope, SharingStarted.Eagerly, MedicationsUiState.Loading)
 
@@ -64,6 +70,10 @@ class MedicationsViewModel(
     .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
   private var nextNoticeId: Long = 0L
+
+  fun showInFront(isInFront: Boolean) {
+    this.isInFront.value = isInFront
+  }
 
   fun restore(medication: Medication) {
     val previous = restoringIds.getAndUpdate { it + medication.id }

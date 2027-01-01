@@ -1,5 +1,6 @@
 package dev.marzahn.tabs.ui.common
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -44,12 +45,18 @@ internal fun MedicationBadge(tone: BadgeTone, modifier: Modifier = Modifier) =
 internal fun FilledStatusCircle(containerColor: Color, contentColor: Color, icon: DrawableResource) =
   IconBadge(icon, CircleShape, containerColor, contentColor, TabsTheme.sizes.statusIcon, TabsTheme.sizes.statusGlyph)
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun NeutralStatusCircle(icon: DrawableResource) = FilledStatusCircle(
-  BadgeTone.Neutral.containerColor(MaterialTheme.colorScheme),
-  BadgeTone.Neutral.contentColor(MaterialTheme.colorScheme),
-  icon,
-)
+internal fun NeutralStatusCircle(icon: DrawableResource) {
+  val colors = MaterialTheme.colorScheme
+  Crossfade(
+    targetState = icon,
+    modifier = Modifier.background(BadgeTone.Neutral.containerColor(colors), CircleShape),
+    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+  ) { shown ->
+    FilledStatusCircle(Color.Transparent, BadgeTone.Neutral.contentColor(colors), shown)
+  }
+}
 
 @Composable
 internal fun FirstLineIcon(icon: DrawableResource, size: Dp, tint: Color = LocalContentColor.current) = Icon(

@@ -41,6 +41,7 @@ import dev.marzahn.tabs.ui.backup.BackupSaver
 import dev.marzahn.tabs.ui.common.SaveErrorSnackbarEffect
 import dev.marzahn.tabs.ui.common.SnackbarLayers
 import dev.marzahn.tabs.ui.common.TabsSnackbarHost
+import dev.marzahn.tabs.ui.common.isAtTop
 import dev.marzahn.tabs.ui.common.rememberFullHeightSheetState
 import dev.marzahn.tabs.ui.intake.IntakeNotice
 import dev.marzahn.tabs.ui.intake.IntakeNoticeHolder

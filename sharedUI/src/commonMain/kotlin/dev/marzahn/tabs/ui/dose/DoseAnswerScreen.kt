@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.marzahn.tabs.ui.common.SaveErrorSnackbarEffect
 import dev.marzahn.tabs.ui.common.SnackbarLayers
 import dev.marzahn.tabs.ui.common.TabsSnackbarHost
+import dev.marzahn.tabs.ui.common.collapsingUnlessSmallScrollBehavior
 import dev.marzahn.tabs.ui.common.formatClockTime
 import dev.marzahn.tabs.ui.common.formatFullDate
 import dev.marzahn.tabs.ui.navigation.MovingSteps
@@ -103,7 +104,7 @@ internal fun DoseAnswerContent(
   val snackbars = remember { SnackbarLayers() }
   val step = remember { StepToAllAnswered() }
   val answers = step.follow(state.content)
-  val scrollBehavior = doseAnswerScrollBehavior()
+  val scrollBehavior = collapsingUnlessSmallScrollBehavior()
 
   SaveErrorSnackbarEffect(
     errorId = state.writeErrorId,
@@ -153,9 +154,7 @@ internal fun DoseAnswerContent(
         .padding(innerPadding)
         .then(answerTaps),
     ) {
-      ReplacedAtOnceWithoutMotion(answers.content) {
-        DoseAnswerBody(answers, step, dueTimeText, is24Hour, focus, callbacks)
-      }
+      DoseAnswerBody(answers, step, dueTimeText, is24Hour, focus, callbacks)
     }
   }
 }

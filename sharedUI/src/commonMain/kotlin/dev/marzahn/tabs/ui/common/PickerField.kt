@@ -1,12 +1,12 @@
 package dev.marzahn.tabs.ui.common
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import dev.marzahn.tabs.ui.theme.tabularFigures
 import org.jetbrains.compose.resources.DrawableResource
 
@@ -19,18 +19,19 @@ internal fun PickerField(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   supportingText: String? = null,
-  textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
 ) {
-  Box(modifier = modifier) {
-    ReadOnlyField(
-      value = value,
+  val inputModeManager = LocalInputModeManager.current
+  Box(modifier) {
+    PressableField(
       label = label,
+      value = value,
+      support = supportingText?.let { FieldSupport(it, isError) },
+      onClick = onClick,
+      modifier = Modifier.focusProperties { canFocus = inputModeManager.inputMode == InputMode.Keyboard },
+      textStyle = MaterialTheme.typography.bodyLarge.tabularFigures(),
       trailingIcon = fieldIcon(trailingIcon),
-      enabled = false,
+      maxLines = Int.MAX_VALUE,
       isError = isError,
-      supportingText = supportingText,
-      textStyle = textStyle.tabularFigures(),
-      modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
     )
   }
 }

@@ -205,6 +205,30 @@ class MedicationsViewModelTest {
   }
 
   @Test
+  fun aMedicationArchivedOnAnotherScreenKeepsItsPlaceUntilTheListIsInFront() = runTest(testDispatcher) {
+    val harness = MedicationsTestHarness()
+    val examplin = harness.addAsNeeded("Examplin", null, MedicationForm.Tablet, "tablet")
+    val demoxil = harness.addAsNeeded("Demoxil", null, MedicationForm.Tablet, "tablet")
+    val samplex = harness.addAsNeeded("Samplex", null, MedicationForm.Tablet, "tablet")
+    val viewModel = harness.createViewModel()
+    awaitContent(viewModel)
+
+    viewModel.showInFront(false)
+    runCurrent()
+    harness.medicationRepository.archive(examplin.id)
+    harness.medicationRepository.delete(demoxil.id)
+
+    val behind = awaitContent(viewModel)
+    assertEquals(listOf(examplin.id, samplex.id), behind.active.map { it.medication.id })
+    assertTrue(behind.archived.isEmpty())
+
+    viewModel.showInFront(true)
+    val inFront = awaitContent(viewModel)
+    assertEquals(listOf(samplex.id), inFront.active.map { it.medication.id })
+    assertEquals(listOf(examplin.id), inFront.archived.map { it.medication.id })
+  }
+
+  @Test
   fun onlyArchivedMedicationsShowsArchivedSectionWithoutEmptyState() = runTest(testDispatcher) {
     val harness = MedicationsTestHarness(now = Instant.parse("2026-03-20T12:00:00Z"))
     val placebrin = harness.addScheduled("Placebrin", "1 mg", MedicationForm.Tablet, "tablet", LocalTime(21, 0))

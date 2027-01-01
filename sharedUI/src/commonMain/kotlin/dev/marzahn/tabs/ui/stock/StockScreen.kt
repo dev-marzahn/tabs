@@ -33,6 +33,7 @@ import dev.marzahn.tabs.ui.common.ScreenTopBar
 import dev.marzahn.tabs.ui.common.TabsButton
 import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.WarningSurface
+import dev.marzahn.tabs.ui.common.collapsingUnlessSmallScrollBehavior
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.navigation.Stock
 import dev.marzahn.tabs.ui.resources.Res
@@ -81,6 +82,7 @@ internal fun StockScreen(route: Stock, viewModel: StockViewModel, navigation: St
   PinnedBarScaffold(
     snackbarHostState = snackbar,
     topBar = { ScreenTopBar(Res.string.stock_title, navigation.onBack, it) },
+    scrollBehavior = collapsingUnlessSmallScrollBehavior(),
     bottomBar = {
       (state as? StockUiState.Content)?.let {
         val addRefill = stringResource(Res.string.add_refill_title)
