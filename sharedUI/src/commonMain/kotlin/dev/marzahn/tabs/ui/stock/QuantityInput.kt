@@ -1,28 +1,20 @@
 package dev.marzahn.tabs.ui.stock
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.error
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.formatUnitWithoutNumber
-import dev.marzahn.tabs.ui.common.AmountField
 import dev.marzahn.tabs.ui.common.AmountInputMode
-import dev.marzahn.tabs.ui.common.FractionChips
-import dev.marzahn.tabs.ui.theme.TabsTheme
+import dev.marzahn.tabs.ui.common.FieldLabel
+import dev.marzahn.tabs.ui.common.FieldSupport
+import dev.marzahn.tabs.ui.common.FractionsPart
+import dev.marzahn.tabs.ui.common.QuantityTextField
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-private val UnitMaxWidth = 160.dp
 
 internal class QuantityTexts(
   val label: StringResource,
@@ -47,7 +39,7 @@ internal fun QuantityInput(
   onTypedChange: (TypedQuantityChange) -> Unit,
 ) {
   val unit = formatUnitWithoutNumber(form.medication.unit)
-  Column(verticalArrangement = Arrangement.spacedBy(TabsTheme.spacing.small)) {
+  Column {
     StockNumberField(
       words = StockNumberWords(
         label = stringResource(texts.label),
@@ -62,11 +54,11 @@ internal fun QuantityInput(
       focus = focus,
       onTextChange = { text -> onTypedChange { it.copy(text = text) } },
     )
-    if (form.amountInputMode == AmountInputMode.Fractional) {
-      FlowRow(horizontalArrangement = Arrangement.spacedBy(TabsTheme.spacing.small)) {
-        FractionChips(form.typed.fraction, onFractionToggle = { tapped -> onTypedChange { it.toggling(tapped) } })
-      }
-    }
+    FractionsPart(
+      inputMode = form.amountInputMode,
+      selectedFraction = form.typed.fraction,
+      onFractionToggle = { tapped -> onTypedChange { it.toggling(tapped) } },
+    )
   }
 }
 
@@ -79,25 +71,15 @@ internal fun StockNumberField(
   focus: FocusRequester,
   onTextChange: (String) -> Unit,
 ) {
-  AmountField(
+  QuantityTextField(
     text = text,
-    onAmountChange = onTextChange,
-    amountInputMode = inputMode,
-    isError = isError,
-    label = words.label,
-    spokenLabel = words.spokenLabel,
+    onTextChange = onTextChange,
+    inputMode = inputMode,
     unit = words.unit,
-    unitMaxWidth = UnitMaxWidth,
-    supportingText = {
-      if (isError) {
-        Text(words.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-      } else {
-        Text(words.help)
-      }
-    },
+    support = FieldSupport(if (isError) words.error else words.help, isError, isAnnounced = isError),
     modifier = Modifier
       .focusRequester(focus)
-      .fillMaxWidth()
       .semantics { if (isError) error(words.error) },
+    label = FieldLabel(words.label, words.spokenLabel),
   )
 }
