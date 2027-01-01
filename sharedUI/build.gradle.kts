@@ -48,6 +48,10 @@ kotlin {
   }
 }
 
+tasks.withType<Test>().configureEach {
+  maxParallelForks = 4
+}
+
 detekt {
   baseline = file("detekt-baseline.xml")
 }

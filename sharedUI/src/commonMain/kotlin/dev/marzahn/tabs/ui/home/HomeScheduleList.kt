@@ -61,7 +61,7 @@ internal fun HomeLoadedContent(
         EmptyTodayContent(allArchived = state.body == HomeBody.AllArchived, modifier = notices.firstItemBelowModifier)
       }
     } else {
-      val doseRows = DoseRows(onDoseClick, answeredDoseFocus::rowModifier)
+      val doseRows = DoseRows(onDoseClick, answeredDoseFocus)
       scheduleItems(schedule, state.today, notices, lowStockRows, is24Hour, doseRows, listNavigation)
     }
   }
@@ -112,7 +112,7 @@ private suspend fun LazyListState.showWholeItem(index: Int) {
   if (!isWhole) scrollToItem(index)
 }
 
-private class DoseRows(val onClick: (HomeDoseItem) -> Unit, val modifierOf: (DoseRef) -> Modifier)
+private class DoseRows(val onClick: (HomeDoseItem) -> Unit, val focus: AnsweredDoseFocus)
 
 @Suppress("LongParameterList")
 private fun MutableList<MovingItem>.scheduleItems(
@@ -176,7 +176,7 @@ private fun MutableList<MovingItem>.doseGroupItems(
     group.doses.forEachIndexed { index, item ->
       movingItem(key = group.itemKeyOf(item.dose.ref)) {
         SegmentGap(index)
-        Box(doseRows.modifierOf(item.dose.ref)) {
+        Box(with(doseRows.focus) { Modifier.focusedOnceAnswered(item.dose.ref) }) {
           DoseRow(
             item = item,
             shape = segmentedItemShape(index, group.rowCount),

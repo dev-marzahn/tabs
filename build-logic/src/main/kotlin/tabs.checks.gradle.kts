@@ -7,8 +7,36 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 val lintConfigFile = isolated.rootProject.projectDirectory.file("config/lint.xml").asFile
 
+val detektOfCommonCodeRepeatedForTheJvm = "detektMainJvm"
+val detektOfUnitTests = setOf("detektTestJvm", "detektDebugUnitTest")
+val detektTasksLeftToTheNightly = detektOfUnitTests + detektOfCommonCodeRepeatedForTheJvm
+
 pluginManager.withPlugin("dev.detekt") {
   dependencies.add("detektPlugins", catalogLibrary("conventions", "compose-rules-detekt"))
+}
+
+tasks.named { it == "fastCheck" }.configureEach {
+  setDependsOn(
+    dependsOn.map { dependency ->
+      if (dependency is TaskCollection<*>) dependency.named { it !in detektTasksLeftToTheNightly } else dependency
+    },
+  )
+}
+
+gradle.taskGraph.whenReady {
+  allTasks.filter { it.project == project && it.name == "fastCheck" }.forEach { fastCheck ->
+    val stillRun = allDependenciesOf(fastCheck).filter { it.name in detektTasksLeftToTheNightly }
+    check(stillRun.isEmpty()) {
+      "${fastCheck.path} still runs ${stillRun.joinToString { it.path }}, which tabs.checks leaves to detektNightly. " +
+        "Apply tabs.checks after the conventions plugin, and check how conventions.detekt adds detekt to fastCheck."
+    }
+  }
+}
+
+tasks.register("detektNightly") {
+  group = LifecycleBasePlugin.VERIFICATION_GROUP
+  description = "Runs the typed detekt that fastCheck leaves out."
+  dependsOn("detektNonDebug", tasks.named { it in detektTasksLeftToTheNightly })
 }
 
 pluginManager.withPlugin("com.android.application") {

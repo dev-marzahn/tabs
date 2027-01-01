@@ -11,11 +11,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import dev.marzahn.tabs.logic.model.DoseRef
 import dev.marzahn.tabs.ui.common.LongestWaitForScreenReader
 import dev.marzahn.tabs.ui.common.ScreenReader
+import dev.marzahn.tabs.ui.common.focusableWhileExploring
 import dev.marzahn.tabs.ui.common.moveOnceLanded
 import dev.marzahn.tabs.ui.common.rememberFindItemUnderScreenReader
 import dev.marzahn.tabs.ui.common.rememberScreenReader
@@ -26,13 +25,8 @@ internal class AnsweredDoseFocus(private val screenReader: ScreenReader) {
   private val row = FocusRequester()
   private var lastOnSheet by mutableStateOf<HomeDoseItem?>(null)
 
-  fun rowModifier(dose: DoseRef): Modifier = if (dose == lastOnSheet?.dose?.ref) {
-    Modifier
-      .focusRequester(row)
-      .focusProperties { if (screenReader.isExploringByTouch) canFocus = true }
-  } else {
-    Modifier
-  }
+  fun Modifier.focusedOnceAnswered(dose: DoseRef): Modifier =
+    if (dose == lastOnSheet?.dose?.ref) focusableWhileExploring(row, screenReader) else this
 
   @Composable
   fun AfterSheetEffect(content: HomeUiState.Content, showWholeRow: suspend (DoseRef) -> Unit) {

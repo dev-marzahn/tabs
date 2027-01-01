@@ -280,7 +280,7 @@ Turn the app lock off before you take screenshots. In a device test, load `FakeO
 
 Use the `conventions` catalog for shared dependencies and `gradle/libs.versions.toml` for Tabs-specific entries. Keep the `dev-marzahn/conventions` version in sync across `settings.gradle.kts`, `build-logic/settings.gradle.kts`, the workflows in `.github/workflows/` and the links in this file. Renovate extends `github>dev-marzahn/conventions` and updates all of them but the links. Gradle [verifies the signature](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/catalog.md#verifying-signatures) of each conventions artifact.
 
-`conventions.android-app` and `conventions.kmp-library` apply the shared detekt, test-tier and Android Lint conventions. `tabs.checks` adds Compose rules, `config/lint.xml` and the merged manifest checks.
+`conventions.android-app` and `conventions.kmp-library` apply the shared detekt, test-tier and Android Lint conventions. `tabs.checks` adds Compose rules, `config/lint.xml` and the merged manifest checks. It also takes detekt on unit tests and on the JVM build of the shared modules out of `fastCheck`, and registers `detektNightly`, which runs them.
 
 Run this on your change while you work and before you push:
 
@@ -290,9 +290,9 @@ Run this on your change while you work and before you push:
 
 It compiles the debug build and the tests, device tests included. It runs detekt on the Kotlin files you changed, the `build-logic` checks and the [fast tests your change can reach](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/quality.md#which-tests-it-runs). It leaves these to [CI](#ci-and-publication):
 
-- **On the pull request:** the other fast tests, detekt on whole modules, the copy-paste check, the check for the `INTERNET` permission, and the release build with its Lint and `detektNonDebug`.
+- **On the pull request:** the other fast tests, detekt on all common and Android main code, the copy-paste check, the check for the `INTERNET` permission, and the release build with its Lint and `detektNonDebug`.
 - **Before a canary or nightly:** the [walk through the shrunk app](#the-walk-through-the-shrunk-app).
-- **In the nightly:** heavy tests, device tests and `lint`.
+- **In the nightly:** heavy tests, device tests, `lint` and `detektNightly`, which includes detekt on all unit tests.
 
 The conventions' docs list [changes whose tests it can miss](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/quality.md#what-it-cant-see).
 
@@ -300,9 +300,10 @@ To run more than `affectedCheck` does:
 
 | From the repository root | What runs |
 | --- | --- |
-| `./gradlew fastCheck` | The pull request's check: compilation, typed detekt (including Android API checks), all unit tests not marked heavy, `build-logic` checks, the copy-paste check and `verifyNoInternetPermission*` on app and library manifests. It runs `androidApp`'s unit tests on the debug build only. |
-| `./gradlew check` | The same checks, plus `androidApp`'s unit tests on the release build. CI doesn't run those unless they are marked heavy. |
-| `./gradlew detektNonDebug` | Typed detekt on what the other checks leave out: device tests, release and smoke code, and `smoke-test`. |
+| `./gradlew fastCheck` | The pull request's check: compilation, typed detekt on common and Android main code (including Android API checks), all unit tests not marked heavy, `build-logic` checks, the copy-paste check and `verifyNoInternetPermission*` on app and library manifests. It runs `androidApp`'s unit tests on the debug build only. |
+| `./gradlew check` | The same checks, plus typed detekt on unit tests and on the JVM build of the shared modules, and `androidApp`'s unit tests on the release build. CI doesn't run those release tests unless they are marked heavy. |
+| `./gradlew detektNonDebug` | Typed detekt on what `check` leaves out: device tests, release and smoke code, and `smoke-test`. |
+| `./gradlew detektNightly` | All typed detekt that `fastCheck` leaves out: `detektNonDebug`, and detekt on unit tests and on the JVM build of the shared modules. |
 | `./gradlew heavyTest` | The unit tests [marked heavy](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/quality.md#marking-a-test-heavy). |
 | `./gradlew lint` | Android Lint. A warning or an error fails the build. |
 | `./gradlew :androidApp:connectedDebugAndroidTest` | The device tests, on a connected device or emulator. |
@@ -350,7 +351,7 @@ Pull requests merge into `main` through GitHub's merge queue, which tests each o
 | Pull request | `fastCheck`, the [size check](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/workflows.md#pull-request-size) and the [release build](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/workflows.md#release-build) |
 | Merge queue | `fastCheck` and the release build |
 | Push to `main` | `fastCheck`, and separately the canary: the signed APK and the [walk through the shrunk app](#the-walk-through-the-shrunk-app) |
-| Nightly (02:15 UTC or manual run on `main`) | [Unless a scheduled run finds that the commit already passed](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/workflows.md#nightly-tests): `heavyTest`, `lint`, `detektNonDebug`, and `connectedDebugAndroidTest` on API 26 and 37.0. If they pass, the signed APK and the walk, followed by random input events. |
+| Nightly (02:15 UTC or manual run on `main`) | [Unless a scheduled run finds that the commit already passed](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/workflows.md#nightly-tests): `heavyTest`, `lint`, `detektNightly`, and `connectedDebugAndroidTest` on API 26 and 37.0. If they pass, the signed APK and the walk, followed by random input events. |
 | **Promote a nightly** (manual run on `main`) | The signed APK of [a release](#releasing) |
 | Drift check (02:45 UTC or manual run) | The [conventions drift check](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/keeping-up.md#the-drift-check) |
 

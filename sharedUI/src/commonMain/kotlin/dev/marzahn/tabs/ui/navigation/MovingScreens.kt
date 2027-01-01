@@ -1,13 +1,12 @@
 package dev.marzahn.tabs.ui.navigation
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -68,8 +67,9 @@ internal fun <T : Any> MovingScreens(
         else -> Lifecycle.State.RESUMED
       },
     )
-    val swipedAway = if (motion.isOn) cornersWhileSwipedAway(isSwiping = swipe != null) else Modifier
-    Box(swipedAway.background(MaterialTheme.colorScheme.surface), propagateMinConstraints = true) {
+    val corners =
+      if (motion.isOn) Modifier.roundedWhileSwipedAway(this.transition, isSwiping = swipe != null) else Modifier
+    Box(corners.background(MaterialTheme.colorScheme.surface), propagateMinConstraints = true) {
       CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) {
         entryInStack.keptWhileLeaving()?.Content()
       }
@@ -114,21 +114,20 @@ internal fun <S : Any, P : Comparable<P>> MovingSteps(
 }
 
 @Composable
-private fun AnimatedVisibilityScope.cornersWhileSwipedAway(isSwiping: Boolean): Modifier {
-  val isLeaving = transition.targetState == EnterExitState.PostExit
+private fun Modifier.roundedWhileSwipedAway(screen: Transition<EnterExitState>, isSwiping: Boolean): Modifier {
+  val isLeaving = screen.targetState == EnterExitState.PostExit
   val isSwipedAway = remember(isLeaving) { isLeaving && isSwiping }
-  return if (isSwipedAway) cornersFollowingTheFinger() else Modifier
+  return if (isSwipedAway) roundedFollowingTheFinger(screen) else this
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun AnimatedVisibilityScope.cornersFollowingTheFinger(
-  corners: CornerBasedShape = MaterialTheme.shapes.extraLargeIncreased,
-): Modifier {
-  val roundness by transition.animateFloat({ followFinger() }, label = "roundness") { state ->
+private fun Modifier.roundedFollowingTheFinger(screen: Transition<EnterExitState>): Modifier {
+  val corners = MaterialTheme.shapes.extraLargeIncreased
+  val roundness by screen.animateFloat({ followFinger() }, label = "roundness") { state ->
     if (state == EnterExitState.PostExit) 1f else 0f
   }
-  return Modifier.graphicsLayer {
+  return graphicsLayer {
     shape = RoundedCornerShape(corners.topStart.toPx(size, this) * roundness)
     clip = true
   }
