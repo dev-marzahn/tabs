@@ -8,6 +8,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
@@ -23,6 +24,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 private val doseDay = LocalDate(2026, 12, 14)
 private val dueAt = LocalDateTime(doseDay, LocalTime(8, 0))
@@ -45,23 +47,25 @@ private val missedExamplin = MissedDoseSheetState.MarkTaken(
 
 @OptIn(ExperimentalTestApi::class)
 class MissedSheetFromAKeyboardTest {
-  @Test
-  fun enterOnTheDateOpensItsPicker() = runWithMissedSheet {
-    pressOnField("Date", Key.Enter)
+  private val picked = mutableListOf<Any>()
 
-    onNodeWithText("OK").assertExists()
+  @Test
+  fun enterOnTheDatePicksADate() = runWithMissedSheet {
+    openFromKeyboardAndConfirm("Date", Key.Enter)
+
+    assertEquals(listOf<Any>(missedExamplin.selectedDate), picked)
   }
 
   @Test
-  fun theSpaceBarOnTheTimeOpensItsPicker() = runWithMissedSheet {
-    pressOnField("Time", Key.Spacebar)
+  fun theSpaceBarOnTheTimePicksATime() = runWithMissedSheet {
+    openFromKeyboardAndConfirm("Time", Key.Spacebar)
 
-    onNodeWithText("OK").assertExists()
+    assertEquals(listOf<Any>(missedExamplin.selectedTime), picked)
   }
 
-  private fun ComposeUiTest.pressOnField(label: String, key: Key) {
-    onNodeWithText("OK").assertDoesNotExist()
+  private fun ComposeUiTest.openFromKeyboardAndConfirm(label: String, key: Key) {
     onNodeWithText(label).requestFocus().assertIsFocused().performKeyInput { pressKey(key) }
+    onNodeWithText("OK").performClick()
   }
 
   private fun runWithMissedSheet(test: ComposeUiTest.() -> Unit) = runComposeUiTest {
@@ -73,7 +77,13 @@ class MissedSheetFromAKeyboardTest {
           sheet = missedExamplin,
           today = LocalDate(2026, 12, 15),
           is24Hour = true,
-          actions = MissedSheetActions({}, {}, {}, {}, {}),
+          actions = MissedSheetActions(
+            onSelectDate = picked::add,
+            onSelectTime = picked::add,
+            onConfirmTake = {},
+            onClearAnswer = {},
+            onDismiss = {},
+          ),
         )
       }
     }
