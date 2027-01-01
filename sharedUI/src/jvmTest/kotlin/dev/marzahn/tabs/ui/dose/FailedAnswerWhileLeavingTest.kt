@@ -8,11 +8,13 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.marzahn.tabs.ui.navigation.DoseAnswer
 import dev.marzahn.tabs.ui.navigation.Home
 import dev.marzahn.tabs.ui.navigation.advanceToTheEnd
+import dev.marzahn.tabs.ui.test.runComposeUiTestOnAPhoneSetTo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -53,7 +55,7 @@ class FailedAnswerWhileLeavingTest {
   }
 
   @Test
-  fun itIsSaidOverAllAnsweredAfterGoToToday() = runComposeUiTest {
+  fun itIsSaidOverAllAnsweredAfterGoToToday() = runComposeUiTestOnAPhoneSetTo(Locale.UK) {
     val changing = doses.showAllAnsweredWhileTheFirstIsChangedToSkipped()
 
     doses.leaveBy(WayToToday.GoToToday)
