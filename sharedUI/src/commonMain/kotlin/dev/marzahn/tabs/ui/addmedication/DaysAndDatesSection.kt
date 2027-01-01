@@ -1,42 +1,28 @@
 package dev.marzahn.tabs.ui.addmedication
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import dev.marzahn.tabs.ui.common.ConnectedToggleGroup
 import dev.marzahn.tabs.ui.common.FormCard
 import dev.marzahn.tabs.ui.common.FormPart
 import dev.marzahn.tabs.ui.common.FormSection
-import dev.marzahn.tabs.ui.common.ReadOnlyField
+import dev.marzahn.tabs.ui.common.PressableField
 import dev.marzahn.tabs.ui.common.TabsIconButton
 import dev.marzahn.tabs.ui.common.TabsIconButtonStyle
 import dev.marzahn.tabs.ui.common.TypedField
+import dev.marzahn.tabs.ui.common.fieldIconWidth
+import dev.marzahn.tabs.ui.common.fieldSupport
+import dev.marzahn.tabs.ui.common.fieldWidthAround
 import dev.marzahn.tabs.ui.common.formatShortDate
 import dev.marzahn.tabs.ui.common.fullWeekdayRes
 import dev.marzahn.tabs.ui.common.rememberLineWidths
@@ -74,7 +60,6 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val WIDE_YEAR = 2028
 private const val WIDE_DAY = 28
-private val PressKeys = setOf(Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar)
 
 @Composable
 internal fun DaysSection(
@@ -194,7 +179,7 @@ private fun StartDateField(state: AddMedicationUiState, onPick: () -> Unit) {
   if (state.isStartDateLocked) {
     LockedFormField(label, value, helpText = stringResource(Res.string.edit_medication_start_locked_help))
   } else {
-    PressableField(label, value, error = null, onPick)
+    PressableField(label, value, support = null, onPick)
   }
 }
 
@@ -205,15 +190,16 @@ private fun EndDateField(
   onClear: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val error = when (state.endDateError) {
+    EndDateError.BeforeStartDate -> stringResource(Res.string.add_medication_error_end_date)
+    EndDateError.BeforeToday -> stringResource(Res.string.edit_medication_error_end_date_before_today)
+    null -> null
+  }
   PressableField(
     label = stringResource(Res.string.add_medication_ends_label),
     value = state.endDate?.let { formatShortDate(it) }
       ?: stringResource(Res.string.add_medication_no_end_date),
-    error = when (state.endDateError) {
-      EndDateError.BeforeStartDate -> stringResource(Res.string.add_medication_error_end_date)
-      EndDateError.BeforeToday -> stringResource(Res.string.edit_medication_error_end_date_before_today)
-      null -> null
-    },
+    support = fieldSupport(error),
     onClick = onPick,
     trailingIcon = if (state.endDate == null) null else {
       {
@@ -226,47 +212,6 @@ private fun EndDateField(
       }
     },
     modifier = modifier,
-  )
-}
-
-@Composable
-internal fun PressableField(
-  label: String,
-  value: String,
-  error: String?,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier,
-  textStyle: TextStyle = LocalTextStyle.current,
-  trailingIcon: (@Composable () -> Unit)? = null,
-) {
-  val interactionSource = remember { MutableInteractionSource() }
-  val currentOnClick by rememberUpdatedState(onClick)
-  LaunchedEffect(interactionSource) {
-    interactionSource.interactions.collect { interaction ->
-      if (interaction is PressInteraction.Release) {
-        currentOnClick()
-      }
-    }
-  }
-  ReadOnlyField(
-    value = value,
-    label = label,
-    trailingIcon = trailingIcon,
-    isError = error != null,
-    supportingText = error,
-    textStyle = textStyle,
-    interactionSource = interactionSource,
-    modifier = modifier.onKeyEvent { event ->
-      val isPress = event.type == KeyEventType.KeyDown && event.key in PressKeys
-      if (isPress) currentOnClick()
-      isPress
-    }.semantics {
-      role = Role.Button
-      onClick {
-        currentOnClick()
-        true
-      }
-    },
   )
 }
 
