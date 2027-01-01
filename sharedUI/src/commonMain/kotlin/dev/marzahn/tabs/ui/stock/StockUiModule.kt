@@ -66,7 +66,7 @@ val stockUiModule = module {
       route,
       parametersOf(route.medicationId),
       texts,
-      TabsTheme.spacing.large,
+      TabsTheme.spacing.extraLarge,
     ) { viewModel, form, errorFocus ->
       StockCountFields(form, errorFocus[StockFormField.Quantity], viewModel::onTypedChange)
     }
@@ -76,7 +76,7 @@ val stockUiModule = module {
       route,
       parametersOf(route),
       StockFormTexts.Refill,
-      TabsTheme.spacing.extraLarge,
+      TabsTheme.spacing.section,
     ) { viewModel, form, errorFocus ->
       AddRefillFields(form, errorFocus[StockFormField.Quantity], viewModel::onChoose, viewModel::onTypedChange)
     }

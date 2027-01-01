@@ -38,9 +38,13 @@ fun segmentedItemShape(index: Int, count: Int): CornerBasedShape {
 @Composable
 internal fun rememberMovingSegmentShape(atRest: CornerBasedShape, interactions: InteractionSource): Shape {
   val isPressed by interactions.collectIsPressedAsState()
-  val shape = if (isPressed) MaterialTheme.shapes.largeIncreased else atRest
-  val top = animateCorner(shape.topStart)
-  val bottom = animateCorner(shape.bottomStart)
+  return rememberMovingSegmentShape(if (isPressed) MaterialTheme.shapes.largeIncreased else atRest)
+}
+
+@Composable
+internal fun rememberMovingSegmentShape(target: CornerBasedShape): Shape {
+  val top = animateCorner(target.topStart)
+  val bottom = animateCorner(target.bottomStart)
   return remember(top, bottom) { MovingSegmentShape(top, bottom) }
 }
 
