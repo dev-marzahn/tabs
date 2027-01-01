@@ -136,6 +136,16 @@ private fun validateTimeEntries(
   return ValidatedTimeEntries(updatedEntries, scheduleTimes, firstError)
 }
 
+internal fun AddMedicationUiState.withoutSettledDuplicateErrors(): AddMedicationUiState {
+  val earlierTimes = mutableSetOf<LocalTime?>()
+  return copy(
+    times = times.map { entry ->
+      val isFirstAtItsTime = earlierTimes.add(entry.time)
+      if (isFirstAtItsTime && entry.timeError == TimeError.Duplicate) entry.copy(timeError = null) else entry
+    },
+  )
+}
+
 private fun firstValidationError(
   state: AddMedicationUiState,
   firstTimeError: FormErrorTarget?,

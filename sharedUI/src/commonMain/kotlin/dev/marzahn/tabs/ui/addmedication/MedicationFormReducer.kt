@@ -35,7 +35,7 @@ private fun reduceScheduleFieldEvent(
 ): AddMedicationUiState = when (event) {
   is AddMedicationEvent.TimeSelected -> updateTimeEntry(state, event.entryId) {
     it.copy(time = event.time, timeError = null)
-  }
+  }.withoutSettledDuplicateErrors()
   is AddMedicationEvent.AmountChanged -> updateTimeEntry(state, event.entryId) {
     it.copy(amountText = event.value, amountError = false)
   }
@@ -47,7 +47,7 @@ private fun reduceScheduleFieldEvent(
     times = state.times + TimeEntryUiState(id = state.nextEntryId),
     nextEntryId = state.nextEntryId + 1,
   )
-  is AddMedicationEvent.RemoveTime -> removeTimeEntry(state, event.entryId)
+  is AddMedicationEvent.RemoveTime -> removeTimeEntry(state, event.entryId).withoutSettledDuplicateErrors()
   is AddMedicationEvent.DayPatternSelected -> state.copy(
     dayPatternMode = event.mode,
     weekdaysError = false,

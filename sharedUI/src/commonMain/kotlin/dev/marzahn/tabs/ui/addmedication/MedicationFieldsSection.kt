@@ -1,5 +1,7 @@
 package dev.marzahn.tabs.ui.addmedication
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -8,6 +10,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import dev.marzahn.tabs.logic.model.MedicationForm
 import dev.marzahn.tabs.ui.common.DropdownField
+import dev.marzahn.tabs.ui.common.FormCard
+import dev.marzahn.tabs.ui.common.FormPart
 import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.TypedField
 import dev.marzahn.tabs.ui.common.tabLeavesMultilineField
@@ -46,20 +50,22 @@ internal fun MedicationSection(
   FormSection(
     title = stringResource(Res.string.add_medication_section_medication),
     modifier = modifier,
-    spacing = TabsTheme.spacing.extraLarge,
   ) {
-    MedicationNameField(state, context)
-    TypedField(
-      value = state.strength,
-      onValueChange = { context.onEvent(AddMedicationEvent.StrengthChanged(it)) },
-      label = stringResource(Res.string.add_medication_strength_label),
-      help = stringResource(Res.string.add_medication_strength_help),
-    )
-    MedicationFormField(state, context)
-    MedicationUnitField(state, context)
-    val edit = state.mode as? MedicationFormMode.Edit
-    if (state.isUnitChanged && edit?.stockLevel != null) {
-      UnitStopsStockCard(savedUnit = edit.savedMedication.unit, typedUnit = state.unit)
+    Column {
+      FormCard {
+        MedicationNameField(state, context)
+        TypedField(
+          value = state.strength,
+          onValueChange = { context.onEvent(AddMedicationEvent.StrengthChanged(it)) },
+          label = stringResource(Res.string.add_medication_strength_label),
+          help = stringResource(Res.string.add_medication_strength_help),
+        )
+        MedicationFormField(state, context)
+        MedicationUnitField(state, context)
+      }
+      FormPart(shown = state.unitWhoseStockStops) { savedUnit ->
+        UnitStopsStockCard(savedUnit, typedUnit = state.unit, Modifier.padding(top = TabsTheme.spacing.medium))
+      }
     }
   }
 }

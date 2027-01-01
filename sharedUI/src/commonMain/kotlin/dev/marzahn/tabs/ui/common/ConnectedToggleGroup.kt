@@ -22,10 +22,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.ui.theme.TabsTheme
 
-private val ConnectedButtonHeight = 44.dp
 private const val DISABLED_SELECTION_ALPHA = 0.24f
 
 internal enum class ToggleSegmentPosition {
@@ -40,7 +38,6 @@ internal fun toggleSegmentPosition(index: Int, count: Int): ToggleSegmentPositio
   else -> ToggleSegmentPosition.Middle
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun <T> ConnectedToggleGroup(
   options: List<T>,
@@ -49,6 +46,31 @@ internal fun <T> ConnectedToggleGroup(
   enabled: Boolean,
   onSelect: (T) -> Unit,
   modifier: Modifier = Modifier,
+) = ConnectedToggles(
+  options = options,
+  isSelected = { it == selected },
+  onTap = onSelect,
+  enabled = enabled,
+  modifier = modifier.fillMaxWidth().selectableGroup(),
+  optionModifier = { option ->
+    Modifier.semantics {
+      role = Role.RadioButton
+      this.selected = option == selected
+    }
+  },
+) { Text(text = label(it), textAlign = TextAlign.Center) }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Suppress("LongParameterList")
+@Composable
+internal fun <T> ConnectedToggles(
+  options: List<T>,
+  isSelected: (T) -> Boolean,
+  onTap: (T) -> Unit,
+  enabled: Boolean,
+  modifier: Modifier = Modifier,
+  optionModifier: (T) -> Modifier = { Modifier },
+  label: @Composable (T) -> Unit,
 ) {
   val spacing = TabsTheme.spacing
   val colors = ToggleButtonDefaults.colors(
@@ -63,39 +85,29 @@ internal fun <T> ConnectedToggleGroup(
   )
   val padding = PaddingValues(horizontal = spacing.small, vertical = spacing.small)
   Row(
-    modifier = modifier
-      .fillMaxWidth()
-      .height(IntrinsicSize.Min)
-      .selectableGroup(),
+    modifier = modifier.height(IntrinsicSize.Min),
     horizontalArrangement = Arrangement.spacedBy(spacing.hairline),
   ) {
     options.forEachIndexed { index, option ->
-      val isSelected = selected == option
       val shapes = when (toggleSegmentPosition(index, options.size)) {
         ToggleSegmentPosition.Leading -> ButtonGroupDefaults.connectedLeadingButtonShapes()
         ToggleSegmentPosition.Middle -> ButtonGroupDefaults.connectedMiddleButtonShapes()
         ToggleSegmentPosition.Trailing -> ButtonGroupDefaults.connectedTrailingButtonShapes()
       }
       ToggleButton(
-        checked = isSelected,
-        onCheckedChange = { onSelect(option) },
+        checked = isSelected(option),
+        onCheckedChange = { onTap(option) },
         enabled = enabled,
         shapes = shapes,
-        colors = if (isSelected) selectedOptionColors else colors,
+        colors = if (isSelected(option)) selectedOptionColors else colors,
         contentPadding = padding,
         modifier = Modifier
           .weight(1f)
           .fillMaxHeight()
-          .heightIn(min = ConnectedButtonHeight)
-          .semantics {
-            role = Role.RadioButton
-            this.selected = isSelected
-          },
+          .heightIn(min = TabsTheme.sizes.minTouchTarget)
+          .then(optionModifier(option)),
       ) {
-        Text(
-          text = label(option),
-          textAlign = TextAlign.Center,
-        )
+        label(option)
       }
     }
   }

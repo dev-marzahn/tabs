@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
@@ -33,7 +32,7 @@ import dev.marzahn.tabs.ui.resources.ic_addmed_close
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import org.jetbrains.compose.resources.DrawableResource
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun FormTopBar(
   title: String,
@@ -44,7 +43,7 @@ internal fun FormTopBar(
   navigationEnabled: Boolean = true,
 ) {
   TopAppBar(
-    title = { ScreenTitle(title) },
+    title = { ScreenTitle(title, MaterialTheme.typography.titleLargeEmphasized) },
     navigationIcon = {
       TabsIconButton(
         icon = navigationIcon,
@@ -116,11 +115,11 @@ internal fun FormScrollColumn(
     Column(
       modifier = Modifier
         .widthIn(max = TabsTheme.sizes.maxContentWidth)
+        .scrollsWithFocusedFieldInView(rememberScrollState())
         .fillMaxWidth()
-        .verticalScroll(rememberScrollState())
         .padding(
-          horizontal = spacing.screenMargin,
           vertical = spacing.large,
+          horizontal = spacing.screenMargin,
         ),
       verticalArrangement = Arrangement.spacedBy(sectionSpacing),
       content = content,
