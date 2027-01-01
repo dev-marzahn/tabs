@@ -8,6 +8,11 @@ plugins {
   id("tabs.checks")
 }
 
+fun MutableSet<String>.replaceWith(vararg folders: String) {
+  clear()
+  addAll(folders)
+}
+
 android {
   namespace = "dev.marzahn.tabs.android"
 
@@ -32,9 +37,13 @@ android {
   }
 
   sourceSets {
-    listOf("test", "androidTest").forEach { testSet ->
-      getByName(testSet).kotlin.directories.add("src/sharedTest/kotlin")
+    named("main") {
+      manifest.srcFile("src/AndroidManifest.xml")
+      kotlin.directories.replaceWith("src")
+      res.directories.replaceWith("res")
     }
+    named("test") { kotlin.directories.replaceWith("test") }
+    named("androidTest") { kotlin.directories.replaceWith("androidTest", "test/shared") }
   }
 
   testOptions {

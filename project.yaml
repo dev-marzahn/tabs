@@ -1,0 +1,24 @@
+modules:
+  - androidApp
+  - plugins/catalogue
+  - plugins/no-internet
+  - sharedLogic
+  - sharedUI
+  - smoke-test
+
+plugins:
+  - //plugins/catalogue
+  - //plugins/no-internet
+
+publishedPlugins:
+  - from: com.github.dev-marzahn.conventions:copy-paste:111.0.0
+    repository: https://dev-marzahn.github.io/conventions/maven
+  - from: com.github.dev-marzahn.conventions:detekt:111.0.0
+    repository: https://dev-marzahn.github.io/conventions/maven
+  - from: com.github.dev-marzahn.conventions:test-tiers:111.0.0
+    repository: https://dev-marzahn.github.io/conventions/maven
+
+catalogs:
+  conventions:
+    from: com.github.dev-marzahn.conventions:catalog:111.0.0
+    repository: https://dev-marzahn.github.io/conventions/maven

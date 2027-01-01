@@ -1,11 +1,31 @@
 complexity:
   TooManyFunctions:
     ignoreAnnotated: ['Dao', 'Database']
-    excludes:
-      - '**/test/**'
-      - '**/androidTest/**'
-      - '**/commonTest/**'
-      - '**/androidDeviceTest/**'
+    excludes: ['**/test/**', '**/androidTest/**']
+
+exceptions:
+  InstanceOfCheckForException:
+    excludes: &allTests ['**/test/**', '**/test@jvm/**', '**/androidTest/**']
+  ThrowingExceptionsWithoutMessageOrCause:
+    excludes: *allTests
+  TooGenericExceptionCaught:
+    excludes: *allTests
+
+naming:
+  FunctionNaming:
+    excludes: *allTests
+
+performance:
+  SpreadOperator:
+    excludes: *allTests
+
+potential-bugs:
+  UnsafeCallOnNullableType:
+    excludes: *allTests
+
+standard-library:
+  ForEachOnRange:
+    excludes: *allTests
 
 style:
   ForbiddenImport:
@@ -14,7 +34,7 @@ style:
       - value: 'androidx.navigation3.ui.NavDisplay'
         reason: 'Use MovingScreens: NavDisplay on its own fades and lets a second tap through.'
     excludes:
-      - '**/jvmTest/**'
+      - '**/test@jvm/**'
   ForbiddenMethodCall:
     methods:
       - value: 'androidx.compose.material3.Button'
@@ -54,12 +74,15 @@ style:
       - value: 'androidx.compose.material3.OutlinedIconToggleButton'
         reason: 'Use ConnectedToggleGroup or DayToggle: they change shape while pressed.'
     excludes:
-      - '**/src/test/**'
-      - '**/src/*Test/**'
+      - '**/test/**'
+      - '**/test@jvm/**'
+      - '**/androidTest/**'
       - '**/ui/addmedication/DayToggle.kt'
       - '**/ui/common/ConnectedToggleGroup.kt'
       - '**/ui/common/TabsButton.kt'
       - '**/ui/common/TabsIconButton.kt'
+  MagicNumber:
+    excludes: ['**/test/**', '**/test@jvm/**', '**/androidTest/**', '**/*.kts']
 
 Compose:
   Material2:

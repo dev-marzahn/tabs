@@ -16,10 +16,16 @@ dependencies {
   implementation(pluginArtifact(conventions.plugins.koin.compiler))
   implementation(pluginArtifact(libs.plugins.ksp))
   implementation(pluginArtifact(libs.plugins.room))
+  implementation(conventions.kotlinx.serialization.json)
 
   testImplementation(conventions.kotlin.test)
   testImplementation(platform(conventions.junit.bom))
   testRuntimeOnly(conventions.junit.platform.launcher)
+}
+
+kotlin.sourceSets {
+  main { kotlin.srcDirs("../plugins/catalogue/src/shared", "../plugins/no-internet/src/shared") }
+  test { kotlin.srcDirs("../plugins/catalogue/test", "../plugins/no-internet/test") }
 }
 
 normalization {
@@ -31,6 +37,6 @@ normalization {
 }
 
 tasks.test {
-  inputs.dir("../sharedLogic/src/catalogueFixture").withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.dir("../sharedLogic/catalogueFixture").withPathSensitivity(PathSensitivity.RELATIVE)
   useJUnitPlatform()
 }

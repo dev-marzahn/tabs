@@ -1,0 +1,32 @@
+repositories:
+  - https://dev-marzahn.github.io/conventions/maven
+
+test-dependencies:
+  - $libs.conventions.testing
+
+plugins:
+  detekt:
+    enabled: true
+    ruleSets:
+      - $conventions.compose.rules.detekt
+
+settings:
+  kotlin:
+    version: $conventions.versions.kotlin
+    allWarningsAsErrors: true
+    serialization:
+      enabled: true
+      version: $conventions.versions.kotlinx.serialization
+  compose:
+    version: $conventions.versions.compose.multiplatform
+  jvm:
+    release: 17
+  android:
+    minSdk: 26
+    targetSdk: 37
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 1
+    lint:
+      config: config/lint.xml
+      warningsAsErrors: true

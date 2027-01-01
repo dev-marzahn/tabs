@@ -1,5 +1,6 @@
 plugins {
   id("conventions.kmp-library")
+  id("tabs.folders")
   alias(conventions.plugins.compose.multiplatform)
   alias(conventions.plugins.kotlin.compose)
   id("tabs.koin")
@@ -10,6 +11,7 @@ plugins {
 compose.resources {
   packageOfResClass = "dev.marzahn.tabs.ui.resources"
   publicResClass = true
+  customDirectory("commonMain", provider { layout.projectDirectory.dir("composeResources") })
 }
 
 kotlin {

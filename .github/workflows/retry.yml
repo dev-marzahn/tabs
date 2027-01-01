@@ -2,7 +2,7 @@ name: Retry unacquired jobs
 
 on:
   workflow_run:
-    workflows: [Canary, Nightly]
+    workflows: [Canary, Nightly, Promote a nightly]
     types: [completed]
 
 permissions: {}
@@ -12,4 +12,4 @@ jobs:
     permissions:
       actions: write
       checks: read
-    uses: dev-marzahn/conventions/.github/workflows/retry-unacquired-jobs.yml@108.1.0
+    uses: dev-marzahn/conventions/.github/workflows/retry-unacquired-jobs.yml@111.0.0

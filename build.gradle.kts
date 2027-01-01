@@ -20,3 +20,7 @@ listOf(tasks.check, tasks.affectedCheck, fastCheck).forEach { check ->
     dependsOn(gradle.includedBuild("build-logic").task(":check"))
   }
 }
+
+tasks.indexSources {
+  sourcesOfAllModules.from(fileTree("androidApp/test") { include("**/*.kt") })
+}

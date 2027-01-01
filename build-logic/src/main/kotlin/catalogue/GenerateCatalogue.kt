@@ -23,8 +23,6 @@ abstract class GenerateCatalogue : DefaultTask() {
     val source = archive.orNull?.asFile ?: temporaryDir.resolve("release.zip")
     val release = if (archive.isPresent) source.name else fetchLatest(checkNotNull(System.getenv("TRUD_API_KEY")), source)
     val output = destination.file("catalogue.tsv").get().asFile
-    val report = generateCatalogue(source, output)
-    logger.lifecycle("Catalogue: ${report.size} entries, ${output.length()} bytes, dm+d $release")
-    report.lines().forEach { logger.lifecycle("  $it") }
+    generateCatalogue(source, output).describe(release, output).forEach(logger::lifecycle)
   }
 }

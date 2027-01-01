@@ -1,0 +1,29 @@
+tasks:
+  packFixture:
+    action: !catalogue.packFixture
+      fixtureFolder: ${module.rootDir}/catalogueFixture
+      releaseFolder: ${taskOutputDir}
+
+  chooseRelease:
+    action: !catalogue.chooseRelease
+      fixtureReleaseFolder: ${tasks.packFixture.action.releaseFolder}
+      releaseFolder: ${taskOutputDir}
+
+  generateCatalogue:
+    action: !catalogue.writeCatalogue
+      releaseFolder: ${tasks.chooseRelease.action.releaseFolder}
+      resourceFolder: ${taskOutputDir}
+
+  generateTestCatalogue:
+    action: !catalogue.writeCatalogue
+      releaseFolder: ${tasks.packFixture.action.releaseFolder}
+      resourceFolder: ${taskOutputDir}
+
+generated:
+  resources:
+    - directory: ${tasks.generateCatalogue.action.resourceFolder}
+      fragment:
+        modifier: "@android"
+    - directory: ${tasks.generateTestCatalogue.action.resourceFolder}
+      fragment:
+        modifier: "@jvm"
