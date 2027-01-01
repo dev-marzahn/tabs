@@ -1,46 +1,39 @@
 package dev.marzahn.tabs.ui.addmedication
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.error
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.formatUnitWithoutNumber
-import dev.marzahn.tabs.ui.common.AmountField
-import dev.marzahn.tabs.ui.common.AmountInputMode
+import dev.marzahn.tabs.ui.common.FormCard
 import dev.marzahn.tabs.ui.common.FormInfoCard
+import dev.marzahn.tabs.ui.common.FormPart
+import dev.marzahn.tabs.ui.common.FormPartList
 import dev.marzahn.tabs.ui.common.FormSection
-import dev.marzahn.tabs.ui.common.FractionChips
-import dev.marzahn.tabs.ui.common.ReadOnlyField
+import dev.marzahn.tabs.ui.common.FractionsPart
+import dev.marzahn.tabs.ui.common.QuantityTextField
 import dev.marzahn.tabs.ui.common.TabsButton
 import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.TabsIconButton
 import dev.marzahn.tabs.ui.common.TabsIconButtonStyle
 import dev.marzahn.tabs.ui.common.fieldIcon
+import dev.marzahn.tabs.ui.common.fieldSupport
 import dev.marzahn.tabs.ui.common.formatClockTime
+import dev.marzahn.tabs.ui.common.rememberLineWidths
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.add_medication_add_time
 import dev.marzahn.tabs.ui.resources.add_medication_amount_label
@@ -62,51 +55,35 @@ import dev.marzahn.tabs.ui.theme.tabularFigures
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.stringResource
 
+private data class NumberedTime(val number: Int, val entry: TimeEntryUiState)
+
+private data class ScheduleNote(val text: String, val isAboutTheUnit: Boolean)
+
 @Composable
 internal fun ScheduleSection(
   state: AddMedicationUiState,
   context: MedicationFormContext,
   onPickTime: (Int) -> Unit,
   modifier: Modifier = Modifier,
-) {
-  val spacing = TabsTheme.spacing
-
-  FormSection(
-    title = stringResource(Res.string.add_medication_section_schedule),
-    modifier = modifier,
-  ) {
-    if (state.isEditMode) {
-      val infoText = when {
-        !state.unitChangedClearedAmounts -> stringResource(Res.string.edit_medication_schedule_info)
-        state.unit.isNotBlank() -> stringResource(
-          Res.string.edit_medication_unit_changed_info,
-          formatUnitWithoutNumber(state.unit),
-        )
-        else -> stringResource(Res.string.edit_medication_unit_changed_info_no_unit)
-      }
-      FormInfoCard(heading = null, text = infoText)
+) = FormSection(stringResource(Res.string.add_medication_section_schedule), modifier) {
+  val gapBelow = Modifier.padding(bottom = TabsTheme.spacing.medium)
+  Column {
+    FormPart(shown = scheduleNote(state), keyOf = { it.isAboutTheUnit }) { note ->
+      FormInfoCard(heading = null, text = note.text, modifier = gapBelow)
     }
-
-    state.times.forEachIndexed { index, entry ->
-      key(entry.id) {
-        ScheduleTimeCard(
-          heading = stringResource(Res.string.schedule_time_heading, index + 1),
+    FormPartList(
+      shown = state.times.mapIndexed { index, entry -> NumberedTime(index + 1, entry) },
+      keyOf = { it.entry.id },
+    ) { (number, entry) ->
+      FormCard(gapBelow) {
+        TimeCardHeading(
+          text = stringResource(Res.string.schedule_time_heading, number),
           canRemove = state.times.size > 1,
           onRemove = { context.onEvent(AddMedicationEvent.RemoveTime(entry.id)) },
-        ) {
-          ScheduleFields(entry, state, context, onPickTime = { onPickTime(entry.id) })
-          if (state.amountInputMode == AmountInputMode.Fractional) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
-              FractionChips(
-                selectedFraction = entry.fraction,
-                onFractionToggle = { context.onEvent(AddMedicationEvent.FractionToggled(entry.id, it)) },
-              )
-            }
-          }
-        }
+        )
+        TimeCardFields(entry, state, context, onPickTime = { onPickTime(entry.id) })
       }
     }
-
     TabsButton(
       label = stringResource(Res.string.add_medication_add_time),
       onClick = { context.onEvent(AddMedicationEvent.AddTime) },
@@ -116,125 +93,122 @@ internal fun ScheduleSection(
   }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ScheduleTimeCard(
-  heading: String,
-  canRemove: Boolean,
-  onRemove: () -> Unit,
-  fields: @Composable () -> Unit,
-) {
-  val spacing = TabsTheme.spacing
-  Surface(
-    color = MaterialTheme.colorScheme.surfaceContainerLow,
-    shape = MaterialTheme.shapes.largeIncreased,
-    modifier = Modifier.fillMaxWidth(),
-  ) {
-    Column(
-      modifier = Modifier.padding(spacing.large),
-      verticalArrangement = Arrangement.spacedBy(spacing.medium),
-    ) {
-      TimeCardHeaderRow(heading, canRemove, onRemove)
-      fields()
-    }
-  }
+private fun scheduleNote(state: AddMedicationUiState): ScheduleNote? = when {
+  !state.isEditMode -> null
+  !state.unitChangedClearedAmounts ->
+    ScheduleNote(stringResource(Res.string.edit_medication_schedule_info), isAboutTheUnit = false)
+  state.unit.isBlank() ->
+    ScheduleNote(stringResource(Res.string.edit_medication_unit_changed_info_no_unit), isAboutTheUnit = true)
+  else -> ScheduleNote(
+    stringResource(Res.string.edit_medication_unit_changed_info, formatUnitWithoutNumber(state.unit)),
+    isAboutTheUnit = true,
+  )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TimeCardHeaderRow(
-  heading: String,
-  canRemove: Boolean,
-  onRemove: () -> Unit,
-) {
+private fun TimeCardHeading(text: String, canRemove: Boolean, onRemove: () -> Unit) {
   Row(verticalAlignment = Alignment.CenterVertically) {
     Text(
-      text = heading,
-      style = MaterialTheme.typography.labelLarge,
+      text = text,
+      style = MaterialTheme.typography.titleSmallEmphasized,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       modifier = Modifier.weight(1f),
     )
-
-    if (canRemove) {
-      TabsIconButton(
-        icon = Res.drawable.ic_addmed_delete,
-        label = stringResource(Res.string.add_medication_remove_time),
-        onClick = onRemove,
-        style = TabsIconButtonStyle.Plain,
-      )
+    Box(Modifier.offset(x = TabsTheme.spacing.large).height(0.dp).wrapContentHeight(unbounded = true)) {
+      RemoveTimeButton(canRemove, onRemove)
     }
   }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ScheduleFields(
+private fun RemoveTimeButton(isShown: Boolean, onRemove: () -> Unit) {
+  val motion = MaterialTheme.motionScheme
+  AnimatedVisibility(
+    visible = isShown,
+    exit = fadeOut(motion.fastEffectsSpec()),
+    enter = fadeIn(motion.defaultEffectsSpec()),
+  ) {
+    TabsIconButton(
+      icon = Res.drawable.ic_addmed_delete,
+      label = stringResource(Res.string.add_medication_remove_time),
+      onClick = onRemove,
+      style = TabsIconButtonStyle.Plain,
+    )
+  }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TimeCardFields(
   entry: TimeEntryUiState,
   state: AddMedicationUiState,
   context: MedicationFormContext,
   onPickTime: () -> Unit,
 ) {
-  val is24Hour = context.is24Hour
-  val focusRegistry = context.focusRegistry
-  val spacing = TabsTheme.spacing
-  val timeLabel = stringResource(Res.string.schedule_time_label)
-  val amountLabel = stringResource(Res.string.add_medication_amount_label)
-  val unit = state.unit.trim()
-  val timeStyle = MaterialTheme.typography.titleLarge.tabularFigures()
-  val bodyStyle = MaterialTheme.typography.bodyLarge
-  val measurer = rememberTextMeasurer()
-  val density = LocalDensity.current
-  fun width(text: String, style: TextStyle = bodyStyle) =
-    with(density) { measurer.measure(text, style).size.width.toDp() }
-
-  val clockWidth = maxOf(
-    width(formatClockTime(LocalTime(10, 0), is24Hour), timeStyle),
-    width(formatClockTime(LocalTime(22, 0), is24Hour), timeStyle),
-    width(timeLabel),
-  ) + spacing.large * 2
-  val iconSpace = TabsTheme.sizes.minTouchTarget - spacing.medium
-  val amountWidth = width(amountLabel) + spacing.large * 2
-  val unitSpace = if (unit.isEmpty()) 0.dp else width(unit) + spacing.small
-  BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val half = with(density) { ((constraints.maxWidth - spacing.medium.roundToPx()) / 2).toDp() }
-    val fieldWidth = if (half >= maxOf(clockWidth + iconSpace, amountWidth + unitSpace)) half else maxWidth
-    val showIcon = clockWidth + iconSpace <= fieldWidth
-    val inlineUnit = amountWidth + unitSpace <= fieldWidth
-    fun fieldModifier(target: FormErrorTarget) =
-      Modifier.width(fieldWidth).then(focusRegistry.focusFor(target).modifier)
-
-    val gap = Arrangement.spacedBy(spacing.medium)
-    FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
-      TimeField(
-        label = timeLabel,
-        time = entry.time?.let { formatClockTime(it, is24Hour) }.orEmpty(),
-        timeError = entry.timeError,
-        showIcon = showIcon,
-        onPickTime = onPickTime,
-        modifier = fieldModifier(FormErrorTarget.Time(entry.id)),
-      )
-      AmountField(
-        text = entry.amountText,
-        onAmountChange = { context.onEvent(AddMedicationEvent.AmountChanged(entry.id, it)) },
-        amountInputMode = state.amountInputMode,
-        isError = entry.amountError,
-        unit = if (inlineUnit) unit else "",
-        modifier = fieldModifier(FormErrorTarget.Amount(entry.id)),
-        supportingText = if (entry.amountError || !inlineUnit) {
-          {
-            Column {
-              if (!inlineUnit) Text(unit, color = MaterialTheme.colorScheme.onSurfaceVariant)
-              if (entry.amountError) Text(stringResource(Res.string.add_medication_error_amount))
-            }
-          }
-        } else null,
-      )
-    }
+  val timeWidth = widestTimeField(context.is24Hour)
+  val timeWidthWithIcon = timeWidth + fieldIconWidth()
+  Column {
+    FieldPair(
+      widestField = maxOf(timeWidthWithIcon, widestAmountField(state.unit.trim())),
+      gap = TabsTheme.spacing.medium,
+      first = { fieldWidth ->
+        TimeField(
+          time = entry.time?.let { formatClockTime(it, context.is24Hour) }.orEmpty(),
+          timeError = entry.timeError,
+          showIcon = timeWidthWithIcon <= fieldWidth,
+          onPickTime = onPickTime,
+          modifier = context.focusRegistry.focusFor(FormErrorTarget.Time(entry.id)).modifier,
+        )
+      },
+      second = { _ ->
+        QuantityTextField(
+          text = entry.amountText,
+          onTextChange = { context.onEvent(AddMedicationEvent.AmountChanged(entry.id, it)) },
+          inputMode = state.amountInputMode,
+          unit = state.unit,
+          support = fieldSupport(
+            if (entry.amountError) stringResource(Res.string.add_medication_error_amount) else null,
+          ),
+          modifier = context.focusRegistry.focusFor(FormErrorTarget.Amount(entry.id)).modifier,
+        )
+      },
+    )
+    FractionsPart(
+      inputMode = state.amountInputMode,
+      selectedFraction = entry.fraction,
+      onFractionToggle = { context.onEvent(AddMedicationEvent.FractionToggled(entry.id, it)) },
+    )
   }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun widestTimeField(is24Hour: Boolean): Dp {
+  val typography = MaterialTheme.typography
+  val widths = rememberLineWidths()
+  val clockTimes = listOf(LocalTime(10, 0), LocalTime(22, 0)).map { formatClockTime(it, is24Hour) }
+  return fieldWidthAround(
+    maxOf(
+      widths.widest(clockTimes, typography.titleLargeEmphasized.tabularFigures()),
+      widths.of(stringResource(Res.string.schedule_time_label), typography.bodyLarge),
+    ),
+  )
+}
+
+@Composable
+private fun widestAmountField(unit: String): Dp {
+  val widths = rememberLineWidths()
+  val style = MaterialTheme.typography.bodyLarge
+  val label = widths.of(stringResource(Res.string.add_medication_amount_label), style)
+  return fieldWidthAround(if (unit.isEmpty()) label else label + TabsTheme.spacing.small + widths.of(unit, style))
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TimeField(
-  label: String,
   time: String,
   timeError: TimeError?,
   showIcon: Boolean,
@@ -248,21 +222,13 @@ private fun TimeField(
   }
   val colors = MaterialTheme.colorScheme
   val iconTint = if (message == null) colors.onSurfaceVariant else colors.error
-  Box(
-    modifier.clickable(role = Role.Button, onClick = onPickTime).clearAndSetSemantics {
-      contentDescription = label
-      if (time.isNotEmpty()) stateDescription = time
-      if (message != null) error(message)
-    },
-  ) {
-    ReadOnlyField(
-      value = time,
-      label = label,
-      trailingIcon = if (showIcon) fieldIcon(Res.drawable.ic_home_clock, tint = iconTint) else null,
-      enabled = false,
-      isError = message != null,
-      supportingText = message,
-      textStyle = MaterialTheme.typography.titleLarge.tabularFigures(),
-    )
-  }
+  PressableField(
+    label = stringResource(Res.string.schedule_time_label),
+    value = time,
+    error = message,
+    onClick = onPickTime,
+    modifier = modifier,
+    textStyle = MaterialTheme.typography.titleLargeEmphasized.tabularFigures(),
+    trailingIcon = if (showIcon) fieldIcon(Res.drawable.ic_home_clock, tint = iconTint) else null,
+  )
 }

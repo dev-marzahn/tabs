@@ -22,5 +22,5 @@ internal fun MotionScheme.defaultSpatialSizeSpec(): FiniteAnimationSpec<IntSize>
 internal fun MotionScheme.defaultSpatialSizeTransform(): SizeTransform =
   SizeTransform(clip = false) { _, _ -> defaultSpatialSizeSpec() }
 
-private fun <T> FiniteAnimationSpec<T>.endingWithin(threshold: T): FiniteAnimationSpec<T> =
+internal fun <T> FiniteAnimationSpec<T>.endingWithin(threshold: T): FiniteAnimationSpec<T> =
   if (this is SpringSpec) spring(dampingRatio, stiffness, threshold) else this

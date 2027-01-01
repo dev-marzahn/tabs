@@ -101,7 +101,7 @@ internal fun AmountField(
     singleLine = true,
     isError = isError,
     supportingText = supportingText,
-    shape = MaterialTheme.shapes.extraSmall,
+    shape = MaterialTheme.shapes.medium,
     keyboardOptions = KeyboardOptions(
       keyboardType = if (amountInputMode == AmountInputMode.Decimal) KeyboardType.Decimal else KeyboardType.Number,
     ),

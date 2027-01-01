@@ -50,9 +50,9 @@ import dev.marzahn.tabs.ui.resources.history_group_due_pill
 import dev.marzahn.tabs.ui.resources.history_next_day
 import dev.marzahn.tabs.ui.resources.history_pick_date
 import dev.marzahn.tabs.ui.resources.history_previous_day
+import dev.marzahn.tabs.ui.resources.ic_chevron_right
 import dev.marzahn.tabs.ui.resources.ic_history_calendar_today
 import dev.marzahn.tabs.ui.resources.ic_history_chevron_left
-import dev.marzahn.tabs.ui.resources.ic_history_chevron_right
 import dev.marzahn.tabs.ui.resources.ic_history_event_note
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.datetime.LocalDate
@@ -173,7 +173,7 @@ private fun DayNavigationBar(
       }
     }
     TabsIconButton(
-      icon = Res.drawable.ic_history_chevron_right,
+      icon = Res.drawable.ic_chevron_right,
       label = stringResource(Res.string.history_next_day),
       onClick = onNextDay,
       style = TabsIconButtonStyle.Tonal,
