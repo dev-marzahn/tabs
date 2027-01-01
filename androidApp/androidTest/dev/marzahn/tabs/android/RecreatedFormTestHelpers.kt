@@ -7,8 +7,9 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
-import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
@@ -40,7 +41,9 @@ internal fun ComposeTestRule.openKeyboardIn(activity: ActivityScenario<MainActiv
 }
 
 internal fun ComposeTestRule.closeKeyboard(activity: ActivityScenario<MainActivity>) {
-  Espresso.closeSoftKeyboard()
+  activity.onActivity {
+    WindowCompat.getInsetsController(it.window, it.window.decorView).hide(WindowInsetsCompat.Type.ime())
+  }
   awaitKeyboard(activity, isOpen = false)
 }
 

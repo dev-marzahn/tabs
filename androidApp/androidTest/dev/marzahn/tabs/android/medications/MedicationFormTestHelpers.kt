@@ -1,6 +1,6 @@
 package dev.marzahn.tabs.android.medications
 
-import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -50,4 +50,4 @@ internal fun ComposeTestRule.openTimePicker() {
   awaitNode(hasText(text(Res.string.add_medication_time_picker_title)))
 }
 
-private fun timeField() = hasContentDescription(text(Res.string.schedule_time_label))
+internal fun timeField() = hasText(text(Res.string.schedule_time_label)) and hasClickAction()

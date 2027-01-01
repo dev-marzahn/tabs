@@ -4,7 +4,6 @@ import android.graphics.Typeface
 import android.os.Build
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performSemanticsAction
@@ -16,12 +15,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.awaitNode
-import dev.marzahn.tabs.android.click
-import dev.marzahn.tabs.android.text
+import dev.marzahn.tabs.logic.doses.TimeZoneProvider
+import dev.marzahn.tabs.logic.model.Amount
+import dev.marzahn.tabs.logic.model.Medication
+import dev.marzahn.tabs.logic.model.MedicationForm
+import dev.marzahn.tabs.logic.repository.MedicationRepository
+import dev.marzahn.tabs.logic.repository.UnscheduledIntakeEntry
+import dev.marzahn.tabs.logic.repository.UnscheduledIntakeRepository
 import dev.marzahn.tabs.ui.firstrun.FirstRunStorage
-import dev.marzahn.tabs.ui.resources.Res
-import dev.marzahn.tabs.ui.resources.home_action_settings
-import dev.marzahn.tabs.ui.resources.settings_privacy_section
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Before
@@ -29,28 +31,40 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
+import kotlin.time.Clock
 
 @RunWith(AndroidJUnit4::class)
 class MediumTextInstrumentedTest {
   @get:Rule
   val compose = createEmptyComposeRule()
 
+  private val koin = GlobalContext.get()
+
   @Before
-  fun setUp() = GlobalContext.get().get<FirstRunStorage>().markCompleted()
+  fun setUp() = koin.get<FirstRunStorage>().markCompleted()
 
   @Test
   @SdkSuppress(maxSdkVersion = Build.VERSION_CODES.O_MR1)
-  fun aGroupHeaderShowsInThePhonesMediumFontOnAndroid8() {
+  fun aStateLabelShowsInThePhonesMediumFontOnAndroid8() {
     val phonesMedium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     assertNotEquals("This phone has no Medium font", Typeface.DEFAULT, phonesMedium)
+    recordIntakeNow()
+    val stateLabel = hasText("Taken", substring = true)
 
     ActivityScenario.launch(MainActivity::class.java).use {
-      compose.click(hasContentDescription(text(Res.string.home_action_settings)))
+      compose.awaitNode(stateLabel)
 
-      val header = compose.awaitNode(hasText(text(Res.string.settings_privacy_section)))
-
-      assertEquals(phonesMedium, header.shownTypeface())
+      assertEquals(phonesMedium, compose.onNode(stateLabel, useUnmergedTree = true).shownTypeface())
     }
+  }
+
+  private fun recordIntakeNow() = runBlocking {
+    val samplex = koin.get<MedicationRepository>()
+      .add(Medication(name = "Samplex", form = MedicationForm.Tablet, unit = "tablet", isAsNeeded = true))
+    val now = koin.get<Clock>().now()
+    val timeZone = koin.get<TimeZoneProvider>().current()
+    koin.get<UnscheduledIntakeRepository>()
+      .record(samplex.id, UnscheduledIntakeEntry(Amount.parse("1"), takenAt = now, recordedAt = now, timeZone))
   }
 
   private fun SemanticsNodeInteraction.shownTypeface(): Typeface {

@@ -70,7 +70,7 @@ class RemindersWhileLockedInstrumentedTest {
       single<Clock> { clock }
       single { TimeZoneProvider { TimeZone.UTC } }
     }
-    awaitWorkFromTabsStarting()
+    endWorkFromTabsStarting()
     unloadModules(listOf(androidAppModule))
     loadModules(listOf(androidAppModule, clockAndZone, askingThrough(owner)))
   }
@@ -108,10 +108,10 @@ class RemindersWhileLockedInstrumentedTest {
   }
 
   @OptIn(ExperimentalCoroutinesApi::class)
-  private fun Koin.awaitWorkFromTabsStarting() = runBlocking {
+  private fun Koin.endWorkFromTabsStarting() = runBlocking {
     val everyOtherJobEnding = get<ApplicationScope>().launch {
       val thisJob = coroutineContext.job
-      checkNotNull(thisJob.parent).children.filter { it != thisJob }.toList().joinAll()
+      checkNotNull(thisJob.parent).children.filter { it != thisJob }.toList().onEach { it.cancel() }.joinAll()
     }
     withTimeout(TIMEOUT_MILLIS) { everyOtherJobEnding.join() }
   }
