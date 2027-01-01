@@ -3,13 +3,12 @@ package dev.marzahn.tabs.ui.navigation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavKey
 
 class TabsNavigator {
-  private val attached = mutableStateOf<MutableList<NavKey>?>(null, referentialEqualityPolicy())
-  private val backStack by attached
+  private var attached by mutableStateOf<AttachedBackStack?>(null)
+  private val backStack get() = attached?.routes
   private var onceAttached: (() -> Unit)? = null
   internal var saveInFront = SaveInFront.None
 
@@ -25,13 +24,13 @@ class TabsNavigator {
     get() = backStack?.dropLast(1) == listOf(Home)
 
   fun attach(backStack: MutableList<NavKey>) {
-    attached.value = backStack
+    attached = AttachedBackStack(backStack)
     onceAttached?.invoke()
     onceAttached = null
   }
 
   fun detach(backStack: MutableList<NavKey>) {
-    if (attached.value === backStack) attached.value = null
+    if (attached?.routes === backStack) attached = null
   }
 
   fun navigate(route: TabsRoute) {
@@ -91,6 +90,8 @@ class TabsNavigator {
 }
 
 enum class HeldBackToday { None, Opened }
+
+private class AttachedBackStack(val routes: MutableList<NavKey>)
 
 private fun MutableList<NavKey>.popToOrOpen(route: TabsRoute) {
   if (route !in this) {

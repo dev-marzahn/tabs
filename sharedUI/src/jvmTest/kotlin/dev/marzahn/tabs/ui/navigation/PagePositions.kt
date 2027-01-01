@@ -23,8 +23,13 @@ import kotlin.test.assertTrue
 private const val PIXEL_TOLERANCE = 2f
 
 @Composable
-internal fun Page(name: String, onUpperHalf: () -> Unit = {}, onLowerHalf: () -> Unit = {}) {
-  Column(Modifier.fillMaxSize().testTag(name)) {
+internal fun Page(
+  name: String,
+  modifier: Modifier = Modifier,
+  onUpperHalf: () -> Unit = {},
+  onLowerHalf: () -> Unit = {},
+) {
+  Column(modifier.fillMaxSize().testTag(name)) {
     Box(Modifier.fillMaxWidth().weight(1f).clickable(onClick = onUpperHalf)) { Text(name) }
     Box(Modifier.fillMaxWidth().weight(1f).clickable(onClick = onLowerHalf))
   }
