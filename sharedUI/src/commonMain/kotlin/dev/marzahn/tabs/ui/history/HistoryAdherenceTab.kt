@@ -4,12 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import dev.marzahn.tabs.logic.model.MedicationAdherence
 import dev.marzahn.tabs.ui.common.RowLabel
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
@@ -28,6 +30,8 @@ import dev.marzahn.tabs.ui.common.screenContentPadding
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.history_adherence_cd_card
+import dev.marzahn.tabs.ui.resources.history_adherence_count
+import dev.marzahn.tabs.ui.resources.history_adherence_count_taken
 import dev.marzahn.tabs.ui.resources.history_adherence_cd_empty_card
 import dev.marzahn.tabs.ui.resources.history_adherence_cd_period_nothing
 import dev.marzahn.tabs.ui.resources.history_adherence_cd_period_with_rest
@@ -41,7 +45,6 @@ import dev.marzahn.tabs.ui.resources.history_adherence_nothing_card
 import dev.marzahn.tabs.ui.resources.history_adherence_nothing_period
 import dev.marzahn.tabs.ui.resources.history_adherence_skipped_and_missed
 import dev.marzahn.tabs.ui.resources.history_adherence_skipped_count
-import dev.marzahn.tabs.ui.resources.history_adherence_taken_of
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.theme.tabularFigures
 import org.jetbrains.compose.resources.stringResource
@@ -55,14 +58,14 @@ internal fun HistoryAdherenceTab(
     HistoryEmptyState(
       title = stringResource(Res.string.history_adherence_empty_title),
       body = stringResource(Res.string.history_adherence_empty_body),
-      modifier = modifier.fillMaxSize(),
+      modifier = modifier,
     )
     return
   }
 
   val spacing = TabsTheme.spacing
   LazyColumn(
-    modifier = modifier.fillMaxSize(),
+    modifier = modifier.historyColumn(),
     contentPadding = screenContentPadding(top = spacing.large, bottom = spacing.extraExtraLarge),
   ) {
     item(key = "adherence_intro") {
@@ -72,7 +75,7 @@ internal fun HistoryAdherenceTab(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
           .fillMaxWidth()
-          .padding(bottom = spacing.large),
+          .padding(bottom = spacing.medium),
       )
     }
     itemsIndexed(
@@ -94,6 +97,7 @@ internal fun HistoryAdherenceTab(
   }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AdherenceCard(
   item: HistoryAdherenceItem,
@@ -116,9 +120,9 @@ private fun AdherenceCard(
         .fillMaxWidth()
         .padding(spacing.large),
     ) {
-      RowLabel(label)
+      RowLabel(label, style = MaterialTheme.typography.titleMediumEmphasized)
       if (!item.hasAnyCountable) {
-        Spacer(modifier = Modifier.height(spacing.small))
+        Spacer(modifier = Modifier.height(spacing.extraSmall))
         SecondaryText(stringResource(Res.string.history_adherence_nothing_card), MaterialTheme.typography.bodyMedium)
       } else {
         Spacer(modifier = Modifier.height(spacing.medium))
@@ -173,30 +177,41 @@ private fun AdherencePeriodColumn(
   adherence: MedicationAdherence,
   modifier: Modifier = Modifier,
 ) {
-  val spacing = TabsTheme.spacing
   val restText = adherenceRestText(adherence)
   Column(modifier = modifier) {
-    Text(
-      text = periodLabel,
-      style = MaterialTheme.typography.labelMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Spacer(modifier = Modifier.height(spacing.extraSmall))
+    SecondaryText(periodLabel, MaterialTheme.typography.labelMedium)
     if (adherence.countable == 0) {
       SecondaryText(stringResource(Res.string.history_adherence_nothing_period), MaterialTheme.typography.bodyMedium)
     } else {
-      Text(
-        text = stringResource(Res.string.history_adherence_taken_of, adherence.taken, adherence.countable),
-        style = MaterialTheme.typography.titleLarge.tabularFigures(),
-        color = MaterialTheme.colorScheme.onSurface,
-      )
-      if (restText != null) {
-        Spacer(modifier = Modifier.height(spacing.hairline))
-        SecondaryText(restText, MaterialTheme.typography.bodyMedium)
-      }
+      TakenCount(adherence)
+      if (restText != null) SecondaryText(restText, MaterialTheme.typography.bodyMedium)
     }
   }
 }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TakenCount(adherence: MedicationAdherence) {
+  val count = countText(adherence)
+  val text = takenText(count)
+  val countStyle = MaterialTheme.typography.headlineSmallEmphasized.tabularFigures()
+  Text(
+    text = buildAnnotatedString {
+      withStyle(MaterialTheme.typography.bodyMedium.toSpanStyle()) { append(text) }
+      val start = text.indexOf(count)
+      addStyle(countStyle.toSpanStyle(), start, start + count.length)
+    },
+    style = countStyle,
+    color = MaterialTheme.colorScheme.onSurface,
+  )
+}
+
+@Composable
+private fun countText(adherence: MedicationAdherence): String =
+  stringResource(Res.string.history_adherence_count, adherence.taken, adherence.countable)
+
+@Composable
+private fun takenText(count: String): String = stringResource(Res.string.history_adherence_count_taken, count)
 
 @Composable
 private fun adherenceRestText(adherence: MedicationAdherence): String? =
@@ -228,7 +243,7 @@ private fun adherencePeriodDescription(adherence: MedicationAdherence): String {
   if (adherence.countable == 0) {
     return stringResource(Res.string.history_adherence_cd_period_nothing)
   }
-  val takenText = stringResource(Res.string.history_adherence_taken_of, adherence.taken, adherence.countable)
+  val takenText = takenText(countText(adherence))
   val restText = adherenceRestText(adherence)
   return if (restText == null) {
     takenText

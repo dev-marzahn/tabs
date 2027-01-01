@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,8 +30,8 @@ import dev.marzahn.tabs.ui.common.FieldSupportingText
 import dev.marzahn.tabs.ui.common.FullHeightBottomSheet
 import dev.marzahn.tabs.ui.common.PickerField
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
-import dev.marzahn.tabs.ui.common.TabsButton
-import dev.marzahn.tabs.ui.common.TabsButtonSize
+import dev.marzahn.tabs.ui.common.SecondaryText
+import dev.marzahn.tabs.ui.common.SheetTakeButton
 import dev.marzahn.tabs.ui.common.TabsButtonStyle
 import dev.marzahn.tabs.ui.common.TabsDatePickerDialog
 import dev.marzahn.tabs.ui.common.TabsTimePickerDialog
@@ -124,6 +125,7 @@ internal fun HistoryMissedSheet(
   }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ColumnScope.MissedSheetContent(
   sheet: MissedDoseSheetState,
@@ -154,15 +156,11 @@ private fun ColumnScope.MissedSheetContent(
   ) {
     Text(
       text = dose.medication.displayLabel(),
-      style = MaterialTheme.typography.headlineSmall,
+      style = MaterialTheme.typography.headlineSmallEmphasized,
       color = MaterialTheme.colorScheme.onSurface,
     )
     Spacer(modifier = Modifier.height(spacing.extraSmall))
-    Text(
-      text = subtitle,
-      style = MaterialTheme.typography.bodyMedium.tabularFigures(),
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    SecondaryText(subtitle, MaterialTheme.typography.bodyMedium.tabularFigures())
     Spacer(modifier = Modifier.height(spacing.large))
     body()
   }
@@ -174,8 +172,7 @@ private fun MarkTakenPrompt() {
   Column {
     Text(
       text = stringResource(Res.string.history_missed_sheet_prompt),
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurface,
+      style = MaterialTheme.typography.bodyLarge,
     )
     Spacer(modifier = Modifier.height(spacing.large))
   }
@@ -187,7 +184,6 @@ private fun TodayTakenAtInput(
   is24Hour: Boolean,
   onOpenTimePicker: () -> Unit,
 ) {
-  val spacing = TabsTheme.spacing
   val formattedTime = formatClockTime(sheet.selectedTime, is24Hour)
   val value = if (sheet.isNow) {
     stringResource(Res.string.history_missed_sheet_taken_at_now, formattedTime)
@@ -200,18 +196,14 @@ private fun TodayTakenAtInput(
     stringResource(Res.string.history_missed_sheet_taken_at_help)
   }
 
-  Column(modifier = Modifier.fillMaxWidth()) {
-    PickerField(
-      label = stringResource(Res.string.history_missed_sheet_taken_at_label),
-      value = value,
-      trailingIcon = Res.drawable.ic_home_clock,
-      isError = sheet.isLaterThanNow,
-      onClick = onOpenTimePicker,
-      modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(modifier = Modifier.height(spacing.extraSmall))
-    FieldSupportingText(text = supporting, isError = sheet.isLaterThanNow)
-  }
+  PickerField(
+    label = stringResource(Res.string.history_missed_sheet_taken_at_label),
+    value = value,
+    trailingIcon = Res.drawable.ic_home_clock,
+    isError = sheet.isLaterThanNow,
+    onClick = onOpenTimePicker,
+    supportingText = supporting,
+  )
 }
 
 @Composable
@@ -328,16 +320,12 @@ private fun MissedSheetFoot(
   ) {
     Spacer(modifier = Modifier.height(TabsTheme.spacing.extraLarge))
     when (sheet) {
-      is MissedDoseSheetState.MarkTaken -> {
-        TabsButton(
-          label = stringResource(Res.string.history_missed_sheet_mark_taken),
-          onClick = onConfirmTake,
-          style = TabsButtonStyle.Filled,
-          modifier = Modifier.align(Alignment.End),
-          size = TabsButtonSize.Medium,
-          enabled = !sheet.isLaterThanNow,
-        )
-      }
+      is MissedDoseSheetState.MarkTaken -> SheetTakeButton(
+        label = Res.string.history_missed_sheet_mark_taken,
+        enabled = !sheet.isLaterThanNow,
+        onTake = onConfirmTake,
+        modifier = Modifier.align(Alignment.End),
+      )
       is MissedDoseSheetState.RecordedAfterMissed -> {
         WideTabsButton(
           label = stringResource(Res.string.history_missed_sheet_clear_answer),

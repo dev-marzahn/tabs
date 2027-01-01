@@ -3,6 +3,7 @@ package dev.marzahn.tabs.ui.medications
 import dev.marzahn.tabs.logic.model.Medication
 import dev.marzahn.tabs.logic.model.Schedule
 import dev.marzahn.tabs.logic.stock.StockLevel
+import dev.marzahn.tabs.ui.common.MedicationNameComparator
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -19,6 +20,17 @@ sealed interface MedicationsUiState {
   ) : MedicationsUiState {
     val isEmpty: Boolean get() = active.isEmpty() && archived.isEmpty()
   }
+}
+
+internal fun MedicationsUiState.withArchivedStillAt(shown: MedicationsUiState): MedicationsUiState {
+  if (this !is MedicationsUiState.Content || shown !is MedicationsUiState.Content) return this
+  val archivedIds = archived.map { it.medication.id }.toSet()
+  val stillActive = shown.active.filter { it.medication.id in archivedIds }
+  val stillActiveIds = stillActive.map { it.medication.id }.toSet()
+  return copy(
+    active = (active + stillActive).sortedWith(compareBy(MedicationNameComparator) { it.medication }),
+    archived = archived.filterNot { it.medication.id in stillActiveIds },
+  )
 }
 
 sealed interface ActiveMedicationSchedule {

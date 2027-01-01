@@ -29,12 +29,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
-import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
 import dev.marzahn.tabs.ui.common.ScreenReader
 import dev.marzahn.tabs.ui.common.ScreenTitle
 import dev.marzahn.tabs.ui.common.SecondaryText
 import dev.marzahn.tabs.ui.common.TabsIconButton
 import dev.marzahn.tabs.ui.common.TabsIconButtonStyle
+import dev.marzahn.tabs.ui.common.isTopBarSmall
 import dev.marzahn.tabs.ui.common.showsRow
 import dev.marzahn.tabs.ui.resources.Res
 import dev.marzahn.tabs.ui.resources.dose_answer_back
@@ -42,20 +42,6 @@ import dev.marzahn.tabs.ui.resources.ic_dose_back
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import dev.marzahn.tabs.ui.theme.tabularFigures
 import org.jetbrains.compose.resources.stringResource
-
-private val isTopBarSmall: Boolean
-  @Composable
-  @ReadOnlyComposable
-  get() = LocalDensity.current.fontScale >= STACKED_FONT_SCALE_THRESHOLD
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun doseAnswerScrollBehavior(): TopAppBarScrollBehavior =
-  if (isTopBarSmall) {
-    TopAppBarDefaults.pinnedScrollBehavior()
-  } else {
-    TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-  }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

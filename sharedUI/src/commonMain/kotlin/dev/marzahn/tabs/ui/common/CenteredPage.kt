@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -23,9 +24,13 @@ internal fun CenteredPage(spacing: Dp, modifier: Modifier = Modifier, content: @
     modifier = modifier
       .fillMaxSize()
       .verticalScroll(rememberScrollState())
-      .wrapContentWidth()
-      .widthIn(max = TabsTheme.sizes.maxContentWidth)
+      .centeredContentWidth()
       .padding(TabsTheme.spacing.screenMargin),
     content = content,
   )
 }
+
+@Composable
+@ReadOnlyComposable
+internal fun Modifier.centeredContentWidth(): Modifier =
+  wrapContentWidth().widthIn(max = TabsTheme.sizes.maxContentWidth)

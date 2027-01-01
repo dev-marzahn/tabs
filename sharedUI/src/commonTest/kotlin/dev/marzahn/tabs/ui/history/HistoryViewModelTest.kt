@@ -207,6 +207,23 @@ class HistoryViewModelTest {
   }
 
   @Test
+  fun stepsTakenBeforeADayIsLoadedEndOnTheDayLastAskedFor() = withFixture(
+    now = Instant.parse("2026-12-05T06:00:00Z"),
+  ) {
+    addDailyMedication("Examplin", "10 mg", LocalTime(8, 0), "1", LocalDate(2026, 12, 5))
+    clock.now = Instant.parse("2026-12-09T10:00:00Z")
+    val viewModel = createViewModel()
+    contentState(viewModel)
+
+    repeat(3) { viewModel.stepDay(-1) }
+    assertEquals(LocalDate(2026, 12, 6), contentState(viewModel).selectedDate)
+
+    repeat(5) { viewModel.stepDay(-1) }
+    viewModel.stepDay(1)
+    assertEquals(LocalDate(2026, 12, 6), contentState(viewModel).selectedDate)
+  }
+
+  @Test
   fun marksMissedDoseTakenOnPastDayAndPersistsClearableStateAcrossViewModels() = withFixture(
     now = Instant.parse("2026-12-08T06:00:00Z"),
   ) {

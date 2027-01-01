@@ -17,7 +17,8 @@
     <string name="history_adherence_intro">Doses taken out of those taken, skipped or missed. Doses still to come and unscheduled intakes aren't counted.</string>
     <string name="history_adherence_last_7_days">Last 7 days</string>
     <string name="history_adherence_last_30_days">Last 30 days</string>
-    <string name="history_adherence_taken_of">%1$d of %2$d taken</string>
+    <string name="history_adherence_count">%1$d of %2$d</string>
+    <string name="history_adherence_count_taken">%1$s taken</string>
     <string name="history_adherence_skipped_count">%1$d skipped</string>
     <string name="history_adherence_missed_count">%1$d missed</string>
     <string name="history_adherence_skipped_and_missed">%1$d skipped, %2$d missed</string>
