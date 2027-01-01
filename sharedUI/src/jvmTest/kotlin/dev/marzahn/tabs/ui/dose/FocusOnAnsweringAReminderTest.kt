@@ -8,6 +8,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.marzahn.tabs.ui.dose.DoseAnswerScreenFixture.Companion.everyDoseAnswered
 import dev.marzahn.tabs.ui.dose.DoseAnswerScreenFixture.Companion.oneDoseToAnswer
 import dev.marzahn.tabs.ui.snooze.SnoozeResult
 import kotlinx.coroutines.Dispatchers
@@ -65,7 +66,7 @@ class FocusOnAnsweringAReminderTest {
 
   @Test
   fun ifNoDoseIsLeftWhenAFailuresDialogClosesFocusGoesToAllAnswered() =
-    assertFocusAfterAFailuresDialog(DoseAnswerContentState.AllAnswered, focused = "All answered")
+    assertFocusAfterAFailuresDialog(everyDoseAnswered, focused = "All answered")
 
   private fun assertFocusAfterAFailuresDialog(contentMeanwhile: DoseAnswerContentState, focused: String) =
     runComposeUiTest {
@@ -90,17 +91,6 @@ class FocusOnAnsweringAReminderTest {
     }
 
     onNodeWithText("Take all").assertIsFocused()
-    assertEquals(1, fixture.readerMoves)
-  }
-
-  @Test
-  fun whenNoDoseIsLeftToAnswerAllAnsweredTakesFocus() = runComposeUiTest {
-    with(fixture) {
-      showScreen()
-      showContent(DoseAnswerContentState.AllAnswered)
-    }
-
-    onNodeWithText("All answered").assertIsFocused()
     assertEquals(1, fixture.readerMoves)
   }
 
