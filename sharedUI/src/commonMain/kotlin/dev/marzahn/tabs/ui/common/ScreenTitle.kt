@@ -17,9 +17,9 @@ internal fun ScreenTitle(
   text: String,
   style: TextStyle = MaterialTheme.typography.titleLarge,
   maxLines: Int = Int.MAX_VALUE,
+  screenReader: ScreenReader = rememberScreenReader(),
   isInView: () -> Boolean = { true },
 ) {
-  val screenReader = rememberScreenReader()
   val focus = koinInject<ScreenTitleFocus>()
   DisposableEffect(focus) {
     focus.titleAppeared()

@@ -28,7 +28,7 @@ sealed interface DoseItemAnswer {
   data object Unanswered : DoseItemAnswer
 
   data class Taken(
-    val takenAt: LocalTime,
+    val takenAt: LocalDateTime,
     val amount: Amount,
   ) : DoseItemAnswer
 
@@ -45,13 +45,23 @@ data class DoseAnswerItem(
   val effectiveAmount: Amount,
   val answer: DoseItemAnswer,
   val isExpanded: Boolean,
-)
+) {
+  val offersAnswers: Boolean
+    get() = answer is DoseItemAnswer.Unanswered || isExpanded
+}
 
 sealed interface DoseAnswerContentState {
+  val items: List<DoseAnswerItem>
+    get() = emptyList()
+
   data object Loading : DoseAnswerContentState
 
+  sealed interface Loaded : DoseAnswerContentState
+
+  sealed interface Message : Loaded
+
   data class Active(
-    val items: List<DoseAnswerItem>,
+    override val items: List<DoseAnswerItem>,
     val takenAt: LocalTime,
     val isTakenAtNow: Boolean,
     val isSnoozeOffered: Boolean,
@@ -59,16 +69,16 @@ sealed interface DoseAnswerContentState {
     val timePickerError: Boolean = false,
     val editingAmountFor: DoseRef? = null,
     val writeErrorId: Int? = null,
-  ) : DoseAnswerContentState {
+  ) : Loaded {
     val remainingCount: Int
       get() = items.count { it.answer is DoseItemAnswer.Unanswered }
   }
 
-  data object AllAnswered : DoseAnswerContentState
+  data class AllAnswered(override val items: List<DoseAnswerItem>) : Message
 
-  data object Empty : DoseAnswerContentState
+  data object Empty : Message
 
-  data object Error : DoseAnswerContentState
+  data object Error : Message
 }
 
 data class DoseAnswerUiState(
@@ -198,12 +208,12 @@ class DoseAnswerViewModel(
   }
 
   fun onTake(doseRef: DoseRef) = session.onAnswerTap { state, now, timeZone ->
-    val status = state.statusOf(doseRef) ?: return@onAnswerTap null
+    val status = state.statusToAnswer(doseRef) ?: return@onAnswerTap null
     listOf(intakeRepository.record(state.takenIntakeFor(status, answeredAt = now, timeZone)))
   }
 
   fun onSkip(doseRef: DoseRef) = session.onAnswerTap { state, now, _ ->
-    val status = state.statusOf(doseRef) ?: return@onAnswerTap null
+    val status = state.statusToAnswer(doseRef) ?: return@onAnswerTap null
     val intake = Intake.Skipped(
       medicationId = status.dose.medication.id,
       dose = doseRef,
@@ -222,8 +232,8 @@ class DoseAnswerViewModel(
   fun onSnooze() = session.onSnoozeTap()
 }
 
-private fun DoseAnswerInternalState.Loaded.statusOf(doseRef: DoseRef): DoseStatus? =
-  statuses.firstOrNull { it.dose.ref == doseRef }
+private fun DoseAnswerInternalState.Loaded.statusToAnswer(doseRef: DoseRef): DoseStatus? =
+  statuses.firstOrNull { it.dose.ref == doseRef && (it.intake == null || doseRef in expandedDoses) }
 
 private fun DoseAnswerInternalState.Loaded.takenIntakeFor(
   status: DoseStatus,
@@ -259,36 +269,36 @@ private fun DoseAnswerInternalState.toContentState(): DoseAnswerContentState = w
   DoseAnswerInternalState.LoadError -> DoseAnswerContentState.Error
   is DoseAnswerInternalState.Loaded -> when {
     statuses.isEmpty() -> DoseAnswerContentState.Empty
-    statuses.all { it.intake != null } -> DoseAnswerContentState.AllAnswered
+    statuses.all { it.intake != null } -> DoseAnswerContentState.AllAnswered(statuses.map(::itemFor))
     else -> buildActiveContentState()
   }
+}
+
+private fun DoseAnswerInternalState.Loaded.itemFor(status: DoseStatus): DoseAnswerItem {
+  val dose = status.dose
+  return DoseAnswerItem(
+    doseRef = dose.ref,
+    medicationId = dose.medication.id,
+    medicationTitle = dose.medication.displayLabel(),
+    form = dose.medication.form,
+    unit = dose.medication.unit,
+    scheduledAmount = dose.amount,
+    effectiveAmount = effectiveTakeFor(status).amount,
+    answer = when (val intake = status.intake) {
+      null -> DoseItemAnswer.Unanswered
+      is Intake.Taken -> DoseItemAnswer.Taken(
+        takenAt = intake.takenAt.toLocalDateTime(timeZone),
+        amount = intake.amount,
+      )
+      is Intake.Skipped -> DoseItemAnswer.Skipped
+    },
+    isExpanded = dose.ref in expandedDoses,
+  )
 }
 
 private fun DoseAnswerInternalState.Loaded.buildActiveContentState(): DoseAnswerContentState.Active {
   val nowLocal = now.toLocalDateTime(timeZone)
   val nowMinute = LocalDateTime(nowLocal.date, LocalTime(nowLocal.hour, nowLocal.minute))
-  val items = statuses.map { status ->
-    val dose = status.dose
-    val answer = when (val intake = status.intake) {
-      null -> DoseItemAnswer.Unanswered
-      is Intake.Taken -> DoseItemAnswer.Taken(
-        takenAt = intake.takenAt.toLocalDateTime(timeZone).time,
-        amount = intake.amount,
-      )
-      is Intake.Skipped -> DoseItemAnswer.Skipped
-    }
-    DoseAnswerItem(
-      doseRef = dose.ref,
-      medicationId = dose.medication.id,
-      medicationTitle = dose.medication.displayLabel(),
-      form = dose.medication.form,
-      unit = dose.medication.unit,
-      scheduledAmount = dose.amount,
-      effectiveAmount = effectiveTakeFor(status).amount,
-      answer = answer,
-      isExpanded = dose.ref in expandedDoses,
-    )
-  }
   val takenAt = when (val choice = selectedTakenTime) {
     TakenTimeChoice.DefaultNow -> nowLocal.time
     is TakenTimeChoice.Explicit -> choice.dateTime.time
@@ -298,7 +308,7 @@ private fun DoseAnswerInternalState.Loaded.buildActiveContentState(): DoseAnswer
     is TakenTimeChoice.Explicit -> choice.dateTime == nowMinute
   }
   return DoseAnswerContentState.Active(
-    items = items,
+    items = statuses.map(::itemFor),
     takenAt = takenAt,
     isTakenAtNow = isTakenAtNow,
     isSnoozeOffered = isSnoozeOffered,

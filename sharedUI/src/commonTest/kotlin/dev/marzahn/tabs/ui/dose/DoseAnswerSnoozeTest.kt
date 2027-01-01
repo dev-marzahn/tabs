@@ -173,10 +173,8 @@ class DoseAnswerSnoozeTest {
       viewModel.onSnooze()
       testScope.runCurrent()
 
-      assertEquals(
-        DoseAnswerUiState(dueAt, DoseAnswerContentState.AllAnswered, SnoozeStep.Idle),
-        viewModel.uiState.value,
-      )
+      assertIs<DoseAnswerContentState.AllAnswered>(viewModel.uiState.value.content)
+      assertEquals(SnoozeStep.Idle, viewModel.uiState.value.snooze)
       assertNull(snooze.unreadResult)
     }
 
