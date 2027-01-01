@@ -53,7 +53,7 @@ internal fun TodayTopBar(
     title = { isExpandedTitle ->
       ScreenTitle(
         text = stringResource(Res.string.home_title),
-        style = if (isExpandedTitle || collapsedRowHasRoomForDate) {
+        style = if (isExpandedTitle) {
           MaterialTheme.typography.headlineLargeEmphasized
         } else {
           MaterialTheme.typography.titleLargeEmphasized

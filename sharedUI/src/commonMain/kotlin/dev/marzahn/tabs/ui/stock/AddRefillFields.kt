@@ -1,7 +1,6 @@
 package dev.marzahn.tabs.ui.stock
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,7 +39,7 @@ import dev.marzahn.tabs.ui.common.FormSection
 import dev.marzahn.tabs.ui.common.HelpText
 import dev.marzahn.tabs.ui.common.RetainedLaunchedEffect
 import dev.marzahn.tabs.ui.common.SegmentedRows
-import dev.marzahn.tabs.ui.common.rememberMovingSegmentShape
+import dev.marzahn.tabs.ui.common.rememberPressableSegmentShape
 import dev.marzahn.tabs.ui.common.segmentedItemShape
 import dev.marzahn.tabs.ui.common.staysInViewWhileFocused
 import dev.marzahn.tabs.ui.resources.Res
@@ -152,14 +150,14 @@ private fun ChoiceRow(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val presses = remember { MutableInteractionSource() }
-  val isFocused by presses.collectIsFocusedAsState()
+  val pressableShape = rememberPressableSegmentShape(shape)
+  val isFocused by pressableShape.presses.collectIsFocusedAsState()
   val isUsedByKeyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
   val focusTint = if (isFocused && isUsedByKeyboard) FOCUS_TINT_ALPHA else 0f
   Row(
     modifier = modifier
-      .clip(rememberMovingSegmentShape(shape, presses))
-      .selectable(isSelected, presses, PressRipple, role = Role.RadioButton, onClick = onClick)
+      .clip(pressableShape)
+      .selectable(isSelected, pressableShape.presses, PressRipple, role = Role.RadioButton, onClick = onClick)
       .background(TabsTheme.colors.rowContainer)
       .background(MaterialTheme.colorScheme.onSurface.copy(alpha = focusTint))
       .fillMaxWidth()

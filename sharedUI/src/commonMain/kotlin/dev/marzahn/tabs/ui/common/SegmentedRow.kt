@@ -1,6 +1,5 @@
 package dev.marzahn.tabs.ui.common
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,16 +51,15 @@ internal fun SegmentedRow(
   trailing: @Composable (() -> Unit)? = null,
 ) {
   val spacing = TabsTheme.spacing
-  val presses = remember { MutableInteractionSource() }
-  val movingShape = rememberMovingSegmentShape(shape, presses)
+  val pressableShape = rememberPressableSegmentShape(shape)
   SegmentedListItem(
-    shapes = remember(movingShape) { sameInEveryState(movingShape) },
+    shapes = remember(pressableShape) { sameInEveryState(pressableShape) },
     modifier = Modifier
       .heightIn(min = TabsTheme.sizes.rowMinHeight)
       .fillMaxWidth()
-      .clip(movingShape)
+      .clip(pressableShape)
       .semantics { if (text.spoken != null) contentDescription = text.spoken }
-      .respondingTo(interaction, presses, movingShape),
+      .respondingTo(interaction, pressableShape.presses, pressableShape),
     enabled = interaction.isEnabled,
     leadingContent = { Box(Modifier.padding(end = spacing.extraSmall)) { leadingIcon() } },
     trailingContent = trailing,

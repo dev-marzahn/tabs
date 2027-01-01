@@ -1,13 +1,10 @@
 package dev.marzahn.tabs.ui.home
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import dev.marzahn.tabs.ui.common.ButtonHelp
+import dev.marzahn.tabs.ui.common.ConnectedToggleGroup
 import dev.marzahn.tabs.ui.common.PickerField
 import dev.marzahn.tabs.ui.common.SkipTakeButtons
 import dev.marzahn.tabs.ui.common.TabsButton
@@ -184,24 +182,16 @@ private fun TakenDateSelector(
   onSelectTakenDate: (LocalDate) -> Unit,
 ) {
   if (!sheet.canPickYesterday) return
-  val spacing = TabsTheme.spacing
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(bottom = spacing.medium),
-    horizontalArrangement = Arrangement.spacedBy(spacing.small),
-  ) {
-    FilterChip(
-      selected = sheet.selectedDate == sheet.yesterdayDate,
-      onClick = { onSelectTakenDate(sheet.yesterdayDate) },
-      label = { Text(text = stringResource(Res.string.home_sheet_taken_date_yesterday)) },
-    )
-    FilterChip(
-      selected = sheet.selectedDate == sheet.todayDate,
-      onClick = { onSelectTakenDate(sheet.todayDate) },
-      label = { Text(text = stringResource(Res.string.home_sheet_taken_date_today)) },
-    )
-  }
+  val yesterday = stringResource(Res.string.home_sheet_taken_date_yesterday)
+  val today = stringResource(Res.string.home_sheet_taken_date_today)
+  ConnectedToggleGroup(
+    options = listOf(sheet.yesterdayDate, sheet.todayDate),
+    selected = sheet.selectedDate,
+    label = { date -> if (date == sheet.yesterdayDate) yesterday else today },
+    enabled = true,
+    onSelect = onSelectTakenDate,
+    modifier = Modifier.padding(bottom = TabsTheme.spacing.medium),
+  )
 }
 
 @Composable

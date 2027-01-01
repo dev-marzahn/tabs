@@ -27,11 +27,6 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import dev.marzahn.tabs.logic.model.Medication
-import dev.marzahn.tabs.logic.model.MedicationForm
-import dev.marzahn.tabs.logic.stock.LowStock
-import dev.marzahn.tabs.logic.stock.LowStockReason
-import dev.marzahn.tabs.logic.stock.StockLevel
 import dev.marzahn.tabs.ui.common.ItemUnderScreenReader
 import dev.marzahn.tabs.ui.theme.TabsTheme
 import kotlinx.datetime.LocalDate
@@ -71,7 +66,7 @@ class TodayNoticesTest {
 
   @Test
   fun theLowStockWarningIsBelowTheNoticesAndIsTheNextItemAfterClose() = runComposeUiTest {
-    showToday(MorningGroup.copy(lowStocks = listOf(ExamplinUsedUp)))
+    showToday(MorningGroup.copy(lowStocks = listOf(examplinUsedUp)))
     assertTrue(topOf(LOW_STOCK_TITLE) > topOf("Close"), "The warning is above the notice")
     assertTrue(topOf(LOW_STOCK_TITLE) < topOf("08:00"), "The warning is below the first group")
 
@@ -102,6 +97,14 @@ class TodayNoticesTest {
     waitForIdle()
     onNodeWithText("Close").assertDoesNotExist()
     onNode(hasText("08:00") and isFocused()).assertExists()
+  }
+
+  @Test
+  fun aNoticeThatComesWhileTheListIsAtItsTopIsOnScreen() = runComposeUiTest {
+    shown = HomeNotices()
+    showToday(MorningGroup, LargeTextOnAShortScreen)
+    shown = HomeNotices(notificationsOff = true)
+    onNodeWithText("Notifications are off", substring = true).assertIsDisplayed()
   }
 
   @Test
@@ -165,10 +168,6 @@ class TodayNoticesTest {
   private companion object {
     const val TIME_FOR_FOCUS_TO_MOVE_MS = 1_000L
     const val LOW_STOCK_TITLE = "1 medication is running low"
-    val ExamplinUsedUp = LowStock(
-      medication = Medication(name = "Examplin", form = MedicationForm.Tablet, unit = "tablet"),
-      reason = LowStockReason.UsedUp(StockLevel.NoneLeft),
-    )
     val LargeTextOnAShortScreen = Screen(DpSize(400.dp, 300.dp), fontScale = 2f)
     val Today = LocalDate(2026, 12, 23)
     val MorningGroup = HomeBody.Schedule(
