@@ -1,4 +1,3 @@
-import org.gradle.api.GradleException
 import org.gradle.testfixtures.ProjectBuilder
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -6,48 +5,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class NoInternetPermissionCheckTest {
-  @Test
-  fun allowsManifestWithoutInternetPermission() {
-    val manifest = """
-      <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.marzahn.tabs">
-        <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-        <application android:label="Tabs" />
-      </manifest>
-    """.trimIndent()
-
-    NoInternetPermissionCheck.verifyManifest(manifest, ":androidApp")
-  }
-
-  @Test
-  fun rejectsManifestWithInternetPermission() {
-    val manifest = """
-      <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.marzahn.tabs">
-        <uses-permission android:name="android.permission.INTERNET" />
-        <application android:label="Tabs" />
-      </manifest>
-    """.trimIndent()
-
-    val error = assertFailsWith<GradleException> {
-      NoInternetPermissionCheck.verifyManifest(manifest, ":androidApp")
-    }
-    assertTrue(error.message.orEmpty().contains("android.permission.INTERNET"))
-    assertTrue(error.message.orEmpty().contains(":androidApp"))
-  }
-
-  @Test
-  fun rejectsManifestWithSdk23InternetPermission() {
-    val manifest = """
-      <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.marzahn.tabs">
-        <uses-permission-sdk-23 android:name="android.permission.INTERNET" />
-        <application android:label="Tabs" />
-      </manifest>
-    """.trimIndent()
-
-    assertFailsWith<GradleException> {
-      NoInternetPermissionCheck.verifyManifest(manifest, ":sharedUI")
-    }
-  }
-
   @Test
   fun registersVariantTaskAndWiresCheckDependencies() {
     val project = ProjectBuilder.builder().withName("sample").build()

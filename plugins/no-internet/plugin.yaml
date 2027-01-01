@@ -1,0 +1,11 @@
+tasks:
+  verifyNoInternetPermission:
+    action: !nointernet.verifyNoInternetPermission
+      projectFolder: ${project.rootDir}
+      app: ${module.name}
+      variants: [ debug, release, smoke ]
+      manifestBuildFolder: ${taskOutputDir}
+
+checks:
+  - name: noInternetPermission
+    performedBy: verifyNoInternetPermission

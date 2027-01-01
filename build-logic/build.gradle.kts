@@ -24,8 +24,8 @@ dependencies {
 }
 
 kotlin.sourceSets {
-  main { kotlin.srcDir("../plugins/catalogue/src/shared") }
-  test { kotlin.srcDir("../plugins/catalogue/test") }
+  main { kotlin.srcDirs("../plugins/catalogue/src/shared", "../plugins/no-internet/src/shared") }
+  test { kotlin.srcDirs("../plugins/catalogue/test", "../plugins/no-internet/test") }
 }
 
 normalization {

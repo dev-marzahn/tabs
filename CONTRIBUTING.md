@@ -45,7 +45,7 @@ Both builds read the same source folders, but each has its own files for modules
 - **`sharedUI`** (`dev.marzahn.tabs.ui`): Build screens with Compose Multiplatform and Material 3. Keep each screen's composables and Koin module together, as in `ui/home/`. Define Navigation 3 routes in `ui/navigation/TabsRoute.kt` and the theme in `ui/theme/`. Depend on `sharedLogic`, never on `androidApp`.
 - **`androidApp`** (`dev.marzahn.tabs.android`): Put Android entry points (`MainActivity`, `TabsApplication`), the manifest and platform implementations here, including alarms, broadcast receivers and notifications.
 - **`smoke-test`** (`dev.marzahn.tabs.walk`): Keep the walk through the [shrunk app](#the-walk-through-the-shrunk-app) here. It drives Tabs from outside with UI Automator and uses no code from the other modules.
-- **`plugins/catalogue`**: This plugin for the Kotlin Toolchain contains the [Catalogue](#catalogue) generator. Gradle compiles `src/shared` and the tests too, so keep the classes of both build tools out of them.
+- **`plugins/catalogue`** and **`plugins/no-internet`**: These plugins for the Kotlin Toolchain contain the [Catalogue](#catalogue) generator and the [check for the `INTERNET` permission](#build-and-checks). Gradle compiles their `src/shared` and tests too, so keep the classes of both build tools out of them.
 - **`build-logic`**: This included Gradle build contains the Gradle task that runs the Catalogue generator, and the `tabs.checks`, `tabs.folders`, `tabs.koin`, `tabs.room` and `tabs.serialization` plugins.
 
 In `sharedLogic` and `sharedUI`, code for both platforms is in `src` and its tests in `test`. Both platforms run on Java, so `src` can use Java classes. Code for one platform is in `src@jvm` or `src@android`, and JVM tests are in `test@jvm`. `tabs.folders` maps these folders to Gradle's source sets.
@@ -341,6 +341,14 @@ To run more than `affectedCheck` does:
 | `./gradlew heavyTest` | The unit tests [marked heavy](https://github.com/dev-marzahn/conventions/blob/108.1.0/docs/quality.md#marking-a-test-heavy). |
 | `./gradlew lint` | Android Lint. A warning or an error fails the build. |
 | `./gradlew :androidApp:connectedDebugAndroidTest` | The device tests, on a connected device or emulator. |
+
+With the Kotlin Toolchain, `./kotlin check` includes the check for the `INTERNET` permission. To run it alone:
+
+```sh
+./kotlin check noInternetPermission
+```
+
+It merges the manifests of the `debug`, `release` and `smoke` variants with those of their libraries, without building the APKs, and fails if one has the permission or is missing. If you add a variant to `androidApp/module.yaml`, add it to `variants` in `plugins/no-internet/plugin.yaml` too.
 
 Run the device tests on an emulator or on a phone with no [screen lock](GLOSSARY.md#locks): some set the PIN 1234 and clear it again, and before each test the runner clears a PIN 1234 that is still set.
 

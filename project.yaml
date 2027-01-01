@@ -1,12 +1,14 @@
 modules:
   - androidApp
   - plugins/catalogue
+  - plugins/no-internet
   - sharedLogic
   - sharedUI
   - smoke-test
 
 plugins:
   - //plugins/catalogue
+  - //plugins/no-internet
 
 catalogs:
   conventions:
