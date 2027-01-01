@@ -342,17 +342,25 @@ To run more than `affectedCheck` does:
 | `./gradlew lint` | Android Lint. A warning or an error fails the build. |
 | `./gradlew :androidApp:connectedDebugAndroidTest` | The device tests, on a connected device or emulator. |
 
-With the Kotlin Toolchain, `./kotlin check` includes the check for the `INTERNET` permission. To run it alone:
+With the Kotlin Toolchain, `./kotlin check` runs the [unit tests](#building-with-the-kotlin-toolchain) and every check in this table. Each also runs alone:
 
-```sh
-./kotlin check noInternetPermission
-```
+| From the repository root | What runs |
+| --- | --- |
+| `./kotlin check detekt` | Typed detekt on the main code and unit tests of `androidApp` and the shared modules, for the JVM and for Android (including Android API checks), and on `smoke-test`. |
+| `./kotlin check copyPaste` | The copy-paste check. |
+| `./kotlin check lint` | Android Lint on the debug build of `androidApp` and the shared modules. A warning or an error fails it. For another build, add `-v release` or `-v smoke`. |
+| `./kotlin check noInternetPermission` | The check for the `INTERNET` permission. |
 
-It merges the manifests of the `debug`, `release` and `smoke` variants with those of their libraries, without building the APKs, and fails if one has the permission or is missing. If you add a variant to `androidApp/module.yaml`, add it to `variants` in `plugins/no-internet/plugin.yaml` too.
+Both build tools read the same settings in `config/` and the same baselines. `detekt-baseline.xml` in a shared module is for its tests. Only Gradle runs these:
+
+- The Compose rules of detekt, which `config/detekt/detekt.yml` sets under `Compose`.
+- detekt on the device tests in `androidApp/androidTest`.
+
+The check for the `INTERNET` permission merges the manifests of the `debug`, `release` and `smoke` variants with those of their libraries, without building the APKs, and fails if one has the permission or is missing. If you add a variant to `androidApp/module.yaml`, add it to `variants` in `plugins/no-internet/plugin.yaml` too.
 
 Run the device tests on an emulator or on a phone with no [screen lock](GLOSSARY.md#locks): some set the PIN 1234 and clear it again, and before each test the runner clears a PIN 1234 that is still set.
 
-If the [copy-paste check](https://github.com/dev-marzahn/conventions/blob/110.0.0/docs/quality.md#copy-paste-check), `cpdCheck`, flags Kotlin code in your change, extract the shared code and call it from each site. Don't clear a failure with `./gradlew cpdBaseline`.
+If the [copy-paste check](https://github.com/dev-marzahn/conventions/blob/110.0.0/docs/quality.md#copy-paste-check), `cpdCheck` in Gradle and `copyPaste` in the Kotlin Toolchain, flags Kotlin code in your change, extract the shared code and call it from each site. Don't clear a failure with `./gradlew cpdBaseline` or `./kotlin do writeCopyPasteBaseline`.
 
 The check matches accepted copies in a module's `config/cpd/baseline.txt` by code hash, token count and file paths, so it also flags an accepted copy after you move it to another file or remove one of the other copies. Only then, correct the paths on its line by hand and keep them sorted. Keep the hash and the token count, and don't add a line.
 

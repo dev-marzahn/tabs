@@ -1,2 +1,3 @@
-kotlin text eol=lf
-kotlin.bat text eol=crlf
+kotlin text eol=lf linguist-generated
+kotlin.bat text eol=crlf linguist-generated
+*/config/cpd/baseline.txt linguist-generated

@@ -34,3 +34,5 @@ settings:
     namespace: dev.marzahn.tabs.android
     versionCode: 10000
     versionName: 0.0.0
+    lint:
+      disable: [ ChromeOsAbiSupport ]

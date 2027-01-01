@@ -1,3 +1,6 @@
+config:
+  excludes: ['Compose.*']
+
 complexity:
   TooManyFunctions:
     ignoreAnnotated: ['Dao', 'Database']
