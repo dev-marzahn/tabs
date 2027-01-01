@@ -104,7 +104,7 @@ class DoseAnswerViewModelTest {
     assertEquals(LocalTime(8, 3), active.takenAt)
     assertTrue(active.isTakenAtNow)
     val firstAnswer = assertIs<DoseItemAnswer.Taken>(active.items[0].answer)
-    assertEquals(LocalTime(8, 3), firstAnswer.takenAt)
+    assertEquals(LocalDateTime(2026, 12, 15, 8, 3), firstAnswer.takenAt)
     assertEquals(Amount.parse("1"), firstAnswer.amount)
     assertEquals(secondRef, active.items[1].doseRef)
     assertEquals(DoseItemAnswer.Unanswered, active.items[1].answer)
@@ -265,7 +265,7 @@ class DoseAnswerViewModelTest {
     val skipped = assertIs<Intake.Skipped>(byRef[dose2])
     assertEquals(2L, skipped.medicationId)
     assertEquals(nowInstant, skipped.skippedAt)
-    assertEquals(DoseAnswerContentState.AllAnswered, viewModel.uiState.value.content)
+    assertIs<DoseAnswerContentState.AllAnswered>(viewModel.uiState.value.content)
   }
 
   @Test
@@ -282,7 +282,21 @@ class DoseAnswerViewModelTest {
     val byRef = intakeRepository.getAll().associateBy { it.dose }
     assertIs<Intake.Taken>(byRef[dose1])
     assertIs<Intake.Skipped>(byRef[dose2])
-    assertEquals(DoseAnswerContentState.AllAnswered, viewModel.uiState.value.content)
+    assertIs<DoseAnswerContentState.AllAnswered>(viewModel.uiState.value.content)
+  }
+
+  @Test
+  fun aSecondTapBeforeTheFirstAnswerShowsChangesNothing() = withHarness {
+    val dose = seedScheduledDose("Examplin", "10 mg", MedicationForm.Tablet, "tablet", "1")
+    seedScheduledDose("Demoxil", "250 mg", MedicationForm.Capsule, "capsule", "1")
+    val viewModel = createViewModel()
+    testScope.runCurrent()
+
+    viewModel.onSkip(dose)
+    viewModel.onTake(dose)
+    testScope.runCurrent()
+
+    assertIs<Intake.Skipped>(intakeRepository.getAll().single())
   }
 
   @Test
@@ -318,7 +332,7 @@ class DoseAnswerViewModelTest {
     assertEquals(Amount.parse("1"), taken3.amount)
     assertEquals(LocalDateTime(2026, 12, 15, 8, 2).toInstant(timeZone), taken3.takenAt)
     assertEquals(nowInstant, taken3.recordedAt)
-    assertEquals(DoseAnswerContentState.AllAnswered, viewModel.uiState.value.content)
+    assertIs<DoseAnswerContentState.AllAnswered>(viewModel.uiState.value.content)
   }
 
   @Test
@@ -364,7 +378,7 @@ class DoseAnswerViewModelTest {
     val viewModel = createViewModel()
     testScope.runCurrent()
 
-    assertEquals(DoseAnswerContentState.AllAnswered, viewModel.uiState.value.content)
+    assertIs<DoseAnswerContentState.AllAnswered>(viewModel.uiState.value.content)
   }
 
   @Test
@@ -472,6 +486,7 @@ class DoseAnswerViewModelTest {
     val afterFirst = assertIs<DoseAnswerContentState.Active>(viewModel.uiState.value.content)
     assertEquals(Amount.parse("2"), afterFirst.items[0].effectiveAmount)
 
+    viewModel.onToggleExpanded(dose1)
     viewModel.onTake(dose1)
     testScope.runCurrent()
 

@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import dev.marzahn.tabs.logic.model.MedicationAdherence
 import dev.marzahn.tabs.ui.common.RowLabel
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
+import dev.marzahn.tabs.ui.common.SecondaryText
 import dev.marzahn.tabs.ui.common.displayLabel
 import dev.marzahn.tabs.ui.common.screenContentPadding
 import dev.marzahn.tabs.ui.common.segmentedItemShape
@@ -118,11 +119,7 @@ private fun AdherenceCard(
       RowLabel(label)
       if (!item.hasAnyCountable) {
         Spacer(modifier = Modifier.height(spacing.small))
-        Text(
-          text = stringResource(Res.string.history_adherence_nothing_card),
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        SecondaryText(stringResource(Res.string.history_adherence_nothing_card), MaterialTheme.typography.bodyMedium)
       } else {
         Spacer(modifier = Modifier.height(spacing.medium))
         AdherencePeriods(item = item)
@@ -186,11 +183,7 @@ private fun AdherencePeriodColumn(
     )
     Spacer(modifier = Modifier.height(spacing.extraSmall))
     if (adherence.countable == 0) {
-      Text(
-        text = stringResource(Res.string.history_adherence_nothing_period),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+      SecondaryText(stringResource(Res.string.history_adherence_nothing_period), MaterialTheme.typography.bodyMedium)
     } else {
       Text(
         text = stringResource(Res.string.history_adherence_taken_of, adherence.taken, adherence.countable),
@@ -199,11 +192,7 @@ private fun AdherencePeriodColumn(
       )
       if (restText != null) {
         Spacer(modifier = Modifier.height(spacing.hairline))
-        Text(
-          text = restText,
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        SecondaryText(restText, MaterialTheme.typography.bodyMedium)
       }
     }
   }

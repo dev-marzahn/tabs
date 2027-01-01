@@ -1,66 +1,70 @@
 package dev.marzahn.tabs.ui.dose
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.ExperimentalTransitionApi
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.createChildTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import dev.marzahn.tabs.logic.model.formatAmountWithUnit
-import dev.marzahn.tabs.ui.common.AnswerLabel
+import dev.marzahn.tabs.ui.common.DoseDisplayState
+import dev.marzahn.tabs.ui.common.DoseStatusIcon
 import dev.marzahn.tabs.ui.common.LabelledRowText
+import dev.marzahn.tabs.ui.common.MovingRowStatus
+import dev.marzahn.tabs.ui.common.RowStatus
 import dev.marzahn.tabs.ui.common.STACKED_FONT_SCALE_THRESHOLD
 import dev.marzahn.tabs.ui.common.SkipTakeButtons
 import dev.marzahn.tabs.ui.common.TabsButtonStyle
+import dev.marzahn.tabs.ui.common.defaultSpatialSizeSpec
+import dev.marzahn.tabs.ui.common.doseNameStyle
 import dev.marzahn.tabs.ui.common.formatClockTime
+import dev.marzahn.tabs.ui.common.mark
+import dev.marzahn.tabs.ui.common.rememberPressableSegmentShape
+import dev.marzahn.tabs.ui.common.rowStatusOf
+import dev.marzahn.tabs.ui.navigation.untouchableWhile
 import dev.marzahn.tabs.ui.resources.Res
-import dev.marzahn.tabs.ui.resources.common_status_skipped
-import dev.marzahn.tabs.ui.resources.common_status_taken
 import dev.marzahn.tabs.ui.resources.dose_answer_row_cd_due
 import dev.marzahn.tabs.ui.resources.dose_answer_row_cd_skipped
 import dev.marzahn.tabs.ui.resources.dose_answer_row_cd_taken
 import dev.marzahn.tabs.ui.resources.ic_dose_check
-import dev.marzahn.tabs.ui.resources.ic_dose_pill
-import dev.marzahn.tabs.ui.resources.ic_dose_remove
 import dev.marzahn.tabs.ui.theme.TabsTheme
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val STATUS_BADGE_SIZE = 40.dp
-private val ROW_MIN_HEIGHT = 72.dp
-private val STATUS_ICON_SIZE = 20.dp
-private val DASHED_STROKE_WIDTH = 1.5.dp
-private val DASH_LENGTH = 4.dp
+private val IsAnswered = { status: RowStatus? -> status != null }
+
+private val DoseItemAnswer.displayState: DoseDisplayState
+  get() = when (this) {
+    DoseItemAnswer.Unanswered -> DoseDisplayState.Due
+    is DoseItemAnswer.Taken -> DoseDisplayState.Taken(takenAt)
+    DoseItemAnswer.Skipped -> DoseDisplayState.Skipped
+  }
 
 @Composable
 internal fun DoseAnswerRow(
-  item: DoseAnswerItem,
-  shape: Shape,
+  row: Transition<DoseAnswerItem>,
+  shape: CornerBasedShape,
   is24Hour: Boolean,
   onToggleExpand: () -> Unit,
   onEditAmount: () -> Unit,
@@ -69,51 +73,63 @@ internal fun DoseAnswerRow(
   modifier: Modifier = Modifier,
 ) {
   val spacing = TabsTheme.spacing
-  val showActions = item.answer is DoseItemAnswer.Unanswered || item.isExpanded
-
+  val item = row.targetState
+  val pressableShape = rememberPressableSegmentShape(shape)
+  val toggle = if (item.answer is DoseItemAnswer.Unanswered) {
+    Modifier
+  } else {
+    Modifier.clickable(pressableShape.presses, ripple(), onClick = onToggleExpand)
+  }
   Surface(
-    shape = shape,
+    shape = pressableShape,
     color = TabsTheme.colors.rowContainer,
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .defaultMinSize(minHeight = ROW_MIN_HEIGHT)
-        .let { base ->
-          if (item.answer !is DoseItemAnswer.Unanswered) {
-            base.clickable(onClick = onToggleExpand)
-          } else {
-            base
-          }
-        }
-        .padding(horizontal = spacing.large, vertical = spacing.medium),
       verticalArrangement = Arrangement.Center,
+      modifier = Modifier
+        .heightIn(min = TabsTheme.sizes.rowMinHeight)
+        .then(toggle)
+        .padding(vertical = spacing.medium, horizontal = spacing.large),
     ) {
-      DoseRowHeader(
-        item = item,
-        showActions = showActions,
-        is24Hour = is24Hour,
-        onEditAmount = onEditAmount,
-      )
-      if (showActions) {
-        Spacer(modifier = Modifier.height(spacing.medium))
+      row.Header(is24Hour, onEditAmount)
+      row.FoldingButtons {
         SkipTakeButtons(onSkip, onTake, takeStyle = TabsButtonStyle.Tonal, takeIcon = Res.drawable.ic_dose_check)
       }
     }
   }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun DoseRowHeader(
-  item: DoseAnswerItem,
-  showActions: Boolean,
-  is24Hour: Boolean,
-  onEditAmount: () -> Unit,
-) {
+private fun Transition<DoseAnswerItem>.FoldingButtons(buttons: @Composable () -> Unit) {
+  val motion = MaterialTheme.motionScheme
+  AnimatedVisibility(
+    visible = { it.offersAnswers },
+    enter = expandVertically(motion.defaultSpatialSizeSpec(), expandFrom = Alignment.Top) +
+      fadeIn(motion.defaultEffectsSpec()),
+    exit = shrinkVertically(motion.defaultSpatialSizeSpec(), shrinkTowards = Alignment.Top) +
+      fadeOut(motion.defaultEffectsSpec()),
+  ) {
+    Box(
+      Modifier
+        .untouchableWhile(!targetState.offersAnswers)
+        .padding(top = TabsTheme.spacing.medium),
+    ) { buttons() }
+  }
+}
+
+@OptIn(ExperimentalTransitionApi::class)
+@Composable
+private fun Transition<DoseAnswerItem>.Header(is24Hour: Boolean, onEditAmount: () -> Unit) {
+  val item = targetState
   val amountText = formatAmountWithUnit(item.effectiveAmount, item.unit)
-  val stackStatus = LocalDensity.current.fontScale >= STACKED_FONT_SCALE_THRESHOLD
+  val isStatusStacked = LocalDensity.current.fontScale >= STACKED_FONT_SCALE_THRESHOLD
   val rowDescription = doseRowAccessibilityDescription(item, amountText, is24Hour)
+  val mark = createChildTransition(label = "mark") { it.answer.displayState.mark }
+  val status = createChildTransition(label = "status") {
+    rowStatusOf(it.answer.displayState) { takenAt -> formatClockTime(takenAt.time, is24Hour) }
+  }
 
   Row(
     verticalAlignment = Alignment.CenterVertically,
@@ -123,116 +139,20 @@ private fun DoseRowHeader(
         contentDescription = rowDescription
       },
   ) {
-    DoseStatusBadge(answer = item.answer)
-    LabelledRowText(item.medicationTitle) {
+    mark.DoseStatusIcon()
+    LabelledRowText(item.medicationTitle, labelStyle = doseNameStyle(mark.targetState)) {
       Text(
         text = amountText,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = if (showActions) {
-          Modifier.clickable(onClick = onEditAmount)
-        } else {
-          Modifier
-        },
+        modifier = if (item.offersAnswers) Modifier.clickable(onClick = onEditAmount) else Modifier,
       )
-      if (stackStatus) {
-        DoseAnswerStatus(answer = item.answer, is24Hour = is24Hour)
-      }
+      if (isStatusStacked) status.MovingRowStatus(Alignment.TopStart, contentKey = IsAnswered)
     }
-    if (!stackStatus) {
-      DoseAnswerStatus(
-        answer = item.answer,
-        is24Hour = is24Hour,
-        modifier = Modifier.padding(start = TabsTheme.spacing.small),
-      )
+    if (!isStatusStacked) {
+      status.MovingRowStatus(Alignment.CenterEnd, Modifier.padding(start = TabsTheme.spacing.medium), IsAnswered)
     }
   }
-}
-
-@Composable
-private fun DoseStatusBadge(answer: DoseItemAnswer) {
-  when (answer) {
-    DoseItemAnswer.Unanswered -> FilledStatusBadge(
-      containerColor = MaterialTheme.colorScheme.primary,
-      iconTint = MaterialTheme.colorScheme.onPrimary,
-      icon = Res.drawable.ic_dose_pill,
-    )
-    is DoseItemAnswer.Taken -> FilledStatusBadge(
-      containerColor = MaterialTheme.colorScheme.secondaryContainer,
-      iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-      icon = Res.drawable.ic_dose_check,
-    )
-    DoseItemAnswer.Skipped -> SkippedStatusBadge()
-  }
-}
-
-@Composable
-private fun FilledStatusBadge(
-  containerColor: Color,
-  iconTint: Color,
-  icon: DrawableResource,
-) {
-  Box(
-    contentAlignment = Alignment.Center,
-    modifier = Modifier
-      .size(STATUS_BADGE_SIZE)
-      .clip(CircleShape)
-      .background(containerColor),
-  ) {
-    Icon(
-      painter = painterResource(icon),
-      contentDescription = null,
-      tint = iconTint,
-      modifier = Modifier.size(STATUS_ICON_SIZE),
-    )
-  }
-}
-
-@Composable
-private fun SkippedStatusBadge() {
-  val outlineColor = MaterialTheme.colorScheme.outline
-  Box(
-    contentAlignment = Alignment.Center,
-    modifier = Modifier.size(STATUS_BADGE_SIZE),
-  ) {
-    Canvas(modifier = Modifier.size(STATUS_BADGE_SIZE)) {
-      val dashPx = DASH_LENGTH.toPx()
-      val strokePx = DASHED_STROKE_WIDTH.toPx()
-      drawCircle(
-        color = outlineColor,
-        radius = (size.minDimension - strokePx) / 2f,
-        style = Stroke(
-          width = strokePx,
-          pathEffect = PathEffect.dashPathEffect(floatArrayOf(dashPx, dashPx)),
-        ),
-      )
-    }
-    Icon(
-      painter = painterResource(Res.drawable.ic_dose_remove),
-      contentDescription = null,
-      tint = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier.size(STATUS_ICON_SIZE),
-    )
-  }
-}
-
-@Composable
-private fun DoseAnswerStatus(
-  answer: DoseItemAnswer,
-  is24Hour: Boolean,
-  modifier: Modifier = Modifier,
-) {
-  val text = when (answer) {
-    DoseItemAnswer.Unanswered -> return
-    is DoseItemAnswer.Taken ->
-      stringResource(Res.string.common_status_taken, formatClockTime(answer.takenAt, is24Hour))
-    DoseItemAnswer.Skipped -> stringResource(Res.string.common_status_skipped)
-  }
-  AnswerLabel(
-    text = text,
-    isTaken = answer is DoseItemAnswer.Taken,
-    modifier = modifier,
-  )
 }
 
 @Composable
@@ -250,7 +170,7 @@ private fun doseRowAccessibilityDescription(
     Res.string.dose_answer_row_cd_taken,
     item.medicationTitle,
     amountText,
-    formatClockTime(answer.takenAt, is24Hour),
+    formatClockTime(answer.takenAt.time, is24Hour),
   )
   DoseItemAnswer.Skipped -> stringResource(
     Res.string.dose_answer_row_cd_skipped,
