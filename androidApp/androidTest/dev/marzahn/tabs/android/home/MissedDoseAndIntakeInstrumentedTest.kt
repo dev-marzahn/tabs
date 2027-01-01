@@ -9,7 +9,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
@@ -307,7 +307,7 @@ class MissedDoseAndIntakeInstrumentedTest {
           vm.onAmountChange("1")
           vm.onFractionToggle(AmountFraction.Half)
         }
-        compose.onNodeWithContentDescription("Add a half").assertIsSelected()
+        compose.onNodeWithContentDescription("Add a half").assertIsOn()
         compose.onNodeWithText("Today, now or earlier.").assertExists()
         capture("log-intake")
       }

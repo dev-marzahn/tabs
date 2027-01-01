@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.marzahn.tabs.android.MainActivity
 import dev.marzahn.tabs.android.awaitNode
 import dev.marzahn.tabs.android.click
+import dev.marzahn.tabs.android.openTabsIntent
 import dev.marzahn.tabs.android.reminders.TestShade
 import dev.marzahn.tabs.android.text
 import dev.marzahn.tabs.logic.stock.ShownLowStock
@@ -64,7 +65,7 @@ class LowStockNotificationInstrumentedTest {
     GlobalContext.get().get<FirstRunStorage>().markCompleted()
     val settings = hasContentDescription(text(Res.string.home_action_settings))
 
-    ActivityScenario.launch(MainActivity::class.java).use {
+    launchTabsWithIntentMatchingTheNotificationTap().use {
       compose.click(settings)
       compose.waitUntil { compose.onAllNodes(settings).fetchSemanticsNodes().isEmpty() }
 
@@ -73,4 +74,7 @@ class LowStockNotificationInstrumentedTest {
       compose.awaitNode(settings)
     }
   }
+
+  private fun launchTabsWithIntentMatchingTheNotificationTap(): ActivityScenario<MainActivity> =
+    ActivityScenario.launch(openTabsIntent(context).setAction(LowStockIntents.ACTION_SHOW_TODAY))
 }

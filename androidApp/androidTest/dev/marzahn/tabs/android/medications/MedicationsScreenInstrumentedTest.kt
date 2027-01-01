@@ -8,8 +8,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -18,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.v2.runEmptyComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.text.AnnotatedString
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -39,15 +38,12 @@ import dev.marzahn.tabs.ui.navigation.AddMedication
 import dev.marzahn.tabs.ui.navigation.EditMedication
 import dev.marzahn.tabs.ui.navigation.Medications
 import dev.marzahn.tabs.ui.navigation.TabsNavigator
-import dev.marzahn.tabs.ui.resources.Res
-import dev.marzahn.tabs.ui.resources.schedule_time_label
 import dev.marzahn.tabs.ui.time.readSystem24HourFormat
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
-import org.jetbrains.compose.resources.getString
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -153,11 +149,10 @@ class MedicationsScreenInstrumentedTest {
     val seeded = seedMedications(koin.get(), koin.get())
     ActivityScenario.launch(MainActivity::class.java).use { scenario ->
       scenario.onActivity { navigator.navigate(EditMedication(seeded.examplin.id)) }
-      val label = runBlocking { getString(Res.string.schedule_time_label) }
       val is24Hour = readSystem24HourFormat(ApplicationProvider.getApplicationContext())
       val morning = formatClockTime(LocalTime(8, 0), is24Hour)
-      val selectedTime = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, morning)
-      waitUntilExactlyOneExists(hasContentDescription(label) and hasClickAction() and selectedTime, 5_000L)
+      val selectedTime = SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(morning))
+      waitUntilExactlyOneExists(timeField() and selectedTime, WINDOW_UPDATE_TIMEOUT_MS)
     }
   }
 
