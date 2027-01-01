@@ -22,8 +22,6 @@ internal data class FirstRunActionLabelResources(
 )
 
 internal sealed interface PermissionPageFooter {
-  data object None : PermissionPageFooter
-
   data class Steps(val text: StringResource) : PermissionPageFooter
 
   data class DeniedNotice(
@@ -58,14 +56,14 @@ internal fun firstRunActionLabelResources(
 
 internal fun permissionPageFooter(
   page: FirstRunPageState,
-): PermissionPageFooter = when (page) {
-  FirstRunPageState.Welcome -> PermissionPageFooter.None
+): PermissionPageFooter? = when (page) {
+  FirstRunPageState.Welcome -> null
   is FirstRunPageState.Notifications if page.denied -> PermissionPageFooter.DeniedNotice(
     icon = Res.drawable.ic_notifications_off,
     title = Res.string.first_run_notifications_denied_title,
     body = Res.string.first_run_notifications_denied_body,
   )
-  is FirstRunPageState.Notifications -> PermissionPageFooter.None
+  is FirstRunPageState.Notifications -> null
   is FirstRunPageState.ExactAlarms if page.denied -> PermissionPageFooter.DeniedNotice(
     icon = Res.drawable.ic_alarm_off,
     title = Res.string.first_run_alarms_denied_title,

@@ -39,6 +39,23 @@ internal fun CenteredMessage(
   }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun ResultMessage(
+  title: String,
+  body: String,
+  modifier: Modifier = Modifier,
+  titleModifier: Modifier = Modifier,
+) = CenteredMessage(
+  title = title,
+  body = body,
+  modifier = modifier,
+  titleModifier = titleModifier,
+  titleStyle = MaterialTheme.typography.headlineSmallEmphasized,
+  bodyStyle = MaterialTheme.typography.bodyLarge,
+  bodyMaxWidth = null,
+)
+
 @Composable
 private fun CenteredText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
   Text(text, modifier, color, textAlign = TextAlign.Center, style = style)

@@ -15,6 +15,7 @@ import dev.marzahn.tabs.ui.resources.ic_alarm_off
 import dev.marzahn.tabs.ui.resources.ic_notifications_off
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class FirstRunActionLabelsTest {
 
@@ -60,14 +61,8 @@ class FirstRunActionLabelsTest {
 
   @Test
   fun permissionPagesShowStepsOnlyForAllowedExactAlarmsAndDeniedNoticeWhenDenied() {
-    assertEquals(
-      PermissionPageFooter.None,
-      permissionPageFooter(FirstRunPageState.Welcome),
-    )
-    assertEquals(
-      PermissionPageFooter.None,
-      permissionPageFooter(FirstRunPageState.Notifications(denied = false)),
-    )
+    assertNull(permissionPageFooter(FirstRunPageState.Welcome))
+    assertNull(permissionPageFooter(FirstRunPageState.Notifications(denied = false)))
     assertEquals(
       PermissionPageFooter.DeniedNotice(
         icon = Res.drawable.ic_notifications_off,
