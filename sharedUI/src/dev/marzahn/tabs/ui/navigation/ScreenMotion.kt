@@ -30,15 +30,23 @@ private const val SWIPE_MILLIS = 300
 private const val SWIPED_SCALE = 0.9f
 private const val SCRIM_ALPHA = 0.32f
 
+private val Still = EnterTransition.None togetherWithoutResizing ExitTransition.None
+
+@Immutable
+internal class ScreenMove(val ofPage: ContentTransform, val ofContent: ContentTransform) {
+  val asOne = ofPage.targetContentEnter + ofContent.targetContentEnter togetherWithoutResizing
+    ofPage.initialContentExit + ofContent.initialContentExit
+}
+
 @Immutable
 internal class ScreenMotion private constructor(
-  val opening: ContentTransform,
-  val goingBack: ContentTransform,
-  val followingTheFinger: ContentTransform,
+  val opening: ScreenMove,
+  val goingBack: ScreenMove,
+  val followingTheFinger: ScreenMove,
   val isOn: Boolean,
 ) {
   companion object {
-    val Off = with(EnterTransition.None togetherWithoutResizing ExitTransition.None) {
+    val Off = with(ScreenMove(ofPage = Still, ofContent = Still)) {
       ScreenMotion(opening = this, goingBack = this, followingTheFinger = this, isOn = false)
     }
 
@@ -48,10 +56,12 @@ internal class ScreenMotion private constructor(
       return ScreenMotion(
         opening = scheme.shift(from = towardsEnd),
         goingBack = scheme.shift(from = -towardsEnd),
-        followingTheFinger =
-        unveilIn(followFinger(), scrim.copy(alpha = SCRIM_ALPHA)) togetherWithoutResizing
-          slideOutHorizontally(followFinger()) { width -> towardsEnd * width } +
-          scaleOut(followFinger(), SWIPED_SCALE),
+        followingTheFinger = ScreenMove(
+          ofPage = unveilIn(followFinger(), scrim.copy(alpha = SCRIM_ALPHA)) togetherWithoutResizing
+            slideOutHorizontally(followFinger()) { width -> towardsEnd * width } +
+            scaleOut(followFinger(), SWIPED_SCALE),
+          ofContent = Still,
+        ),
         isOn = true,
       )
     }
@@ -73,12 +83,13 @@ internal fun rememberScreenMotion(): ScreenMotion {
 internal fun <T> followFinger(): FiniteAnimationSpec<T> = tween(SWIPE_MILLIS, easing = LinearEasing)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun MotionScheme.shift(from: Int): ContentTransform {
+private fun MotionScheme.shift(from: Int): ScreenMove {
   val slide = defaultSpatialPixelSpec()
-  return slideInHorizontally(slide) { width -> from * width / WINDOW_WIDTHS_PER_SHIFT } +
-    fadeIn(defaultEffectsSpec()) togetherWithoutResizing
-    slideOutHorizontally(slide) { width -> -from * width / WINDOW_WIDTHS_PER_SHIFT } +
-    fadeOut(fastEffectsSpec())
+  return ScreenMove(
+    ofPage = fadeIn(defaultEffectsSpec()) togetherWithoutResizing fadeOut(fastEffectsSpec()),
+    ofContent = slideInHorizontally(slide) { width -> from * width / WINDOW_WIDTHS_PER_SHIFT } togetherWithoutResizing
+      slideOutHorizontally(slide) { width -> -from * width / WINDOW_WIDTHS_PER_SHIFT },
+  )
 }
 
 private infix fun EnterTransition.togetherWithoutResizing(exit: ExitTransition) =
