@@ -84,12 +84,6 @@ style:
   MagicNumber:
     excludes: ['**/test/**', '**/test@jvm/**', '**/androidTest/**', '**/*.kts']
 
-conventions:
-  MigrationCallsLiveCode:
-    excludes: *allTests
-  RunBlockingOutsideMain:
-    excludes: *allTests
-
 Compose:
   Material2:
     active: true
