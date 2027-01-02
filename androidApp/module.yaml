@@ -27,6 +27,8 @@ plugins:
   no-internet: enabled
 
 variants:
+  debug:
+    applicationIdSuffix: .debug
   smoke:
     basedOn: release
     signing: debug
