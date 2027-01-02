@@ -1,11 +1,11 @@
 complexity:
   TooManyFunctions:
     ignoreAnnotated: ['Dao', 'Database']
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/device-tests/**']
 
 exceptions:
   InstanceOfCheckForException:
-    excludes: &allTests ['**/test/**', '**/test@jvm/**', '**/androidTest/**']
+    excludes: &allTests ['**/test/**', '**/test@jvm/**', '**/device-tests/**']
   ThrowingExceptionsWithoutMessageOrCause:
     excludes: *allTests
   TooGenericExceptionCaught:
@@ -76,13 +76,13 @@ style:
     excludes:
       - '**/test/**'
       - '**/test@jvm/**'
-      - '**/androidTest/**'
+      - '**/device-tests/**'
       - '**/ui/addmedication/DayToggle.kt'
       - '**/ui/common/ConnectedToggleGroup.kt'
       - '**/ui/common/TabsButton.kt'
       - '**/ui/common/TabsIconButton.kt'
   MagicNumber:
-    excludes: ['**/test/**', '**/test@jvm/**', '**/androidTest/**', '**/*.kts']
+    excludes: *allTests
 
 Compose:
   Material2:

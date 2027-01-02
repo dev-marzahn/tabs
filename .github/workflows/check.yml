@@ -15,4 +15,4 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: dev-marzahn/conventions/.github/workflows/kotlin-check.yml@111.1.0
+    uses: dev-marzahn/conventions/.github/workflows/kotlin-check.yml@111.3.0

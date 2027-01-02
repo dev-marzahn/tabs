@@ -1,0 +1,23 @@
+product: android/test
+testedApp: ../androidApp
+
+apply:
+  - //common.module-template.yaml
+
+dependencies:
+  - $libs.androidx.compose.test
+  - $libs.androidx.test.core
+  - $libs.androidx.test.espresso.core
+  - $conventions.androidx.test.ext.junit
+  - $conventions.androidx.test.runner
+  - $conventions.androidx.test.uiautomator
+  - $conventions.compose.components.resources
+
+settings:
+  compose: enabled
+  android:
+    namespace: dev.marzahn.tabs.devicetests
+    deviceTests:
+      insideApp: true
+      runner: dev.marzahn.tabs.android.TabsTestRunner
+      processPerTest: true
